@@ -25,6 +25,7 @@ takes `--builder`, or `--builder @FILE.json` anywhere a builder spec goes.
 | `params` | the knobs. `name`, `value` (a number), optional `unit` (`"m"`, `"λ"`, `"°"` or `""`, a label only), optional `min` / `max` (the slider's range, `ui_params`) |
 | `schema` | optional, `1` |
 | `body` | the blocks, run in order |
+| `station` | optional (prototype, branch `blocks-ui-proto`): `{"drivers": [{"wire": <a wire name>, "at": "centre"}]}`, below |
 
 A param's value is used as written: a `λ` unit does **not** multiply it by
 the wavelength; write `λ * width_factor` where metres are meant, as the
@@ -61,6 +62,28 @@ are refused.
   "360 * i / 6"}}`. It generates one `with` inside the `for`.
 - Segment counts are never written: every wire is meshed at the design
   density by `auto_mesh`, as `n_seg=None` is in hand-written designs.
+
+## Wire names and the station (prototype, `blocks-ui-proto`)
+
+Steve, 2026-11-27: blocks carry no feeds; wires get names, and "there is
+always a station -- it might only have the feed driver".
+
+- `wire`, `wire_x/y/z`, `path` and `loop` take an optional `name` (letters,
+  digits and `_`, a letter first). Wire names are their own namespace, not a
+  param, let or point. A `path` or `loop` name is one base name for all its
+  wires. Two blocks may share a name, but then no driver can name it.
+- A name is a label for the station, kept beside the wires (`Run.wire_names`),
+  not `Wire.name`: to the engines a named wire is a port edge, and with no
+  network every named wire would be a feed. The generated Python does not
+  mention names.
+- `station.drivers` holds at least one driver. A driver names a wire and a
+  position on it; `"centre"` is the only one. It becomes `ex=1 + 0j` on that
+  wire, exactly as `feed: "centre"` does, so the dipole's code is unchanged.
+  It is an error on the driver (`/station/drivers/<i>`) when no wire carries
+  the name, when two blocks do, when it names a path of more than one wire,
+  or when the named block runs more or less than once (inside `both_sides`
+  or a `repeat`).
+- v1's `feed: "centre"` still works; the editors do not show it.
 
 ## Expressions
 

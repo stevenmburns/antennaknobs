@@ -47,18 +47,23 @@ _DIPOLE = {
                     "block": "both_sides",
                     "id": "arms",
                     "across": "xz",
-                    "body": [{"block": "wire_y", "from": "eps", "to": "arm"}],
+                    "body": [
+                        {"block": "wire_y", "from": "eps", "to": "arm", "name": "arm"}
+                    ],
                 },
                 {
                     "block": "wire_y",
                     "id": "feed",
                     "from": "-eps",
                     "to": "eps",
-                    "feed": "centre",
+                    "name": "feed",
                 },
             ],
         },
     ],
+    # Every program carries a station; the minimal one is one driver on the
+    # centre of the wire named "feed" (prototype, blocks-ui-proto).
+    "station": {"drivers": [{"wire": "feed", "at": "centre"}]},
 }
 
 _INVVEE = {
