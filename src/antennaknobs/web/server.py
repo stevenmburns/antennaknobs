@@ -6198,5 +6198,12 @@ if not _HOSTED:
 
     app.include_router(_station_rail_router)
 
+# The "Design with blocks" view (prototype, blocks-ui-proto): local installs
+# only, for the same reason (blocks_api's docstring).
+if not _HOSTED:
+    from .blocks_api import router as _blocks_router
+
+    app.include_router(_blocks_router)
+
 _FRONTEND_DIR = Path(__file__).resolve().parent / "static"
 _mount_frontend(app, _FRONTEND_DIR)

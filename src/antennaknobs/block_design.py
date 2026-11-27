@@ -178,6 +178,8 @@ class Program:
     uses_transform: bool = False
     uses_wires_catalog: bool = False
     uses_wire: bool = False
+    # (pointer of the driver, wire name, block id of the wire block it feeds)
+    drivers: list = field(default_factory=list)
 
     @property
     def default_params(self):
@@ -198,12 +200,12 @@ _SHAPES = {
     "let": ({"name", "value"}, set(), False),
     "point": ({"name", "at"}, set(), False),
     "mirror_point": ({"name", "of", "across"}, set(), False),
-    "wire": ({"from", "to"}, {"feed"}, False),
-    "wire_x": ({"from", "to"}, {"y", "z", "feed"}, False),
-    "wire_y": ({"from", "to"}, {"x", "z", "feed"}, False),
-    "wire_z": ({"from", "to"}, {"x", "y", "feed"}, False),
-    "path": ({"points"}, {"feed_segment"}, False),
-    "loop": ({"points"}, {"feed_segment"}, False),
+    "wire": ({"from", "to"}, {"feed", "name"}, False),
+    "wire_x": ({"from", "to"}, {"y", "z", "feed", "name"}, False),
+    "wire_y": ({"from", "to"}, {"x", "z", "feed", "name"}, False),
+    "wire_z": ({"from", "to"}, {"x", "y", "feed", "name"}, False),
+    "path": ({"points"}, {"feed_segment", "name"}, False),
+    "loop": ({"points"}, {"feed_segment", "name"}, False),
     "move": ({"by", "body"}, set(), True),
     "rotate": ({"axis", "deg", "body"}, set(), True),
     "mirror": ({"across", "body"}, set(), True),
@@ -211,7 +213,18 @@ _SHAPES = {
     "repeat": ({"count", "body"}, {"var", "each"}, True),
     "with_wire": ({"spec", "body"}, set(), True),
 }
-_DESIGN_KEYS = ({"block", "name", "freq_mhz", "body"}, {"params", "id", "schema"})
+_DESIGN_KEYS = (
+    {"block", "name", "freq_mhz", "body"},
+    {"params", "id", "schema", "station"},
+)
+# The station (prototype, blocks-ui-proto; Steve 2026-11-27: "there is always
+# a station -- it might only have the feed driver"). A driver names a wire by
+# the ``name`` a wire block gave it and a position on it; "centre" is the only
+# position here. The driver becomes ``ex`` on that wire, so the code a fed
+# design generates is what a ``feed: "centre"`` wire generates.
+_STATION_KEYS = ({"drivers"}, set())
+_DRIVER_KEYS = ({"wire", "at"}, set())
+DRIVER_POSITIONS = ("centre",)
 _PARAM_KEYS = ({"name", "value"}, {"unit", "min", "max"})
 
 
@@ -256,6 +269,8 @@ class _Compiler:
         self.blocks = 0
         self.depth = 0  # static block nesting, as MAX_NESTING counts it
         self.prog = None
+        # wire name -> the compiled wire Stmts carrying it (None: refused)
+        self.wire_blocks = {}
 
     def err(self, block_id, message):
         self.errors.append(BlockError(block_id, message))
@@ -414,7 +429,98 @@ class _Compiler:
             if p is not None:
                 self.prog.params.append(p)
         self.prog.body = self.body(tree, "", _Scope(frame=True, owner=bid), nesting=0)
+        if "station" in tree:
+            self.station(tree["station"])
         return self.prog
+
+    # -- the station --------------------------------------------------------
+
+    def wire_name(self, bid, raw):
+        """A wire block's optional ``name``: a label the station's drivers
+        refer to. Wire names are their own namespace (not a param, let or
+        point), and two wire blocks may share one; a driver then refuses it."""
+        name = raw.get("name")
+        if name is None:
+            return None
+        if not isinstance(name, str) or not _NAME.match(name):
+            self.err(
+                bid,
+                f"name: {name!r} is not a wire name: use letters, digits and _ "
+                "(a letter first)",
+            )
+            return None
+        if len(name) > MAX_NAME_CHARS:
+            self.err(
+                bid, f"name: the wire name {name!r} is longer than {MAX_NAME_CHARS}"
+            )
+            return None
+        return name
+
+    def named(self, stmt, name, bid):
+        """Record ``stmt`` under its wire name (``stmt`` None: the block was
+        refused, but its name still exists so a driver does not report it)."""
+        if name is not None:
+            self.wire_blocks.setdefault(name, []).append((bid, stmt))
+            if stmt is not None:
+                stmt.args["wire_name"] = name
+        return stmt
+
+    def station(self, raw):
+        where = "/station"
+        if not isinstance(raw, dict):
+            self.err(where, 'station: an object, {"drivers": [...]}')
+            return
+        self.keys(where, raw, *_STATION_KEYS)
+        drivers = raw.get("drivers")
+        if not isinstance(drivers, list) or not drivers:
+            self.err(where, "drivers: a list of at least one driver")
+            return
+        driven = set()
+        for i, d in enumerate(drivers):
+            p = f"{where}/drivers/{i}"
+            if not isinstance(d, dict):
+                self.err(p, 'a driver is {"wire": <wire name>, "at": "centre"}')
+                continue
+            self.keys(p, d, *_DRIVER_KEYS)
+            at, wire = d.get("at"), d.get("wire")
+            if at not in DRIVER_POSITIONS:
+                self.err(
+                    p, f"at: {', '.join(DRIVER_POSITIONS)} (the only position yet)"
+                )
+                continue
+            blocks = self.wire_blocks.get(wire) if isinstance(wire, str) else None
+            if not blocks:
+                named = ", ".join(sorted(self.wire_blocks)) or "none"
+                self.err(p, f"wire: no wire is named {wire!r} (named wires: {named})")
+                continue
+            if len(blocks) > 1:
+                ids = ", ".join(b for b, _s in blocks)
+                self.err(
+                    p,
+                    f"wire: {wire!r} names {len(blocks)} wire blocks ({ids}); "
+                    "a driver needs one",
+                )
+                continue
+            if wire in driven:
+                self.err(p, f"wire: {wire!r} already has a driver")
+                continue
+            driven.add(wire)
+            bid, stmt = blocks[0]
+            if stmt is None:
+                continue
+            if stmt.kind in ("path", "loop"):
+                n = len(stmt.args["points"]) - (0 if stmt.kind == "loop" else 1)
+                if n != 1:
+                    self.err(
+                        p,
+                        f"wire: {wire!r} is a {stmt.kind} of {n} wires; its centre "
+                        "is not one place. Drive a one-wire path or a wire",
+                    )
+                    continue
+                stmt.args["feed_segment"] = 0
+            else:
+                stmt.args["ex"] = FEED_EX
+            self.prog.drivers.append((p, wire, bid))
 
     def param(self, raw, pointer):
         if not isinstance(raw, dict):
@@ -575,10 +681,11 @@ class _Compiler:
         a = self.point_ref(bid, raw["from"], scope, "from")
         b = self.point_ref(bid, raw["to"], scope, "to")
         ex = self.feed(bid, raw)
+        name = self.wire_name(bid, raw)
         self.prog.uses_wire = True
         if a is None or b is None:
-            return None
-        return Stmt("wire", bid, {"from": a, "to": b, "ex": ex})
+            return self.named(None, name, bid)
+        return self.named(Stmt("wire", bid, {"from": a, "to": b, "ex": ex}), name, bid)
 
     def _axis(self, raw, bid, scope, axis):
         a = self.expr(bid, raw["from"], scope, "from")
@@ -588,9 +695,11 @@ class _Compiler:
             if k != axis and k in raw:
                 off[k] = self.expr(bid, raw[k], scope, k)
         ex = self.feed(bid, raw)
+        name = self.wire_name(bid, raw)
         if a is None or b is None or any(v is None for v in off.values()):
-            return None
-        return Stmt(f"wire_{axis}", bid, {"from": a, "to": b, "off": off, "ex": ex})
+            return self.named(None, name, bid)
+        stmt = Stmt(f"wire_{axis}", bid, {"from": a, "to": b, "off": off, "ex": ex})
+        return self.named(stmt, name, bid)
 
     def b_wire_x(self, raw, bid, pointer, scope, nesting):
         return self._axis(raw, bid, scope, "x")
@@ -611,17 +720,31 @@ class _Compiler:
             self.point_ref(bid, p, scope, f"point {i + 1}") for i, p in enumerate(pts)
         ]
         n = len(pts) if closed else len(pts) - 1
+        name = self.wire_name(bid, raw)
+        if name is not None:
+            # A path's name is one base name for all its wires; record it
+            # before any refusal below so a driver naming it is not
+            # reported twice.
+            self.wire_blocks.setdefault(name, [])
         seg = raw.get("feed_segment")
         if seg is not None and (
             isinstance(seg, bool) or not isinstance(seg, int) or not 0 <= seg < n
         ):
             self.err(bid, f"feed_segment: a wire number from 0 to {n - 1}")
-            return None
+            return self._path_named(None, name, bid)
         if any(r is None for r in refs):
-            return None
-        return Stmt(
+            return self._path_named(None, name, bid)
+        stmt = Stmt(
             "loop" if closed else "path", bid, {"points": refs, "feed_segment": seg}
         )
+        return self._path_named(stmt, name, bid)
+
+    def _path_named(self, stmt, name, bid):
+        if name is not None:
+            self.wire_blocks[name].append((bid, stmt))
+            if stmt is not None:
+                stmt.args["wire_name"] = name
+        return stmt
 
     def b_path(self, raw, bid, pointer, scope, nesting):
         return self._path(raw, bid, scope, closed=False)
@@ -764,6 +887,10 @@ class Run:
 
     wires: list
     block_of_wire: list
+    # For each wire, the name its block gave it, or None. A label for the
+    # station's drivers, not ``Wire.name``: a named wire is a port edge to
+    # the engines, and with no network every named wire would be a feed.
+    wire_names: list = field(default_factory=list)
 
 
 class _Env:
@@ -788,13 +915,16 @@ class _Interpreter:
         self.wavelength = builder.design_wavelength if prog.uses_wavelength else None
         self.st = TransformStack()
         self.current = None
+        self.current_name = None
         self.block_of_wire = []
+        self.wire_names = []
         self.steps = 0
         self.st.tracer = self._trace
 
     def _trace(self, kind, st):
         if kind == "emit":
             self.block_of_wire.append(self.current)
+            self.wire_names.append(self.current_name)
             if len(st.wires) > MAX_WIRES:
                 raise BlockError(
                     self.current, f"the design has more than {MAX_WIRES} wires"
@@ -826,6 +956,7 @@ class _Interpreter:
     def body(self, stmts, env):
         for s in stmts:
             self.current = s.block_id
+            self.current_name = s.args.get("wire_name")
             self.step(s.block_id)
             getattr(self, f"r_{s.kind}")(s, env)
 
@@ -943,7 +1074,17 @@ def run(prog: Program, builder) -> Run:
     the first block that cannot run."""
     it = _Interpreter(prog, builder)
     it.body(prog.body, _Env())
-    return Run(it.st.wires, it.block_of_wire)
+    for pointer, wire, bid in prog.drivers:
+        n = it.block_of_wire.count(bid)
+        if n != 1:
+            # Inside a both sides or a repeat the block makes several wires
+            # (or, at count 0, none): a driver feeds one.
+            raise BlockError(
+                pointer,
+                f"the wire named {wire!r} is made {n} times (inside a both sides "
+                "or a repeat); a driver feeds one wire",
+            )
+    return Run(it.st.wires, it.block_of_wire, it.wire_names)
 
 
 def blocks_builder(tree) -> type[AntennaBuilder]:

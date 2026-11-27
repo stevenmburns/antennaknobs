@@ -61,6 +61,14 @@ class _Gen:
         self.prog = prog
         self.params = {p.name for p in prog.params}
         self.lines = []
+        # block id -> [first, last] line of self.lines it wrote (an editor's
+        # block <-> code highlighting; the station rail's spans, for blocks)
+        self.spans = {}
+
+    def stmt(self, s, depth):
+        first = len(self.lines)
+        EMITTERS[s.kind](self, s, depth)
+        self.spans[s.block_id] = [first, len(self.lines) - 1]
 
     def spell(self, name):
         return f"self.{name}" if name in self.params else name
@@ -82,7 +90,7 @@ class _Gen:
         if not stmts:
             self.emit(depth, "pass")
         for s in stmts:
-            EMITTERS[s.kind](self, s, depth)
+            self.stmt(s, depth)
 
 
 def _let(g, s, d):
@@ -263,13 +271,29 @@ def _module(prog, body_lines):
     return out
 
 
-def generate_code(tree) -> str:
-    """The Python for ``tree`` without its trailer."""
+def _generate(tree):
     prog = compile_program(tree)
     g = _Gen(prog)
     for s in prog.body:
-        EMITTERS[s.kind](g, s, 2)
-    return "\n".join(_module(prog, g.lines)) + "\n"
+        g.stmt(s, 2)
+    module = _module(prog, g.lines)
+    # The body is the run of lines just before ``return st.wires``.
+    offset = len(module) - 1 - len(g.lines)
+    spans = {k: [a + offset, b + offset] for k, (a, b) in g.spans.items()}
+    return "\n".join(module) + "\n", spans
+
+
+def generate_code(tree) -> str:
+    """The Python for ``tree`` without its trailer."""
+    return _generate(tree)[0]
+
+
+def generate_with_spans(tree) -> tuple[str, dict]:
+    """:func:`generate` and, per block id (its ``id`` or JSON pointer), the
+    0-based ``[first, last]`` lines of the file it wrote, so an editor can
+    light a block's code and find the block under a line."""
+    code, spans = _generate(tree)
+    return code + "\n\n" + trailer(tree) + "\n", spans
 
 
 def trailer(tree) -> str:
