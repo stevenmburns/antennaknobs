@@ -1,0 +1,256 @@
+"""The "Design with blocks" prototype's server side (blocks-ui-proto): wire
+names and the program's station through compile, codegen and the
+interpreter, and the /blocks router (check, render, solve), which the hosted
+app does not mount."""
+
+from __future__ import annotations
+
+import copy
+import os
+import subprocess
+import sys
+
+import pytest
+from fastapi.testclient import TestClient
+
+from antennaknobs import block_codegen as cg
+from antennaknobs import block_design as bd
+from antennaknobs.block_templates import template
+from antennaknobs.web.server import app
+
+
+def _dipole():
+    return template("dipole")
+
+
+def _with_reflector(tree):
+    t = copy.deepcopy(tree)
+    t["body"][2]["body"].append(
+        {
+            "block": "move",
+            "id": "reflector",
+            "by": ["-0.15 * λ", 0, 0],
+            "body": [{"block": "wire_y", "from": "-arm * 1.05", "to": "arm * 1.05"}],
+        }
+    )
+    return t
+
+
+def _wires(tree):
+    cls = bd.blocks_builder(tree)
+    b = cls()
+    return bd.run(cls.block_program, b)
+
+
+def _errors(tree):
+    with pytest.raises(bd.BlockProgramError) as exc:
+        bd.compile_program(tree)
+    return exc.value.as_dicts()
+
+
+# --- named wires and the station, in the engine --------------------------------
+
+
+def test_the_driver_feeds_the_named_wire_and_names_stay_labels():
+    ran = _wires(_dipole())
+    assert ran.wire_names == ["arm", "arm", "feed"]
+    fed = [w.ex for w in ran.wires]
+    assert fed == [None, None, 1 + 0j]
+    # A label for the station, not Wire.name: a named wire is a port edge to
+    # the engines, and with no network every named wire would be a feed.
+    assert all(w.name is None for w in ran.wires)
+
+
+def test_the_station_driver_is_the_v1_feed_field_bit_for_bit():
+    """The driver is ``ex`` on its wire: the same wires and the same code as
+    the v1 spelling, ``feed: "centre"`` on an unnamed wire."""
+    new = _dipole()
+    old = copy.deepcopy(new)
+    del old["station"]
+    for w in (old["body"][2]["body"][0]["body"][0], old["body"][2]["body"][1]):
+        del w["name"]
+    old["body"][2]["body"][1]["feed"] = "centre"
+    assert _wires(new).wires == _wires(old).wires
+    assert cg.generate_code(new) == cg.generate_code(old)
+    assert "st.wire_y(-eps, eps, ex=1 + 0j)" in cg.generate_code(new)
+    assert "name=" not in cg.generate_code(new)
+
+
+def test_the_generated_python_runs_to_the_interpreters_wires():
+    tree = _with_reflector(_dipole())
+    ns = {}
+    exec(compile(cg.generate(tree), "<generated>", "exec"), ns)  # noqa: S102 — the test's oracle
+    assert ns["Builder"]().build_wires() == bd.blocks_builder(tree)().build_wires()
+
+
+def test_a_driver_on_a_wire_nobody_named_is_an_error_on_the_station():
+    t = _dipole()
+    t["station"]["drivers"][0]["wire"] = "nope"
+    (e,) = _errors(t)
+    assert e["block_id"] == "/station/drivers/0"
+    assert "no wire is named 'nope'" in e["message"]
+    assert "arm, feed" in e["message"]
+
+
+@pytest.mark.parametrize(
+    ("station", "says"),
+    [
+        ({"drivers": []}, "at least one driver"),
+        ({"drivers": [{"wire": "feed", "at": "end"}]}, "centre"),
+        ({"drivers": [{"wire": "feed"}]}, "missing 'at'"),
+        ({"drivers": [{"wire": "feed", "at": "centre"}] * 2}, "already has a driver"),
+        ({"ports": []}, "'ports' is not a field"),
+    ],
+)
+def test_the_station_is_checked(station, says):
+    t = _dipole()
+    t["station"] = station
+    assert any(says in e["message"] for e in _errors(t))
+
+
+def test_a_driver_on_a_repeated_wire_is_refused_when_it_runs():
+    t = _dipole()
+    t["station"]["drivers"][0]["wire"] = "arm"
+    with pytest.raises(bd.BlockError) as exc:
+        _wires(t)
+    assert exc.value.block_id == "/station/drivers/0"
+    assert "made 2 times" in exc.value.message
+
+
+def test_a_name_shared_by_two_blocks_cannot_be_driven():
+    t = _dipole()
+    t["body"][2]["body"][1]["name"] = "arm"
+    t["station"]["drivers"][0]["wire"] = "arm"
+    (e,) = _errors(t)
+    assert "names 2 wire blocks" in e["message"]
+
+
+def test_wire_names_are_checked_and_paths_take_one_base_name():
+    t = _dipole()
+    t["body"][2]["body"][1]["name"] = "1bad"
+    assert any("not a wire name" in e["message"] for e in _errors(t))
+    t = template("hentenna")
+    t["body"][0]["body"][-1]["name"] = "feed"
+    del t["body"][0]["body"][-1]["feed_segment"]
+    t["body"][0]["body"][-2]["name"] = "bottom"
+    t["station"] = {"drivers": [{"wire": "feed", "at": "centre"}]}
+    assert _wires(t).wires == _wires(template("hentenna")).wires
+    ran = _wires(t)
+    assert ran.wire_names.count("bottom") == 3
+    t["station"]["drivers"][0]["wire"] = "bottom"
+    assert any("its centre is not one place" in e["message"] for e in _errors(t))
+
+
+def test_codegen_spans_name_each_blocks_lines():
+    code, spans = cg.generate_with_spans(_dipole())
+    lines = code.split("\n")
+    assert lines[spans["feed"][0]].strip() == "st.wire_y(-eps, eps, ex=1 + 0j)"
+    a, b = spans["mast"]
+    assert lines[a].strip().startswith("with st.push_pop_tr(Transform.translate(")
+    assert a < spans["arms"][0] <= spans["arms"][1] < spans["feed"][0] == b
+    # A block with no id is named by its pointer, as its errors are.
+    assert lines[spans["/body/2/body/0/body/0"][0]].strip() == "st.wire_y(eps, arm)"
+    assert code == cg.generate(_dipole())
+
+
+# --- the router --------------------------------------------------------------------
+
+
+@pytest.fixture
+def client():
+    return TestClient(app)
+
+
+def test_check_and_render_put_errors_on_blocks(client):
+    t = _dipole()
+    t["body"][2]["body"][1]["to"] = "eps2"
+    got = client.post("/blocks/check", json={"program": t}).json()
+    assert got["errors"] == [
+        {"block_id": "feed", "message": "to: no param or let is named 'eps2'"}
+    ]
+    got = client.post("/blocks/render", json={"program": t}).json()
+    assert got["python"] is None and got["errors"]
+    got = client.post("/blocks/render", json={"program": _dipole()}).json()
+    assert got["errors"] == [] and got["python"] == cg.generate(_dipole())
+    assert got["spans"]["feed"] == cg.generate_with_spans(_dipole())[1]["feed"]
+
+
+def test_solve_gives_z_at_the_driver_and_a_reflector_moves_it(client):
+    a = client.post("/blocks/solve", json={"program": _dipole()}).json()
+    b = client.post(
+        "/blocks/solve", json={"program": _with_reflector(_dipole())}
+    ).json()
+    assert a["errors"] == [] and b["errors"] == []
+    assert (a["wires"], b["wires"]) == (3, 4)
+    assert a["fed_blocks"] == ["feed"]
+    za, zb = complex(a["z_re"], a["z_im"]), complex(b["z_re"], b["z_im"])
+    assert 60 < za.real < 80  # a free-space half-wave dipole
+    assert abs(zb - za) > 10
+    assert a["swr"] > 1
+
+
+def test_solve_reports_a_station_error_and_an_unfed_design(client):
+    t = _dipole()
+    t["station"]["drivers"][0]["wire"] = "arm"
+    got = client.post("/blocks/solve", json={"program": t}).json()
+    assert got["errors"][0]["block_id"] == "/station/drivers/0"
+    del t["station"]
+    got = client.post("/blocks/solve", json={"program": t}).json()
+    assert "nothing feeds the design" in got["errors"][0]["message"]
+
+
+def test_the_router_keeps_the_engines_bounds(client):
+    assert client.post("/blocks/check", json={}).status_code == 422
+    big = _dipole()
+    big["name"] = "x" * 10
+    big["pad"] = "x" * (bd.MAX_FILE_BYTES + 1)
+    assert client.post("/blocks/check", json={"program": big}).status_code == 413
+    t = _dipole()
+    t["body"].append({"block": "repeat", "count": 257, "body": []})
+    errs = client.post("/blocks/check", json={"program": t}).json()["errors"]
+    assert any("0 to 256" in e["message"] for e in errs)
+
+
+def test_template_endpoint(client):
+    assert client.get("/blocks/template/dipole").json() == _dipole()
+    assert client.get("/blocks/template/nope").status_code == 404
+
+
+# Whether /blocks answers, asked of a fresh app over HTTP. (FastAPI keeps an
+# included router as one opaque entry in ``app.routes``, so a scan of route
+# paths sees neither /blocks nor /station whether mounted or not; a probe
+# that cannot fail is not a probe.)
+_PROBE = (
+    "from fastapi.testclient import TestClient; "
+    "from antennaknobs.web import server; "
+    "r = TestClient(server.app).post('/blocks/check', json={'program': {}}); "
+    "print(r.status_code, 'errors' in r.text)"
+)
+
+
+def _probe(hosted):
+    env = {k: v for k, v in os.environ.items() if k != "ANTENNAKNOBS_HOSTED"}
+    if hosted:
+        env["ANTENNAKNOBS_HOSTED"] = "1"
+    proc = subprocess.run(
+        [sys.executable, "-c", _PROBE],
+        env=env,
+        capture_output=True,
+        text=True,
+        check=False,
+    )
+    assert proc.returncode == 0, proc.stderr
+    return proc.stdout.split()
+
+
+def test_the_hosted_app_does_not_mount_the_router():
+    # The same probe in both modes, so it is seen to tell them apart.
+    assert _probe(hosted=False) == ["200", "True"]
+    status, answered = _probe(hosted=True)
+    assert status != "200" and answered == "False"
+
+
+def test_the_local_app_mounts_it(client):
+    assert client.post("/blocks/check", json={"program": _dipole()}).json() == {
+        "errors": []
+    }
