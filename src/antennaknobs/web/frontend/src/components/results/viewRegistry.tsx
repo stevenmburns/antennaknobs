@@ -40,6 +40,7 @@ import type { SmithBandPicker } from "../charts/SmithBandToggles";
 import type { HamBandSpan } from "../../lib/sweepAxis";
 import { SchematicPanel } from "./SchematicPanel";
 import { StationPanel, type StationContext } from "./StationPanel";
+import { BlocksPanel } from "./BlocksPanel";
 
 // The render half of the view registry (the metadata half — id, label,
 // defaultPinned — is VIEWS in lib/view.ts, which stays component-free).
@@ -361,6 +362,9 @@ export const VIEW_RENDERERS: Record<View, (p: ViewRenderProps) => ReactElement> 
     />
   ),
   station: (p) => <StationPanel station={p.station ?? null} size={p.size} fill={p.fill} />,
+  // Live only where the stage lends the station context (thumbnails do not),
+  // the same stage-or-thumb test the Station view makes.
+  blocks: (p) => <BlocksPanel size={p.size} fill={p.fill} live={!!p.station} />,
   files: (p) => <FilesPanel data={p.files ?? null} size={p.size} fill={p.fill} />,
   fill: (p) => (
     <FillPanel

@@ -44,6 +44,7 @@ const EVERY_VIEW: Record<View, true> = {
   combined: true,
   schematic: true,
   station: true,
+  blocks: true,
   files: true,
   fill: true,
   zparam: true,
@@ -94,6 +95,8 @@ describe("view metadata", () => {
       ["schematic", "Schematic"],
       // The station rail (docs/design/block-builder.md, phase S1).
       ["station", "Station"],
+      // Design with blocks (prototype, blocks-ui-proto).
+      ["blocks", "Design with blocks"],
       ["files", "Files"],
       ["fill", "Fill"],
     ]);
@@ -133,6 +136,7 @@ describe("view metadata", () => {
   it("starts the readout minimized only on the Station, Files and Fill views", () => {
     expect(VIEWS.filter((v) => v.readoutStartsCollapsed).map((v) => v.id)).toEqual([
       "station",
+      "blocks",
       "files",
       "fill",
     ]);
@@ -176,6 +180,7 @@ const MARKERS: Record<View, string> = {
   combined: "canvas.farfield[data-fill]",
   schematic: ".schematic-fill",
   station: ".station-thumb",
+  blocks: ".blocks-thumb",
   files: ".files-fill",
   fill: ".fill-panel-fill",
   zparam: "canvas.zparam",
