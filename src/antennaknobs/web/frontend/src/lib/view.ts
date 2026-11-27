@@ -5,6 +5,7 @@ export type View =
   | "combined"
   | "schematic"
   | "station"
+  | "blocks"
   | "files"
   | "fill"
   | "zparam"
@@ -130,6 +131,19 @@ export const VIEWS: ViewMeta[] = [
   {
     id: "station",
     label: "Station",
+    defaultPinned: false,
+    staleWhileOptimizing: false,
+    readoutStartsCollapsed: true,
+  },
+  // Design with blocks (prototype, blocks-ui-proto; docs/design/block-builder.md,
+  // "What the user sees"): two block editors on one program, its Python and its
+  // impedance. Unpinned, local installs only (its /blocks routes are not
+  // mounted on the hosted app). NOT stale: it solves its own program, which an
+  // optimizer run never touches. Its readout starts minimized: the view shows
+  // its own Z.
+  {
+    id: "blocks",
+    label: "Design with blocks",
     defaultPinned: false,
     staleWhileOptimizing: false,
     readoutStartsCollapsed: true,
