@@ -460,8 +460,9 @@ up without the user asking. The second is more honest and more surprising.
   accessibility work behind it, and ships a code-generator framework. The
   alternative is a hand-built React editor, which gives full control of the
   look at the price of drag-and-drop, undo and touch handling we'd have to
-  build ourselves. My recommendation is Blockly with a custom theme from our
-  tokens; it's open question Q1.
+  build ourselves. My recommendation was Blockly with a custom theme from our
+  tokens (open question Q1). **Decided 2026-11-28: our own outline editor**;
+  see "Decisions" below.
 
 ## Testing
 
@@ -504,7 +505,8 @@ Then the block editor:
    the JSON schema, the interpreter, codegen and the equivalence test. A CLI
    flag runs a block JSON file, so the whole pipeline is testable before any
    UI exists.
-2. **Editor.** The Blocks view with Blockly, the palette above minus loads,
+2. **Editor.** The Blocks view with the outline editor (Q1, 2026-11-28),
+   the palette above minus loads,
    the live Python panel, templates, errors on blocks, and save as `.py` with
    the trailer. Local install first, then hosted, where block designs need no
    jail.
@@ -541,6 +543,15 @@ Then the block editor:
 - **The coax shield as a wire should be easy** (was Q8), but how is still
   open. See "The feedline as a wire" above; the split feed port is the
   first thing to design and measure.
+- **Q1: our own outline editor, not Blockly** (Steve, 2026-11-28). Both were
+  prototyped on the same v1 program in the "Design with blocks" view, the
+  outline editor (`OutlineEditor.tsx`: cards, a left rule for a body,
+  drag to reorder, the same field model) and Blockly 13.4 themed from our
+  tokens. The outline editor goes forward. The Blockly editor, its converter
+  and its round-trip tests are kept on the branch
+  `archive/blocks-blockly-proto` and removed from the prototype; nothing in
+  the stored form (v1 JSON) ever depended on it. Phase 2's editor is the
+  outline editor.
 - **Q2: joins stay inside one transform stack** (Steve, 2026-11-24). A point's
   name means a position in the frame of the block it was made in, so nothing
   about it is hidden. One stack of nested transforms is the whole model, as in
