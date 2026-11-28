@@ -15,6 +15,7 @@ import {
   type SolveResponse,
 } from "../../lib/blocks";
 import { fmtSwr, fmtZ } from "../../lib/stationRail";
+import { DesignBar } from "../blocks/DesignBar";
 import { OutlineEditor } from "../blocks/OutlineEditor";
 
 // The "Design with blocks" view (prototype, blocks-ui-proto; Steve 2026-11-27:
@@ -85,6 +86,20 @@ export function BlocksView({ initial }: { initial?: Program }) {
   }, [initial]);
 
   const program = hist?.now ?? null;
+
+  // Another design replaces this one, with a fresh undo history.
+  const open = useCallback((p: Program) => {
+    setHist({ past: [], now: normalizeProgram(p), future: [] });
+    setSelected(null);
+  }, []);
+  const openTemplate = useCallback(
+    (name: string) => {
+      fetchTemplate(name)
+        .then(open)
+        .catch((e: unknown) => setFailure(e instanceof Error ? e.message : String(e)));
+    },
+    [open],
+  );
   const key = program ? canonical(program) : null;
 
   const change = useCallback((p: Program) => {
@@ -208,6 +223,7 @@ export function BlocksView({ initial }: { initial?: Program }) {
         </div>
       </div>
 
+      <DesignBar program={program} onOpen={open} onOpenTemplate={openTemplate} onChange={change} />
       <StationRow program={program} onChange={change} errors={stationErrors} />
       <div className="station-meta">
         Z is solved in free space at the station's driver. Richer feeds (apex, end, …) come

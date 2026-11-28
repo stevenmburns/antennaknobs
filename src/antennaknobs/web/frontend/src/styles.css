@@ -6140,3 +6140,12 @@ div.opt-bands-readout {
 }
 .outline-add-param { margin: var(--space-2) var(--space-3); font-size: var(--text-xs); }
 .blocks-stale { opacity: 0.55; }
+.blocks-designbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-3);
+}
+.blocks-designname { font-weight: 600; }
+.blocks-saveas { display: inline-flex; gap: var(--space-2); align-items: center; }
+.blocks-saveas input { font-size: var(--text-sm); width: 16em; }
