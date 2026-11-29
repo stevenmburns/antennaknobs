@@ -62,7 +62,7 @@ _DIPOLE = {
         },
     ],
     # Every program carries a station; the minimal one is one driver on the
-    # centre of the wire named "feed" (prototype, blocks-ui-proto).
+    # centre of the wire named "feed".
     "station": {"drivers": [{"wire": "feed", "at": "centre"}]},
 }
 

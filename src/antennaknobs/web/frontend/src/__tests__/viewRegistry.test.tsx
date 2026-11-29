@@ -95,7 +95,7 @@ describe("view metadata", () => {
       ["schematic", "Schematic"],
       // The station rail (docs/design/block-builder.md, phase S1).
       ["station", "Station"],
-      // Design with blocks (prototype, blocks-ui-proto).
+      // Design with blocks (docs/design/block-builder.md, phase 2).
       ["blocks", "Design with blocks"],
       ["files", "Files"],
       ["fill", "Fill"],

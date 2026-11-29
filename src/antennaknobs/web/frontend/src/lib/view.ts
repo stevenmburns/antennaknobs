@@ -135,10 +135,10 @@ export const VIEWS: ViewMeta[] = [
     staleWhileOptimizing: false,
     readoutStartsCollapsed: true,
   },
-  // Design with blocks (prototype, blocks-ui-proto; docs/design/block-builder.md,
-  // "What the user sees"): two block editors on one program, its Python and its
-  // impedance. Unpinned, local installs only (its /blocks routes are not
-  // mounted on the hosted app). NOT stale: it solves its own program, which an
+  // Design with blocks (docs/design/block-builder.md, "What the user sees"):
+  // the outline editor on one block program, its Python and its impedance.
+  // Unpinned, local installs only (its /blocks routes are not mounted on the
+  // hosted app, and the view then says so). NOT stale: it solves its own program, which an
   // optimizer run never touches. Its readout starts minimized: the view shows
   // its own Z.
   {

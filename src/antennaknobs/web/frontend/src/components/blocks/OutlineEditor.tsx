@@ -20,7 +20,7 @@ import {
   type Program,
 } from "../../lib/blocks";
 
-// The outline editor (prototype, blocks-ui-proto): our own React editor for a
+// The outline editor (Steve, 2026-11-28, Q1): our own React editor for a
 // block program. A block is a card; a block with a body holds its children
 // indented beneath it, the C shape drawn as a left rule. It edits the v1 JSON
 // in place: every field goes through lib/blocks' blockFields/blockFromFields.
