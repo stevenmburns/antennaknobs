@@ -25,7 +25,7 @@ takes `--builder`, or `--builder @FILE.json` anywhere a builder spec goes.
 | `params` | the knobs. `name`, `value` (a number), optional `unit` (`"m"`, `"λ"`, `"°"` or `""`, a label only), optional `min` / `max` (the slider's range, `ui_params`) |
 | `schema` | optional, `1` |
 | `body` | the blocks, run in order |
-| `station` | optional (prototype, branch `blocks-ui-proto`): `{"drivers": [{"wire": <a wire name>, "at": "centre"}]}`, below |
+| `station` | optional: `{"drivers": [{"wire": <a wire name>, "at": "centre"}]}`, below |
 
 A param's value is used as written: a `λ` unit does **not** multiply it by
 the wavelength; write `λ * width_factor` where metres are meant, as the
@@ -63,7 +63,7 @@ are refused.
 - Segment counts are never written: every wire is meshed at the design
   density by `auto_mesh`, as `n_seg=None` is in hand-written designs.
 
-## Wire names and the station (prototype, `blocks-ui-proto`)
+## Wire names and the station
 
 Steve, 2026-11-27: blocks carry no feeds; wires get names, and "there is
 always a station -- it might only have the feed driver".
@@ -160,3 +160,11 @@ the program only when the code above the trailer is exactly what that
 program generates; any hand edit raises `HandEditedError`, which carries the
 saved program for an editor that offers to open it as saved. The file is
 compared as text and never compiled or run.
+
+Design with blocks saves this file as `<file>.py` in the user-design folder
+(`POST /blocks/save`). `block_codegen.read_block_file` says what a `.py` is
+without running it: `"blocks"` (unedited), `"hand_edited"`, or neither. The
+user-design loader builds an unedited block file with the interpreter, so it
+needs no trust; a hand-edited one is ordinary Python and goes through the
+trust gate. A save never writes over a file that is not an unedited block
+file (docs/design/block-builder.md, "Round trip").
