@@ -2,7 +2,7 @@
 // the block the server names; Save writes the program as a .py and never
 // over Python; a hand-edited file offers the Round trip's choice; and on the
 // hosted app, where /blocks is not mounted, the view says it is local only.
-import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { BlocksPanel, BlocksView } from "../components/results/BlocksPanel";
 import { canonical, normalizeProgram, type Program } from "../lib/blocks";
@@ -70,11 +70,15 @@ afterEach(() => {
   vi.useRealTimers();
 });
 
-/** Past the view's debounce, then until the solve has landed. */
+/** Until the view's result answers the program on screen: the panel is
+ *  `aria-busy` from an edit until that program's render and solve (or their
+ *  failure) have landed. A condition, not a length of time; waitFor's limit
+ *  is only how long a broken view may take to fail. */
 async function settle() {
-  await act(async () => {
-    await new Promise((r) => setTimeout(r, 350));
-  });
+  await waitFor(
+    () => expect(screen.getByRole("region", { name: "Block design" }).getAttribute("aria-busy")).toBe("false"),
+    { timeout: 5000 },
+  );
 }
 
 describe("errors on blocks", () => {
@@ -259,5 +263,33 @@ describe("local installs only", () => {
     const { container } = render(<BlocksPanel size={100} fill={false} context={null} />);
     expect(container.querySelector(".blocks-thumb")).not.toBeNull();
     expect(calls).toEqual([]);
+  });
+});
+
+describe("opening another design", () => {
+  it("New, empty shows no code from the design it replaced", async () => {
+    stub((url, body) => {
+      if (url.startsWith("/blocks/template/")) return { body: DIPOLE };
+      if (url.startsWith("/blocks/render")) {
+        const p = (body as { program: Program }).program;
+        return p.body.length
+          ? { body: { errors: [], python: "class DipoleBuilder:\n    pass\n", spans: {} } }
+          : {
+              body: {
+                errors: [{ block_id: "/station/drivers/0", message: "wire: no wire is named 'feed'" }],
+                python: null,
+                spans: {},
+              },
+            };
+      }
+      return undefined;
+    });
+    render(<BlocksPanel size={400} fill context={{ design: null, onSaved: () => {} }} />);
+    await settle();
+    expect(screen.getByLabelText("Generated Python").textContent).toContain("DipoleBuilder");
+    fireEvent.change(screen.getByLabelText("Open a design"), { target: { value: "new" } });
+    await settle();
+    expect(screen.queryByLabelText("Generated Python")).toBeNull();
+    expect(screen.getByText("The program has errors; they are on their blocks.")).toBeTruthy();
   });
 });

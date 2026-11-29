@@ -188,7 +188,7 @@ export const BLOCK_SPECS: BlockSpec[] = [
 export const SPEC: Record<string, BlockSpec> = Object.fromEntries(
   BLOCK_SPECS.map((s) => [s.kind, s]),
 );
-export const PALETTE_KINDS = BLOCK_SPECS.filter((s) => s.kind !== "mirror_point").map((s) => s.kind);
+export const PALETTE_KINDS = BLOCK_SPECS.map((s) => s.kind);
 export const WIRE_KINDS = ["wire", "wire_x", "wire_y", "wire_z", "path", "loop"];
 
 // --- text <-> JSON for one field --------------------------------------------------

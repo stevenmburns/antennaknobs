@@ -104,6 +104,11 @@ export function BlocksView({
   const [solve, setSolve] = useState<SolveResponse | null>(null);
   const [failure, setFailure] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  // The program (its canonical key) the render, solve or failure on screen
+  // answers. Until it is the program being edited the view is busy
+  // (`aria-busy`): what a caller, a test included, waits on instead of a
+  // length of time.
+  const [answered, setAnswered] = useState<string | null>(null);
   const codeRef = useRef<HTMLPreElement>(null);
   const program = hist?.now ?? null;
   const key = program ? canonical(program) : null;
@@ -124,6 +129,13 @@ export function BlocksView({
     setSelected(null);
     setHandEdited(null);
     setFailure(null);
+    // The last code that rendered belongs to the design being replaced: a
+    // new one that does not render yet (New, empty: no wire named for the
+    // driver) shows no code, never the previous design's.
+    setRender(null);
+    setShown(null);
+    setSolve(null);
+    setAnswered(null);
   }, []);
   const openTemplate = useCallback(
     (name: string) => {
@@ -222,10 +234,12 @@ export function BlocksView({
           if (r.python) setShown({ python: r.python, spans: r.spans });
           setSolve(s);
           setFailure(null);
+          setAnswered(key);
         })
         .catch((e: unknown) => {
           if (controller.signal.aborted) return;
           setFailure(e instanceof Error ? e.message : String(e));
+          setAnswered(key);
         })
         .finally(() => {
           if (!controller.signal.aborted) setBusy(false);
@@ -302,7 +316,13 @@ export function BlocksView({
   const stale = !!render && render.python === null;
 
   return (
-    <div className={`station-fill blocks-fill${busy ? " station-busy" : ""}`} onKeyDown={onKeyDown}>
+    <div
+      className={`station-fill blocks-fill${busy ? " station-busy" : ""}`}
+      role="region"
+      aria-label="Block design"
+      aria-busy={key === null || answered !== key}
+      onKeyDown={onKeyDown}
+    >
       <div className="station-head">
         <div className="station-tabs" role="tablist" aria-label="Editor">
           <button onClick={undo} disabled={!hist!.past.length} title="Undo (Ctrl+Z)">
