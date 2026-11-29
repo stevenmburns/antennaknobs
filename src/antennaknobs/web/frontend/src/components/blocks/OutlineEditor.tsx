@@ -165,6 +165,12 @@ export function OutlineEditor({ program, onChange, selected, onSelect, errors }:
     if (to) setBody(moveTo(body, d.from, to));
   };
 
+  /** Which half of a card's row the pointer is over, for a drop. */
+  const dropHalf = (e: DragEvent): "before" | "after" => {
+    const r = (e.currentTarget as HTMLElement).getBoundingClientRect();
+    return e.clientY < r.top + r.height / 2 ? "before" : "after";
+  };
+
   const gap = (at: number[]) => {
     const id = at.join(".");
     return (
@@ -241,6 +247,16 @@ export function OutlineEditor({ program, onChange, selected, onSelect, errors }:
           onClick={() => onSelect(key)}
           onFocus={() => onSelect(key)}
           onKeyDown={(e) => onKey(e, path)}
+          // The card's own row is a drop target as well as the gaps: its top
+          // half puts the block before this one, its bottom half after it.
+          // A 6 px gap alone was too small to hit.
+          onDragOver={(e) => {
+            e.preventDefault();
+            setDropAt(`${path.join(".")}:${dropHalf(e)}`);
+          }}
+          onDragLeave={() => setDropAt((x) => (x?.startsWith(`${path.join(".")}:`) ? null : x))}
+          onDrop={(e) => onDrop(e, dropHalf(e) === "before" ? path : [...path.slice(0, -1), path[path.length - 1] + 1])}
+          data-drop={dropAt?.startsWith(`${path.join(".")}:`) ? dropAt.split(":")[1] : undefined}
         >
           <span
             className="outline-grip"
@@ -295,7 +311,9 @@ export function OutlineEditor({ program, onChange, selected, onSelect, errors }:
   };
 
   return (
-    <div className="outline-editor" ref={root}>
+    // data-own-arrows: the arrow keys here select and move blocks, so the
+    // session's ↑/↓ view cycling leaves them alone.
+    <div className="outline-editor" ref={root} data-own-arrows="">
       <div className="outline-palette" aria-label="Palette">
         {PALETTE_KINDS.map((k) => (
           <button
