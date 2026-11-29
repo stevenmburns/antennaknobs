@@ -186,6 +186,15 @@ describe("JSON <-> the outline editor", () => {
     expect(mast.map((b) => b.block)).toEqual(["both_sides", "wire_y", "move"]);
   });
 
+  it("offers mirror point on the palette, first in an empty design", () => {
+    const p = normalizeProgram({ ...DIPOLE, body: [] });
+    const onChange = vi.fn();
+    render(<OutlineEditor program={p} onChange={onChange} selected={null} onSelect={() => {}} errors={new Map()} />);
+    fireEvent.click(screen.getByRole("button", { name: "mirror point" }));
+    const got = onChange.mock.calls[0][0] as Program;
+    expect(got.body.map((b) => b.block)).toEqual(["mirror_point"]);
+  });
+
   it("marks the block the server names, by its pointer or its id, and no other", () => {
     const p = normalizeProgram(DIPOLE);
     const { container } = render(
