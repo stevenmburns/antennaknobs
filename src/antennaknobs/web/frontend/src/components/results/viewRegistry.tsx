@@ -40,7 +40,7 @@ import type { SmithBandPicker } from "../charts/SmithBandToggles";
 import type { HamBandSpan } from "../../lib/sweepAxis";
 import { SchematicPanel } from "./SchematicPanel";
 import { StationPanel, type StationContext } from "./StationPanel";
-import { BlocksPanel } from "./BlocksPanel";
+import { BlocksPanel, type BlocksContext } from "./BlocksPanel";
 
 // The render half of the view registry (the metadata half — id, label,
 // defaultPinned — is VIEWS in lib/view.ts, which stays component-free).
@@ -135,6 +135,10 @@ export type ViewRenderProps = {
   /** The Station view's design and request (the station rail). Optional:
    *  thumbnail call sites omit it, and the thumb draws a placeholder. */
   station?: StationContext | null;
+  /** Design with blocks' link to the session (the design it opens, and the
+   *  catalog to refresh on a save). Optional: thumbnails omit it, and the
+   *  thumb draws a placeholder. */
+  blocks?: BlocksContext | null;
   /** The Files view's texts (AK#1428). Optional: thumbnail call sites omit
    *  it, and the panel's thumb carries no text anyway. */
   files?: FilesViewData | null;
@@ -362,9 +366,9 @@ export const VIEW_RENDERERS: Record<View, (p: ViewRenderProps) => ReactElement> 
     />
   ),
   station: (p) => <StationPanel station={p.station ?? null} size={p.size} fill={p.fill} />,
-  // Live only where the stage lends the station context (thumbnails do not),
-  // the same stage-or-thumb test the Station view makes.
-  blocks: (p) => <BlocksPanel size={p.size} fill={p.fill} live={!!p.station} />,
+  // Live only where the stage lends its context (thumbnails do not), the
+  // same stage-or-thumb test the Station view makes.
+  blocks: (p) => <BlocksPanel size={p.size} fill={p.fill} context={p.blocks ?? null} />,
   files: (p) => <FilesPanel data={p.files ?? null} size={p.size} fill={p.fill} />,
   fill: (p) => (
     <FillPanel

@@ -6035,7 +6035,7 @@ div.opt-bands-readout {
 .fill-table th, .fill-table td { padding: 2px 10px 2px 0; text-align: right; font-weight: 400; }
 .fill-table th:first-child { text-align: left; }
 
-/* --- Design with blocks (prototype, blocks-ui-proto) --------------------- */
+/* --- Design with blocks (docs/design/block-builder.md, phase 2) ---------- */
 .blocks-thumb {
   display: flex;
   flex-direction: column;
@@ -6063,20 +6063,6 @@ div.opt-bands-readout {
   border-radius: var(--r-md);
   background: var(--panel);
   min-height: 260px;
-}
-.blocks-picker { margin-top: var(--space-5); }
-.blocks-picker h3 {
-  margin: 0 0 var(--space-3);
-  font-size: var(--text-xs);
-  text-transform: uppercase;
-  letter-spacing: 0.04em;
-  color: var(--muted);
-}
-.blocks-picker-list {
-  position: static;
-  max-height: none;
-  box-shadow: none;
-  border: 1px solid var(--border);
 }
 .blocks-fill .station-code div { cursor: pointer; }
 
@@ -6147,3 +6133,28 @@ div.opt-bands-readout {
 .blocks-designname { font-weight: 600; }
 .blocks-saveas { display: inline-flex; gap: var(--space-2); align-items: center; }
 .blocks-saveas input { font-size: var(--text-sm); width: 16em; }
+.blocks-file { font-weight: 400; color: var(--muted); }
+.blocks-replace { display: inline-flex; gap: var(--space-2); align-items: center; font-size: var(--text-sm); }
+.blocks-handedited {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-3);
+  align-items: center;
+  padding: var(--space-3) var(--space-4);
+  border: 1px solid var(--danger-border);
+  background: var(--danger-bg);
+  border-radius: var(--r-xs);
+  font-size: var(--text-sm);
+}
+.blocks-handedited > div { flex-basis: 100%; }
+/* The picker's "blocks" tag (Q3): a block design sits among the user
+   designs, marked, not in a group of its own. */
+.combobox-tag {
+  margin-left: var(--space-3);
+  padding: 0 var(--space-2);
+  border: 1px solid var(--border);
+  border-radius: var(--r-xs);
+  font-size: var(--text-xs);
+  color: var(--muted);
+  vertical-align: middle;
+}

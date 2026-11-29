@@ -1,5 +1,5 @@
-// "Design with blocks" (prototype, blocks-ui-proto): the block program as the
-// page holds it, and the field model the outline editor reads and writes.
+// "Design with blocks": the block program as the page holds it, the field
+// model the outline editor reads and writes, and the /blocks endpoints.
 //
 // The stored form is v1 JSON (docs/design/block-json-v1.md) and nothing else:
 // the outline editor edits it in place, every field through the functions
@@ -543,9 +543,36 @@ export class BlocksRequestError extends Error {
   constructor(
     message: string,
     readonly status: number,
+    /** The block errors a refused save names, each on its block. */
+    readonly errors: BlockErr[] = [],
+    /** A refused save's name is taken: by a block file, or by Python. */
+    readonly takenBy: "blocks" | "python" | null = null,
   ) {
     super(message);
   }
+}
+
+async function failure(r: Response): Promise<BlocksRequestError> {
+  let detail = `${r.status} ${r.statusText}`;
+  let errors: BlockErr[] = [];
+  let takenBy: "blocks" | "python" | null = null;
+  try {
+    const j = (await r.json()) as { detail?: unknown };
+    const d = j.detail;
+    if (typeof d === "string") detail = d;
+    else if (d && typeof d === "object") {
+      const o = d as { message?: unknown; errors?: unknown; taken_by?: unknown };
+      if (typeof o.message === "string") detail = o.message;
+      if (o.taken_by === "blocks" || o.taken_by === "python") takenBy = o.taken_by;
+      if (Array.isArray(o.errors)) {
+        errors = o.errors as BlockErr[];
+        detail = errors.map((e) => e.message).join("; ") || detail;
+      }
+    }
+  } catch {
+    // not JSON: keep the status line
+  }
+  return new BlocksRequestError(detail, r.status, errors, takenBy);
 }
 
 async function post<T>(path: string, body: unknown, signal?: AbortSignal): Promise<T> {
@@ -556,16 +583,7 @@ async function post<T>(path: string, body: unknown, signal?: AbortSignal): Promi
   };
   if (signal) init.signal = signal;
   const r = await apiFetch(path, init);
-  if (!r.ok) {
-    let detail = `${r.status} ${r.statusText}`;
-    try {
-      const j = (await r.json()) as { detail?: unknown };
-      if (typeof j.detail === "string") detail = j.detail;
-    } catch {
-      // not JSON: keep the status line
-    }
-    throw new BlocksRequestError(detail, r.status);
-  }
+  if (!r.ok) throw await failure(r);
   return (await r.json()) as T;
 }
 
@@ -579,3 +597,35 @@ export async function fetchTemplate(name: string): Promise<Program> {
   if (!r.ok) throw new BlocksRequestError(`${r.status} ${r.statusText}`, r.status);
   return (await r.json()) as Program;
 }
+
+// --- saved designs: .py files in the user-design folder ---------------------------
+
+/** A block file in the designs folder. `file` is the name Save writes it back
+ *  under (null for one outside the folder's top level); `state` is
+ *  "hand_edited" once its code no longer matches its blocks. */
+export type SavedDesign = {
+  design: string;
+  file: string | null;
+  name: string | null;
+  state: "blocks" | "hand_edited";
+};
+export type OpenedDesign = SavedDesign & { program: Program; message?: string };
+export type SavedFile = { design: string; file: string; path: string };
+
+export async function listSavedDesigns(): Promise<SavedDesign[]> {
+  const r = await apiFetch("/blocks/designs");
+  if (!r.ok) throw await failure(r);
+  return ((await r.json()) as { designs: SavedDesign[] }).designs;
+}
+
+export async function openSavedDesign(design: string): Promise<OpenedDesign> {
+  const r = await apiFetch(`/blocks/open?design=${encodeURIComponent(design)}`);
+  if (!r.ok) throw await failure(r);
+  return (await r.json()) as OpenedDesign;
+}
+
+/** Saves `program` as `<file>.py` in the designs folder. A 409 means the
+ *  name is taken: by a block file (pass `overwrite` to replace it) or by
+ *  Python someone wrote or edited by hand, which is never replaced. */
+export const saveProgram = (program: Program, file: string, overwrite = false) =>
+  post<SavedFile>("/blocks/save", { program, file, overwrite });
