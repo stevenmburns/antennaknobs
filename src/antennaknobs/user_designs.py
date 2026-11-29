@@ -160,12 +160,26 @@ def load_user_file(path: Path, *, trust: bool | None = None):
     A ``.nec`` / ``.ssn`` file is data, not code: it goes through
     ``file_designs.builder_from_file`` (the CLI's ``@file`` loader), which
     parses and never executes, so the trust gate does not apply and ``trust``
-    is ignored.
+    is ignored. So is a ``.py`` the block builder saved and nobody has edited
+    since (``block_codegen.read_block_file``): its blocks are run by the
+    interpreter, ``block_design.blocks_builder``.
     """
     if is_deck_file(path):
         from .file_designs import builder_from_file
 
         return "design", builder_from_file(str(path))
+    # A file the block builder saved, unedited (docs/design/block-builder.md,
+    # "Round trip"): its code is exactly what its trailer's program generates,
+    # so the interpreter builds it and the file is never executed, as a deck
+    # is never executed. One hand edit and it is ordinary Python again, which
+    # goes through the trust gate below like any other.
+    from .block_codegen import read_block_file
+
+    state, tree = read_block_file(path)
+    if state == "blocks":
+        from .block_design import blocks_builder
+
+        return "design", blocks_builder(tree)
     if trust is None:
         trust = design_trust.is_trusted(path)
     if not trust:

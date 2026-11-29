@@ -23,9 +23,10 @@ from __future__ import annotations
 import base64
 import binascii
 import json
+from pathlib import Path
 
 from . import block_expr as bx
-from .block_design import PLANE_AXIS, compile_program
+from .block_design import MAX_FILE_BYTES, PLANE_AXIS, compile_program
 
 TRAILER_PREFIX = "# antennaknobs-blocks: v1 "
 _INDENT = "    "
@@ -333,3 +334,33 @@ def reopen(text) -> dict:
     if text != expected:
         raise HandEditedError(tree)
     return tree
+
+
+#: A saved block file is its code plus a base64 trailer of a program of at
+#: most ``MAX_FILE_BYTES``: a file far past that is not one, and is not read.
+MAX_SAVED_BYTES = 4 * MAX_FILE_BYTES
+
+
+def read_block_file(path) -> tuple[str | None, dict | None]:
+    """What a ``.py`` file is to the block builder, without running it:
+    ``("blocks", tree)`` when it is exactly what its trailer generates,
+    ``("hand_edited", tree)`` when it carries a trailer its code no longer
+    matches (``tree`` is the program as it was saved), and ``(None, None)``
+    for a file with no readable trailer, which is hand-written Python."""
+    p = Path(path)
+    try:
+        if p.suffix != ".py" or p.stat().st_size > MAX_SAVED_BYTES:
+            return None, None
+        text = p.read_text(encoding="utf-8")
+    except (OSError, UnicodeDecodeError):
+        return None, None
+    # The cheap test first: a hand-written file has no trailer line.
+    if TRAILER_PREFIX not in text:
+        return None, None
+    try:
+        return "blocks", reopen(text)
+    except HandEditedError as exc:
+        return "hand_edited", exc.tree
+    except (NotABlocksFileError, RecursionError):
+        # RecursionError: a trailer of JSON nested past the parser's depth.
+        return None, None

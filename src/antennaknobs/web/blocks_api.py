@@ -1,12 +1,11 @@
-"""The "Design with blocks" view's endpoints, under /blocks (prototype,
-blocks-ui-proto; docs/design/block-builder.md, "What the user sees").
+"""The "Design with blocks" view's endpoints, under /blocks
+(docs/design/block-builder.md, "What the user sees" and "Round trip").
 
-Every endpoint takes a block program, v1 JSON (docs/design/block-json-v1.md)
-with the prototype's ``station`` and wire ``name`` fields, and never anything
-an editor library serialises: the program is the same whichever editor made
-it. The engine's bounds hold here as they do on the CLI (``compile_program``
-checks the tree, ``run`` caps wires and steps), and the body is capped at the
-block file's own size.
+Every endpoint takes a block program, v1 JSON (docs/design/block-json-v1.md),
+never anything an editor library serialises: the program is the same
+whichever editor made it. The engine's bounds hold here as they do on the
+CLI (``compile_program`` checks the tree, ``run`` caps wires and steps), and
+the body is capped at the block file's own size.
 
 - ``POST /blocks/check``: the compile errors, each on the block that caused
   it (its ``id`` or JSON pointer).
@@ -14,21 +13,34 @@ block file's own size.
   it wrote.
 - ``POST /blocks/solve``: the design solved in free space on momwire's default
   engine, fed where the station's driver says; Z and SWR against 50 ohms.
+- ``GET /blocks/designs``: the block files in the user-design folders, and
+  whether each still reopens as blocks.
+- ``GET /blocks/open?design=user.<name>``: a saved block design's program.
+- ``POST /blocks/save``: the program as a ``.py`` with its trailer, in the
+  designs folder, where it joins the user designs (Steve, 2026-11-29, Q3).
+  It never writes over a file that is not an unedited block file.
 
 Local installs only, like the station rail: the solve has none of the hosted
-solve path's guards.
+solve path's guards, and the hosted app has no designs folder to save into
+(Steve, 2026-11-29, Q4: hosted sharing of block designs comes later).
 """
 
 from __future__ import annotations
 
 import json
+import os
+import re
+import tempfile
 import time
+from pathlib import Path
+from typing import Annotated
 
-from fastapi import APIRouter, HTTPException
+from fastapi import APIRouter, HTTPException, Query
 from fastapi.concurrency import run_in_threadpool
 
 from .. import block_codegen as cg
 from .. import block_design as bd
+from .. import user_designs as ud
 from ..block_templates import NAMES, template
 from ..wire_catalog import WIRES
 
@@ -119,6 +131,133 @@ def solve(body) -> dict:
     }
 
 
+# --- saved designs ----------------------------------------------------------------
+
+# A saved design's file name, without ``.py``: a user design's name is its
+# file name, so the same rule as a block name, and never private (``_``) or
+# one of the scaffold's templates.
+_FILE = re.compile(r"[A-Za-z][A-Za-z0-9_]{0,63}")
+_RESERVED_FILES = {"TEMPLATE", "TERRAIN_TEMPLATE"}
+
+
+def _check_file(file) -> str:
+    if not isinstance(file, str) or not _FILE.fullmatch(file):
+        raise HTTPException(
+            status_code=422,
+            detail="a file name is letters, digits and _, a letter first, at "
+            "most 64 characters",
+        )
+    if file in _RESERVED_FILES:
+        raise HTTPException(
+            status_code=422, detail=f"{file} is the scaffold's own file"
+        )
+    return file
+
+
+def _own_file(path: Path) -> str | None:
+    """The file name ``save`` writes ``path`` back under: a file at the top
+    of the designs folder. One elsewhere (a subfolder, ``./antenna_designs``)
+    opens, and saves under a name of its own."""
+    folder = ud.default_user_dir()
+    try:
+        if path.parent.resolve() == folder.resolve() and _FILE.fullmatch(path.stem):
+            return path.stem
+    except OSError:
+        return None
+    return None
+
+
+def designs() -> dict:
+    out = []
+    for name, path in ud.iter_design_files():
+        state, tree = cg.read_block_file(path)
+        if state is None:
+            continue
+        out.append(
+            {
+                "design": f"{ud.USER_NS}.{name}",
+                "file": _own_file(path),
+                "name": tree.get("name") if isinstance(tree, dict) else None,
+                "state": state,
+            }
+        )
+    out.sort(key=lambda d: d["design"])
+    return {"designs": out, "folder": str(ud.default_user_dir())}
+
+
+def open_design(design: str) -> dict:
+    prefix = f"{ud.USER_NS}."
+    path = (
+        ud.find_design_file(design[len(prefix) :])
+        if design.startswith(prefix)
+        else None
+    )
+    if path is None:
+        raise HTTPException(
+            status_code=404, detail=f"no user design is named {design!r}"
+        )
+    state, tree = cg.read_block_file(path)
+    if state is None:
+        raise HTTPException(
+            status_code=422,
+            detail=f"{path.name} is Python written by hand, not a block design",
+        )
+    out = {"design": design, "file": _own_file(path), "state": state, "program": tree}
+    if state == "hand_edited":
+        # Round trip: the builder says so, and never guesses a parse.
+        out["message"] = (
+            f"{path.name} was edited by hand after it was saved from blocks, so "
+            "its code no longer matches its blocks."
+        )
+        out["file"] = None
+    return out
+
+
+def save(body) -> dict:
+    tree = _program(body)
+    file = _check_file(body.get("file"))
+    overwrite = body.get("overwrite") is True
+    try:
+        text = cg.generate(tree)
+    except bd.BlockProgramError as exc:
+        raise HTTPException(status_code=422, detail={"errors": exc.as_dicts()}) from exc
+    folder = ud.default_user_dir()
+    target = folder / f"{file}.py"
+    if target.exists():
+        state, _ = cg.read_block_file(target)
+        if state != "blocks":
+            # Never silently overwritten: a hand-written or hand-edited file
+            # is the user's own Python.
+            what = "written" if state is None else "edited"
+            raise HTTPException(
+                status_code=409,
+                detail={
+                    "taken_by": "python",
+                    "message": f"{target.name} is Python {what} by hand; save "
+                    "the blocks under another name",
+                },
+            )
+        if not overwrite:
+            raise HTTPException(
+                status_code=409,
+                detail={
+                    "taken_by": "blocks",
+                    "message": f"{target.name} is already saved from blocks",
+                },
+            )
+    folder.mkdir(parents=True, exist_ok=True)
+    # Written beside and swapped in, so a reader never sees half a file.
+    fd, tmp = tempfile.mkstemp(dir=folder, prefix=f".{file}.", suffix=".tmp")
+    try:
+        with os.fdopen(fd, "w", encoding="utf-8", newline="\n") as fh:
+            fh.write(text)
+        Path(tmp).replace(target)
+    except BaseException:
+        Path(tmp).unlink(missing_ok=True)
+        raise
+    return {"design": f"{ud.USER_NS}.{file}", "file": file, "path": str(target)}
+
+
 def palette() -> dict:
     return {"templates": list(NAMES), "wire_specs": sorted(WIRES)}
 
@@ -149,3 +288,18 @@ async def render_endpoint(body: dict):
 @router.post("/solve")
 async def solve_endpoint(body: dict):
     return await run_in_threadpool(solve, body)
+
+
+@router.get("/designs")
+async def designs_endpoint():
+    return await run_in_threadpool(designs)
+
+
+@router.get("/open")
+async def open_endpoint(design: Annotated[str, Query()]):
+    return await run_in_threadpool(open_design, design)
+
+
+@router.post("/save")
+async def save_endpoint(body: dict):
+    return await run_in_threadpool(save, body)
