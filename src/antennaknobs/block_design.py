@@ -217,8 +217,8 @@ _DESIGN_KEYS = (
     {"block", "name", "freq_mhz", "body"},
     {"params", "id", "schema", "station"},
 )
-# The station (prototype, blocks-ui-proto; Steve 2026-11-27: "there is always
-# a station -- it might only have the feed driver"). A driver names a wire by
+# The station (Steve 2026-11-27: "there is always a station -- it might only
+# have the feed driver"). A driver names a wire by
 # the ``name`` a wire block gave it and a position on it; "centre" is the only
 # position here. The driver becomes ``ex`` on that wire, so the code a fed
 # design generates is what a ``feed: "centre"`` wire generates.
