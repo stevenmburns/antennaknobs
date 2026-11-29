@@ -1,36 +1,25 @@
-import { beforeEach, describe, expect, it } from "vitest";
-import { canonical } from "../lib/blocks";
-import { deleteDesign, emptyProgram, freeName, isSaved, readSaved, saveDesign } from "../lib/blockStore";
+import { describe, expect, it } from "vitest";
+import { emptyProgram, FILE_RE, fileStem, freeName } from "../lib/blockStore";
 
-describe("saved block designs (prototype, this browser only)", () => {
-  beforeEach(() => localStorage.clear());
-
+describe("naming and starting block designs", () => {
   it("an empty canvas has no blocks and the minimal station", () => {
     const p = emptyProgram("Untitled");
     expect(p.body).toEqual([]);
     expect(p.station).toEqual({ drivers: [{ wire: "feed", at: "centre" }] });
   });
 
-  it("a saved design reads back as the same program, and a copy is a second name", () => {
-    const p = emptyProgram("Mine");
-    expect(saveDesign(p)).toBe(true);
-    expect(canonical(readSaved()["Mine"])).toBe(canonical(p));
-    expect(isSaved(p, readSaved())).toBe(true);
-    expect(isSaved({ ...p, freq_mhz: 7.1 }, readSaved())).toBe(false);
-    expect(freeName("Mine", readSaved())).toBe("Mine 2");
-    saveDesign({ ...p, name: "Mine copy" });
-    expect(Object.keys(readSaved()).sort()).toEqual(["Mine", "Mine copy"]);
+  it("a design's name suggests a file name the server accepts", () => {
+    expect(fileStem("My Dipole")).toBe("my_dipole");
+    expect(fileStem("2-el Yagi (20 m)")).toBe("blocks_2_el_yagi_20_m");
+    expect(fileStem("Hentenna")).toBe("hentenna");
+    expect(fileStem("Ω loop")).toBe("loop");
+    expect(fileStem("x".repeat(80))).toHaveLength(64);
+    for (const n of ["My Dipole", "2-el Yagi (20 m)", "Ω loop", "_x_", "x".repeat(80)])
+      expect(FILE_RE.test(fileStem(n))).toBe(true);
   });
 
-  it("deleting a name leaves the others", () => {
-    saveDesign(emptyProgram("A"));
-    saveDesign(emptyProgram("B"));
-    deleteDesign("A");
-    expect(Object.keys(readSaved())).toEqual(["B"]);
-  });
-
-  it("unreadable storage reads as nothing saved", () => {
-    localStorage.setItem("antennaknobs.blocks.designs.v1", "not json");
-    expect(readSaved()).toEqual({});
+  it("a name already taken gets a number", () => {
+    expect(freeName("dipole", [])).toBe("dipole");
+    expect(freeName("dipole", ["dipole", "dipole_2"])).toBe("dipole_3");
   });
 });

@@ -164,6 +164,10 @@ export type NoteList = { lead: string; items: string[] };
 export type ExampleDescriptor = {
   name: string;
   label: string;
+  /** A user design saved from Design with blocks, unedited since: the
+   *  picker tags it "blocks" and picking it opens that view (Steve,
+   *  2026-11-29, Q3). Absent from a server predating it. */
+  blocks?: boolean;
   multi_feed: boolean;
   param_schema: SchemaItem[];
   result_schema: ResultSchemaItem[];

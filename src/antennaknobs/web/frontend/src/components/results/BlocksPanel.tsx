@@ -4,32 +4,54 @@ import {
   canonical,
   fetchTemplate,
   keyAtLine,
+  listSavedDesigns,
   MINIMAL_STATION,
   normalizeProgram,
+  openSavedDesign,
   renderProgram,
+  saveProgram,
   solveProgram,
   wireNames,
   type BlockErr,
+  type OpenedDesign,
   type Program,
   type RenderResponse,
+  type SavedDesign,
   type SolveResponse,
 } from "../../lib/blocks";
+import { emptyProgram, freeName } from "../../lib/blockStore";
 import { fmtSwr, fmtZ } from "../../lib/stationRail";
 import { DesignBar } from "../blocks/DesignBar";
 import { OutlineEditor } from "../blocks/OutlineEditor";
 
-// The "Design with blocks" view (prototype, blocks-ui-proto). One program,
-// v1 JSON, held here and edited in our own outline editor: Steve, 2026-11-28,
-// chose it over Blockly after both were prototyped on the same program (the
-// Blockly editor is kept on the branch archive/blocks-blockly-proto). Every
-// edit is checked, rendered as Python and solved on the server (/blocks),
-// debounced. Errors sit on the block the server names.
+// The "Design with blocks" view (docs/design/block-builder.md, phase 2). One
+// program, v1 JSON, held here and edited in our own outline editor (Steve,
+// 2026-11-28, Q1). Every edit is checked, rendered as Python and solved on
+// the server (/blocks), debounced. Errors sit on the block the server names,
+// by its id or JSON pointer. Save writes the design as a `.py` with its
+// trailer in the designs folder, where it joins the user designs (Q3).
 
 const DEBOUNCE_MS = 300;
 const HISTORY = 100;
 
-export function BlocksPanel({ size, fill, live }: { size: number; fill: boolean; live: boolean }) {
-  if (!live) {
+/** What the session lends the view: the design on screen when it is a saved
+ *  block design (the picker's "blocks" tag), which the view then opens, and
+ *  a way to tell the catalog a design was saved. */
+export type BlocksContext = {
+  design: string | null;
+  onSaved: (design: string) => void;
+};
+
+export function BlocksPanel({
+  size,
+  fill,
+  context,
+}: {
+  size: number;
+  fill: boolean;
+  context: BlocksContext | null;
+}) {
+  if (!context) {
     return (
       <div className="blocks-thumb" style={fill ? undefined : { width: size, height: size }}>
         <div className="blocks-thumb-stack">
@@ -41,7 +63,7 @@ export function BlocksPanel({ size, fill, live }: { size: number; fill: boolean;
       </div>
     );
   }
-  const body = <BlocksView />;
+  const body = <BlocksView design={context.design} onSaved={context.onSaved} />;
   return fill ? body : (
     <div className="station-box" style={{ width: size, height: size }}>
       {body}
@@ -50,11 +72,30 @@ export function BlocksPanel({ size, fill, live }: { size: number; fill: boolean;
 }
 
 type History = { past: Program[]; now: Program; future: Program[] };
+/** The file the open program saves to, and the program as it was opened or
+ *  last saved (canonical), which "unsaved changes" is measured from. */
+type Doc = { file: string | null; base: string };
+/** A block file whose code was edited by hand: the Round trip's choice. */
+type HandEdited = { design: string; message: string; program: Program };
 
-export function BlocksView({ initial }: { initial?: Program }) {
+export function BlocksView({
+  initial,
+  design = null,
+  onSaved,
+}: {
+  initial?: Program;
+  design?: string | null;
+  onSaved?: (design: string) => void;
+}) {
   const [hist, setHist] = useState<History | null>(
     initial ? { past: [], now: normalizeProgram(initial), future: [] } : null,
   );
+  const [doc, setDoc] = useState<Doc>(() => ({
+    file: null,
+    base: initial ? canonical(normalizeProgram(initial)) : "",
+  }));
+  const [saved, setSaved] = useState<SavedDesign[]>([]);
+  const [handEdited, setHandEdited] = useState<HandEdited | null>(null);
   const [selected, setSelected] = useState<string | null>(null);
   const [render, setRender] = useState<RenderResponse | null>(null);
   // The last Python that rendered, with its spans: shown (marked stale)
@@ -64,11 +105,64 @@ export function BlocksView({ initial }: { initial?: Program }) {
   const [failure, setFailure] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const codeRef = useRef<HTMLPreElement>(null);
+  const program = hist?.now ?? null;
+  const key = program ? canonical(program) : null;
+  const dirty = key !== null && key !== doc.base;
 
+  const say = (e: unknown) => setFailure(e instanceof Error ? e.message : String(e));
+  const refreshSaved = useCallback(() => {
+    listSavedDesigns()
+      .then(setSaved)
+      .catch(() => setSaved([]));
+  }, []);
+
+  // Another design replaces this one, with a fresh undo history.
+  const open = useCallback((p: Program, file: string | null) => {
+    const n = normalizeProgram(p);
+    setHist({ past: [], now: n, future: [] });
+    setDoc({ file, base: canonical(n) });
+    setSelected(null);
+    setHandEdited(null);
+    setFailure(null);
+  }, []);
+  const openTemplate = useCallback(
+    (name: string) => {
+      fetchTemplate(name)
+        .then((p) => open(p, null))
+        .catch(say);
+    },
+    [open],
+  );
+  const opened = useCallback(
+    (d: OpenedDesign) => {
+      if (d.state === "blocks") open(d.program, d.file);
+      else setHandEdited({ design: d.design, message: d.message ?? "", program: d.program });
+    },
+    [open],
+  );
+  const openSaved = useCallback(
+    (name: string) => {
+      openSavedDesign(name).then(opened).catch(say);
+    },
+    [opened],
+  );
+
+  // The first program: the session's block design when it has one, else the
+  // dipole template. Later, picking a block design in the antenna picker
+  // opens it here, once per pick.
+  const lastDesign = useRef<string | null>(null);
   useEffect(() => {
     if (initial) return;
+    if (design) {
+      if (design === lastDesign.current) return;
+      lastDesign.current = design;
+      openSavedDesign(design).then(opened).catch(say);
+      return;
+    }
+    if (lastDesign.current !== null || hist) return;
+    lastDesign.current = "";
     fetchTemplate("dipole")
-      .then((p) => setHist({ past: [], now: normalizeProgram(p), future: [] }))
+      .then((p) => open(p, null))
       .catch((e: unknown) =>
         setFailure(
           e instanceof BlocksRequestError && e.status === 404
@@ -78,24 +172,23 @@ export function BlocksView({ initial }: { initial?: Program }) {
               : String(e),
         ),
       );
-  }, [initial]);
+  }, [initial, design, hist, open, opened]);
+  useEffect(() => {
+    // The saved designs, for Open: fetched once here, and again after a save.
+    if (!initial) refreshSaved();
+  }, [initial, refreshSaved]);
 
-  const program = hist?.now ?? null;
-
-  // Another design replaces this one, with a fresh undo history.
-  const open = useCallback((p: Program) => {
-    setHist({ past: [], now: normalizeProgram(p), future: [] });
-    setSelected(null);
-  }, []);
-  const openTemplate = useCallback(
-    (name: string) => {
-      fetchTemplate(name)
-        .then(open)
-        .catch((e: unknown) => setFailure(e instanceof Error ? e.message : String(e)));
+  const save = useCallback(
+    async (file: string, overwrite: boolean) => {
+      if (!program) return;
+      const r = await saveProgram(program, file, overwrite);
+      setDoc({ file: r.file, base: canonical(program) });
+      lastDesign.current = r.design;
+      refreshSaved();
+      onSaved?.(r.design);
     },
-    [open],
+    [program, refreshSaved, onSaved],
   );
-  const key = program ? canonical(program) : null;
 
   const change = useCallback((p: Program) => {
     setHist((h) => {
@@ -164,15 +257,32 @@ export function BlocksView({ initial }: { initial?: Program }) {
     el?.scrollIntoView?.({ block: "nearest" });
   }, [lit]);
 
+  const handNotice = handEdited && (
+    <div className="blocks-handedited" role="alert">
+      <div>{handEdited.message}</div>
+      <button
+        onClick={() =>
+          // As saved, and as a copy: the hand-edited file is the user's
+          // Python now, and Save never writes over it.
+          open(handEdited.program, null)
+        }
+      >
+        Open the blocks as they were saved, as a new copy
+      </button>
+      <button onClick={() => setHandEdited(null)}>Keep it as Python</button>
+    </div>
+  );
+
   if (!program) {
     return (
       <div className="station-fill">
+        {handNotice}
         {failure ? (
           <div className="station-error" role="alert">
             {failure}
           </div>
         ) : (
-          <div className="station-empty">Opening the dipole…</div>
+          !handNotice && <div className="station-empty">Opening the design…</div>
         )}
       </div>
     );
@@ -186,7 +296,8 @@ export function BlocksView({ initial }: { initial?: Program }) {
   };
   const editorProps = { program, onChange: change, selected, onSelect: setSelected, errors };
   const stationErrors = [...errors].filter(([k]) => k.startsWith("/station"));
-  const elsewhere = errorList.filter((e) => e.block_id === "/");
+  // The design's own errors (block_id "/": a refusal from the pipeline after
+  // the blocks, or the design's fields) sit on the design header.
   const python = shown?.python ?? null;
   const stale = !!render && render.python === null;
 
@@ -201,27 +312,28 @@ export function BlocksView({ initial }: { initial?: Program }) {
             Redo
           </button>
         </div>
-        <div className="station-meta">
-          Prototype · the outline editor
-        </div>
       </div>
 
-      <DesignBar program={program} onOpen={open} onOpenTemplate={openTemplate} onChange={change} />
+      <DesignBar
+        program={program}
+        file={doc.file}
+        dirty={dirty}
+        saved={saved}
+        onNew={() =>
+          open(emptyProgram(freeName("Untitled", saved.map((d) => d.name ?? ""))), null)
+        }
+        onOpenTemplate={openTemplate}
+        onOpenSaved={openSaved}
+        onSave={save}
+      />
+      {handNotice}
       <StationRow program={program} onChange={change} errors={stationErrors} />
-      <div className="station-meta">
-        Z is solved in free space at the station's driver. Richer feeds (apex, end, …) come
-        later from the Station view's rail.
-      </div>
+      <div className="station-meta">Z is solved in free space at the station's driver.</div>
       {failure && (
         <div className="station-error" role="alert">
           {failure}
         </div>
       )}
-      {elsewhere.map((e) => (
-        <div key={e.message} className="station-error" role="alert">
-          {e.message}
-        </div>
-      ))}
 
       <div className="blocks-editor-area outline">
         <OutlineEditor {...editorProps} />
@@ -279,7 +391,6 @@ export function BlocksView({ initial }: { initial?: Program }) {
           ) : (
             <div className="station-empty">{solve ? "Not solved: see the errors." : "Solving…"}</div>
           )}
-          <PickerPlacement name={program.name} />
         </section>
       </div>
     </div>
@@ -341,30 +452,6 @@ function StationRow({
           </div>
         )),
       )}
-    </div>
-  );
-}
-
-/** Where a saved block design would sit: its own group in the design
- *  picker (Steve, 2026-11-27). The prototype does not save. */
-function PickerPlacement({ name }: { name: string }) {
-  return (
-    <div className="blocks-picker" aria-label="Where saved block designs go">
-      <h3>In the design picker (not saved yet)</h3>
-      <ul className="combobox-list blocks-picker-list">
-        <li className="combobox-group">
-          <div className="combobox-group-label">My block designs</div>
-          <ul>
-            <li className="combobox-option is-selected">{name}</li>
-          </ul>
-        </li>
-        <li className="combobox-group">
-          <div className="combobox-group-label">Dipoles</div>
-          <ul>
-            <li className="combobox-option">…the catalog, as today</li>
-          </ul>
-        </li>
-      </ul>
     </div>
   );
 }

@@ -345,6 +345,7 @@ import { useOptimizer } from "./useOptimizer";
 import { useEngineFiles } from "./useEngineFiles";
 import { useSchematic } from "./useSchematic";
 import type { StationContext } from "../results/StationPanel";
+import type { BlocksContext } from "../results/BlocksPanel";
 import { useSolveChannel } from "./useSolveChannel";
 import { useSolverSlots } from "./useSolverSlots";
 import { gridCells, gridShape, useViewPrefs, withChartCopies } from "./useViewPrefs";
@@ -1480,6 +1481,22 @@ function DesignSessionBody({
     },
     orientation: uiDefaults.orientation,
   });
+  // A saved block design picked in the antenna picker (its "blocks" tag,
+  // Steve 2026-11-29, Q3) opens in Design with blocks as well as on the
+  // workbench; every other design is picked as before.
+  const pickDesign = (name: string) => {
+    setGeometry(name);
+    if (examples.find((e) => e.name === name)?.blocks) setView("blocks");
+  };
+  // What Design with blocks borrows from the session: the design on screen
+  // when it is a block design (the view opens it), and, on a save, a catalog
+  // re-read so the file joins the picker, then that design on the workbench.
+  const blocksContext: BlocksContext = {
+    design: currentExample?.blocks ? geometry : null,
+    onSaved: (design) => {
+      void reloadCatalog().then(() => setGeometry(design));
+    },
+  };
 
   // "Save as my defaults" (AK#1492): the session's switches, ground and slots
   // as the startup settings file, then a one-line note saying where it went.
@@ -4107,7 +4124,7 @@ function DesignSessionBody({
           currentExample={currentExample}
           geomFilter={geomFilter}
           setGeomFilter={setGeomFilter}
-          setGeometry={setGeometry}
+          setGeometry={pickDesign}
           currentVariant={currentVariant}
           selectVariant={selectVariant}
           examplesError={examplesError}
@@ -5680,6 +5697,7 @@ function DesignSessionBody({
       schematicSvg={schematicSvg}
       schematicUnavailable={schematicUnavailable}
       station={stationContext}
+      blocks={blocksContext}
       files={files}
       fillRefusal={fillRefusal}
       sweepFill={primaryFreq.stale ? null : primaryFreq.fillReport}

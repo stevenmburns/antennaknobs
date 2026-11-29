@@ -128,6 +128,11 @@ export function GeometryCombobox({
                         title={deckTitleFor(ex.name)}
                       >
                         {ex.label}
+                        {ex.blocks && (
+                          <span className="combobox-tag" title="Made in Design with blocks">
+                            blocks
+                          </span>
+                        )}
                       </li>
                     );
                   })}
