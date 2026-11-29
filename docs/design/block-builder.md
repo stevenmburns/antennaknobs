@@ -1,8 +1,10 @@
 # Block builder: a Scratch-style way to write antenna designs
 
-Status: proposal (2026-11-23). Nothing here is built yet. Two editors
-share one design: **Blocks** for the antenna, and the **Station** rail for
-everything between it and the rig.
+Status (2026-11-29): written as a proposal on 2026-11-23. Built so far: the
+station rail (S1, the Station view), the block spine (phase 1) and the block
+editor (phase 2, the "Design with blocks" view, local installs). Two editors
+share one design: **Design with blocks** for the antenna, and the
+**Station** rail for everything between it and the rig.
 
 ## The problem
 
@@ -203,6 +205,27 @@ without the block builder, and a person can read it top to bottom.
   user edited the Python by hand, the builder says so and offers either
   "open the blocks as they were saved (your hand edits will be lost)" or
   "keep it as Python". It never guesses a parse of hand-written code.
+- **What Save and Open do** (decided in phase 2, 2026-11-29; the points
+  above do not settle them):
+  - Save writes `<file>.py` at the top of the designs folder
+    (`~/.antennaknobs/designs`), the file name being letters, digits and
+    `_`. It replaces a file there only when that file is itself an unedited
+    block file, and only after a yes. A file of hand-written Python, or a
+    block file edited by hand, is never written over: the save is refused
+    and the blocks go under another name.
+  - A block file nobody has edited is data: the user-design loader builds it
+    with the interpreter (`blocks_builder`), never executes it, and so it
+    needs no trust, as a deck needs none. That is what the picker's "blocks"
+    tag means. One hand edit makes it Python: it loses the tag and goes
+    through the trust gate like any user design.
+  - Opening a hand-edited file offers "open the blocks as they were saved"
+    as a **new copy** with no file, so the hand-edited file is kept and Save
+    asks for a name, or "keep it as Python". The hand edits are therefore
+    never lost by a later Save; this is a narrowing of the first bullet's
+    "your hand edits will be lost", which is now true only of the copy.
+  - A file whose code no longer matches because the code generator changed
+    since it was saved reads as hand-edited too: the comparison is the
+    file's text against what today's codegen writes.
 - **Catalog designs as starting points:** templates are block programs
   written to generate code close to their catalog twins (dipole, inverted
   vee, hentenna), not imports of the catalog files.
@@ -341,17 +364,17 @@ station looks like. Here:
   (`auto_match.py`) already computes Z looking toward the antenna at an
   internal node, and is the template.
 
-### Prototype (throwaway)
+### What shipped first (was "Prototype (throwaway)")
 
-Before S1 proper, a prototype to see whether code + gallery reads well. It
-may be thrown away, so it skips polish:
+The plan was a throwaway standalone page before S1. It was not built: S1
+went straight to the Station view in the view registry (2026-11-25), with
+the chain model, codegen and reading back (`station_rail.py`), the `/station`
+endpoints with junction probes and A/B rails, and the gallery, over any
+design. Ghost placements are still to come.
 
-- a standalone page, not a carousel view, so no view registry or fixtures
-  move;
-- a chain model, codegen and placement enumeration in one backend module,
-  with the codegen gate (catalog chains reproduce the catalog networks);
-- one design's antenna to start, at one frequency;
-- no probes, no ghost placements, no reading code back.
+The block editor took the same route: its prototype (branch
+`blocks-ui-proto`, two editors on one program, Q1) became phase 2 in place.
+What shipped is under "Phases" below.
 
 ### The feedline as a wire (shield currents)
 
@@ -446,7 +469,8 @@ up without the user asking. The second is more honest and more surprising.
 
 ## Where it lives
 
-- **A view first.** "Blocks" joins `VIEWS` in `lib/view.ts` (one metadata
+- **A view first.** "Blocks" (shipped as "Design with blocks", Q5) joins
+  `VIEWS` in `lib/view.ts` (one metadata
   entry and one render entry in `viewRegistry.tsx`, as every view does). It
   is unpinned by default, and not stale while optimizing, since it describes
   the current knobs, as the Schematic view does. The phone carousel picks it
@@ -487,9 +511,8 @@ up without the user asking. The second is more honest and more surprising.
 
 The station rail goes first (Steve, 2026-11-23):
 
-- **S0. Prototype** (throwaway): the code pane, the rail and the placement
-   gallery on a standalone page, one design, one frequency. See
-   "Prototype (throwaway)" above.
+- **S0. Prototype**: not built; S1 went straight to the Station view (see
+   "What shipped first" above).
 - **S1. Station rail.** The three panes and the placement gallery over the
    existing `station.py` components, on any design, with junction probes and
    A/B rails. Reading house-style code back onto the rail. The only engine
@@ -510,6 +533,20 @@ Then the block editor:
    the live Python panel, templates, errors on blocks, and save as `.py` with
    the trailer. Local install first, then hosted, where block designs need no
    jail.
+   **Shipped, local installs (2026-11-29).** The "Design with blocks" view
+   (Q5): the outline editor, the palette minus loads, the live Python panel
+   with block ↔ line highlighting, undo, the dipole, inverted vee and
+   hentenna templates, a minimal station row (one driver on a named wire),
+   and Z and SWR at the driver in free space. Errors land on the block that
+   caused them, keyed by the block's `id` or JSON pointer, never by text
+   (the card is marked and carries the message; station errors sit on the
+   driver, the design's own on the design header). Save and Save as write
+   `<file>.py` into the designs folder (`/blocks/save`), where it joins the
+   user designs (Q3), and the picker's block designs reopen as blocks
+   (`/blocks/open`); see "Round trip". The `/blocks` routes are not mounted
+   on the hosted app, and the view says it runs on a local install. Not in
+   phase 2: shared selection with the Antenna view, the quad, yagi and
+   vertical templates, a template gallery on "New", and hosted (Q4).
 3. **Loads and traps on the antenna's wires** as blocks.
 4. **Direct manipulation.** Dragging points in the Antenna view writes back
    to blocks; the pop-out window.
@@ -525,11 +562,12 @@ Then the block editor:
   have "both sides" and "repeat" share their seam points automatically.
   Simpler to explain, less general.
 - **Q3. Where block designs show up.** In the user-designs list beside
-  hand-written ones, or as their own group?
+  hand-written ones, or as their own group? *Decided 2026-11-29, below.*
 - **Q4. Hosted sharing.** A block program is safe data, so a shared link
   could carry a whole design, as an uploaded deck's link does today. Do we
-  want that in phase 2, or later?
-- **Q5. Naming.** "Blocks", "Builder", "Design with blocks"?
+  want that in phase 2, or later? *Decided 2026-11-29: later.*
+- **Q5. Naming.** "Blocks", "Builder", "Design with blocks"? *Decided
+  2026-11-29: "Design with blocks".*
 ## Decisions (Steve, 2026-11-23)
 
 - **The station rail comes first** (was Q6). It sits on components that
@@ -552,6 +590,16 @@ Then the block editor:
   `archive/blocks-blockly-proto` and removed from the prototype; nothing in
   the stored form (v1 JSON) ever depended on it. Phase 2's editor is the
   outline editor.
+- **Q3: block designs sit among the user designs** (Steve, 2026-11-29). A
+  saved block design appears in the antenna picker's user-designs list beside
+  the hand-written ones, with a small "blocks" tag, not in a group of its
+  own. Picking one opens it in Design with blocks as well as on the
+  workbench.
+- **Q4: hosted sharing comes later** (Steve, 2026-11-29). Sharing a block
+  design through a link on the hosted app is not in phase 2; the `/blocks`
+  routes stay off the hosted app until then.
+- **Q5: the name is "Design with blocks"** (Steve, 2026-11-29), the view's
+  label.
 - **Q2: joins stay inside one transform stack** (Steve, 2026-11-24). A point's
   name means a position in the frame of the block it was made in, so nothing
   about it is hidden. One stack of nested transforms is the whole model, as in
