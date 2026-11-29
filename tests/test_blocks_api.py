@@ -1,11 +1,13 @@
-"""The "Design with blocks" prototype's server side (blocks-ui-proto): wire
-names and the program's station through compile, codegen and the
-interpreter, and the /blocks router (check, render, solve), which the hosted
-app does not mount."""
+"""The "Design with blocks" view's server side: wire names and the program's
+station through compile, codegen and the interpreter; the /blocks router
+(check, render, solve, and saving a design as a ``.py`` with its trailer),
+which the hosted app does not mount; and a saved block file in the
+user-design list."""
 
 from __future__ import annotations
 
 import copy
+import json
 import os
 import subprocess
 import sys
@@ -15,6 +17,7 @@ from fastapi.testclient import TestClient
 
 from antennaknobs import block_codegen as cg
 from antennaknobs import block_design as bd
+from antennaknobs import user_designs as ud
 from antennaknobs.block_templates import template
 from antennaknobs.web.server import app
 
@@ -254,3 +257,160 @@ def test_the_local_app_mounts_it(client):
     assert client.post("/blocks/check", json={"program": _dipole()}).json() == {
         "errors": []
     }
+
+
+# --- saving a design as a .py, and opening it again ------------------------------
+
+
+@pytest.fixture
+def folder(tmp_path, monkeypatch):
+    """An empty designs folder, and the trust gate ON: a saved block file
+    must load without the blanket trust the rest of the suite runs under."""
+    d = tmp_path / "designs"
+    d.mkdir()
+    monkeypatch.setenv("ANTENNAKNOBS_USER_DIR", str(d))
+    monkeypatch.delenv("ANTENNAKNOBS_TRUST_USER_DESIGNS", raising=False)
+    monkeypatch.setenv("ANTENNAKNOBS_TRUST_FILE", str(tmp_path / "trust.json"))
+    monkeypatch.chdir(tmp_path)  # no ./antenna_designs from the cwd
+    return d
+
+
+def _save(client, tree, file, **kw):
+    return client.post("/blocks/save", json={"program": tree, "file": file, **kw})
+
+
+def _canon(tree):
+    return json.dumps(tree, sort_keys=True)
+
+
+def _tamper(path):
+    """A hand edit to the code, the trailer left as it was."""
+    text = path.read_text()
+    assert "st.wire_y(-eps, eps, ex=1 + 0j)" in text
+    path.write_text(
+        text.replace(
+            "st.wire_y(-eps, eps, ex=1 + 0j)", "st.wire_y(-eps, 2 * eps, ex=1 + 0j)"
+        )
+    )
+
+
+def test_save_writes_the_generated_file_and_it_reopens_as_the_same_program(
+    client, folder
+):
+    tree = _with_reflector(_dipole())
+    got = _save(client, tree, "my_yagi").json()
+    assert got["design"] == "user.my_yagi" and got["file"] == "my_yagi"
+    path = folder / "my_yagi.py"
+    text = path.read_text()
+    assert text == cg.generate(tree)
+    assert text.rstrip("\n").rsplit("\n", 1)[1].startswith(cg.TRAILER_PREFIX)
+    assert _canon(cg.reopen(text)) == _canon(tree)
+    opened = client.get("/blocks/open", params={"design": "user.my_yagi"}).json()
+    assert opened["state"] == "blocks" and opened["file"] == "my_yagi"
+    assert _canon(opened["program"]) == _canon(tree)
+    listed = client.get("/blocks/designs").json()["designs"]
+    assert listed == [
+        {
+            "design": "user.my_yagi",
+            "file": "my_yagi",
+            "name": "Dipole",
+            "state": "blocks",
+        }
+    ]
+
+
+def test_a_saved_block_design_joins_the_user_designs_tagged_and_untrusted(
+    client, folder
+):
+    """Q3: beside hand-written designs, tagged. It loads through the
+    interpreter, so it needs no trust and is never executed."""
+    _save(client, _dipole(), "blocky")
+    (folder / "handmade.py").write_text(cg.generate_code(_dipole()))
+    got = client.get("/examples").json()
+    by_name = {e["name"]: e for e in got["examples"]}
+    assert by_name["user.blocky"]["blocks"] is True
+    # The hand-written twin (the same code, no trailer) is Python: it waits
+    # for trust, and the catalog's own designs are untagged.
+    assert "user.handmade" not in by_name
+    assert any(
+        e["name"] == "user.handmade" and e.get("trust_required") for e in got["errors"]
+    )
+    assert by_name["dipoles.invvee"]["blocks"] is False
+    kind, cls = ud.load_user_file(folder / "blocky.py")
+    assert kind == "design" and cls.__name__ == "BlocksBuilder"
+    assert not any(
+        m.startswith("antennaknobs._user_designs.blocky") for m in sys.modules
+    )
+    assert cls().build_wires() == bd.blocks_builder(_dipole())().build_wires()
+
+
+def test_a_tampered_body_reads_as_hand_written(client, folder):
+    _save(client, _dipole(), "edited")
+    path = folder / "edited.py"
+    _tamper(path)
+    state, tree = cg.read_block_file(path)
+    assert state == "hand_edited" and _canon(tree) == _canon(_dipole())
+    opened = client.get("/blocks/open", params={"design": "user.edited"}).json()
+    assert opened["state"] == "hand_edited" and opened["file"] is None
+    assert "edited by hand" in opened["message"]
+    assert _canon(opened["program"]) == _canon(_dipole())
+    # Python again: the trust gate, no tag.
+    got = client.get("/examples").json()
+    assert "user.edited" not in {e["name"] for e in got["examples"]}
+    assert any(
+        e["name"] == "user.edited" and e.get("trust_required") for e in got["errors"]
+    )
+    with pytest.raises(Exception, match="not trusted|trust"):
+        ud.load_user_file(path)
+    assert client.get("/blocks/designs").json()["designs"][0]["state"] == "hand_edited"
+
+
+def test_save_never_writes_over_hand_written_or_hand_edited_python(client, folder):
+    (folder / "mine.py").write_text("# my own design\n")
+    r = _save(client, _dipole(), "mine", overwrite=True)
+    assert r.status_code == 409 and "written by hand" in r.json()["detail"]["message"]
+    assert r.json()["detail"]["taken_by"] == "python"
+    assert (folder / "mine.py").read_text() == "# my own design\n"
+    _save(client, _dipole(), "edited")
+    _tamper(folder / "edited.py")
+    before = (folder / "edited.py").read_text()
+    r = _save(client, _dipole(), "edited", overwrite=True)
+    assert r.status_code == 409 and "edited by hand" in r.json()["detail"]["message"]
+    assert (folder / "edited.py").read_text() == before
+    assert client.get("/blocks/open", params={"design": "user.mine"}).status_code == 422
+
+
+def test_save_overwrites_its_own_file_only_when_asked(client, folder):
+    assert _save(client, _dipole(), "d").status_code == 200
+    moved = _with_reflector(_dipole())
+    r = _save(client, moved, "d")
+    assert r.status_code == 409 and "already saved" in r.json()["detail"]["message"]
+    assert r.json()["detail"]["taken_by"] == "blocks"
+    assert _save(client, moved, "d", overwrite=True).status_code == 200
+    assert _canon(cg.reopen((folder / "d.py").read_text())) == _canon(moved)
+    assert [p.name for p in folder.iterdir()] == ["d.py"]  # no temp file left
+
+
+@pytest.mark.parametrize(
+    "file", ["", "1x", "a-b", "../x", "_private", "TEMPLATE", "x" * 65, None]
+)
+def test_save_checks_the_file_name(client, folder, file):
+    assert _save(client, _dipole(), file).status_code == 422
+    assert list(folder.iterdir()) == []
+
+
+def test_save_refuses_a_program_with_errors_on_its_blocks(client, folder):
+    t = _dipole()
+    t["body"][2]["body"][1]["to"] = "eps2"
+    r = _save(client, t, "broken")
+    assert r.status_code == 422
+    assert r.json()["detail"]["errors"][0]["block_id"] == "feed"
+    assert list(folder.iterdir()) == []
+
+
+def test_open_an_unknown_design(client, folder):
+    assert client.get("/blocks/open", params={"design": "user.nope"}).status_code == 404
+    assert (
+        client.get("/blocks/open", params={"design": "dipoles.invvee"}).status_code
+        == 404
+    )

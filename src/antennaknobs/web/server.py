@@ -5370,6 +5370,12 @@ def _example_entry(name: str, ex) -> dict:
     return {
         "name": ex.name,
         "label": ex.label,
+        # A user design the block builder saved and nobody has edited since:
+        # the picker tags it "blocks" and opens it in Design with blocks
+        # (Steve, 2026-11-29, Q3). Only such a file loads as a blocks
+        # builder (user_designs.load_user_file).
+        "blocks": getattr(getattr(ex, "builder_cls", None), "block_program", None)
+        is not None,
         "multi_feed": ex.multi_feed,
         "param_schema": [_serialize_schema_item(p) for p in ex.param_schema],
         "result_schema": [
@@ -6198,8 +6204,8 @@ if not _HOSTED:
 
     app.include_router(_station_rail_router)
 
-# The "Design with blocks" view (prototype, blocks-ui-proto): local installs
-# only, for the same reason (blocks_api's docstring).
+# The "Design with blocks" view: local installs only, for the same reason
+# (blocks_api's docstring).
 if not _HOSTED:
     from .blocks_api import router as _blocks_router
 
