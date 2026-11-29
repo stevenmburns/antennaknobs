@@ -3,7 +3,7 @@
 // program goes through the field model and comes back out unchanged, the
 // dipole template and every block kind both. (Blockly was prototyped beside
 // it and dropped, Steve 2026-11-28; branch archive/blocks-blockly-proto.)
-import { fireEvent, render, screen } from "@testing-library/react";
+import { createEvent, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { OutlineEditor } from "../components/blocks/OutlineEditor";
 import {
@@ -161,6 +161,14 @@ describe("JSON <-> the field model", () => {
   });
 });
 
+/** A drag event at height `y`: jsdom has no DragEvent, so the pointer's
+ *  position is set on the event itself (an init dict's clientY is dropped). */
+function fireAt(kind: "dragOver" | "drop", el: HTMLElement, dataTransfer: object, y: number) {
+  const ev = createEvent[kind](el, { dataTransfer });
+  Object.defineProperty(ev, "clientY", { value: y });
+  fireEvent(el, ev);
+}
+
 describe("JSON <-> the outline editor", () => {
   it("shows every field, and writing the same text back changes nothing", () => {
     const p = normalizeProgram(DIPOLE);
@@ -184,6 +192,47 @@ describe("JSON <-> the outline editor", () => {
     const got = onChange.mock.calls[0][0] as Program;
     const mast = got.body[2].body!;
     expect(mast.map((b) => b.block)).toEqual(["both_sides", "wire_y", "move"]);
+  });
+
+  it("drops a dragged block on the top half of a card: before it", () => {
+    const p = normalizeProgram(DIPOLE);
+    const onChange = vi.fn();
+    render(<OutlineEditor program={p} onChange={onChange} selected={null} onSelect={() => {}} errors={new Map()} />);
+    const heads = screen.getAllByRole("treeitem");
+    const first = heads[0];
+    const last = heads[heads.length - 1];
+    first.getBoundingClientRect = () => ({ top: 100, height: 20, bottom: 120, left: 0, right: 0, width: 0, x: 0, y: 100, toJSON: () => ({}) });
+    const store: Record<string, string> = {};
+    const dataTransfer = {
+      setData: (t: string, v: string) => (store[t] = v),
+      getData: (t: string) => store[t] ?? "",
+      effectAllowed: "",
+    };
+    fireEvent.dragStart(last.querySelector(".outline-grip")!, { dataTransfer });
+    fireAt("dragOver", first, dataTransfer, 104);
+    expect(first.getAttribute("data-drop")).toBe("before");
+    fireAt("drop", first, dataTransfer, 104);
+    // the feed wire (last card, inside the mast's move) is now the first block
+    const got = onChange.mock.calls[0][0] as Program;
+    expect(got.body.map((b) => b.id ?? b.block)).toEqual(["feed", "gap", "arm", "mast"]);
+    expect(got.body[3].body!.map((b) => b.id ?? b.block)).toEqual(["arms"]);
+  });
+
+  it("drops on the bottom half of a card: after it", () => {
+    const p = normalizeProgram(DIPOLE);
+    const onChange = vi.fn();
+    render(<OutlineEditor program={p} onChange={onChange} selected={null} onSelect={() => {}} errors={new Map()} />);
+    const heads = screen.getAllByRole("treeitem");
+    const first = heads[0];
+    first.getBoundingClientRect = () => ({ top: 100, height: 20, bottom: 120, left: 0, right: 0, width: 0, x: 0, y: 100, toJSON: () => ({}) });
+    const store: Record<string, string> = {};
+    const dataTransfer = { setData: (t: string, v: string) => (store[t] = v), getData: (t: string) => store[t] ?? "", effectAllowed: "" };
+    fireEvent.dragStart(heads[heads.length - 1].querySelector(".outline-grip")!, { dataTransfer });
+    fireAt("dragOver", first, dataTransfer, 116);
+    expect(first.getAttribute("data-drop")).toBe("after");
+    fireAt("drop", first, dataTransfer, 116);
+    const got = onChange.mock.calls[0][0] as Program;
+    expect(got.body.map((b) => b.id ?? b.block)).toEqual(["gap", "feed", "arm", "mast"]);
   });
 
   it("offers mirror point on the palette, first in an empty design", () => {

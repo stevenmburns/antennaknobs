@@ -345,7 +345,7 @@ import { useOptimizer } from "./useOptimizer";
 import { useEngineFiles } from "./useEngineFiles";
 import { useSchematic } from "./useSchematic";
 import type { StationContext } from "../results/StationPanel";
-import type { BlocksContext } from "../results/BlocksPanel";
+import type { BlocksContext, BlocksDraft, DraftKeeper } from "../results/BlocksPanel";
 import { useSolveChannel } from "./useSolveChannel";
 import { useSolverSlots } from "./useSolverSlots";
 import { gridCells, gridShape, useViewPrefs, withChartCopies } from "./useViewPrefs";
@@ -1491,11 +1491,24 @@ function DesignSessionBody({
   // What Design with blocks borrows from the session: the design on screen
   // when it is a block design (the view opens it), and, on a save, a catalog
   // re-read so the file joins the picker, then that design on the workbench.
+  // The view's working copy lives here, not in the view: moving to another
+  // view unmounts it, and a half-built design must still be there on return.
+  const blocksDraft = useRef<BlocksDraft | null>(null);
+  const blocksKeeper = useMemo<DraftKeeper>(
+    () => ({
+      get: () => blocksDraft.current,
+      keep: (d) => {
+        blocksDraft.current = d;
+      },
+    }),
+    [],
+  );
   const blocksContext: BlocksContext = {
     design: currentExample?.blocks ? geometry : null,
     onSaved: (design) => {
       void reloadCatalog().then(() => setGeometry(design));
     },
+    draft: blocksKeeper,
   };
 
   // "Save as my defaults" (AK#1492): the session's switches, ground and slots

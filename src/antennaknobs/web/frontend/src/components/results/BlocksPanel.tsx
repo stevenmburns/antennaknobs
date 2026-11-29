@@ -40,7 +40,13 @@ const HISTORY = 100;
 export type BlocksContext = {
   design: string | null;
   onSaved: (design: string) => void;
+  /** The working copy, held by the session: switching to another view
+   *  unmounts this one, and an unsaved design must survive that. */
+  draft?: DraftKeeper;
 };
+
+/** Where the view's working copy is kept between mounts (the session). */
+export type DraftKeeper = { get: () => BlocksDraft | null; keep: (d: BlocksDraft) => void };
 
 export function BlocksPanel({
   size,
@@ -63,7 +69,7 @@ export function BlocksPanel({
       </div>
     );
   }
-  const body = <BlocksView design={context.design} onSaved={context.onSaved} />;
+  const body = <BlocksView design={context.design} onSaved={context.onSaved} draft={context.draft} />;
   return fill ? body : (
     <div className="station-box" style={{ width: size, height: size }}>
       {body}
@@ -77,23 +83,32 @@ type History = { past: Program[]; now: Program; future: Program[] };
 type Doc = { file: string | null; base: string };
 /** A block file whose code was edited by hand: the Round trip's choice. */
 type HandEdited = { design: string; message: string; program: Program };
+/** What the session keeps of the view between mounts: the program with its
+ *  undo history, the file it saves to, and the saved design it last opened. */
+export type BlocksDraft = { hist: History; doc: Doc; lastDesign: string | null };
 
 export function BlocksView({
   initial,
   design = null,
   onSaved,
+  draft,
 }: {
   initial?: Program;
   design?: string | null;
   onSaved?: (design: string) => void;
+  draft?: DraftKeeper | undefined;
 }) {
+  const [kept] = useState(() => (initial ? null : (draft?.get() ?? null)));
   const [hist, setHist] = useState<History | null>(
-    initial ? { past: [], now: normalizeProgram(initial), future: [] } : null,
+    kept?.hist ?? (initial ? { past: [], now: normalizeProgram(initial), future: [] } : null),
   );
-  const [doc, setDoc] = useState<Doc>(() => ({
-    file: null,
-    base: initial ? canonical(normalizeProgram(initial)) : "",
-  }));
+  const [doc, setDoc] = useState<Doc>(
+    () =>
+      kept?.doc ?? {
+        file: null,
+        base: initial ? canonical(normalizeProgram(initial)) : "",
+      },
+  );
   const [saved, setSaved] = useState<SavedDesign[]>([]);
   const [handEdited, setHandEdited] = useState<HandEdited | null>(null);
   const [selected, setSelected] = useState<string | null>(null);
@@ -162,7 +177,11 @@ export function BlocksView({
   // The first program: the session's block design when it has one, else the
   // dipole template. Later, picking a block design in the antenna picker
   // opens it here, once per pick.
-  const lastDesign = useRef<string | null>(null);
+  const lastDesign = useRef<string | null>(kept?.lastDesign ?? null);
+  // Every change goes back to the session, so the next mount takes it up.
+  useEffect(() => {
+    if (draft && hist) draft.keep({ hist, doc, lastDesign: lastDesign.current });
+  }, [draft, hist, doc]);
   useEffect(() => {
     if (initial) return;
     if (design) {

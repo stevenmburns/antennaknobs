@@ -6113,8 +6113,11 @@ div.opt-bands-readout {
   flex-direction: column;
 }
 .outline-tree { display: flex; flex-direction: column; }
-.outline-gap { height: 6px; border-radius: var(--r-xs); }
-.outline-gap.over { background: var(--accent); height: 10px; }
+.outline-gap { height: 10px; border-radius: var(--r-xs); }
+.outline-gap.over { background: var(--accent); }
+/* a card's row as a drop target: a line where the block will land */
+.outline-head[data-drop="before"] { box-shadow: inset 0 3px 0 var(--accent); }
+.outline-head[data-drop="after"] { box-shadow: inset 0 -3px 0 var(--accent); }
 .outline-error {
   color: var(--danger);
   background: var(--danger-bg);

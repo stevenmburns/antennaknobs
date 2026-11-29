@@ -4,7 +4,7 @@
 // hosted app, where /blocks is not mounted, the view says it is local only.
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { BlocksPanel, BlocksView } from "../components/results/BlocksPanel";
+import { BlocksPanel, BlocksView, type BlocksDraft } from "../components/results/BlocksPanel";
 import { canonical, normalizeProgram, type Program } from "../lib/blocks";
 
 const DIPOLE: Program = {
@@ -291,5 +291,34 @@ describe("opening another design", () => {
     await settle();
     expect(screen.queryByLabelText("Generated Python")).toBeNull();
     expect(screen.getByText("The program has errors; they are on their blocks.")).toBeTruthy();
+  });
+});
+
+describe("the working copy outlives the view", () => {
+  it("an unsaved edit is still there after the view is left and come back to", async () => {
+    stub((url) => (url.startsWith("/blocks/template/") ? { body: DIPOLE } : undefined));
+    let held: BlocksDraft | null = null;
+    const draft = { get: () => held, keep: (d: BlocksDraft) => (held = d) };
+    const context = { design: null, onSaved: () => {}, draft };
+    const first = render(<BlocksPanel size={400} fill context={context} />);
+    await settle();
+    const name = screen.getByLabelText("design name");
+    fireEvent.focus(name);
+    fireEvent.change(name, { target: { value: "Half built" } });
+    fireEvent.blur(name);
+    await settle();
+    first.unmount(); // another view takes the pane
+    const calls = stub();
+    render(<BlocksPanel size={400} fill context={context} />);
+    expect((screen.getByLabelText("design name") as HTMLInputElement).value).toBe("Half built");
+    // taken up as it was: not refetched from the template
+    expect(calls.some((c) => c.url.startsWith("/blocks/template/"))).toBe(false);
+  });
+
+  it("without a draft (no session), the view starts fresh", async () => {
+    stub((url) => (url.startsWith("/blocks/template/") ? { body: DIPOLE } : undefined));
+    render(<BlocksPanel size={400} fill context={{ design: null, onSaved: () => {} }} />);
+    await settle();
+    expect((screen.getByLabelText("design name") as HTMLInputElement).value).toBe("My Dipole");
   });
 });

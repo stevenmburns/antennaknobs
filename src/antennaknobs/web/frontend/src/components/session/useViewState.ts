@@ -166,6 +166,9 @@ export function useViewState({
     if (!active) return;
     const onKey = (e: KeyboardEvent) => {
       if (e.key !== "ArrowUp" && e.key !== "ArrowDown") return;
+      // A key something else already took (the block editor's ↑/↓ and
+      // Alt+↑/↓ move between and move blocks), or a chord, is not ours.
+      if (e.defaultPrevented || e.altKey || e.ctrlKey || e.metaKey || e.shiftKey) return;
       // Don't hijack arrows while a knob (e.g. the cut-angle dials) or a real
       // field is focused — those consume arrows to turn/edit their own value.
       const t = e.target as HTMLElement | null;
@@ -175,7 +178,8 @@ export function useViewState({
           t.tagName === "TEXTAREA" ||
           t.tagName === "SELECT" ||
           t.isContentEditable ||
-          t.classList.contains("knob"))
+          t.classList.contains("knob") ||
+          t.closest?.("[data-own-arrows]"))
       ) {
         return;
       }
