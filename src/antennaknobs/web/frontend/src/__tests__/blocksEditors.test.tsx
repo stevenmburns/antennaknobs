@@ -1,4 +1,4 @@
-// Design with blocks (prototype, blocks-ui-proto): the outline editor holds
+// Design with blocks: the outline editor holds
 // the v1 program. Every field goes through lib/blocks' field model, so a
 // program goes through the field model and comes back out unchanged, the
 // dipole template and every block kind both. (Blockly was prototyped beside
@@ -186,18 +186,52 @@ describe("JSON <-> the outline editor", () => {
     expect(mast.map((b) => b.block)).toEqual(["both_sides", "wire_y", "move"]);
   });
 
-  it("puts an error on the block the server names", () => {
+  it("marks the block the server names, by its pointer or its id, and no other", () => {
     const p = normalizeProgram(DIPOLE);
-    render(
+    const { container } = render(
       <OutlineEditor
         program={p}
         onChange={() => {}}
         selected={null}
         onSelect={() => {}}
-        errors={new Map([["/body/2/body/0/body/0", ["to: no param or let is named 'arm2'"]]])}
+        errors={
+          new Map([
+            ["/body/2/body/0/body/0", ["to: no param or let is named 'arm2'"]],
+            ["mast", ["by: a move needs three numbers"]],
+          ])
+        }
       />,
     );
-    expect(screen.getByRole("alert").textContent).toContain("arm2");
+    const marked = [...container.querySelectorAll<HTMLElement>(".outline-block.has-error")].map(
+      (el) => el.dataset.key,
+    );
+    expect(marked).toEqual(["mast", "/body/2/body/0/body/0"]);
+    // Each message sits on its own block (its card's own alert, not a child's).
+    const own = (key: string) =>
+      [...container.querySelector(`[data-key="${key}"]`)!.children]
+        .filter((c) => c.getAttribute("role") === "alert")
+        .map((c) => c.textContent);
+    expect(own("/body/2/body/0/body/0")).toEqual(["to: no param or let is named 'arm2'"]);
+    expect(own("mast")).toEqual(["by: a move needs three numbers"]);
+    expect(own("feed")).toEqual([]);
+  });
+
+  it("marks a param and the design itself by their pointers", () => {
+    const p = normalizeProgram(DIPOLE);
+    const { container } = render(
+      <OutlineEditor
+        program={p}
+        onChange={() => {}}
+        selected={null}
+        onSelect={() => {}}
+        errors={new Map([["/params/1", ["max: below min"]], ["/", ["freq_mhz: not a number"]]])}
+      />,
+    );
+    const params = container.querySelectorAll(".outline-param");
+    expect([...params].map((el) => el.classList.contains("has-error"))).toEqual([false, true]);
+    expect(params[1].textContent).toContain("max: below min");
+    expect(container.querySelector(".outline-design")!.classList.contains("has-error")).toBe(true);
+    expect(container.querySelectorAll(".outline-block.has-error")).toHaveLength(0);
   });
 });
 
