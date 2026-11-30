@@ -8,6 +8,7 @@
 
 import type { ExampleDescriptor } from "./params";
 import { apiFetch } from "./pin";
+import type { TraceResponse } from "./blocksTrace";
 
 export type Expr = number | string | { ref: string };
 export type Block = { block: string; id?: string; body?: Block[]; [k: string]: unknown };
@@ -604,6 +605,9 @@ export const renderProgram = (program: Program, signal?: AbortSignal) =>
   post<RenderResponse>("/blocks/render", { program }, signal);
 export const solveProgram = (program: Program, signal?: AbortSignal) =>
   post<SolveResponse>("/blocks/solve", { program }, signal);
+/** The program's trace, for the authoring 3-D view (lib/blocksTrace). */
+export const traceProgram = (program: Program, signal?: AbortSignal) =>
+  post<TraceResponse>("/blocks/trace", { program }, signal);
 
 /** What `/blocks/design` answers: the program's design key and catalog
  *  record, or its compile errors (and no key). */

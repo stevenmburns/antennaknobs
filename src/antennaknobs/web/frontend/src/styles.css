@@ -6161,3 +6161,46 @@ div.opt-bands-readout {
   color: var(--muted);
   vertical-align: middle;
 }
+
+/* The authoring 3-D view of "Design with blocks" (docs/design/block-builder.md,
+   Decisions, "The authoring view"): beside the outline when the view is wide, below it
+   behind a 3-D / Python switch when narrow (BlocksPanel's NARROW_PX). */
+.blocks-work {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: var(--space-5);
+  align-items: start;
+}
+.blocks-work.narrow { grid-template-columns: minmax(0, 1fr); }
+.blocks-work-side { position: sticky; top: 0; }
+.blocks-work.narrow .blocks-work-side { position: static; }
+.blocks-3d { display: flex; flex-direction: column; gap: var(--space-3); }
+.blocks-3d-tools,
+.blocks-3d-pick-row,
+.blocks-3d-picked {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+  font-size: var(--text-xs);
+}
+.blocks-3d-tools button,
+.blocks-3d-picker button,
+.blocks-3d-picked button { font-size: var(--text-xs); padding: 1px 8px; }
+.blocks-3d-names { display: inline-flex; align-items: center; gap: var(--space-1); color: var(--muted); }
+.blocks-3d-picker { display: flex; flex-direction: column; gap: var(--space-2); }
+.blocks-3d-pick-label { color: var(--muted); min-width: 8em; }
+.blocks-3d-picker button[aria-pressed="true"] { background: var(--accent-active); border-color: var(--accent); }
+.blocks-3d-picker button.impossible { opacity: 0.4; }
+.blocks-3d-picked { color: var(--muted); }
+.blocks-3d-canvas {
+  width: 100%;
+  height: 420px;
+  background: var(--plot-bg);
+  border: 1px solid var(--border);
+  border-radius: var(--r-md);
+  cursor: grab;
+  touch-action: none;
+}
+.blocks-3d-canvas:active { cursor: grabbing; }
+.blocks-3d-hint { font-size: var(--text-xs); }

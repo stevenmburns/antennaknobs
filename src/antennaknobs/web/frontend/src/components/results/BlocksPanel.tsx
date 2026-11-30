@@ -11,6 +11,7 @@ import {
   renderProgram,
   saveProgram,
   solveProgram,
+  traceProgram,
   wireNames,
   type BlockErr,
   type OpenedDesign,
@@ -20,7 +21,9 @@ import {
   type SolveResponse,
 } from "../../lib/blocks";
 import { emptyProgram, freeName } from "../../lib/blockStore";
+import type { TraceResponse } from "../../lib/blocksTrace";
 import { fmtSwr, fmtZ } from "../../lib/stationRail";
+import { AuthoringView } from "../blocks/AuthoringView";
 import { DesignBar } from "../blocks/DesignBar";
 import { OutlineEditor } from "../blocks/OutlineEditor";
 
@@ -30,6 +33,13 @@ import { OutlineEditor } from "../blocks/OutlineEditor";
 // the server (/blocks), debounced. Errors sit on the block the server names,
 // by its id or JSON pointer. Save writes the design as a `.py` with its
 // trailer in the designs folder, where it joins the user designs (Q3).
+//
+// Beside the outline, the authoring 3-D view (components/blocks/AuthoringView,
+// Steve 2026-11-29): the program drawn from its trace (/blocks/trace), traced
+// with the same debounce and abort as the render and solve, the outline's
+// selection drawn as its frames. Not the Antenna view, which draws the solved
+// design. Narrower than NARROW_PX it shares the space below the outline with
+// the Python pane, behind a 3-D / Python switch.
 //
 // Once the user edits the program (or starts one with New or a template),
 // every edit that compiles and solves is handed to the session
@@ -42,6 +52,11 @@ import { OutlineEditor } from "../blocks/OutlineEditor";
 
 const DEBOUNCE_MS = 300;
 const HISTORY = 100;
+// Under this width (the view's own, CSS px) the outline takes the whole row
+// and the authoring 3-D view shares the space below it with the Python pane,
+// one at a time behind a 3-D / Python switch; at or over it the 3-D view
+// sits beside the outline and the Python pane keeps its place below.
+const NARROW_PX = 900;
 
 /** What the session lends the view: the design on screen when it is a saved
  *  block design (the picker's "blocks" tag), which the view then opens, and
@@ -147,6 +162,16 @@ export function BlocksView({
   // while the program has errors, so the code pane does not vanish mid-edit.
   const [shown, setShown] = useState<{ python: string; spans: RenderResponse["spans"] } | null>(null);
   const [solve, setSolve] = useState<SolveResponse | null>(null);
+  // The authoring 3-D view's trace: the last one without errors (kept, and
+  // drawn marked stale, while an edit has errors, as the Python pane keeps
+  // its code), and what the trace of the program on screen came back as.
+  const [traced, setTraced] = useState<TraceResponse | null>(null);
+  const [traceAnswer, setTraceAnswer] = useState<{ key: string; errors: boolean; failure: string | null } | null>(
+    null,
+  );
+  const [narrow, setNarrow] = useState(false);
+  const [narrowPane, setNarrowPane] = useState<"3d" | "python">("3d");
+  const rootRef = useRef<HTMLDivElement>(null);
   const [failure, setFailure] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   // The program (its canonical key) the render, solve or failure on screen
@@ -195,6 +220,8 @@ export function BlocksView({
     setShown(null);
     setSolve(null);
     setAnswered(null);
+    setTraced(null);
+    setTraceAnswer(null);
   }, []);
   const openTemplate = useCallback(
     (name: string) => {
@@ -304,6 +331,19 @@ export function BlocksView({
     const t = setTimeout(() => {
       const p = JSON.parse(key) as Program;
       setBusy(true);
+      // The trace answers on its own: the 3-D view's state, never the view's
+      // aria-busy or its failure line (a server without /blocks/trace still
+      // renders and solves).
+      traceProgram(p, controller.signal)
+        .then((tr) => {
+          if (controller.signal.aborted) return;
+          if (!tr.errors.length) setTraced(tr);
+          setTraceAnswer({ key, errors: tr.errors.length > 0, failure: null });
+        })
+        .catch((e: unknown) => {
+          if (controller.signal.aborted) return;
+          setTraceAnswer({ key, errors: false, failure: e instanceof Error ? e.message : String(e) });
+        });
       Promise.all([renderProgram(p, controller.signal), solveProgram(p, controller.signal)])
         .then(([r, s]) => {
           if (controller.signal.aborted) return;
@@ -353,6 +393,22 @@ export function BlocksView({
     el?.scrollIntoView?.({ block: "nearest" });
   }, [lit]);
 
+  // The view's width, for the narrow layout. A box layout has not measured
+  // (0, as in a test's jsdom) reads as wide.
+  const hasProgram = program !== null;
+  useEffect(() => {
+    const el = rootRef.current;
+    if (!el) return;
+    const update = () => {
+      const w = el.getBoundingClientRect().width;
+      setNarrow(w > 0 && w < NARROW_PX);
+    };
+    update();
+    const ro = new ResizeObserver(update);
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, [hasProgram]);
+
   const handNotice = handEdited && (
     <div className="blocks-handedited" role="alert">
       <div>{handEdited.message}</div>
@@ -396,6 +452,49 @@ export function BlocksView({
   // the blocks, or the design's fields) sit on the design header.
   const python = shown?.python ?? null;
   const stale = !!render && render.python === null;
+  const outline = (
+    <div className="blocks-editor-area outline">
+      <OutlineEditor {...editorProps} />
+    </div>
+  );
+  const traceBad = traceAnswer !== null && traceAnswer.key === key && (traceAnswer.errors || !!traceAnswer.failure);
+  const authoring = (
+    <AuthoringView
+      trace={traced}
+      stale={traceBad && traced !== null}
+      busy={traceAnswer === null || traceAnswer.key !== key}
+      failure={traceAnswer?.key === key ? traceAnswer.failure : null}
+      selected={selected}
+      onSelect={setSelected}
+    />
+  );
+  const pythonPane = (
+    <section className="station-pane">
+      <h3>Python (read-only, live)</h3>
+      {python ? (
+        <pre
+          className={`station-code${stale ? " blocks-stale" : ""}`}
+          aria-label="Generated Python"
+          title={stale ? "The program has errors (on their blocks); this is the last code that rendered." : undefined}
+          ref={codeRef}
+        >
+          {python.split("\n").map((ln, i) => (
+            <div
+              key={i}
+              className={lit && lit[0] <= i && i <= lit[1] ? "lit" : undefined}
+              onClick={() => setSelected(keyAtLine(spans, i))}
+            >
+              {ln || " "}
+            </div>
+          ))}
+        </pre>
+      ) : (
+        <div className="station-empty">
+          {render ? "The program has errors; they are on their blocks." : "Rendering…"}
+        </div>
+      )}
+    </section>
+  );
   // The panes are behind: the program on screen has errors, and they show
   // the last one that compiled.
   const behind = follow && handed !== null && answered === key && handed !== key && errorList.length > 0;
@@ -407,6 +506,7 @@ export function BlocksView({
       aria-label="Block design"
       aria-busy={key === null || answered !== key}
       onKeyDown={onKeyDown}
+      ref={rootRef}
     >
       <div className="station-head">
         <div className="station-tabs" role="tablist" aria-label="Editor">
@@ -445,36 +545,29 @@ export function BlocksView({
         </div>
       )}
 
-      <div className="blocks-editor-area outline">
-        <OutlineEditor {...editorProps} />
+      {/* One tree whichever the width, so the 3-D view keeps its camera and
+          picks across the switch: beside the outline when wide; below it,
+          sharing a 3-D / Python switch with the code, when narrow. */}
+      <div className={`blocks-work${narrow ? " narrow" : ""}`}>
+        {outline}
+        {narrow && (
+          <div className="station-tabs blocks-narrow-switch" role="tablist" aria-label="Drawing or code">
+            <button role="tab" className={narrowPane === "3d" ? "active" : undefined} aria-selected={narrowPane === "3d"} onClick={() => setNarrowPane("3d")}>
+              3-D
+            </button>
+            <button role="tab" className={narrowPane === "python" ? "active" : undefined} aria-selected={narrowPane === "python"} onClick={() => setNarrowPane("python")}>
+              Python
+            </button>
+          </div>
+        )}
+        <div className="blocks-work-side" hidden={narrow && narrowPane !== "3d"}>
+          {authoring}
+        </div>
+        {narrow && <div hidden={narrowPane !== "python"}>{pythonPane}</div>}
       </div>
 
       <div className="station-panes">
-        <section className="station-pane">
-          <h3>Python (read-only, live)</h3>
-          {python ? (
-            <pre
-              className={`station-code${stale ? " blocks-stale" : ""}`}
-              aria-label="Generated Python"
-              title={stale ? "The program has errors (on their blocks); this is the last code that rendered." : undefined}
-              ref={codeRef}
-            >
-              {python.split("\n").map((ln, i) => (
-                <div
-                  key={i}
-                  className={lit && lit[0] <= i && i <= lit[1] ? "lit" : undefined}
-                  onClick={() => setSelected(keyAtLine(spans, i))}
-                >
-                  {ln || " "}
-                </div>
-              ))}
-            </pre>
-          ) : (
-            <div className="station-empty">
-              {render ? "The program has errors; they are on their blocks." : "Rendering…"}
-            </div>
-          )}
-        </section>
+        {!narrow && pythonPane}
         <section className="station-pane">
           <h3>At the driver</h3>
           {solve && !solve.errors.length && solve.z_re !== undefined ? (
