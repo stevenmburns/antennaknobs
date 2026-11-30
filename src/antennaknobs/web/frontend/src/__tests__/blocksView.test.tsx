@@ -294,6 +294,57 @@ describe("opening another design", () => {
   });
 });
 
+describe("the outline sits beside the 3-D view or the Python (2026-11-30)", () => {
+  it("one switch shows one pane at a time, and both stay mounted", async () => {
+    stub((url) => {
+      if (url.startsWith("/blocks/template/")) return { body: DIPOLE };
+      if (url.startsWith("/blocks/render")) {
+        return { body: { errors: [], python: "class DipoleBuilder:\n    pass\n", spans: {} } };
+      }
+      return undefined;
+    });
+    render(<BlocksPanel size={400} fill context={{ design: null, onSaved: () => {} }} />);
+    await settle();
+    const work = document.querySelector(".blocks-work")!;
+    const panes = work.querySelectorAll<HTMLElement>(".blocks-side-pane");
+    expect(panes.length).toBe(2);
+    const code = screen.getByLabelText("Generated Python");
+    // The 3-D view first; the code is mounted but hidden.
+    expect(screen.getByRole("tab", { name: "3-D" }).getAttribute("aria-selected")).toBe("true");
+    expect(code.closest<HTMLElement>(".blocks-side-pane")!.hidden).toBe(true);
+    fireEvent.click(screen.getByRole("tab", { name: "Python" }));
+    expect(code.closest<HTMLElement>(".blocks-side-pane")!.hidden).toBe(false);
+    expect(panes[0]!.hidden).toBe(true);
+    // Nothing of the drawing or the code is left below the pair.
+    expect(work.nextElementSibling).toBeNull();
+  });
+
+  it("Focus asks the session for the room, and says when it has it", async () => {
+    stub((url) => (url.startsWith("/blocks/template/") ? { body: DIPOLE } : undefined));
+    const calls: boolean[] = [];
+    const { rerender } = render(
+      <BlocksPanel size={400} fill context={{ design: null, onSaved: () => {}, focus: false, onFocus: (on) => calls.push(on) }} />,
+    );
+    await settle();
+    fireEvent.click(screen.getByRole("button", { name: "Focus" }));
+    expect(calls).toEqual([true]);
+    rerender(
+      <BlocksPanel size={400} fill context={{ design: null, onSaved: () => {}, focus: true, onFocus: (on) => calls.push(on) }} />,
+    );
+    const back = screen.getByRole("button", { name: "Show controls" });
+    expect(back.getAttribute("aria-pressed")).toBe("true");
+    fireEvent.click(back);
+    expect(calls).toEqual([true, false]);
+  });
+
+  it("without a session there is no Focus button", async () => {
+    stub((url) => (url.startsWith("/blocks/template/") ? { body: DIPOLE } : undefined));
+    render(<BlocksPanel size={400} fill context={{ design: null, onSaved: () => {} }} />);
+    await settle();
+    expect(screen.queryByRole("button", { name: "Focus" })).toBeNull();
+  });
+});
+
 describe("the working copy outlives the view", () => {
   it("an unsaved edit is still there after the view is left and come back to", async () => {
     stub((url) => (url.startsWith("/blocks/template/") ? { body: DIPOLE } : undefined));
