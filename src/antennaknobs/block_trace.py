@@ -1,5 +1,5 @@
 """A block program's trace, for the authoring 3-D view of "Design with
-blocks" (docs/design/block-builder.md, "The authoring view", Steve
+blocks" (docs/design/block-builder.md, Decisions, "The authoring view", Steve
 2026-11-29).
 
 :func:`trace` runs the program with the real interpreter
