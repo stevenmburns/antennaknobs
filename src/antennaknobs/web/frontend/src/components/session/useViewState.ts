@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { ORIENTATION_PROJECTION, type Orientation } from "../../lib/settings";
 import { type ExampleDescriptor } from "../../lib/params";
+import { BLOCKS_NS, isBlocksKey } from "../../lib/decks";
 import { type CanvasCamera, fitCamera, type Projection, type View } from "../../lib/view";
 import { cycleOrder, gridCells, gridFix, type Layout } from "./useViewPrefs";
 
@@ -137,7 +138,10 @@ export function useViewState({
   // late snap (reproduced: the pick lost every time a click landed there).
   // Adjusting state during render is React's pattern for state derived from
   // a changing input; the snap then lands in the same render as the design.
-  const designName = currentExample?.name;
+  // A block program being built is one design across its edits (each is a
+  // new blocks.* key, Steve 2026-11-29): the camera snaps once, on the way
+  // in, and then stays where the user put it while the design grows.
+  const designName = isBlocksKey(currentExample?.name) ? BLOCKS_NS : currentExample?.name;
   // null = never snapped, so a session that mounts with its design already
   // known snaps on its first render, as the effect did on mount.
   const [snappedFor, setSnappedFor] = useState<string | undefined | null>(null);

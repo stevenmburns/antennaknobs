@@ -1688,6 +1688,9 @@ function DesignSessionBody({
   // Latest selected antenna, mirrored into a ref so the (mount-once) WebSocket
   // onmessage handler can drop responses for an antenna the user already
   // switched away from. Updated every render — cheap and always current.
+  // The design whose preview last landed: a block program's edits keep the
+  // camera from one to the next.
+  const lastPreviewedRef = useRef<string | null>(null);
   const geometryRef = useRef(geometry);
   // geometry mirrored for the mount-once WebSocket handler, which must drop
   // responses for an antenna the user has already switched away from (#768).
@@ -2858,7 +2861,11 @@ function DesignSessionBody({
           // here, once per selection or user-design reload (this effect is
           // keyed on `geometry` + `reloadNonce`). A fixed orientation setting
           // wins over the guess (AK#1737); snapToDesignView decides.
-          snapToDesignView((data as SolveResponse).default_view);
+          // A block program's next edit keeps the camera (useViewState).
+          if (!(isBlocksKey(forGeometry) && isBlocksKey(lastPreviewedRef.current))) {
+            snapToDesignView((data as SolveResponse).default_view);
+          }
+          lastPreviewedRef.current = forGeometry;
         }
         // Release the gate. The solve effect then either solves or — if the
         // design/solver combo is a poor match — withholds and warns.
