@@ -198,8 +198,8 @@ class _Fuzz:
         )
         if kind == "repeat" and repeats >= 2:
             kind = "move"
-        # A transform starts a new frame: its body sees no outer points (Q2).
-        inner_points = points if kind == "with_wire" else []
+        # A nested body sees the outer points (Q2, amended 2026-11-29).
+        inner_points = points
         if kind == "repeat":
             var = self.fresh("i")
             b = {
@@ -215,8 +215,6 @@ class _Fuzz:
                 b["each"] = {
                     "rotate": {"axis": r.choice("xyz"), "deg": f"360 * {var} / 3"}
                 }
-            if each is None:
-                inner_points = points
             b["body"] = self.body([*values, var], inner_points, depth + 1, repeats + 1)
             return b
         b = {"block": kind}
