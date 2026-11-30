@@ -6,6 +6,7 @@
 // below (blockFields / blockFromFields). The server (src/antennaknobs/block_design.py) is the
 // authority on what a program may hold; nothing here checks meaning.
 
+import type { ExampleDescriptor } from "./params";
 import { apiFetch } from "./pin";
 
 export type Expr = number | string | { ref: string };
@@ -603,6 +604,18 @@ export const renderProgram = (program: Program, signal?: AbortSignal) =>
   post<RenderResponse>("/blocks/render", { program }, signal);
 export const solveProgram = (program: Program, signal?: AbortSignal) =>
   post<SolveResponse>("/blocks/solve", { program }, signal);
+
+/** What `/blocks/design` answers: the program's design key and catalog
+ *  record, or its compile errors (and no key). */
+export type DesignResponse = {
+  errors: BlockErr[];
+  key: string | null;
+  example: ExampleDescriptor | null;
+};
+/** Register `program` as the design the session solves (`blocks.<hash12>`;
+ *  web/live_blocks.py). */
+export const registerProgram = (program: Program, signal?: AbortSignal) =>
+  post<DesignResponse>("/blocks/design", { program }, signal);
 
 export async function fetchTemplate(name: string): Promise<Program> {
   const r = await apiFetch(`/blocks/template/${encodeURIComponent(name)}`);

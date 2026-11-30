@@ -31,6 +31,14 @@
 // whole-number reading of a symbol is a guess, and only the server can read
 // the deck the other way.
 //
+// The block program being built in Design with blocks rides the same seams
+// (Steve, 2026-11-29): once it compiles it is the session's design,
+// `blocks.<hash12>` (the server's `/blocks/design` names it), and every
+// request for it carries the program as `_blocks`, so `withDeck`, the fetch
+// wrapper and the /ws solve carry it with no transport of their own. The
+// store below keeps each session's current program; the picker shows it by
+// its design name, marked unsaved (`deckTitleFor`).
+//
 // React-free, so the link grammar and the store are tested alone.
 
 import type { ExampleDescriptor } from "./params";
@@ -101,9 +109,13 @@ export const deckTitle = (d: DeckPayload): string =>
   (d.accept_guesses ? ", with the readings taken" : "") +
   (d.decimal_knobs?.length ? `, ${d.decimal_knobs.join(", ")} in decimals` : "");
 
-/** The hover for a picker entry: an opened deck's `deckTitle`, nothing for a
- *  catalog or user design. */
+/** The hover for a picker entry: an opened deck's `deckTitle`, a block
+ *  design being built's `blocksTitle`, nothing for a catalog or user design. */
 export function deckTitleFor(name: string): string | undefined {
+  if (isBlocksKey(name)) {
+    const b = blockDesigns.get(name);
+    return b ? blocksTitle(b) : undefined;
+  }
   const d = isDeck(name) ? deckFor(name) : undefined;
   return d ? deckTitle(d) : undefined;
 }
@@ -149,6 +161,75 @@ export function clearDecks(): void {
   decks.clear();
   snapshot = [];
   for (const fn of listeners) fn();
+}
+
+// --- The block program being built (Design with blocks) ---------------------
+
+export const BLOCKS_NS = "blocks.";
+
+export const isBlocksKey = (g: unknown): g is string =>
+  typeof g === "string" && g.startsWith(BLOCKS_NS);
+
+/** A compiled block program, registered on the server under `key`. `program`
+ *  is the v1 JSON exactly as it was registered: the server checks its hash
+ *  against the key, so it travels unchanged. */
+export type LiveBlocksDesign = { key: string; program: unknown; example: ExampleDescriptor };
+
+/** How many programs the page keeps for transport. Each compiling edit is a
+ *  new one; only each session's current one is in the picker. */
+export const MAX_BLOCK_DESIGNS = 16;
+
+const blockDesigns = new Map<string, LiveBlocksDesign>();
+// The key each session (its owner id) is on: what the picker lists.
+const currentBlocks = new Map<string, string>();
+const blocksListeners = new Set<() => void>();
+let blocksSnapshot: readonly LiveBlocksDesign[] = [];
+
+/** The hover of a block design being built: its name, and that it is not
+ *  saved. */
+export const blocksTitle = (b: LiveBlocksDesign): string =>
+  `${b.example.label} (unsaved, in Design with blocks)`;
+
+export function subscribeBlockDesigns(fn: () => void): () => void {
+  blocksListeners.add(fn);
+  return () => {
+    blocksListeners.delete(fn);
+  };
+}
+
+/** Each session's current block design (a stable snapshot for
+ *  useSyncExternalStore). */
+export function liveBlockDesigns(): readonly LiveBlocksDesign[] {
+  return blocksSnapshot;
+}
+
+export function blockDesignFor(key: string): LiveBlocksDesign | undefined {
+  return blockDesigns.get(key);
+}
+
+/** `d` is now `owner`'s block design. Older programs stay for transport (a
+ *  request already built for one still carries it) up to MAX_BLOCK_DESIGNS,
+ *  never dropping a session's current one. */
+export function rememberBlockDesign(d: LiveBlocksDesign, owner: string): void {
+  blockDesigns.delete(d.key);
+  blockDesigns.set(d.key, d);
+  currentBlocks.set(owner, d.key);
+  const current = new Set(currentBlocks.values());
+  for (const k of blockDesigns.keys()) {
+    if (blockDesigns.size <= MAX_BLOCK_DESIGNS) break;
+    if (!current.has(k)) blockDesigns.delete(k);
+  }
+  blocksSnapshot = [...current].map((k) => blockDesigns.get(k)!).filter(Boolean);
+  ensureDeckTransport();
+  for (const fn of blocksListeners) fn();
+}
+
+/** Tests only: forget every block design. */
+export function clearBlockDesigns(): void {
+  blockDesigns.clear();
+  currentBlocks.clear();
+  blocksSnapshot = [];
+  for (const fn of blocksListeners) fn();
 }
 
 // --- Compression -----------------------------------------------------------
@@ -326,18 +407,24 @@ export function withDecimalKnob(list: readonly string[] | undefined, name: strin
 }
 
 /** `body` with its design's deck added as `_deck`, when it names an opened
- *  deck this page holds; `body` itself otherwise. */
+ *  deck this page holds, or its block program as `_blocks`, when it names a
+ *  block design being built; `body` itself otherwise. */
 export function withDeck<T extends Record<string, unknown>>(body: T): T {
   const g = body.geometry;
+  if (isBlocksKey(g)) {
+    if ("_blocks" in body) return body;
+    const b = blockDesigns.get(g);
+    return b ? { ...body, _blocks: b.program } : body;
+  }
   if (!isDeck(g) || "_deck" in body) return body;
   const d = decks.get(g);
   return d ? { ...body, _deck: deckPayload(d) } : body;
 }
 
-/** A JSON request body string with `_deck` added (see `withDeck`); any
- *  other body is returned as it was. */
+/** A JSON request body string with `_deck` or `_blocks` added (see
+ *  `withDeck`); any other body is returned as it was. */
 export function withDeckBody(body: unknown): unknown {
-  if (typeof body !== "string" || !body.includes(`"${DECK_NS}`)) return body;
+  if (typeof body !== "string" || !(body.includes(`"${DECK_NS}`) || body.includes(`"${BLOCKS_NS}`))) return body;
   try {
     const parsed: unknown = JSON.parse(body);
     if (parsed === null || typeof parsed !== "object" || Array.isArray(parsed)) return body;
@@ -350,13 +437,14 @@ export function withDeckBody(body: unknown): unknown {
 
 const WRAPPED = Symbol.for("antennaknobs.deckFetch");
 
-/** Wrap the page's `fetch` (once) so a POST naming an opened deck carries
- *  it. Idempotent; re-wraps a `fetch` someone replaced since. */
+/** Wrap the page's `fetch` (once) so a POST naming an opened deck or a block
+ *  design being built carries it. Idempotent; re-wraps a `fetch` someone
+ *  replaced since. */
 export function ensureDeckTransport(): void {
   const current = globalThis.fetch as typeof fetch & { [WRAPPED]?: true };
   if (typeof current !== "function" || current[WRAPPED]) return;
   const wrapped = ((input: RequestInfo | URL, init?: RequestInit) => {
-    if (init && init.body !== undefined && decks.size > 0) {
+    if (init && init.body !== undefined && (decks.size > 0 || blockDesigns.size > 0)) {
       const body = withDeckBody(init.body);
       if (body !== init.body) init = { ...init, body: body as BodyInit };
     }

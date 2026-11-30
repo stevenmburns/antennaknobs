@@ -312,11 +312,11 @@ export type ExampleDescriptor = {
 // groups by that family prefix; this fixes display order + labels and keeps
 // any unknown family rendering last under its bare name.
 export const FAMILY_ORDER = [
-  "deck", "user", "dipoles", "loops", "verticals", "beams", "wire",
+  "deck", "blocks", "user", "dipoles", "loops", "verticals", "beams", "wire",
   "broadband", "multiband", "specialty", "arrays",
 ] as const;
 export const FAMILY_LABELS: Record<string, string> = {
-  deck: "Opened decks", user: "Your designs", dipoles: "Dipoles", loops: "Loops",
+  deck: "Opened decks", blocks: "Being built", user: "Your designs", dipoles: "Dipoles", loops: "Loops",
   verticals: "Verticals", beams: "Beams", wire: "Wire / traveling-wave",
   broadband: "Broadband", multiband: "Multiband", specialty: "Specialty",
   arrays: "Arrays",
@@ -471,6 +471,30 @@ export function mergeSeededDefaults(
     }
   }
   return changed ? out : existing;
+}
+
+// The knobs of a block design's next program (Design with blocks, Steve
+// 2026-11-29): each edit that compiles is a new design key with the new
+// program's defaults (`seeded`), and a knob the user moved on the program
+// before (`from`, whose defaults were `fromSeeded`) keeps its value when the
+// new program has a knob of the same name with the same default. A renamed
+// knob, or one whose default the edit changed, takes the new default: the
+// edit said what it should be. Group arrays (no block design has them) take
+// the new seed.
+export function carryMovedKnobs(
+  seeded: ParamValueBag,
+  from: ParamValueBag | undefined,
+  fromSeeded: ParamValueBag | undefined,
+): ParamValueBag {
+  if (!from || !fromSeeded) return seeded;
+  const out: ParamValueBag = { ...seeded };
+  for (const [key, seedVal] of Object.entries(seeded)) {
+    const was = fromSeeded[key];
+    const cur = from[key];
+    if (Array.isArray(seedVal) || Array.isArray(cur) || cur === undefined) continue;
+    if (was !== undefined && !Array.isArray(was) && was === seedVal) out[key] = cur;
+  }
+  return out;
 }
 
 // Walk the schema collecting (param, value) pairs for every leaf marked

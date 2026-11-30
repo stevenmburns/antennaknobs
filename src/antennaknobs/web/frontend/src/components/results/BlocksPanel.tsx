@@ -30,6 +30,15 @@ import { OutlineEditor } from "../blocks/OutlineEditor";
 // the server (/blocks), debounced. Errors sit on the block the server names,
 // by its id or JSON pointer. Save writes the design as a `.py` with its
 // trailer in the designs folder, where it joins the user designs (Q3).
+//
+// Once the user edits the program (or starts one with New or a template),
+// every edit that compiles and solves is handed to the session
+// (`onCompiled`), which makes it the workbench's design, so the Antenna 3-D
+// view and every other pane follow the geometry as it is built (Steve,
+// 2026-11-29). An edit with errors hands nothing over: the panes keep the
+// last program that compiled, and this view says they are behind. Opening a
+// saved design hands nothing over until it is edited: the session stays on
+// that file's design.
 
 const DEBOUNCE_MS = 300;
 const HISTORY = 100;
@@ -43,6 +52,9 @@ export type BlocksContext = {
   /** The working copy, held by the session: switching to another view
    *  unmounts this one, and an unsaved design must survive that. */
   draft?: DraftKeeper;
+  /** An edited program that compiles and solves: the session's design from
+   *  now on (the panes solve it). */
+  onCompiled?: (program: Program) => void;
 };
 
 /** Where the view's working copy is kept between mounts (the session). */
@@ -69,7 +81,14 @@ export function BlocksPanel({
       </div>
     );
   }
-  const body = <BlocksView design={context.design} onSaved={context.onSaved} draft={context.draft} />;
+  const body = (
+    <BlocksView
+      design={context.design}
+      onSaved={context.onSaved}
+      draft={context.draft}
+      onCompiled={context.onCompiled}
+    />
+  );
   return fill ? body : (
     <div className="station-box" style={{ width: size, height: size }}>
       {body}
@@ -84,19 +103,30 @@ type Doc = { file: string | null; base: string };
 /** A block file whose code was edited by hand: the Round trip's choice. */
 type HandEdited = { design: string; message: string; program: Program };
 /** What the session keeps of the view between mounts: the program with its
- *  undo history, the file it saves to, and the saved design it last opened. */
-export type BlocksDraft = { hist: History; doc: Doc; lastDesign: string | null };
+ *  undo history, the file it saves to, the saved design it last opened, and
+ *  whether the session follows the program (`follow`: it was edited since
+ *  it was opened or saved) and the last program it was handed (`handed`,
+ *  canonical). */
+export type BlocksDraft = {
+  hist: History;
+  doc: Doc;
+  lastDesign: string | null;
+  follow?: boolean;
+  handed?: string | null;
+};
 
 export function BlocksView({
   initial,
   design = null,
   onSaved,
   draft,
+  onCompiled,
 }: {
   initial?: Program;
   design?: string | null;
   onSaved?: (design: string) => void;
   draft?: DraftKeeper | undefined;
+  onCompiled?: ((program: Program) => void) | undefined;
 }) {
   const [kept] = useState(() => (initial ? null : (draft?.get() ?? null)));
   const [hist, setHist] = useState<History | null>(
@@ -124,6 +154,16 @@ export function BlocksView({
   // (`aria-busy`): what a caller, a test included, waits on instead of a
   // length of time.
   const [answered, setAnswered] = useState<string | null>(null);
+  // Whether the session follows this program, and the last one it was handed
+  // (canonical): an edit that has errors leaves the panes on that one.
+  const [follow, setFollow] = useState<boolean>(kept?.follow ?? false);
+  const [handed, setHanded] = useState<string | null>(kept?.handed ?? null);
+  const followRef = useRef(follow);
+  const onCompiledRef = useRef(onCompiled);
+  useEffect(() => {
+    followRef.current = follow;
+    onCompiledRef.current = onCompiled;
+  }, [follow, onCompiled]);
   const codeRef = useRef<HTMLPreElement>(null);
   const program = hist?.now ?? null;
   const key = program ? canonical(program) : null;
@@ -136,9 +176,13 @@ export function BlocksView({
       .catch(() => setSaved([]));
   }, []);
 
-  // Another design replaces this one, with a fresh undo history.
-  const open = useCallback((p: Program, file: string | null) => {
+  // Another design replaces this one, with a fresh undo history. `follow`:
+  // the session takes it up (New, a template, a copy), or stays where it is
+  // until the first edit (a saved design, the first program).
+  const open = useCallback((p: Program, file: string | null, follows = false) => {
     const n = normalizeProgram(p);
+    followRef.current = follows;
+    setFollow(follows);
     setHist({ past: [], now: n, future: [] });
     setDoc({ file, base: canonical(n) });
     setSelected(null);
@@ -155,7 +199,7 @@ export function BlocksView({
   const openTemplate = useCallback(
     (name: string) => {
       fetchTemplate(name)
-        .then((p) => open(p, null))
+        .then((p) => open(p, null, true))
         .catch(say);
     },
     [open],
@@ -180,8 +224,8 @@ export function BlocksView({
   const lastDesign = useRef<string | null>(kept?.lastDesign ?? null);
   // Every change goes back to the session, so the next mount takes it up.
   useEffect(() => {
-    if (draft && hist) draft.keep({ hist, doc, lastDesign: lastDesign.current });
-  }, [draft, hist, doc]);
+    if (draft && hist) draft.keep({ hist, doc, lastDesign: lastDesign.current, follow, handed });
+  }, [draft, hist, doc, follow, handed]);
   useEffect(() => {
     if (initial) return;
     if (design) {
@@ -215,6 +259,10 @@ export function BlocksView({
       const r = await saveProgram(program, file, overwrite);
       setDoc({ file: r.file, base: canonical(program) });
       lastDesign.current = r.design;
+      // The session moves to the saved file's design (onSaved); the next
+      // edit makes the program its design again.
+      followRef.current = false;
+      setFollow(false);
       refreshSaved();
       onSaved?.(r.design);
     },
@@ -222,23 +270,33 @@ export function BlocksView({
   );
 
   const change = useCallback((p: Program) => {
+    followRef.current = true;
+    setFollow(true);
     setHist((h) => {
       if (!h || canonical(h.now) === canonical(p)) return h;
       return { past: [...h.past, h.now].slice(-HISTORY), now: p, future: [] };
     });
   }, []);
-  const undo = () =>
+  const edited = () => {
+    followRef.current = true;
+    setFollow(true);
+  };
+  const undo = () => {
+    edited();
     setHist((h) =>
       h && h.past.length
         ? { past: h.past.slice(0, -1), now: h.past[h.past.length - 1], future: [h.now, ...h.future] }
         : h,
     );
-  const redo = () =>
+  };
+  const redo = () => {
+    edited();
     setHist((h) =>
       h && h.future.length
         ? { past: [...h.past, h.now], now: h.future[0], future: h.future.slice(1) }
         : h,
     );
+  };
 
   useEffect(() => {
     if (!key) return;
@@ -254,6 +312,11 @@ export function BlocksView({
           setSolve(s);
           setFailure(null);
           setAnswered(key);
+          // Compiled and solved: the session's design, when it follows.
+          if (followRef.current && r.python && !r.errors.length && !s.errors.length) {
+            setHanded(key);
+            onCompiledRef.current?.(p);
+          }
         })
         .catch((e: unknown) => {
           if (controller.signal.aborted) return;
@@ -297,7 +360,7 @@ export function BlocksView({
         onClick={() =>
           // As saved, and as a copy: the hand-edited file is the user's
           // Python now, and Save never writes over it.
-          open(handEdited.program, null)
+          open(handEdited.program, null, true)
         }
       >
         Open the blocks as they were saved, as a new copy
@@ -333,6 +396,9 @@ export function BlocksView({
   // the blocks, or the design's fields) sit on the design header.
   const python = shown?.python ?? null;
   const stale = !!render && render.python === null;
+  // The panes are behind: the program on screen has errors, and they show
+  // the last one that compiled.
+  const behind = follow && handed !== null && answered === key && handed !== key && errorList.length > 0;
 
   return (
     <div
@@ -359,7 +425,7 @@ export function BlocksView({
         dirty={dirty}
         saved={saved}
         onNew={() =>
-          open(emptyProgram(freeName("Untitled", saved.map((d) => d.name ?? ""))), null)
+          open(emptyProgram(freeName("Untitled", saved.map((d) => d.name ?? ""))), null, true)
         }
         onOpenTemplate={openTemplate}
         onOpenSaved={openSaved}
@@ -368,6 +434,11 @@ export function BlocksView({
       {handNotice}
       <StationRow program={program} onChange={change} errors={stationErrors} />
       <div className="station-meta">Z is solved in free space at the station's driver.</div>
+      {behind && (
+        <div className="station-meta blocks-stale blocks-behind" role="status">
+          The other views show the last version that compiled; this one has errors.
+        </div>
+      )}
       {failure && (
         <div className="station-error" role="alert">
           {failure}

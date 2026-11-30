@@ -45,6 +45,7 @@ import {
   linkedMeasFreqFor,
   overlaySchemaForVariant,
   seedDefaults,
+  carryMovedKnobs,
   setValueAtPath,
   snapForExample,
   type BandSpec,
@@ -346,6 +347,7 @@ import { useEngineFiles } from "./useEngineFiles";
 import { useSchematic } from "./useSchematic";
 import type { StationContext } from "../results/StationPanel";
 import type { BlocksContext, BlocksDraft, DraftKeeper } from "../results/BlocksPanel";
+import { registerProgram, type Program } from "../../lib/blocks";
 import { useSolveChannel } from "./useSolveChannel";
 import { useSolverSlots } from "./useSolverSlots";
 import { gridCells, gridShape, useViewPrefs, withChartCopies } from "./useViewPrefs";
@@ -354,6 +356,9 @@ import { ViewPicker } from "./ViewPicker";
 import { VfoPanel, type OptimizeResult } from "./VfoPanel";
 import { DeckNotice } from "./DeckNotice";
 import {
+  blockDesignFor,
+  isBlocksKey,
+  rememberBlockDesign,
   compressDeck,
   deckFor,
   deckPayload,
@@ -1503,12 +1508,67 @@ function DesignSessionBody({
     }),
     [],
   );
+  // The program being built is the session's design (Steve, 2026-11-29):
+  // each edit that compiles and solves registers it (`blocks.<hash12>`,
+  // web/live_blocks.py) and the session moves onto it, so every pane solves
+  // it through the normal path; the solve channel's next send supersedes the
+  // solve in flight. A later edit's answer wins over an earlier one still on
+  // its way (`followSeq`). The knobs: the new program's defaults, except a
+  // knob moved on the program before keeps its value when its name and
+  // default are unchanged (carryMovedKnobs).
+  const followSeq = useRef(0);
+  const examplesNowRef = useRef(examples);
+  const geometryNowRef = useRef(geometry);
+  useEffect(() => {
+    examplesNowRef.current = examples;
+    geometryNowRef.current = geometry;
+  }, [examples, geometry]);
+  const blocksOwner = `session-${id}`;
+  const followBlocks = useCallback(
+    (program: Program) => {
+      const seq = ++followSeq.current;
+      registerProgram(program)
+        .then((r) => {
+          if (seq !== followSeq.current || !r.key || !r.example) return;
+          const key = r.key;
+          const example = r.example;
+          // The design the session is on: the knobs carry over from it
+          // when it is a block design too.
+          const from = geometryNowRef.current;
+          const fromEx = isBlocksKey(from)
+            ? blockDesignFor(from)?.example
+            : examplesNowRef.current.find((e) => e.name === from && e.blocks);
+          setParamValues((prev) =>
+            prev[key]
+              ? prev
+              : {
+                  ...prev,
+                  [key]: carryMovedKnobs(
+                    seedDefaults(example.param_schema),
+                    prev[from],
+                    fromEx ? seedDefaults(fromEx.param_schema) : undefined,
+                  ),
+                },
+          );
+          setGeometry(key);
+          rememberBlockDesign({ key, program, example }, blocksOwner);
+        })
+        .catch(() => {
+          // The view shows the program's own errors; a refused registration
+          // leaves the session on the last design that registered.
+        });
+    },
+    [blocksOwner],
+  );
   const blocksContext: BlocksContext = {
-    design: currentExample?.blocks ? geometry : null,
+    // A saved block design on screen is opened by the view; the program
+    // being built (a blocks.* key) is the view's own already.
+    design: currentExample?.blocks && !isBlocksKey(geometry) ? geometry : null,
     onSaved: (design) => {
       void reloadCatalog().then(() => setGeometry(design));
     },
     draft: blocksKeeper,
+    onCompiled: followBlocks,
   };
 
   // "Save as my defaults" (AK#1492): the session's switches, ground and slots
