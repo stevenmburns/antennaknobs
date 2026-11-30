@@ -52,6 +52,8 @@ export function AuthoringView({
   failure,
   selected,
   onSelect,
+  camera: initialCamera,
+  onCamera,
 }: {
   /** The last trace that came back without errors, or null before one. */
   trace: TraceResponse | null;
@@ -61,12 +63,25 @@ export function AuthoringView({
   failure: string | null;
   selected: string | null;
   onSelect: (key: string | null) => void;
+  /** The camera to start from: the one the view had when it was last on
+   *  screen (the session keeps it), so leaving the view and coming back
+   *  keeps Iso / Top / Front / Side, the turn, zoom and pan. */
+  camera?: OrbitCamera | undefined;
+  /** Told every camera change, to keep it for the next mount. */
+  onCamera?: ((cam: OrbitCamera) => void) | undefined;
 }) {
   const theme = useContext(ThemeContext);
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const [picks, setPicks] = useState<Picks>({});
   const [showNames, setShowNames] = useState(true);
-  const [cam, setCam] = useState<OrbitCamera>(DEFAULT_ORBIT);
+  const [cam, setCam] = useState<OrbitCamera>(initialCamera ?? DEFAULT_ORBIT);
+  const onCameraRef = useRef(onCamera);
+  useEffect(() => {
+    onCameraRef.current = onCamera;
+  });
+  useEffect(() => {
+    onCameraRef.current?.(cam);
+  }, [cam]);
   // The drag in progress (`down`), and how far it went: a click after a turn
   // or a pan is not a pick.
   const drag = useRef<{ x: number; y: number; moved: number; pan: boolean; down: boolean } | null>(null);
@@ -267,7 +282,11 @@ export function AuthoringView({
           Fit
         </button>
         {ORBIT_PRESETS.map((p) => (
-          <button key={p.id} onClick={() => setCam({ ...DEFAULT_ORBIT, yaw: p.yaw, pitch: p.pitch })}>
+          <button
+            key={p.id}
+            aria-pressed={cam.yaw === p.yaw && cam.pitch === p.pitch}
+            onClick={() => setCam({ ...DEFAULT_ORBIT, yaw: p.yaw, pitch: p.pitch })}
+          >
             {p.label}
           </button>
         ))}
