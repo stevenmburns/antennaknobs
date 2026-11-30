@@ -293,6 +293,36 @@ describe("JSON <-> the outline editor", () => {
   });
 });
 
+describe("a param's kind", () => {
+  it("shows a whole real value with its decimal point", () => {
+    const p = normalizeProgram(DIPOLE);
+    render(<OutlineEditor program={p} onChange={() => {}} selected={null} onSelect={() => {}} errors={new Map()} />);
+    expect((screen.getByLabelText("param base value") as HTMLInputElement).value).toBe("7.0");
+    expect((screen.getByLabelText("param base min") as HTMLInputElement).value).toBe("1.0");
+    const kind = screen.getByLabelText("param length_factor kind") as HTMLSelectElement;
+    expect([...kind.options].map((o) => o.text)).toEqual(["unitless", "m", "λ", "°", "integer"]);
+    expect(kind.value).toBe("");
+  });
+
+  it("integer drops the unit and shows whole numbers; a unit makes it real again", () => {
+    const p = normalizeProgram(DIPOLE);
+    const onChange = vi.fn();
+    const { rerender } = render(
+      <OutlineEditor program={p} onChange={onChange} selected={null} onSelect={() => {}} errors={new Map()} />,
+    );
+    fireEvent.change(screen.getByLabelText("param base kind"), { target: { value: "integer" } });
+    const int = onChange.mock.calls[0][0] as Program;
+    expect(int.params![0]).toMatchObject({ name: "base", type: "integer", unit: "", value: 7 });
+    rerender(<OutlineEditor program={int} onChange={onChange} selected={null} onSelect={() => {}} errors={new Map()} />);
+    expect((screen.getByLabelText("param base value") as HTMLInputElement).value).toBe("7");
+    fireEvent.change(screen.getByLabelText("param base kind"), { target: { value: "m" } });
+    const real = onChange.mock.calls[1][0] as Program;
+    expect(real.params![0].type).toBeUndefined();
+    expect(real.params![0].unit).toBe("m");
+    expect(canonical(real)).toBe(canonical(p));
+  });
+});
+
 describe("a new block", () => {
   it("leaves the program normal, before and after adding a reflector", () => {
     // The reflector added the way the outline's palette and fields do, then

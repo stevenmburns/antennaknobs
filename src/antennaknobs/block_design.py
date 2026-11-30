@@ -80,6 +80,10 @@ MAX_ID_CHARS = 64
 MAX_FILE_BYTES = 1_000_000
 
 UNITS = ("m", "λ", "°", "")
+# A param's type. "real" (the default) is a float knob whatever its value
+# reads as, so 7.0 stays a decimal slider; "integer" is a whole-number knob
+# and carries no unit.
+PARAM_TYPES = ("real", "integer")
 AXES = ("x", "y", "z")
 PLANES = ("yz", "xz", "xy")
 # The coordinate a plane's mirror negates: Transform.mirrorYZ is x -> -x.
@@ -165,6 +169,7 @@ class Param:
     unit: str
     min: int | float | None
     max: int | float | None
+    type: str = "real"
 
 
 @dataclass
@@ -225,7 +230,7 @@ _DESIGN_KEYS = (
 _STATION_KEYS = ({"drivers"}, set())
 _DRIVER_KEYS = ({"wire", "at"}, set())
 DRIVER_POSITIONS = ("centre",)
-_PARAM_KEYS = ({"name", "value"}, {"unit", "min", "max"})
+_PARAM_KEYS = ({"name", "value"}, {"type", "unit", "min", "max"})
 
 
 class _Scope:
@@ -547,6 +552,25 @@ class _Compiler:
         if unit not in UNITS:
             self.err(bid, f"unit: one of {', '.join(repr(u) for u in UNITS)}")
             ok = False
+        ptype = raw.get("type", "real")
+        if ptype not in PARAM_TYPES:
+            self.err(bid, f"type: one of {', '.join(repr(t) for t in PARAM_TYPES)}")
+            ok = False
+        elif ptype == "integer":
+            if unit:
+                self.err(bid, "an integer param has no unit")
+                ok = False
+            for k, v in vals.items():
+                if isinstance(v, int | float) and math.isfinite(v):
+                    if float(v).is_integer():
+                        vals[k] = int(v)
+                    else:
+                        self.err(bid, f"{k}: a whole number (the param is an integer)")
+                        ok = False
+        else:
+            for k, v in vals.items():
+                if isinstance(v, int | float) and not isinstance(v, bool):
+                    vals[k] = float(v)
         if ok and vals["min"] is not None and vals["max"] is not None:
             if not vals["min"] < vals["max"]:
                 self.err(bid, "min must be below max")
@@ -554,7 +578,7 @@ class _Compiler:
         if not ok:
             return None
         self.params.add(raw["name"])
-        return Param(raw["name"], vals["value"], unit, vals["min"], vals["max"])
+        return Param(raw["name"], vals["value"], unit, vals["min"], vals["max"], ptype)
 
     def block_id(self, raw, pointer):
         given = raw.get("id") if isinstance(raw, dict) else None
