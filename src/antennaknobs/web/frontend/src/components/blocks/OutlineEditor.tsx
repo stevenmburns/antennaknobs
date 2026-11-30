@@ -128,16 +128,28 @@ export function OutlineEditor({ program, onChange, selected, onSelect: select, e
   // so a drop over one lands on the row. A text field otherwise takes the
   // drag itself and refuses a block (Steve, 2026-11-29: drops did nothing).
   const [dragging, setDragging] = useState(false);
+  // Set after dragstart returns, not inside it: Chrome cancels a drag whose
+  // source restyles during dragstart (measured: dragend at once, no drop).
+  // A drag that ended before the timer fired cancels it (`drags`).
+  const drags = useRef(0);
+  const markDragging = () => {
+    const n = drags.current;
+    setTimeout(() => {
+      if (drags.current === n) setDragging(true);
+    }, 0);
+  };
   useEffect(() => {
-    if (!dragging) return;
-    const done = () => setDragging(false);
+    const done = () => {
+      drags.current++;
+      setDragging(false);
+    };
     document.addEventListener("dragend", done);
     document.addEventListener("drop", done);
     return () => {
       document.removeEventListener("dragend", done);
       document.removeEventListener("drop", done);
     };
-  }, [dragging]);
+  }, []);
   const root = useRef<HTMLDivElement>(null);
   // Keyboard selection follows focus: when ↑/↓ moves the selection from a
   // focused card, focus the newly selected card's head.
@@ -299,7 +311,7 @@ export function OutlineEditor({ program, onChange, selected, onSelect: select, e
             onDragStart={(e) => {
               e.dataTransfer.setData(DRAG_MIME, JSON.stringify({ from: path } satisfies Drag));
               e.dataTransfer.effectAllowed = "move";
-              setDragging(true);
+              markDragging();
             }}
           >
             ⠿
@@ -358,7 +370,7 @@ export function OutlineEditor({ program, onChange, selected, onSelect: select, e
             title={SPEC[k].hint}
             onDragStart={(e) => {
               e.dataTransfer.setData(DRAG_MIME, JSON.stringify({ kind: k } satisfies Drag));
-              setDragging(true);
+              markDragging();
             }}
             onClick={() => add(k)}
           >
