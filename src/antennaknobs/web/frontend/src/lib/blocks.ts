@@ -92,7 +92,7 @@ export const BLOCK_SPECS: BlockSpec[] = [
     group: "Points",
     fields: [f("name", "", "ident"), ...triple("at", "at")],
     body: false,
-    hint: "A named position in this block's frame.",
+    hint: "A named position. The blocks after it, nested ones too, can use it, each in its own frame.",
   },
   {
     kind: "mirror_point",
