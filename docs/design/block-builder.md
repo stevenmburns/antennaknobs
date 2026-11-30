@@ -649,6 +649,45 @@ Then the block editor:
   corner points are made once and used in every quadrant of two nested
   mirrors. (The frame-fixed `st.point` reading above is not this; it stays
   out.)
+- **The authoring view: a live 3-D drawing for writing the program**
+  (Steve, 2026-11-29: "In our prototype, we also had a live 3d view of the
+  geometry. We need that here too. ... you had multiple copies of the
+  different named points based on the particular transformation in use, and
+  we had a way to choose which one we want to look at. That view might be
+  different enough from the standard 3D view and we want the authoring view
+  to be different."). It is not the Antenna view, which shows the solved
+  antenna (and follows the program, above); it sits inside Design with
+  blocks and draws the program as it is written. It ports the
+  `geometry-proto` page (branch `geometry-proto`), with a block where the
+  prototype had a Python line:
+  - `POST /blocks/trace` (`block_trace.py`, local only like the rest of
+    `/blocks`) runs the program with the interpreter itself, through a
+    subclass that only listens, and answers the wires (the interpreter's
+    own, seams joined) each with the block that made it, the frames each
+    block ran in, and each named point's copies. A *pass* is where in the
+    repeats and both_sides a thing ran: each enclosing repeat's loop value
+    and each enclosing both_sides's side (0 as drawn, 1 mirrored), as the
+    prototype recorded the loop variables around a line. A point's copies
+    are its distinct world positions over the wires that use it; a point no
+    wire uses is marked unused and drawn once where it was made. The
+    interpreter's own caps bound the trace.
+  - The drawing: every wire, the fed one marked; the named points at every
+    copy, labelled in the pass picked and faint dots elsewhere (a `?` marks
+    an unused one), names switchable off; and for the block selected in the
+    outline, its frames as an origin and three axes and its wires lit. A
+    block with a body stands for its body. The pass picker, shown when the
+    selection runs inside a repeat or a both_sides, narrows frames, lit
+    wires and labelled copies to one pass or side, greys a value no pass has
+    with the picks made, and has a clear. A click on a wire selects its
+    block. Drag turns, shift-drag pans, Ctrl+wheel zooms, and Fit / Iso /
+    Top / Front / Side are the Antenna view's projections.
+  - It follows every edit with the render and solve's debounce and abort,
+    and keeps the last drawing that traced, marked stale, while an edit has
+    errors, as the Python pane keeps its code.
+  - Layout: beside the outline when the view is at least 900 px wide, the
+    Python pane staying below; under that, below the outline behind a
+    3-D / Python switch (3-D first).
+  - Next: one selection shared with the Antenna view (step 3).
 
 ## Ideas (Steve, 2026-11-24)
 
@@ -661,6 +700,8 @@ Then the block editor:
   and the three axes under every transform above it. The stack can record the
   matrix at each `emit`, so the editor needs nothing more than that and a
   small axes glyph. It teaches transforms better than any description.
+  *Built 2026-11-29 in the authoring view (Decisions, above), not in the
+  Antenna view.*
 
 ## Hosted, eventually (Steve, 2026-11-24)
 
