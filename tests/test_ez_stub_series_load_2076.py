@@ -31,8 +31,11 @@ NEC42 = {
 }
 
 
-def _zl(stub: str) -> complex:
-    bl = 2 * math.pi * F_MHZ * 1e6 / (VF * 299_792_458.0) * LENGTH
+def _zl(stub: str, c_mhz_m: float = 299.792458) -> complex:
+    """The stub's impedance at the model's own speed of light: a lossless
+    line is a TL card the engine solves, so a NEC-5 reading's is NEC's 299.8
+    (AK#1607), the NEC-2 reading's the SI value."""
+    bl = 2 * math.pi * F_MHZ / (VF * c_mhz_m) * LENGTH
     return 1j * Z0 * math.tan(bl) if stub == "short" else -1j * Z0 / math.tan(bl)
 
 
@@ -49,8 +52,9 @@ def _raw(stub, pct, series=None, blocks=()):
 @pytest.mark.parametrize("blocks", [(), (NEC5,)], ids=["nec2", "nec5"])
 @pytest.mark.parametrize("stub", ["short", "open"])
 def test_off_the_feed_the_stub_and_the_load_add_in_the_wire(stub, blocks):
-    both = _z(_open(_raw(stub, 75.0, (20.0, 0.0), blocks)))
-    zl = _zl(stub)
+    cls = _open(_raw(stub, 75.0, (20.0, 0.0), blocks))
+    both = _z(cls)
+    zl = _zl(stub, cls.c_light_mhz_m)
     series = {"wire": 1, "pct": 75.0, "z": (zl.real + 20.0, zl.imag)}
     alone = _z(_open(ez_file(DIPOLE, loads=(series,), blocks=list(blocks))))
     assert both == pytest.approx(alone, rel=1e-6)
@@ -63,10 +67,12 @@ def test_at_the_feed_the_stub_shunts_the_source_and_the_load_is_in_the_wire(
 ):
     """The source sees the stub in parallel with the wire, the series load
     inside the wire: 1/(1/(Z_wire + 20) + 1/Z_stub)."""
-    both = _z(_open(_raw(stub, 50.0, (20.0, 0.0), blocks)))
+    cls = _open(_raw(stub, 50.0, (20.0, 0.0), blocks))
+    both = _z(cls)
     s = {"wire": 1, "pct": 50.0, "z": (20.0, 0.0)}
     z_wire = _z(_open(ez_file(DIPOLE, loads=(s,), blocks=list(blocks))))
-    assert both == pytest.approx(1 / (1 / z_wire + 1 / _zl(stub)), rel=1e-9)
+    zl = _zl(stub, cls.c_light_mhz_m)
+    assert both == pytest.approx(1 / (1 / z_wire + 1 / zl), rel=1e-9)
 
 
 @pytest.mark.parametrize(("stub", "pct"), sorted(NEC42))
