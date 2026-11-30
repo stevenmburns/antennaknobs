@@ -3,8 +3,10 @@ import {
   DEFAULT_ORBIT,
   drawList,
   fitOf,
+  groundGrid,
   ORBIT_PRESETS,
   picksText,
+  splitAtGround,
   togglePick,
   toScreen,
   wireAt,
@@ -116,17 +118,38 @@ export function AuthoringView({
         ctx.arc(x, y, r, 0, 2 * Math.PI);
         ctx.fill();
       };
+      // The ground (z = 0) first, under everything: a faint grid in the
+      // pattern charts' ground colour, labelled at a corner.
+      const ground = groundGrid(list, fit);
+      ctx.strokeStyle = `rgba(${PC.groundRgb}, 0.4)`;
+      ctx.lineWidth = 1;
+      for (const [a, b] of ground.lines) line(a, b);
+      ctx.font = chartFontPx(10);
+      ctx.fillStyle = `rgba(${PC.groundRgb}, 0.95)`;
+      const [gx, gy] = at(ground.corner);
+      ctx.fillText("ground (z = 0)", gx + 4, gy + 12);
+
+      // A wire's run below the ground is drawn dashed.
+      const wire = (a: Vec3, b: Vec3) => {
+        const { above, below } = splitAtGround(a, b);
+        if (above) line(above[0], above[1]);
+        if (below) {
+          ctx.setLineDash([4, 4]);
+          line(below[0], below[1]);
+          ctx.setLineDash([]);
+        }
+      };
       ctx.lineCap = "round";
       const anyLit = list.wires.some((x) => x.lit);
       for (const wr of list.wires) {
         if (wr.lit) continue;
         ctx.strokeStyle = anyLit ? PC.label : PC.labelBright;
         ctx.lineWidth = 1.5;
-        line(wr.p0, wr.p1);
+        wire(wr.p0, wr.p1);
       }
       ctx.strokeStyle = accent;
       ctx.lineWidth = 3;
-      for (const wr of list.wires) if (wr.lit) line(wr.p0, wr.p1);
+      for (const wr of list.wires) if (wr.lit) wire(wr.p0, wr.p1);
       ctx.fillStyle = PC.feed;
       for (const wr of list.wires)
         if (wr.fed)

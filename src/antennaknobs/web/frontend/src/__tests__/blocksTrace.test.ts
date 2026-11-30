@@ -5,9 +5,11 @@ import { describe, expect, it } from "vitest";
 import {
   drawList,
   fitOf,
+  groundGrid,
   ORBIT_PRESETS,
   orbitBasis,
   picksText,
+  splitAtGround,
   togglePick,
   toScreen,
   wireAt,
@@ -199,5 +201,54 @@ describe("the camera", () => {
     const [sx, sy] = screen(mid(TRACE.wires[1].p0, TRACE.wires[1].p1));
     expect(wireAt(l, screen, sx, sy + 2)).toBe("stub");
     expect(wireAt(l, screen, 2, 2)).toBeNull();
+  });
+});
+
+describe("the ground under the authoring view (2026-11-30)", () => {
+  const wires = (...ws: [Vec3, Vec3][]) =>
+    ({ wires: ws.map(([p0, p1]) => ({ p0, p1, fed: false, block: "b", lit: false })), frames: [], points: [], pickers: [] }) as unknown as ReturnType<typeof drawList>;
+
+  it("the fit always holds z = 0, so a raised design shows its height", () => {
+    const l = wires([[-5, 0, 10], [5, 0, 10]]);
+    const f = fitOf(l);
+    // The sphere reaches the ground under the wire.
+    expect(f.centre[2]).toBeCloseTo(5);
+    expect(f.radius).toBeGreaterThanOrEqual(Math.hypot(10, 10) / 2 - 1e-9);
+  });
+
+  it("the grid lies on z = 0, under the wires, on round coordinates", () => {
+    const l = wires([[-5, 0, 10], [5, 0, 10]]);
+    const g = groundGrid(l, fitOf(l));
+    expect(g.lines.length).toBeGreaterThan(4);
+    for (const [a, b] of g.lines) {
+      expect(a[2]).toBe(0);
+      expect(b[2]).toBe(0);
+    }
+    const xs = g.lines.flatMap(([a, b]) => [a[0], b[0]]);
+    expect(Math.min(...xs)).toBeLessThanOrEqual(-5);
+    expect(Math.max(...xs)).toBeGreaterThanOrEqual(5);
+    // A line through the origin: the steps are round, centred on a step.
+    expect(g.lines.some(([a, b]) => a[0] === 0 && b[0] === 0)).toBe(true);
+    expect(g.corner[2]).toBe(0);
+  });
+
+  it("a vertical still has a grid at its base", () => {
+    const l = wires([[2, 3, 0], [2, 3, 10]]);
+    const g = groundGrid(l, fitOf(l));
+    const xs = g.lines.flatMap(([a, b]) => [a[0], b[0]]);
+    expect(Math.max(...xs) - Math.min(...xs)).toBeGreaterThan(0);
+    expect(Math.min(...xs)).toBeLessThan(2);
+    expect(Math.max(...xs)).toBeGreaterThan(2);
+  });
+
+  it("a wire through the ground splits there; its buried part is the below run", () => {
+    expect(splitAtGround([0, 0, 1], [0, 0, 5])).toEqual({ above: [[0, 0, 1], [0, 0, 5]], below: null });
+    expect(splitAtGround([0, 0, -1], [4, 0, -1])).toEqual({ above: null, below: [[0, 0, -1], [4, 0, -1]] });
+    const s = splitAtGround([0, 0, 2], [4, 0, -2]);
+    expect(s.above).toEqual([[0, 0, 2], [2, 0, 0]]);
+    expect(s.below).toEqual([[2, 0, 0], [4, 0, -2]]);
+    const r = splitAtGround([4, 0, -2], [0, 0, 2]);
+    expect(r.below).toEqual([[4, 0, -2], [2, 0, 0]]);
+    expect(r.above).toEqual([[2, 0, 0], [0, 0, 2]]);
   });
 });
