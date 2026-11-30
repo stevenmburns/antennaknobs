@@ -21,10 +21,11 @@ the message on that block. :func:`compile_program` collects every error it
 can find in one pass and raises them together as :class:`BlockProgramError`;
 :func:`run` stops at the first.
 
-Joins stay inside one transform block (Steve, 2026-11-24, Q2): a point is a
-position in the frame of the block it was made in, so a wire may use only
-points made in its own frame. ``with_wire`` and a ``repeat`` without an
-``each`` transform do not change the frame and so do not end it.
+A point is a name for coordinates, seen by the blocks after it in its body,
+nested ones included, and read in the frame of the block that uses it (Q2,
+Steve 2026-11-24, amended 2026-11-29): a point made at the top and used inside
+a ``mirror`` lands at the mirrored position, as a ``TransformStack`` design
+does with a plain tuple. A point is not seen after its body ends.
 """
 
 from __future__ import annotations
@@ -234,36 +235,29 @@ _PARAM_KEYS = ({"name", "value"}, {"type", "unit", "min", "max"})
 
 
 class _Scope:
-    """Names visible at one point of the tree. ``frame`` marks a block that
-    changes the coordinate frame; a point lookup does not cross it."""
+    """Names visible at one point of the tree: those made in this body and in
+    every body around it. A point is a name for coordinates, read in the
+    frame of the block that uses it (Q2, amended 2026-11-29)."""
 
-    def __init__(self, parent=None, frame=False, owner=None):
+    def __init__(self, parent=None, owner=None):
         self.parent = parent
-        self.frame = frame
         self.owner = owner
         self.values = {}  # let / loop variable -> declaring block id
         self.points = {}  # point -> declaring block id
 
     def value(self, name):
+        return self._has("values", name)
+
+    def point(self, name):
+        return self._has("points", name)
+
+    def _has(self, table, name):
         s = self
         while s is not None:
-            if name in s.values:
+            if name in getattr(s, table):
                 return True
             s = s.parent
         return False
-
-    def point(self, name):
-        """``(found, other_frame_block)``: whether the point is visible here,
-        and if not, the id of the block that made it in another frame."""
-        s = self
-        crossed = False
-        while s is not None:
-            if name in s.points:
-                return (not crossed), s.points[name]
-            if s.frame:
-                crossed = True
-            s = s.parent
-        return False, None
 
 
 class _Compiler:
@@ -372,17 +366,9 @@ class _Compiler:
             t = self.triple(block_id, raw, scope, what)
             return None if t is None else ("at", t)
         if isinstance(raw, str):
-            found, other = scope.point(raw)
-            if found:
+            if scope.point(raw):
                 return ("point", raw)
-            if other is not None:
-                self.err(
-                    block_id,
-                    f"{what}: point {raw!r} was made in another transform block "
-                    f"({other}); a wire joins only points made in its own block",
-                )
-            else:
-                self.err(block_id, f"{what}: no point is named {raw!r} here")
+            self.err(block_id, f"{what}: no point is named {raw!r} here")
             return None
         self.err(block_id, f"{what}: give a point name or [x, y, z]")
         return None
@@ -433,7 +419,7 @@ class _Compiler:
             p = self.param(rp, f"/params/{i}")
             if p is not None:
                 self.prog.params.append(p)
-        self.prog.body = self.body(tree, "", _Scope(frame=True, owner=bid), nesting=0)
+        self.prog.body = self.body(tree, "", _Scope(owner=bid), nesting=0)
         if "station" in tree:
             self.station(tree["station"])
         return self.prog
@@ -776,13 +762,13 @@ class _Compiler:
     def b_loop(self, raw, bid, pointer, scope, nesting):
         return self._path(raw, bid, scope, closed=True)
 
-    def _nested(self, raw, bid, pointer, scope, nesting, frame, cost=1):
-        inner = _Scope(scope, frame=frame, owner=bid)
+    def _nested(self, raw, bid, pointer, scope, nesting, cost=1):
+        inner = _Scope(scope, owner=bid)
         return self.nested_body(raw, bid, pointer, inner, nesting, cost)
 
     def b_move(self, raw, bid, pointer, scope, nesting):
         by = self.triple(bid, raw["by"], scope, "by")
-        body = self._nested(raw, bid, pointer, scope, nesting, frame=True)
+        body = self._nested(raw, bid, pointer, scope, nesting)
         self.prog.uses_transform = True
         return None if by is None else Stmt("move", bid, {"by": by}, body)
 
@@ -791,7 +777,7 @@ class _Compiler:
         if axis not in AXES:
             self.err(bid, "axis: x, y or z")
         deg = self.expr(bid, raw["deg"], scope, "deg")
-        body = self._nested(raw, bid, pointer, scope, nesting, frame=True)
+        body = self._nested(raw, bid, pointer, scope, nesting)
         self.prog.uses_transform = True
         if axis not in AXES or deg is None:
             return None
@@ -805,13 +791,13 @@ class _Compiler:
 
     def b_mirror(self, raw, bid, pointer, scope, nesting):
         plane = self._plane(raw, bid)
-        body = self._nested(raw, bid, pointer, scope, nesting, frame=True)
+        body = self._nested(raw, bid, pointer, scope, nesting)
         self.prog.uses_transform = True
         return None if plane is None else Stmt("mirror", bid, {"across": plane}, body)
 
     def b_both_sides(self, raw, bid, pointer, scope, nesting):
         plane = self._plane(raw, bid)
-        body = self._nested(raw, bid, pointer, scope, nesting, frame=True, cost=3)
+        body = self._nested(raw, bid, pointer, scope, nesting, cost=3)
         self.prog.uses_transform = True
         return (
             None if plane is None else Stmt("both_sides", bid, {"across": plane}, body)
@@ -833,7 +819,6 @@ class _Compiler:
         each = None
         if "each" in raw:
             each = self.each(bid, raw["each"], inner)
-            inner.frame = True
             self.prog.uses_transform = True
         cost = 3 if "each" in raw else 2
         body = self.nested_body(raw, bid, pointer, inner, nesting + 1, cost)
@@ -870,7 +855,7 @@ class _Compiler:
         if not isinstance(spec, str) or spec not in WIRES:
             self.err(bid, f"spec: one of the wire catalog's names ({', '.join(WIRES)})")
             spec = None
-        body = self._nested(raw, bid, pointer, scope, nesting, frame=False)
+        body = self._nested(raw, bid, pointer, scope, nesting)
         self.prog.uses_wires_catalog = True
         return None if spec is None else Stmt("with_wire", bid, {"spec": spec}, body)
 

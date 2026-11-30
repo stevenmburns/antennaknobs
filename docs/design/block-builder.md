@@ -606,6 +606,13 @@ Then the block editor:
   1980s solid modelling. Where that would be awkward, `both sides` and
   `repeat` share their seam points automatically. Named points that cross
   blocks (the `st.point` / `st.wire` pair above) are not in the first version.
+- **Q2 amended: a point crosses transform blocks** (Steve, 2026-11-29). A
+  point is a name for coordinates, seen in nested blocks like a `let` and
+  read in the frame of the block that uses it, which is what a plain tuple
+  does in a `TransformStack` design. The four-element CED needs it: its
+  corner points are made once and used in every quadrant of two nested
+  mirrors. (The frame-fixed `st.point` reading above is not this; it stays
+  out.)
 
 ## Ideas (Steve, 2026-11-24)
 

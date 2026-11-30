@@ -124,11 +124,15 @@ atom  := number | name | "λ" | ("sqrt" | "sin" | "cos") "(" expr ")" | "(" expr
   reserved.
 - A `let` or a loop variable is seen by the blocks after it in its body,
   nested ones included.
-- **Joins stay inside one transform block** (Steve, 2026-11-24): a point is
-  a position in the frame of the block it was made in, so a wire uses only
-  points made in its own `move` / `rotate` / `mirror` / `both_sides` /
-  `repeat`-with-`each` body. `with_wire` and a plain `repeat` do not change
-  the frame and do not end it. A point is not seen after its body ends.
+- **A point is a name for coordinates** (Q2: Steve 2026-11-24, amended
+  2026-11-29). Like a `let`, it is seen by the blocks after it in its body,
+  nested ones included, and is not seen after its body ends. A use is read
+  in the frame of the block that uses it: a point made at the top and used
+  inside a `mirror` lands at the mirrored position, as a plain tuple does
+  in a `TransformStack` design. So one name serves every copy (the CED's
+  inner corner `O` in each quadrant). A join between frames is exact when
+  the transforms make the ends coincide: a mirror only flips a sign, and a
+  rotation's copies meet through the shared seams below.
 - **`both_sides` and `repeat` share their seams** (the same decision): an
   end of a wire the block emits that lies within `SEAM_TOL` (1e-9 of the
   block's largest coordinate, at least 1 m) of an end emitted earlier in the

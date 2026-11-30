@@ -1,4 +1,4 @@
-"""The block interpreter: structured errors, the Q2 frame rule, the run
+"""The block interpreter: structured errors, the Q2 point rule, the run
 bounds, and the hand-off to the normal pipeline."""
 
 from __future__ import annotations
@@ -132,29 +132,22 @@ def test_the_design_name_cannot_break_out_of_its_comment():
         assert any(e["message"].startswith("name:") for e in errors(tree))
 
 
-def test_joins_stay_inside_one_transform_block():
-    """Q2 (Steve, 2026-11-24): a point is a position in its own block's
-    frame, so a wire in another transform block cannot use it."""
+def test_an_outer_point_is_read_in_the_frame_that_uses_it():
+    """Q2 amended (Steve, 2026-11-29): a point is a name for coordinates. A
+    block nested below the one that made it may use it, in its own frame."""
     outer = {"block": "point", "name": "A", "at": [0, 0, 0]}
-    errs = errors(
+    ws = wires(
         design(
             outer,
             {
                 "block": "move",
-                "id": "lift",
                 "by": [0, 0, 1],
-                "body": [{"block": "wire", "id": "w", "from": "A", "to": [1, 0, 0]}],
+                "body": [{"block": "wire", "from": "A", "to": [1, 0, 0]}],
             },
         )
     )
-    assert errs == [
-        {
-            "block_id": "w",
-            "message": "from: point 'A' was made in another transform block "
-            "(/body/0); a wire joins only points made in its own block",
-        }
-    ]
-    # with_wire and a repeat with no `each` keep the frame, so they may.
+    assert [(w.p0, w.p1) for w in ws] == [((0, 0, 1), (1, 0, 1))]
+    # with_wire and a plain repeat, as before.
     ok = design(
         outer,
         {
@@ -492,3 +485,85 @@ def test_an_integer_param_refuses_fractions_and_units():
     assert "value: a whole number (the param is an integer)" in msgs
     errs = errors(design(params=[{"name": "n", "type": "count", "value": 2}]))
     assert errs[0]["message"] == "type: one of 'real', 'integer'"
+
+
+def _ced_reference(a, b, c, d, h, base):
+    """A four-element CED-shaped feed (invented numbers), written the way a
+    TransformStack design writes it: the points are plain tuples made once,
+    and every use is moved by the frame it sits in."""
+    from antennaknobs import Transform, TransformStack, Wire
+
+    O, P, Q = (0, c / 2, 0), (b, c / 2, 0), (0, c / 2, h)
+    o, p, q = (0, a / 2, 0), (d, a / 2, 0), (0, a / 2, d)
+    s = TransformStack()
+    with s.push_pop_tr(Transform.translate(0, 0, base)):
+        s.emit(Wire(O, (O[0], -O[1], O[2]), ex=1 + 0j))
+        for sy in (1, -1):
+            with s.push_pop_tr(Transform.scale(sy=sy)):
+                s.emit(Wire(O, Q))
+                s.emit(Wire(O, o))
+                s.emit(Wire(Q, q))
+                for sx in (1, -1):
+                    with s.push_pop_tr(Transform.scale(sx=sx)):
+                        s.emit(Wire(P, p))
+                        s.emit(Wire(O, P))
+    return s.wires
+
+
+def test_a_ced_with_top_level_points_matches_its_transform_stack():
+    dims = {"a": 9.0, "b": 1.2, "c": 0.5, "d": 0.2, "h": 0.8}
+    pt = lambda n, at: {"block": "point", "name": n, "at": at}  # noqa: E731
+    w = lambda f, t: {"block": "wire", "from": f, "to": t}  # noqa: E731
+    tree = design(
+        {
+            "block": "move",
+            "by": [0, 0, "base"],
+            "body": [
+                pt("O", [0, "c / 2", 0]),
+                pt("P", ["b", "c / 2", 0]),
+                pt("Q", [0, "c / 2", "h"]),
+                pt("o", [0, "a / 2", 0]),
+                pt("p", ["d", "a / 2", 0]),
+                pt("q", [0, "a / 2", "d"]),
+                {"block": "mirror_point", "name": "O2", "of": "O", "across": "xz"},
+                {"block": "wire", "from": "O", "to": "O2", "feed": "centre"},
+                {
+                    "block": "both_sides",
+                    "across": "xz",
+                    "body": [
+                        w("O", "Q"),
+                        w("O", "o"),
+                        w("Q", "q"),
+                        {
+                            "block": "both_sides",
+                            "across": "yz",
+                            "body": [w("P", "p"), w("O", "P")],
+                        },
+                    ],
+                },
+            ],
+        },
+        params=[{"name": "base", "value": 10.0, "unit": "m"}]
+        + [{"name": k, "value": v, "unit": "m"} for k, v in dims.items()],
+    )
+    ours = wires(tree)
+    ref = _ced_reference(base=10.0, **dims)
+
+    def ends(ws):
+        return sorted(
+            tuple(
+                sorted(
+                    (
+                        tuple(round(c, 12) for c in x.p0),
+                        tuple(round(c, 12) for c in x.p1),
+                    )
+                )
+            )
+            for x in ws
+        )
+
+    assert len(ours) == len(ref) == 15
+    assert ends(ours) == ends(ref)
+    # The feed is the one wire across the middle.
+    fed = [x for x in ours if x.ex is not None]
+    assert len(fed) == 1 and fed[0].p0[1] == -fed[0].p1[1] == 0.25
