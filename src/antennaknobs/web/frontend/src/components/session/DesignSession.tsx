@@ -4696,9 +4696,11 @@ function DesignSessionBody({
   // antenna canvas, the Files view's text pane (AK#1428), which a square
   // would crop to a narrow column of a wide printout, and the schematic
   // (AK#1682) — a feed chain is wide and short, and fitting one into the
-  // square shrank its labels to a few pixels.
+  // square shrank its labels to a few pixels; and Design with blocks, whose
+  // outline and 3-D / Python pane sit side by side (Steve, 2026-11-30: the
+  // square left inches of the stage's width unused, focused or not).
   const fillsStage = (v: View) =>
-    v === "antenna" || v === "files" || v === "schematic";
+    v === "antenna" || v === "files" || v === "schematic" || v === "blocks";
 
   // One output view: the per-view overlays plus the main <ViewPanel>. A
   // closure (not a component) so the ~30 captured locals need no props. The
