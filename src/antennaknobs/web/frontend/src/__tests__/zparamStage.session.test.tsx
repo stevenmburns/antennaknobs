@@ -36,6 +36,11 @@ describe("the stylesheet anchors the readout inside the plot's axes", () => {
     );
     return m ? m[2] : "";
   };
+  it("the square chart is centred under a bar wider than it (2026-11-30)", () => {
+    expect(rule(".zparam-area > .zparam-plot")).toMatch(/align-self:\s*center/);
+    // The bar keeps the area's left edge.
+    expect(rule(".zparam-area")).toMatch(/align-items:\s*flex-start/);
+  });
   it("left and bottom come from the chart's own margins, not the slide", () => {
     const body = rule(".zparam-plot .stage-readout");
     expect(body).toMatch(/left:\s*calc\(var\(--zparam-plot-l\)/);
