@@ -21,7 +21,7 @@ import {
   type SolveResponse,
 } from "../../lib/blocks";
 import { emptyProgram, freeName } from "../../lib/blockStore";
-import type { TraceResponse } from "../../lib/blocksTrace";
+import type { OrbitCamera, TraceResponse } from "../../lib/blocksTrace";
 import { fmtSwr, fmtZ } from "../../lib/stationRail";
 import { AuthoringView } from "../blocks/AuthoringView";
 import { DesignBar } from "../blocks/DesignBar";
@@ -131,6 +131,9 @@ export type BlocksDraft = {
   lastDesign: string | null;
   follow?: boolean;
   handed?: string | null;
+  /** The authoring 3-D view's camera (Steve, 2026-11-30: leaving the view
+   *  reset it to Iso). */
+  camera?: OrbitCamera | undefined;
 };
 
 export function BlocksView({
@@ -254,10 +257,25 @@ export function BlocksView({
   // dipole template. Later, picking a block design in the antenna picker
   // opens it here, once per pick.
   const lastDesign = useRef<string | null>(kept?.lastDesign ?? null);
-  // Every change goes back to the session, so the next mount takes it up.
+  // Every change goes back to the session, so the next mount takes it up;
+  // the camera too, kept in a ref (a turn is many changes, none a render of
+  // this view).
+  const camera = useRef<OrbitCamera | undefined>(kept?.camera);
+  const keepDraft = () => {
+    if (draft && hist)
+      draft.keep({ hist, doc, lastDesign: lastDesign.current, follow, handed, camera: camera.current });
+  };
+  const keepRef = useRef(keepDraft);
   useEffect(() => {
-    if (draft && hist) draft.keep({ hist, doc, lastDesign: lastDesign.current, follow, handed });
+    keepRef.current = keepDraft;
+  });
+  useEffect(() => {
+    keepRef.current();
   }, [draft, hist, doc, follow, handed]);
+  const onCamera = (c: OrbitCamera) => {
+    camera.current = c;
+    keepRef.current();
+  };
   useEffect(() => {
     if (initial) return;
     if (design) {
@@ -456,6 +474,8 @@ export function BlocksView({
       failure={traceAnswer?.key === key ? traceAnswer.failure : null}
       selected={selected}
       onSelect={setSelected}
+      camera={kept?.camera}
+      onCamera={onCamera}
     />
   );
   const pythonPane = (
