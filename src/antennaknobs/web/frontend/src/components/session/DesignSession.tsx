@@ -1560,6 +1560,11 @@ function DesignSessionBody({
     },
     [blocksOwner],
   );
+  // Focus (Steve, 2026-11-30): Design with blocks asks for the room the
+  // controls and the thumbnails take. Applied only while that view is on
+  // screen; the choice is kept for the next time it is.
+  const [blocksFocus, setBlocksFocus] = useState(false);
+  const blocksFocused = blocksFocus && view === "blocks";
   const blocksContext: BlocksContext = {
     // A saved block design on screen is opened by the view; the program
     // being built (a blocks.* key) is the view's own already.
@@ -1569,6 +1574,8 @@ function DesignSessionBody({
     },
     draft: blocksKeeper,
     onCompiled: followBlocks,
+    focus: blocksFocused,
+    onFocus: setBlocksFocus,
   };
 
   // "Save as my defaults" (AK#1492): the session's switches, ground and slots
@@ -6007,7 +6014,7 @@ function DesignSessionBody({
   }
 
   return withZoOpen(
-    <div className="app" data-ready={sessionReadyKey}>
+    <div className={`app${blocksFocused ? " blocks-focus" : ""}`} data-ready={sessionReadyKey}>
       <aside className="sidebar">{controls}</aside>
 
       <main className="stage" aria-label="Antenna output views">
