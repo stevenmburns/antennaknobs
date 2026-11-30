@@ -1267,7 +1267,7 @@ def _ez_builder(
         ground_method=imp.ground_method,
         seed_card=imp.ground_word,
         file_deck=deck,
-        c_light_mhz_m=C_LIGHT_MHZ_M,
+        c_light_mhz_m=imp.c_light_mhz_m,
     )
     # The reading chosen for it (None: the file's engine setting), so the
     # Files view shows the cards it was read into (AK#1958).

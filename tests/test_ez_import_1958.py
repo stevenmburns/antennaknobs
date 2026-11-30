@@ -44,7 +44,12 @@ from antennaknobs.ez_import import (
     read_ez,
 )
 from antennaknobs.file_designs import builder_from_file, builder_from_text
-from antennaknobs.nec_import import GeometryLimitError, GeometryLimits
+from antennaknobs.builder import C_LIGHT_MHZ_M
+from antennaknobs.nec_import import (
+    NEC_C_LIGHT_MHZ_M,
+    GeometryLimitError,
+    GeometryLimits,
+)
 
 FIXTURES = Path(__file__).parent / "fixtures" / "ez_lonney9_1958"
 
@@ -365,6 +370,49 @@ def test_the_reading_can_be_chosen_like_a_deck_dialect():
     assert not read_ez(raw).extended_kernel
     cls = _open(raw, dialect="nec5")
     assert cls.file_deck_parsed.feeds[0].edge != 0
+
+
+@pytest.mark.parametrize(
+    ("blocks", "reading", "c"),
+    [
+        ([engine_block(8, "Ext NEC-5")], None, NEC_C_LIGHT_MHZ_M),
+        ([], "nec5", NEC_C_LIGHT_MHZ_M),
+        ([engine_block(4, "EZCalc4D_70_x64.EXE")], None, C_LIGHT_MHZ_M),
+        ([], None, C_LIGHT_MHZ_M),
+        ([engine_block(8, "Ext NEC-5")], "nec4", C_LIGHT_MHZ_M),
+    ],
+)
+def test_a_model_read_as_nec5_is_solved_at_necs_speed_of_light(blocks, reading, c):
+    """NEC-5 solves the frequency EZNEC hands it at NEC's 299.8 (AK#1607 for
+    a .nec; Dan's EZN5.NEC through NEC-5 is the 299.8 solve's impedance). The
+    other engine settings keep SI until a printout says otherwise."""
+    raw = ez_file(DIPOLE, blocks=blocks)
+    assert read_ez(raw, reading=reading).c_light_mhz_m == c
+    assert _open(raw, dialect=reading).c_light_mhz_m == c
+
+
+def test_a_nec5_model_solves_as_its_own_listing_does_as_a_deck():
+    """The .ez and the cards AK reads it into, opened as a .nec, are one
+    antenna: both at 299.8, so a line's phase and the solve's wavenumber
+    agree. At the SI value they differed by about 3e-4 (Dan's 58.950 vs
+    58.941 ohm, 11-29)."""
+    # Cards a listing writes plainly (a TL between two real wires, an LD);
+    # a stub would be an NT stand-in, which only means something to AK.
+    raw = ez_file(
+        [*DIPOLE, (2.0, -5.15, 10.0, 2.0, 5.15, 10.0, 0.002, 21)],
+        lines=((1, 50.0, 2, 50.0, 50.0, 1.7, 0.8),),
+        loads=({"wire": 2, "pct": 25.0, "z": (5.0, 20.0)},),
+        blocks=[engine_block(8, "Ext NEC-5")],
+    )
+    ez = _open(raw)
+    listing = read_ez(raw).nec_text
+    assert "TL " in listing and "LD " in listing and "NT " not in listing
+    # Read as NEC-5, as the file's engine setting reads the .ez: an EX 0 card
+    # carries no NEC-5 tell, so the deck's own detection would read it NEC-2.
+    deck = builder_from_text("listing.nec", listing, dialect="nec5")
+    assert deck.c_light_mhz_m == ez.c_light_mhz_m == NEC_C_LIGHT_MHZ_M
+    z_ez, z_deck = _z(ez), _z(deck)
+    assert abs(z_ez - z_deck) <= 1e-9 * abs(z_deck), (z_ez, z_deck)
 
 
 def test_a_nec4_engine_setting_keeps_centres_and_the_extended_kernel():

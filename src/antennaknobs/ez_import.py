@@ -124,7 +124,14 @@ from dataclasses import dataclass, replace
 import numpy as np
 
 from . import network as _net
-from .nec_import import GeometryLimitError, GeometryLimits, NecDeck, parse_nec
+from .builder import C_LIGHT_MHZ_M
+from .nec_import import (
+    NEC_C_LIGHT_MHZ_M,
+    GeometryLimitError,
+    GeometryLimits,
+    NecDeck,
+    parse_nec,
+)
 
 __all__ = [
     "ACCEPT_GUESSES_ENV",
@@ -1468,6 +1475,14 @@ class EzImport:
     # whether the kernel comes from the file's engine setting or from a
     # chosen reading, and which of NEC-4 / NEC-5 it is. None when it is off.
     extended_kernel_source: tuple[str, str] | None = None
+    # The metre-megahertz product the model is solved at. NEC's 299.8 when the
+    # cards are read in NEC-5's spelling: EZNEC hands such a model to NEC-5,
+    # which solves its frequency at NEC's constant, as AK#1607 measured for a
+    # .nec (Dan's EZN5.NEC: NEC-5's impedance is the 299.8 solve's, not the
+    # SI one's). Every other engine setting keeps the SI value until a
+    # printout says otherwise. EZNEC's own geometry is SI: it places the
+    # virtual wire 100 SI wavelengths out, which is a position, not a solve.
+    c_light_mhz_m: float = C_LIGHT_MHZ_M
 
 
 def _fmt(v: float) -> str:
@@ -2703,6 +2718,11 @@ def read_ez(
         title=m.title,
         extended_kernel=ext_kernel,
         extended_kernel_source=kernel_source,
+        c_light_mhz_m=(
+            NEC_C_LIGHT_MHZ_M
+            if kernel_source is not None and kernel_source[1] == "nec5"
+            else C_LIGHT_MHZ_M
+        ),
     )
 
 
