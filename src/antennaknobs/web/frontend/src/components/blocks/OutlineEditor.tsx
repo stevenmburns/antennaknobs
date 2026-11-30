@@ -115,8 +115,29 @@ function Field({
   );
 }
 
-export function OutlineEditor({ program, onChange, selected, onSelect, errors }: EditorProps) {
+export function OutlineEditor({ program, onChange, selected, onSelect: select, errors }: EditorProps) {
   const [dropAt, setDropAt] = useState<string | null>(null);
+  // A gap the user clicked: the palette's next block goes there (the way to
+  // put a block first, or anywhere, without a drag). Selecting a block ends it.
+  const [gapAt, setGapAt] = useState<number[] | null>(null);
+  const onSelect = (key: string | null) => {
+    setGapAt(null);
+    select(key);
+  };
+  // A drag in progress: the fields in a card's row stop taking the pointer,
+  // so a drop over one lands on the row. A text field otherwise takes the
+  // drag itself and refuses a block (Steve, 2026-11-29: drops did nothing).
+  const [dragging, setDragging] = useState(false);
+  useEffect(() => {
+    if (!dragging) return;
+    const done = () => setDragging(false);
+    document.addEventListener("dragend", done);
+    document.addEventListener("drop", done);
+    return () => {
+      document.removeEventListener("dragend", done);
+      document.removeEventListener("drop", done);
+    };
+  }, [dragging]);
   const root = useRef<HTMLDivElement>(null);
   // Keyboard selection follows focus: when ↑/↓ moves the selection from a
   // focused card, focus the newly selected card's head.
@@ -137,9 +158,10 @@ export function OutlineEditor({ program, onChange, selected, onSelect, errors }:
   walk(body, (b, pointer, path) => order.push({ key: blockKey(b, pointer), path }));
   const pathOf = (key: string | null) => order.find((o) => o.key === key)?.path ?? null;
 
-  /** Where the palette puts a new block: inside a selected block with a body,
-   *  after any other selected block, else at the end. */
+  /** Where the palette puts a new block: at a clicked gap, inside a selected
+   *  block with a body, after any other selected block, else at the end. */
   const insertionPoint = (): number[] => {
+    if (gapAt) return gapAt;
     const p = pathOf(selected);
     if (!p) return [body.length];
     const b = getAt(body, p)!;
@@ -150,6 +172,8 @@ export function OutlineEditor({ program, onChange, selected, onSelect, errors }:
   const add = (kind: string, at = insertionPoint()) => {
     const nb = newBlock(kind);
     setBody(insertAt(body, at, nb));
+    // The next palette click goes after this one.
+    if (gapAt) setGapAt([...at.slice(0, -1), at[at.length - 1] + 1]);
   };
 
   const onDrop = (e: DragEvent, at: number[]) => {
@@ -174,10 +198,19 @@ export function OutlineEditor({ program, onChange, selected, onSelect, errors }:
 
   const gap = (at: number[]) => {
     const id = at.join(".");
+    const chosen = gapAt?.join(".") === id;
     return (
       <div
         key={`gap-${id}`}
-        className={`outline-gap${dropAt === id ? " over" : ""}`}
+        className={`outline-gap${dropAt === id ? " over" : ""}${chosen ? " chosen" : ""}`}
+        role="button"
+        aria-label={`Insert here (${id})`}
+        aria-pressed={chosen}
+        title="Click, then pick a block in the palette: it goes here"
+        onClick={() => {
+          select(null);
+          setGapAt(chosen ? null : at);
+        }}
         onDragOver={(e) => {
           e.preventDefault();
           setDropAt(id);
@@ -266,6 +299,7 @@ export function OutlineEditor({ program, onChange, selected, onSelect, errors }:
             onDragStart={(e) => {
               e.dataTransfer.setData(DRAG_MIME, JSON.stringify({ from: path } satisfies Drag));
               e.dataTransfer.effectAllowed = "move";
+              setDragging(true);
             }}
           >
             ⠿
@@ -314,7 +348,7 @@ export function OutlineEditor({ program, onChange, selected, onSelect, errors }:
   return (
     // data-own-arrows: the arrow keys here select and move blocks, so the
     // session's ↑/↓ view cycling leaves them alone.
-    <div className="outline-editor" ref={root} data-own-arrows="">
+    <div className={`outline-editor${dragging ? " dragging" : ""}`} ref={root} data-own-arrows="">
       <div className="outline-palette" aria-label="Palette">
         {PALETTE_KINDS.map((k) => (
           <button
@@ -322,7 +356,10 @@ export function OutlineEditor({ program, onChange, selected, onSelect, errors }:
             draggable
             className={`group-${SPEC[k].group.toLowerCase()}`}
             title={SPEC[k].hint}
-            onDragStart={(e) => e.dataTransfer.setData(DRAG_MIME, JSON.stringify({ kind: k } satisfies Drag))}
+            onDragStart={(e) => {
+              e.dataTransfer.setData(DRAG_MIME, JSON.stringify({ kind: k } satisfies Drag));
+              setDragging(true);
+            }}
             onClick={() => add(k)}
           >
             {SPEC[k].label}
