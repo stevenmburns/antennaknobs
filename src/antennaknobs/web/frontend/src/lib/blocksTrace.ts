@@ -219,12 +219,64 @@ export function fitOf(list: DrawList): Fit {
   }
   for (const p of list.points) add(p.at);
   if (lo[0] === Infinity) return { centre: [0, 0, 0], radius: 1 };
+  // The ground (z = 0) is always in the fit, so its plane is on screen and a
+  // design's height above it reads at a glance (Steve, 2026-11-30).
+  lo[2] = Math.min(lo[2], 0);
+  hi[2] = Math.max(hi[2], 0);
   const centre: Vec3 = [(lo[0] + hi[0]) / 2, (lo[1] + hi[1]) / 2, (lo[2] + hi[2]) / 2];
   const radius = Math.hypot(hi[0] - lo[0], hi[1] - lo[1], hi[2] - lo[2]) / 2;
   return { centre, radius: radius > 0 ? radius : 1 };
 }
 
 const FILL = 0.9;
+
+/** A step of 1, 2 or 5 times a power of ten, at least `x`. */
+function niceStep(x: number): number {
+  const e = Math.pow(10, Math.floor(Math.log10(x)));
+  for (const m of [1, 2, 5, 10]) if (m * e >= x) return m * e;
+  return 10 * e;
+}
+
+/** The ground under the drawing (z = 0): a square grid on round coordinates,
+ *  centred under the wires and a little wider than their footprint (at least
+ *  a quarter of the drawing's radius, so a vertical's base still has one),
+ *  and the corner its label sits at. A reference only: the view solves in
+ *  free space, and the session's panes over the session's ground. */
+export type GroundGrid = { lines: [Vec3, Vec3][]; corner: Vec3 };
+export function groundGrid(list: DrawList, fit: Fit): GroundGrid {
+  let x0 = Infinity, x1 = -Infinity, y0 = Infinity, y1 = -Infinity;
+  for (const w of list.wires)
+    for (const p of [w.p0, w.p1]) {
+      x0 = Math.min(x0, p[0]);
+      x1 = Math.max(x1, p[0]);
+      y0 = Math.min(y0, p[1]);
+      y1 = Math.max(y1, p[1]);
+    }
+  if (x0 === Infinity) x0 = x1 = y0 = y1 = 0;
+  const half = Math.max((x1 - x0) / 2, (y1 - y0) / 2, fit.radius / 4) * 1.1;
+  const step = niceStep(half / 4);
+  const cx = Math.round((x0 + x1) / 2 / step) * step;
+  const cy = Math.round((y0 + y1) / 2 / step) * step;
+  const n = Math.ceil(half / step);
+  const lines: [Vec3, Vec3][] = [];
+  for (let i = -n; i <= n; i++) {
+    lines.push([[cx + i * step, cy - n * step, 0], [cx + i * step, cy + n * step, 0]]);
+    lines.push([[cx - n * step, cy + i * step, 0], [cx + n * step, cy + i * step, 0]]);
+  }
+  return { lines, corner: [cx + n * step, cy - n * step, 0] };
+}
+
+/** A wire cut at the ground: its part at or above z = 0 and its part below
+ *  (a buried run, drawn dashed), either null when the wire has none. */
+export function splitAtGround(p0: Vec3, p1: Vec3): { above: [Vec3, Vec3] | null; below: [Vec3, Vec3] | null } {
+  const a = p0[2] >= 0;
+  const b = p1[2] >= 0;
+  if (a && b) return { above: [p0, p1], below: null };
+  if (!a && !b) return { above: null, below: [p0, p1] };
+  const t = p0[2] / (p0[2] - p1[2]);
+  const m: Vec3 = [p0[0] + t * (p1[0] - p0[0]), p0[1] + t * (p1[1] - p0[1]), 0];
+  return a ? { above: [p0, m], below: [m, p1] } : { above: [m, p1], below: [p0, m] };
+}
 
 /** World to canvas pixels, for a canvas `width` × `height`. */
 export function toScreen(cam: OrbitCamera, fit: Fit, width: number, height: number) {
