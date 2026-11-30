@@ -323,6 +323,39 @@ describe("a param's kind", () => {
   });
 });
 
+describe("inserting at a gap, and drops over a row's fields", () => {
+  it("a clicked gap takes the palette's next blocks, in order, even before the first", () => {
+    let p = normalizeProgram(DIPOLE);
+    const onChange = vi.fn((q: Program) => {
+      p = q;
+      rerender(<OutlineEditor program={p} onChange={onChange} selected={null} onSelect={() => {}} errors={new Map()} />);
+    });
+    const { rerender } = render(
+      <OutlineEditor program={p} onChange={onChange} selected={null} onSelect={() => {}} errors={new Map()} />,
+    );
+    const top = screen.getByRole("button", { name: "Insert here (0)" });
+    fireEvent.click(top);
+    expect(top.getAttribute("aria-pressed")).toBe("true");
+    fireEvent.click(screen.getByRole("button", { name: "move by" }));
+    fireEvent.click(screen.getByRole("button", { name: "let" }));
+    expect(p.body.slice(0, 3).map((b) => b.block)).toEqual(["move", "let", "let"]);
+    expect(p.body[2]).toMatchObject({ id: "gap" });
+  });
+
+  it("while a block is dragged the editor is marked, so a row's fields let the drop through", () => {
+    const p = normalizeProgram(DIPOLE);
+    const { container } = render(
+      <OutlineEditor program={p} onChange={() => {}} selected={null} onSelect={() => {}} errors={new Map()} />,
+    );
+    const ed = container.querySelector(".outline-editor")!;
+    const dt = { setData: () => {}, getData: () => "", types: [] as string[] };
+    fireEvent.dragStart(screen.getByRole("button", { name: "move by" }), { dataTransfer: dt });
+    expect(ed.classList.contains("dragging")).toBe(true);
+    fireEvent(document, new Event("dragend"));
+    expect(ed.classList.contains("dragging")).toBe(false);
+  });
+});
+
 describe("a new block", () => {
   it("leaves the program normal, before and after adding a reflector", () => {
     // The reflector added the way the outline's palette and fields do, then
