@@ -19,7 +19,8 @@ import { useChartScale } from "../charts/chartScale";
 //     width, not the chart's: were its height a function of the chart's
 //     size, a short box would spiral (a smaller chart wraps the bar taller,
 //     which shrinks the chart again) down to the 160 px floor. A bar wider
-//     than the chart simply runs on past its right edge;
+//     than the chart sets the area's width, and the chart is centred under
+//     it (styles.css .zparam-plot; Steve, 2026-11-30);
 //   - the readout is absolute in the plot's box, at its lower-left corner
 //     just inside the axes (the chart's own margins, in CSS px, so zoom moves
 //     nothing), so it never covers an axis label. The sweep's advisory and
