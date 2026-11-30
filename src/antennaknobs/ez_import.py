@@ -20,13 +20,18 @@ away from it, against this import's reading of the same file.
 **What is refused, and how.** Four kinds of refusal are kept apart, each a
 ``ValueError`` subclass of `EzRefusal` naming the file, the field and the value:
 
-* `EzUnknownFormat` -- a file version, block type or block revision the
-  format description does not define. The format is still moving, so these
-  are refused by name rather than guessed at, in every mode. The one decided
-  exception: the info block's revision 1 (written by EZNEC 5 and 6, absent
-  from the description) is accepted, and its contents -- provenance only, no
-  model data -- are skipped. A negative (custom) block type is skipped by its
-  length, as the description says a reader should.
+* `EzUnknownFormat` -- a block type or block revision the format
+  description does not define, or a version code older than every 4.0+ file
+  (except the pre-4.0 code 10, read by its own rules). These are refused by
+  name rather than guessed at, in every mode. A newer version code, or a
+  program stamp this reader has not seen (a beta's, say), is READ with the
+  7.0 layout and named in the notes (Steve, 11-29): the records and blocks
+  still have to pass every check below, so a layout that moved is refused
+  there instead. The one decided exception among blocks: the info block's
+  revision 1 (written by EZNEC 5 and 6, absent from the description) is
+  accepted, and its contents -- provenance only, no model data -- are
+  skipped. A negative (custom) block type is skipped by its length, as the
+  description says a reader should.
 * `EzUndefined` -- a reading the description leaves undefined and EZNEC's
   exports have not settled (a reversed transformer or Y network, a series
   load on a virtual segment, a line loss given at no frequency, the extended
@@ -151,7 +156,12 @@ _LNET_ZERO_R = 1e-3
 # census found with a layout the description accounts for, and the value the
 # description tells other writers to use -- plus 10, the files from before
 # EZNEC 4.0, read by the legacy rules below (AK#1991).
-_KNOWN_VERCODES = frozenset({51, 50, 49, 48, 46, 45, 31, 30, 10})
+_KNOWN_VERCODES = frozenset({75, 51, 50, 49, 48, 46, 45, 31, 30, 10})
+# 75: EZNEC Pro/4+ Q7.0.4 (a beta, 11-29), whose file is version 50's layout
+# byte for byte; only this code, the program stamp and the info block's
+# version text differ. A code above 30 that is not listed is read with the
+# newest layout and a note (Steve, 11-29); one below it, but 10, is refused.
+_OLDEST_READ_VERCODE = 30
 # Version code 10 (pre-4.0): the records end the file (no near-field record
 # and no reserved record after them), a blank load type is R + jX and a blank
 # load connection is series. Checked on the six such files EZNEC opened at
@@ -529,14 +539,18 @@ def decode_ez(
 
     # -- version gate --------------------------------------------------------
     vc, pv = _i16(d, 0x72), _i32(d, 0x90)
-    problems = []
+    if vc not in _KNOWN_VERCODES and vc < _OLDEST_READ_VERCODE:
+        # Below every 4.0+ code and not the legacy one: no layout to read by.
+        rd.unknown("file version", f"version code {vc}")
+    unknown = []
     if vc not in _KNOWN_VERCODES:
-        problems.append(f"version code {vc}")
-    if _pgm_version_word(pv, vc) is None:
-        problems.append(f"program version word {pv}")
-    if problems:
-        rd.unknown("file version", " and ".join(problems))
-    pre5 = pv < 50_000_000  # 0 included: older than the field
+        unknown.append(f"version code {vc}")
+    stamp = _pgm_version_word(pv, vc)
+    if stamp is None:
+        unknown.append(f"program version word {pv}")
+        pre5 = vc < 48  # the codes 5.0 and later write (`_pgm_version_word`)
+    else:
+        pre5 = pv < 50_000_000  # 0 included: older than the field
     rd.legacy = vc == _LEGACY_VERCODE
 
     # -- counts ----------------------------------------------------------------
@@ -642,6 +656,18 @@ def decode_ez(
     blocks = _walk_blocks(rd, blocks_at)
     engine = _engine_block(rd, blocks.get(102))
     program = _info_block(rd, blocks.get(101))
+    if unknown:
+        # Steve 11-29: a version this reader has not seen is read, not refused,
+        # once every record and block has passed the same checks as a known
+        # one -- a moved field shows up there as an unknown block or revision,
+        # a count that disagrees, or a length that does not reach the end.
+        by = f" (the file says {program})" if program else ""
+        rd.warn(
+            f"The file's {' and '.join(unknown)}{by} is not one this reader has "
+            "seen. It was read with the EZNEC 7.0 layout and passed every check "
+            "on its records and blocks; if a number looks wrong, export the model "
+            "to .nec from EZNEC and compare."
+        )
     if 11 in blocks:
         _sweep_block(rd, blocks[11][0])
     _plane_wave(rd, blocks.get(31), n_src)
@@ -2399,6 +2425,35 @@ def _one_load_run(body: list[str]) -> list[str]:
     return body[: ge + 1] + loads + rest
 
 
+def _virtual_pin_cards(dk: _Deck) -> None:
+    """EZNEC's open-circuit pin on each virtual segment the deck uses: an
+    ``LD 4`` of 1e10 Ω, so the far wire's segment carries no current of its
+    own and only the circuit attached there sees the node. Every NEC-5
+    export of the census pins each used segment (135 of 135, under EX 0 and
+    EX 4 alike); its NEC-4.2 export pins the whole wire. Unpinned, real NEC
+    solves the far wire's capacitance across the source: -0.4 % on R for a
+    14 MHz TL-fed dipole, -3.3 % at 14.65 MHz for a model whose virtual wire
+    EZNEC sized at 3.4 MHz (the 11-29 runs). The reader here keeps a pin as
+    the node's residual admittance (`nec_import`'s ``virtual_pins``), so it
+    moves this import's own answer by 1e-10 S; the pin is for the deck the
+    listing exports. A load card on the segment (`_virtual_load`'s
+    placeholder) is a separate card; the reader keeps both."""
+    if dk.vtag is None:
+        return
+    vt = str(dk.vtag)
+    used: set[int] = set()
+    for c in dk.cards:
+        f = c.split()
+        if f[0] in ("EX", "LD") and f[2] == vt:
+            used.add(int(f[3]))
+        elif f[0] in ("TL", "NT"):
+            for t, sg in ((f[1], f[2]), (f[3], f[4])):
+                if t == vt:
+                    used.add(int(sg))
+    for seg in sorted(s for s in used if s > 0):
+        dk.cards.append(f"LD 4 {vt} {dk.seg_field(seg)} 1e+10 0")
+
+
 def _loss_cards(dk: _Deck) -> None:
     m = dk.m
     rows = m.wire_loss
@@ -2565,6 +2620,7 @@ def read_ez(
     method, ground_word = _ground_cards(dk)
     _source_cards(dk)
     _network_cards(dk)
+    _virtual_pin_cards(dk)
     dk.cards.append("EN")
     # The placeholder comments go into the card list where their cards are;
     # keep the deck's CM block at the head, as NEC requires.
