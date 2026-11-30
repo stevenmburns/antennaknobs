@@ -342,16 +342,24 @@ describe("inserting at a gap, and drops over a row's fields", () => {
     expect(p.body[2]).toMatchObject({ id: "gap" });
   });
 
-  it("while a block is dragged the editor is marked, so a row's fields let the drop through", () => {
+  it("while a block is dragged the editor is marked, so a row's fields let the drop through", async () => {
     const p = normalizeProgram(DIPOLE);
     const { container } = render(
       <OutlineEditor program={p} onChange={() => {}} selected={null} onSelect={() => {}} errors={new Map()} />,
     );
     const ed = container.querySelector(".outline-editor")!;
     const dt = { setData: () => {}, getData: () => "", types: [] as string[] };
-    fireEvent.dragStart(screen.getByRole("button", { name: "move by" }), { dataTransfer: dt });
-    expect(ed.classList.contains("dragging")).toBe(true);
+    const move = screen.getByRole("button", { name: "move by" });
+    // Not inside dragstart (Chrome cancels a drag restyled there): after it.
+    fireEvent.dragStart(move, { dataTransfer: dt });
+    expect(ed.classList.contains("dragging")).toBe(false);
+    await vi.waitFor(() => expect(ed.classList.contains("dragging")).toBe(true));
     fireEvent(document, new Event("dragend"));
+    expect(ed.classList.contains("dragging")).toBe(false);
+    // A drag that ends before the mark lands leaves no mark behind.
+    fireEvent.dragStart(move, { dataTransfer: dt });
+    fireEvent(document, new Event("dragend"));
+    await new Promise((r) => setTimeout(r, 0));
     expect(ed.classList.contains("dragging")).toBe(false);
   });
 });
