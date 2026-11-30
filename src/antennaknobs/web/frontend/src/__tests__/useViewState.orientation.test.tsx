@@ -146,3 +146,20 @@ describe("changing the setting in the session", () => {
     expect(result.current.cameraProjection).toBe("yz");
   });
 });
+
+// A block program being built (Steve, 2026-11-29) is a new blocks.* key at
+// every edit that compiles: the camera snaps on the way in, then stays
+// where the user turned it while the design grows.
+describe("a block program's edits keep the camera", () => {
+  it("snaps entering the program, and holds a hand pick across its keys", () => {
+    const { result, rerender } = mount("auto", FLAT);
+    rerender({ ex: design("blocks.aaaaaaaaaaaa", "yz") });
+    expect(result.current.cameraProjection).toBe("yz");
+    act(() => result.current.setCameraProjection("xz"));
+    rerender({ ex: design("blocks.bbbbbbbbbbbb", "yz") });
+    expect(result.current.cameraProjection).toBe("xz");
+    // Leaving it is a design switch like any other.
+    rerender({ ex: FLAT });
+    expect(result.current.cameraProjection).toBe("xy");
+  });
+});
