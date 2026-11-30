@@ -462,3 +462,33 @@ def test_ids_and_schema_are_checked():
     msgs = [e["message"] for e in errors(tree)]
     assert "schema 2 is not 1, the one this reads" in msgs
     assert "id: a string of 1 to 64 characters" in msgs
+
+
+def test_a_real_param_is_a_float_knob_even_when_whole():
+    # 7.0 arrives as JSON 7; the adapter makes an int default an int slider,
+    # so a real param must reach the knobs as a float.
+    tree = design(params=[{"name": "h", "value": 7, "min": 1, "max": 20}])
+    d = blocks_builder(tree).default_params
+    assert d["h"] == 7.0 and isinstance(d["h"], float)
+    rng = dict(d["ui_params"]["h"])
+    assert all(isinstance(v, float) for v in rng.values())
+
+
+def test_an_integer_param_is_an_int_knob():
+    tree = design(
+        params=[{"name": "n", "type": "integer", "value": 4.0, "min": 1, "max": 9}]
+    )
+    d = blocks_builder(tree).default_params
+    assert d["n"] == 4 and type(d["n"]) is int
+    assert all(type(v) is int for v in d["ui_params"]["n"].values())
+
+
+def test_an_integer_param_refuses_fractions_and_units():
+    errs = errors(
+        design(params=[{"name": "n", "type": "integer", "value": 2.5, "unit": "m"}])
+    )
+    msgs = {e["message"] for e in errs}
+    assert "an integer param has no unit" in msgs
+    assert "value: a whole number (the param is an integer)" in msgs
+    errs = errors(design(params=[{"name": "n", "type": "count", "value": 2}]))
+    assert errs[0]["message"] == "type: one of 'real', 'integer'"

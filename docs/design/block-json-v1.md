@@ -22,10 +22,17 @@ takes `--builder`, or `--builder @FILE.json` anywhere a builder spec goes.
 |---|---|
 | `name` | one line of text, at most 80 characters. It is a comment in the generated file (line 5, below the two lines Python reads for an encoding declaration), so nothing that ends a line is allowed |
 | `freq_mhz` | the design frequency: `design_freq` and `freq` in the knobs; λ is measured at it |
-| `params` | the knobs. `name`, `value` (a number), optional `unit` (`"m"`, `"λ"`, `"°"` or `""`, a label only), optional `min` / `max` (the slider's range, `ui_params`) |
+| `params` | the knobs. `name`, `value` (a number), optional `type` (`"real"`, the default, or `"integer"`), optional `unit` (`"m"`, `"λ"`, `"°"` or `""`, a label only), optional `min` / `max` (the slider's range, `ui_params`) |
 | `schema` | optional, `1` |
 | `body` | the blocks, run in order |
 | `station` | optional: `{"drivers": [{"wire": <a wire name>, "at": "centre"}]}`, below |
+
+A param's `type` sets its knob (Steve, 2026-11-29). A `"real"` param is a
+float knob whatever its value reads as: JSON writes 7.0 as `7`, and a whole
+number would otherwise reach the knobs as an integer slider, so the value and
+range are made floats. An `"integer"` param is a whole-number knob (step 1):
+its value, `min` and `max` must be whole, and it has no unit. The editor shows
+the two as one list: unitless, m, λ, °, integer.
 
 A param's value is used as written: a `λ` unit does **not** multiply it by
 the wavelength; write `λ * width_factor` where metres are meant, as the

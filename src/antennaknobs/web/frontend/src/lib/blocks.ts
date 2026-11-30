@@ -13,6 +13,9 @@ export type Block = { block: string; id?: string; body?: Block[]; [k: string]: u
 export type Param = {
   name: string;
   value: number | string;
+  /** "integer" is a whole-number knob with no unit; absent is "real", a
+   *  float knob even when its value is whole. */
+  type?: "real" | "integer";
   unit?: string;
   min?: number | string;
   max?: number | string;
@@ -384,11 +387,20 @@ function normalizeBlock(b: Block): Block {
 
 export function normalizeParam(p: Param): Param {
   const out: Param = { ...p, value: parseExpr(exprText(p.value)) as number, unit: p.unit ?? "" };
+  if (out.type !== "integer") delete out.type;
+  else out.unit = "";
   for (const k of ["min", "max"] as const) {
     if (p[k] === undefined || p[k] === "") delete out[k];
     else out[k] = parseExpr(exprText(p[k])) as number;
   }
   return out;
+}
+
+/** A param number as its editor shows it: a real one keeps a decimal point,
+ *  so 7.0 reads back as typed (JSON holds it as 7). */
+export function paramText(v: unknown, integer: boolean): string {
+  if (!integer && typeof v === "number" && Number.isInteger(v)) return v.toFixed(1);
+  return exprText(v);
 }
 
 /** The program in the editors' normal form: what either editor writes back

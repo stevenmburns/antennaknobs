@@ -9,6 +9,7 @@ import {
   moveTo,
   newBlock,
   normalizeParam,
+  paramText,
   PALETTE_KINDS,
   removeAt,
   replaceAt,
@@ -337,7 +338,26 @@ export function OutlineEditor({ program, onChange, selected, onSelect, errors }:
   );
 }
 
-const UNITS = ["", "m", "λ", "°"];
+// One list for a param's kind: its unit for a real param, or "integer" (a
+// whole-number knob, unitless).
+const PARAM_KINDS: readonly { value: string; label: string }[] = [
+  { value: "", label: "unitless" },
+  { value: "m", label: "m" },
+  { value: "λ", label: "λ" },
+  { value: "°", label: "°" },
+  { value: "integer", label: "integer" },
+];
+
+function paramKind(p: Param): string {
+  return p.type === "integer" ? "integer" : (p.unit ?? "");
+}
+
+function withKind(p: Param, kind: string): Param {
+  if (kind === "integer") return { ...p, type: "integer", unit: "" };
+  const out: Param = { ...p, unit: kind };
+  delete out.type;
+  return out;
+}
 
 function DesignHeader({
   program,
@@ -377,23 +397,24 @@ function DesignHeader({
       <div className="outline-params">
         {params.map((p, i) => {
           const errs = errors.get(p.id ?? `/params/${i}`) ?? [];
+          const int = p.type === "integer";
           return (
             <div key={i} className={`outline-param${errs.length ? " has-error" : ""}`}>
               <span className="outline-kind">param</span>
               <FieldInput value={p.name} label={`param ${i} name`} onCommit={(t) => setParam(i, { ...p, name: t })} />
               <span className="outline-field-label">=</span>
-              <FieldInput value={String(p.value)} label={`param ${p.name} value`} onCommit={(t) => setParam(i, { ...p, value: t })} />
-              <select aria-label={`param ${p.name} unit`} value={p.unit ?? ""} onChange={(e) => setParam(i, { ...p, unit: e.target.value })}>
-                {UNITS.map((u) => (
-                  <option key={u} value={u}>
-                    {u || "plain"}
+              <FieldInput value={paramText(p.value, int)} label={`param ${p.name} value`} onCommit={(t) => setParam(i, { ...p, value: t })} />
+              <select aria-label={`param ${p.name} kind`} value={paramKind(p)} onChange={(e) => setParam(i, withKind(p, e.target.value))}>
+                {PARAM_KINDS.map((k) => (
+                  <option key={k.value} value={k.value}>
+                    {k.label}
                   </option>
                 ))}
               </select>
               <span className="outline-field-label">from</span>
-              <FieldInput value={p.min === undefined ? "" : String(p.min)} label={`param ${p.name} min`} onCommit={(t) => setParam(i, { ...p, min: t })} />
+              <FieldInput value={p.min === undefined ? "" : paramText(p.min, int)} label={`param ${p.name} min`} onCommit={(t) => setParam(i, { ...p, min: t })} />
               <span className="outline-field-label">to</span>
-              <FieldInput value={p.max === undefined ? "" : String(p.max)} label={`param ${p.name} max`} onCommit={(t) => setParam(i, { ...p, max: t })} />
+              <FieldInput value={p.max === undefined ? "" : paramText(p.max, int)} label={`param ${p.name} max`} onCommit={(t) => setParam(i, { ...p, max: t })} />
               <button
                 className="outline-x"
                 aria-label={`Remove param ${p.name}`}
