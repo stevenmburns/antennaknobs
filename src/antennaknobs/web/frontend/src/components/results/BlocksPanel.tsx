@@ -34,12 +34,14 @@ import { OutlineEditor } from "../blocks/OutlineEditor";
 // by its id or JSON pointer. Save writes the design as a `.py` with its
 // trailer in the designs folder, where it joins the user designs (Q3).
 //
-// Beside the outline, the authoring 3-D view (components/blocks/AuthoringView,
-// Steve 2026-11-29): the program drawn from its trace (/blocks/trace), traced
-// with the same debounce and abort as the render and solve, the outline's
-// selection drawn as its frames. Not the Antenna view, which draws the solved
-// design. Narrower than NARROW_PX it shares the space below the outline with
-// the Python pane, behind a 3-D / Python switch.
+// Beside the outline, one of two panes behind a 3-D / Python switch (Steve,
+// 2026-11-30: side by side, never a pane scrolled off below): the authoring
+// 3-D view (components/blocks/AuthoringView, 2026-11-29), the program drawn
+// from its trace (/blocks/trace), traced with the same debounce and abort as
+// the render and solve, the outline's selection drawn as its frames (not the
+// Antenna view, which draws the solved design); or the generated Python. The
+// outline and the pane fill the view's height, the outline scrolling on its
+// own. Focus (the session's) hides the controls and the thumbnails for room.
 //
 // Once the user edits the program (or starts one with New or a template),
 // every edit that compiles and solves is handed to the session
@@ -52,11 +54,6 @@ import { OutlineEditor } from "../blocks/OutlineEditor";
 
 const DEBOUNCE_MS = 300;
 const HISTORY = 100;
-// Under this width (the view's own, CSS px) the outline takes the whole row
-// and the authoring 3-D view shares the space below it with the Python pane,
-// one at a time behind a 3-D / Python switch; at or over it the 3-D view
-// sits beside the outline and the Python pane keeps its place below.
-const NARROW_PX = 900;
 
 /** What the session lends the view: the design on screen when it is a saved
  *  block design (the picker's "blocks" tag), which the view then opens, and
@@ -70,6 +67,10 @@ export type BlocksContext = {
   /** An edited program that compiles and solves: the session's design from
    *  now on (the panes solve it). */
   onCompiled?: (program: Program) => void;
+  /** Focus: the session hides its controls and the thumbnails while this
+   *  view is on screen, for room beside the outline. */
+  focus?: boolean;
+  onFocus?: (on: boolean) => void;
 };
 
 /** Where the view's working copy is kept between mounts (the session). */
@@ -102,6 +103,8 @@ export function BlocksPanel({
       onSaved={context.onSaved}
       draft={context.draft}
       onCompiled={context.onCompiled}
+      focus={context.focus ?? false}
+      onFocus={context.onFocus}
     />
   );
   return fill ? body : (
@@ -136,12 +139,16 @@ export function BlocksView({
   onSaved,
   draft,
   onCompiled,
+  focus = false,
+  onFocus,
 }: {
   initial?: Program;
   design?: string | null;
   onSaved?: (design: string) => void;
   draft?: DraftKeeper | undefined;
   onCompiled?: ((program: Program) => void) | undefined;
+  focus?: boolean;
+  onFocus?: ((on: boolean) => void) | undefined;
 }) {
   const [kept] = useState(() => (initial ? null : (draft?.get() ?? null)));
   const [hist, setHist] = useState<History | null>(
@@ -169,9 +176,7 @@ export function BlocksView({
   const [traceAnswer, setTraceAnswer] = useState<{ key: string; errors: boolean; failure: string | null } | null>(
     null,
   );
-  const [narrow, setNarrow] = useState(false);
-  const [narrowPane, setNarrowPane] = useState<"3d" | "python">("3d");
-  const rootRef = useRef<HTMLDivElement>(null);
+  const [sidePane, setSidePane] = useState<"3d" | "python">("3d");
   const [failure, setFailure] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   // The program (its canonical key) the render, solve or failure on screen
@@ -393,21 +398,6 @@ export function BlocksView({
     el?.scrollIntoView?.({ block: "nearest" });
   }, [lit]);
 
-  // The view's width, for the narrow layout. A box layout has not measured
-  // (0, as in a test's jsdom) reads as wide.
-  const hasProgram = program !== null;
-  useEffect(() => {
-    const el = rootRef.current;
-    if (!el) return;
-    const update = () => {
-      const w = el.getBoundingClientRect().width;
-      setNarrow(w > 0 && w < NARROW_PX);
-    };
-    update();
-    const ro = new ResizeObserver(update);
-    ro.observe(el);
-    return () => ro.disconnect();
-  }, [hasProgram]);
 
   const handNotice = handEdited && (
     <div className="blocks-handedited" role="alert">
@@ -506,7 +496,6 @@ export function BlocksView({
       aria-label="Block design"
       aria-busy={key === null || answered !== key}
       onKeyDown={onKeyDown}
-      ref={rootRef}
     >
       <div className="station-head">
         <div className="station-tabs" role="tablist" aria-label="Editor">
@@ -517,6 +506,16 @@ export function BlocksView({
             Redo
           </button>
         </div>
+        {onFocus && (
+          <button
+            className="blocks-focus-toggle"
+            aria-pressed={focus}
+            onClick={() => onFocus(!focus)}
+            title={focus ? "Show the controls and the view thumbnails again" : "Hide the controls and the view thumbnails, for room"}
+          >
+            {focus ? "Show controls" : "Focus"}
+          </button>
+        )}
       </div>
 
       <DesignBar
@@ -544,58 +543,42 @@ export function BlocksView({
           {failure}
         </div>
       )}
+      <div className="station-meta blocks-solve" role="status" aria-label="At the driver">
+        <span className="blocks-solve-label">At the driver</span>{" "}
+        {solve && !solve.errors.length && solve.z_re !== undefined ? (
+          <>
+            Z {fmtZ({ z_re: solve.z_re, z_im: solve.z_im ?? null, swr: null })} · SWR {fmtSwr(solve.swr ?? null)}{" "}
+            against {solve.z_ref} Ω · {solve.freq_mhz} MHz · {solve.wires} wires · {solve.ms} ms
+          </>
+        ) : solve ? (
+          "not solved: see the errors."
+        ) : (
+          "solving…"
+        )}
+      </div>
 
-      {/* One tree whichever the width, so the 3-D view keeps its camera and
-          picks across the switch: beside the outline when wide; below it,
-          sharing a 3-D / Python switch with the code, when narrow. */}
-      <div className={`blocks-work${narrow ? " narrow" : ""}`}>
+      {/* Both panes stay mounted, so the 3-D view keeps its camera and picks
+          across the switch. */}
+      <div className="blocks-work">
         {outline}
-        {narrow && (
-          <div className="station-tabs blocks-narrow-switch" role="tablist" aria-label="Drawing or code">
-            <button role="tab" className={narrowPane === "3d" ? "active" : undefined} aria-selected={narrowPane === "3d"} onClick={() => setNarrowPane("3d")}>
+        <div className="blocks-work-side">
+          <div className="station-tabs blocks-side-switch" role="tablist" aria-label="Drawing or code">
+            <button role="tab" className={sidePane === "3d" ? "active" : undefined} aria-selected={sidePane === "3d"} onClick={() => setSidePane("3d")}>
               3-D
             </button>
-            <button role="tab" className={narrowPane === "python" ? "active" : undefined} aria-selected={narrowPane === "python"} onClick={() => setNarrowPane("python")}>
+            <button role="tab" className={sidePane === "python" ? "active" : undefined} aria-selected={sidePane === "python"} onClick={() => setSidePane("python")}>
               Python
             </button>
           </div>
-        )}
-        <div className="blocks-work-side" hidden={narrow && narrowPane !== "3d"}>
-          {authoring}
+          <div className="blocks-side-pane" hidden={sidePane !== "3d"}>
+            {authoring}
+          </div>
+          <div className="blocks-side-pane" hidden={sidePane !== "python"}>
+            {pythonPane}
+          </div>
         </div>
-        {narrow && <div hidden={narrowPane !== "python"}>{pythonPane}</div>}
       </div>
 
-      <div className="station-panes">
-        {!narrow && pythonPane}
-        <section className="station-pane">
-          <h3>At the driver</h3>
-          {solve && !solve.errors.length && solve.z_re !== undefined ? (
-            <table className="station-probes" aria-label="Solve">
-              <tbody>
-                <tr>
-                  <th>Z</th>
-                  <td>{fmtZ({ z_re: solve.z_re, z_im: solve.z_im ?? null, swr: null })}</td>
-                </tr>
-                <tr>
-                  <th>SWR</th>
-                  <td>
-                    {fmtSwr(solve.swr ?? null)} against {solve.z_ref} Ω
-                  </td>
-                </tr>
-                <tr>
-                  <th>at</th>
-                  <td>
-                    {solve.freq_mhz} MHz · {solve.wires} wires · {solve.ms} ms
-                  </td>
-                </tr>
-              </tbody>
-            </table>
-          ) : (
-            <div className="station-empty">{solve ? "Not solved: see the errors." : "Solving…"}</div>
-          )}
-        </section>
-      </div>
     </div>
   );
 }
