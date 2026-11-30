@@ -62,6 +62,9 @@ def test_it_solves_as_one_feed_point_would():
     text = raw.decode("latin-1")
     two = builder_from_text("split.ez", text)
     one = builder_from_text("split.ez", text, dialect="nec5")
+    # The NEC-5 reading also solves at NEC's speed of light (299.8, AK#1607);
+    # this is about the feed, so both readings take one constant.
+    two.c_light_mhz_m = one.c_light_mhz_m
     z2 = MomwireEngine(two(), ground=two.file_ground).impedance()
     z1 = complex(MomwireEngine(one(), ground=one.file_ground).impedance()[0])
     assert len(z2) == 1

@@ -109,8 +109,12 @@ def test_the_two_readings_of_a_split_source_are_one_feed():
     way."""
     raw = ez_file(VEE, sources=((1, 0.0, 1.0, 0.0, "W"),))
     cls2 = _open(raw)
+    cls5 = _open(raw, dialect="nec5")
+    # The NEC-5 reading also solves at NEC's speed of light (299.8, AK#1607);
+    # this is about where the feed sits, so both readings take one constant.
+    cls2.c_light_mhz_m = cls5.c_light_mhz_m
     z2 = MomwireEngine(cls2(), ground=cls2.file_ground).impedance()
-    z5 = _z(_open(raw, dialect="nec5"))
+    z5 = _z(cls5)
     assert len(z2) == 1
     assert abs(complex(z2[0]) - z5) < 1e-9 * abs(z5)
 
