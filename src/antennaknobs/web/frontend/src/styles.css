@@ -5044,13 +5044,18 @@ div.opt-bands-readout {
 .layout-toggle ~ * .zparam-fit {
   top: var(--layout-toggle-clearance, 44px);
 }
-/* The bar and the chart share a left edge; the pair is centred as a unit. */
+/* The pair is centred as a unit. The bar wraps at the box's width, so it is
+   often wider than the square chart; the chart is centred under it (Steve,
+   2026-11-30: a full-width bar over a left-hung square looked wrong). When
+   the bar is the narrower, the area is the chart's width and the bar keeps
+   the chart's left edge. */
 .zparam-area {
   display: flex;
   flex-direction: column;
   align-items: flex-start;
   gap: 6px; /* lib/zparamLayout's ZPARAM_HEAD_GAP */
 }
+.zparam-area > .zparam-plot { align-self: center; }
 .zparam-area .zparam-overlay {
   position: static;
   align-items: flex-start;
