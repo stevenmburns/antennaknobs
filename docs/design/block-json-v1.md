@@ -179,3 +179,8 @@ user-design loader builds an unedited block file with the interpreter, so it
 needs no trust; a hand-edited one is ordinary Python and goes through the
 trust gate. A save never writes over a file that is not an unedited block
 file (docs/design/block-builder.md, "Round trip").
+
+While a program is being built, the workbench solves it under the key
+`blocks.<first 12 hex digits of the SHA-256 of this canonical JSON>`
+(Steve, 2026-11-29; docs/design/block-builder.md, "The program being built
+is the session's design"). The key names the program and nothing else.
