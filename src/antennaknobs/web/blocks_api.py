@@ -13,6 +13,9 @@ the body is capped at the block file's own size.
   it wrote.
 - ``POST /blocks/solve``: the design solved in free space on momwire's default
   engine, fed where the station's driver says; Z and SWR against 50 ohms.
+- ``POST /blocks/trace``: the wires with the block that made each, the frames
+  each block ran in, and where each named point landed, for the authoring
+  3-D view (``block_trace``, whose docstring has the shape).
 - ``GET /blocks/designs``: the block files in the user-design folders, and
   whether each still reopens as blocks.
 - ``GET /blocks/open?design=user.<name>``: a saved block design's program.
@@ -40,6 +43,7 @@ from fastapi.concurrency import run_in_threadpool
 
 from .. import block_codegen as cg
 from .. import block_design as bd
+from .. import block_trace as bt
 from .. import user_designs as ud
 from ..block_templates import NAMES, template
 from ..wire_catalog import WIRES
@@ -87,6 +91,21 @@ def render(body) -> dict:
     except bd.BlockProgramError as exc:
         return {"errors": exc.as_dicts(), "python": None, "spans": {}}
     return {"errors": [], "python": python, "spans": spans}
+
+
+def trace(body) -> dict:
+    tree = _program(body)
+    try:
+        return bt.trace(tree)
+    except (ValueError, KeyError, TypeError) as exc:
+        return {
+            "errors": _errors(exc),
+            "wires": [],
+            "frames": [],
+            "points": [],
+            "passes": [],
+            "blocks": {},
+        }
 
 
 def _swr(z: complex, z0: float = Z_REF) -> float | None:
@@ -283,6 +302,11 @@ async def check_endpoint(body: dict):
 @router.post("/render")
 async def render_endpoint(body: dict):
     return await run_in_threadpool(render, body)
+
+
+@router.post("/trace")
+async def trace_endpoint(body: dict):
+    return await run_in_threadpool(trace, body)
 
 
 @router.post("/solve")

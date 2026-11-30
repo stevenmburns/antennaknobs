@@ -957,6 +957,20 @@ class _Interpreter:
         kind, v = ref
         return env.get(v) if kind == "point" else self.triple(v, env, bid)
 
+    # Hooks for block_trace's authoring view, no-ops when the program runs
+    # for the engines: ``_frame`` is told the block whose body (or, for a
+    # leaf, whose statement) runs under the frame now on top of the stack;
+    # ``_enter_pass`` / ``_leave_pass`` bracket one pass of a repeat (its
+    # loop value) or one side of a both_sides (0 as drawn, 1 mirrored).
+    def _frame(self, bid):
+        pass
+
+    def _enter_pass(self, bid, value):
+        pass
+
+    def _leave_pass(self):
+        pass
+
     def step(self, bid):
         self.steps += 1
         if self.steps > MAX_STEPS:
@@ -1022,6 +1036,7 @@ class _Interpreter:
 
     def _r_under(self, s, env, tr):
         with self.st.push_pop_tr(tr):
+            self._frame(s.block_id)
             self.body(s.body, _Env(env))
 
     def r_move(self, s, env):
@@ -1038,8 +1053,13 @@ class _Interpreter:
 
     def r_both_sides(self, s, env):
         with self.st.shared_seams():
-            for side in (Transform(), _MIRROR[s.args["across"]]()):
+            for k, side in enumerate((Transform(), _MIRROR[s.args["across"]]())):
+                # The second side is this block's too, not the last block of
+                # the first side's body.
+                self.current = s.block_id
+                self._enter_pass(s.block_id, k)
                 self._r_under(s, env, side)
+                self._leave_pass()
 
     def r_repeat(self, s, env):
         n = self.value(s.args["count"], env, s.block_id)
@@ -1058,16 +1078,19 @@ class _Interpreter:
             inner.vars[var] = i
             self.current = s.block_id
             self.step(s.block_id)
+            self._enter_pass(s.block_id, i)
             if each is None:
+                self._frame(s.block_id)
                 self.body(s.body, inner)
-            elif each[0] == "move":
-                tr = Transform.translate(*self.triple(each[1], inner, s.block_id))
-                with self.st.push_pop_tr(tr):
-                    self.body(s.body, _Env(inner))
             else:
-                tr = _ROT[each[1]](self.value(each[2], inner, s.block_id))
+                if each[0] == "move":
+                    tr = Transform.translate(*self.triple(each[1], inner, s.block_id))
+                else:
+                    tr = _ROT[each[1]](self.value(each[2], inner, s.block_id))
                 with self.st.push_pop_tr(tr):
+                    self._frame(s.block_id)
                     self.body(s.body, _Env(inner))
+            self._leave_pass()
 
     def r_with_wire(self, s, env):
         with self.st.wire_spec(WIRES[s.args["spec"]]):
@@ -1083,6 +1106,11 @@ def run(prog: Program, builder) -> Run:
     the first block that cannot run."""
     it = _Interpreter(prog, builder)
     it.body(prog.body, _Env())
+    return _finish(prog, it)
+
+
+def _finish(prog, it) -> Run:
+    """The drivers' check on a finished run, and its :class:`Run`."""
     for pointer, wire, bid in prog.drivers:
         n = it.block_of_wire.count(bid)
         if n != 1:
