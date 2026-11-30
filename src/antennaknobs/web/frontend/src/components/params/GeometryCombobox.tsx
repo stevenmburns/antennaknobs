@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { deckTitleFor } from "../../lib/decks";
+import { deckTitleFor, isBlocksKey } from "../../lib/decks";
 import type { ExampleDescriptor } from "../../lib/params";
 
 // Searchable antenna picker: merges the old filter box + grouped <select> into
@@ -77,7 +77,9 @@ export function GeometryCombobox({
         aria-label="antenna"
         placeholder="search antennas…"
         title={deckTitleFor(selected)}
-        value={open ? filter : currentLabel}
+        // A block design being built is its design name, marked unsaved
+        // (Steve, 2026-11-29): Save in Design with blocks makes it a file.
+        value={open ? filter : isBlocksKey(selected) ? `${currentLabel} (unsaved)` : currentLabel}
         onChange={(e) => {
           setFilter(e.target.value);
           setOpen(true);
@@ -131,6 +133,11 @@ export function GeometryCombobox({
                         {ex.blocks && (
                           <span className="combobox-tag" title="Made in Design with blocks">
                             blocks
+                          </span>
+                        )}
+                        {isBlocksKey(ex.name) && (
+                          <span className="combobox-tag" title="Not saved yet: Save it in Design with blocks">
+                            unsaved
                           </span>
                         )}
                       </li>

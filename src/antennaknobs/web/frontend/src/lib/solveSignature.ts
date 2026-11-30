@@ -32,6 +32,8 @@ const METADATA_EXEMPT = [
   // An opened deck's text (lib/decks.ts): transport only, added on the way
   // out (withDeck); the design key already names the deck by its hash.
   "_deck",
+  // A block program being built (lib/decks.ts): the same, named by its hash.
+  "_blocks",
 ] as const;
 
 /** Stable stringification of a solve request minus the metadata fields and

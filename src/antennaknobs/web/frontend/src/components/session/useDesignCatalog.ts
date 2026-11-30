@@ -8,7 +8,14 @@ import {
   type Dispatch,
   type SetStateAction,
 } from "react";
-import { openedDecks, subscribeDecks } from "../../lib/decks";
+import {
+  blockDesignFor,
+  isBlocksKey,
+  liveBlockDesigns,
+  openedDecks,
+  subscribeBlockDesigns,
+  subscribeDecks,
+} from "../../lib/decks";
 import {
   mergeSeededDefaults,
   seedDefaults,
@@ -130,11 +137,30 @@ export function useDesignCatalog({
   // the server never lists them (they are the opening browser's), so they
   // ride after the served designs, each under its `deck.<hash>` key.
   const opened = useSyncExternalStore(subscribeDecks, openedDecks);
+  // So do the block designs being built (Design with blocks, Steve
+  // 2026-11-29): each session's current one. The one this session is on
+  // stays listed until the session moves off it, even after its view's next
+  // edit made another current, so the switch never sees its design vanish
+  // (which would send the session to the fallback design).
+  const building = useSyncExternalStore(subscribeBlockDesigns, liveBlockDesigns);
   const examples = useMemo(() => {
-    if (opened.length === 0) return served;
+    const on = isBlocksKey(geometry) ? blockDesignFor(geometry) : undefined;
+    const extra = [
+      ...opened.map((d) => d.example),
+      ...building.map((b) => b.example),
+      ...(on && !building.includes(on) ? [on.example] : []),
+    ];
+    if (extra.length === 0) return served;
     const have = new Set(served.map((e) => e.name));
-    return [...served, ...opened.filter((d) => !have.has(d.key)).map((d) => d.example)];
-  }, [served, opened]);
+    return [
+      ...served,
+      ...extra.filter((e) => {
+        if (have.has(e.name)) return false;
+        have.add(e.name);
+        return true;
+      }),
+    ];
+  }, [served, opened, building, geometry]);
   useEffect(() => {
     // An opened deck's knobs start at its own values, as a served design's.
     setParamValues((prev) => {
@@ -149,6 +175,21 @@ export function useDesignCatalog({
     // setParamValues is the caller's stable useState setter.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [opened]);
+  useEffect(() => {
+    // A block design's knobs: the session seeds them when it switches
+    // (carrying the moved ones over, DesignSession's `followBlocks`); a
+    // design another tab is building starts at its defaults.
+    setParamValues((prev) => {
+      let next = prev;
+      for (const b of building) {
+        if (next[b.key]) continue;
+        if (next === prev) next = { ...prev };
+        next[b.key] = seedDefaults(b.example.param_schema);
+      }
+      return next;
+    });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [building]);
 
   // Auto-select a sensible default once /examples resolves, and recover if
   // the current selection disappears (e.g. backend dropped an example).
