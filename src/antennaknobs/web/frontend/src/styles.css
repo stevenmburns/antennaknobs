@@ -6224,6 +6224,7 @@ div.opt-bands-readout {
 .blocks-3d-names { display: inline-flex; align-items: center; gap: var(--space-1); color: var(--muted); }
 .blocks-3d-picker { display: flex; flex-direction: column; gap: var(--space-2); }
 .blocks-3d-pick-label { color: var(--muted); min-width: 8em; }
+.blocks-3d-tools button[aria-pressed="true"],
 .blocks-3d-picker button[aria-pressed="true"] { background: var(--accent-active); border-color: var(--accent); }
 .blocks-3d-picker button.impossible { opacity: 0.4; }
 .blocks-3d-picked { color: var(--muted); }

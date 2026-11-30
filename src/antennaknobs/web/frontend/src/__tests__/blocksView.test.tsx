@@ -366,6 +366,23 @@ describe("the working copy outlives the view", () => {
     expect(calls.some((c) => c.url.startsWith("/blocks/template/"))).toBe(false);
   });
 
+  it("the 3-D view's camera is still there after the view is left and come back to", async () => {
+    stub((url) => (url.startsWith("/blocks/template/") ? { body: DIPOLE } : undefined));
+    let held: BlocksDraft | null = null;
+    const draft = { get: () => held, keep: (d: BlocksDraft) => (held = d) };
+    const context = { design: null, onSaved: () => {}, draft };
+    const first = render(<BlocksPanel size={400} fill context={context} />);
+    await settle();
+    expect(screen.getByRole("button", { name: "Iso" }).getAttribute("aria-pressed")).toBe("true");
+    fireEvent.click(screen.getByRole("button", { name: "Top" }));
+    expect(screen.getByRole("button", { name: "Top" }).getAttribute("aria-pressed")).toBe("true");
+    first.unmount(); // another view takes the pane
+    render(<BlocksPanel size={400} fill context={context} />);
+    await settle();
+    expect(screen.getByRole("button", { name: "Top" }).getAttribute("aria-pressed")).toBe("true");
+    expect(screen.getByRole("button", { name: "Iso" }).getAttribute("aria-pressed")).toBe("false");
+  });
+
   it("without a draft (no session), the view starts fresh", async () => {
     stub((url) => (url.startsWith("/blocks/template/") ? { body: DIPOLE } : undefined));
     render(<BlocksPanel size={400} fill context={{ design: null, onSaved: () => {} }} />);
