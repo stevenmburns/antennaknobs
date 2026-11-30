@@ -377,20 +377,64 @@ def test_a_nec4_engine_setting_keeps_centres_and_the_extended_kernel():
 # --------------------------------------------------------------------------
 
 
+@pytest.mark.parametrize("vercode", [11, 29, 9])
+def test_a_version_code_older_than_every_4_0_file_is_refused_by_name(vercode):
+    """Below 30, only the pre-4.0 code 10 has a layout to read by."""
+    for guesses in (False, True):
+        with pytest.raises(EzUnknownFormat, match=f"version code {vercode}"):
+            read_ez(ez_file(DIPOLE, vercode=vercode), accept_guesses=guesses)
+
+
+_UNSEEN = "is not one this reader has seen"
+
+
+def test_the_q7_0_4_beta_code_reads_as_version_50():
+    """EZNEC Pro/4+ Q7.0.4 (a beta, 11-29) writes version code 75 in a file
+    that is version 50's layout byte for byte: known, so no note."""
+    base, beta = read_ez(ez_file(DIPOLE)), read_ez(ez_file(DIPOLE, vercode=75))
+    assert beta.nec_text == base.nec_text
+    assert not any(_UNSEEN in n for n in beta.notes)
+
+
 @pytest.mark.parametrize(
     ("kw", "named"),
     [
-        ({"vercode": 11}, "version code 11"),
         # 700007, 700008 and 60023 are 7.0.7, 7.0.8 and 6.0.23 in shorter
-        # stamps (the 11-05 sitting); a word no EZNEC has written stays unknown.
+        # stamps (the 11-05 sitting); a word no EZNEC has written is unseen.
         ({"pgm": 1_234_567}, "program version word 1234567"),
         ({"pgm": 80_000_001}, "program version word 80000001"),
+        ({"pgm": 709_704}, "program version word 709704"),  # the Q7.0.4 beta's
+        ({"vercode": 76}, "version code 76"),
+        ({"vercode": 47}, "version code 47"),
+        ({"vercode": 76, "pgm": 709_704}, "version code 76 and program version word"),
     ],
 )
-def test_an_unknown_file_version_is_refused_by_name(kw, named):
+def test_an_unseen_file_version_is_read_with_the_7_0_layout_and_named(kw, named):
+    """Steve, 11-29: read, not refused, once the records and blocks pass."""
+    base = read_ez(ez_file(DIPOLE))
     for guesses in (False, True):
-        with pytest.raises(EzUnknownFormat, match=named):
-            read_ez(ez_file(DIPOLE, **kw), accept_guesses=guesses)
+        imp = read_ez(ez_file(DIPOLE, **kw), accept_guesses=guesses)
+        assert imp.nec_text == base.nec_text
+        (note,) = [n for n in imp.notes if _UNSEEN in n]
+        assert named in note
+
+
+def test_an_unseen_version_still_has_to_pass_the_block_checks():
+    """What keeps a moved layout from being read is the checks after the
+    gate: an unknown block, a block revision, a length past the end."""
+    with pytest.raises(EzUnknownFormat, match="block type 77"):
+        read_ez(ez_file(DIPOLE, vercode=76, blocks=[(77, 1, b"\x00" * 8)]))
+    with pytest.raises(EzMalformed, match="5.0 fields"):
+        # An unseen stamp under a pre-5.0 code: the 5.0 counts must be zero.
+        read_ez(
+            ez_file(
+                [*DIPOLE, (100.0, 100.0, 100.0, 100.0, 100.0, 101.0, 0.001, 2)],
+                vercode=46,
+                pgm=1_234_567,
+                blocks=[virtual_block([1], 2)],
+                counts=(0, 0, 0, 1),
+            )
+        )
 
 
 def test_an_unknown_block_type_is_refused_by_name():
@@ -1038,7 +1082,15 @@ def test_the_virtual_wire_is_rebuilt_as_eznecs_export_does_and_read_as_nodes():
     assert [ln for ln in imp.nec_text.splitlines() if ln.startswith("EX ")] == [
         f"EX 6 2 2 0 {math.sqrt(2)!r} 0"
     ]
+    # EZNEC's open-circuit pin on the one virtual segment the deck uses
+    # (segment 1, number 3, carries nothing and is not pinned): the reader
+    # keeps it as the node's residual admittance, not as a load.
+    assert [ln for ln in imp.nec_text.splitlines() if ln.startswith("LD ")] == [
+        "LD 4 2 2 2 1e+10 0"
+    ]
     deck = imp.deck
+    assert deck.loads == ()
+    assert [(w, s) for w, s, _ in deck.virtual_pins] == [(1, 2)]
     assert deck.virtual_segment_wires == frozenset({1})
     assert len(deck.wire_tuples(specs=True)) == 1
     net = deck.network()
