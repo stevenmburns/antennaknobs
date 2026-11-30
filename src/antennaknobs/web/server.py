@@ -58,6 +58,7 @@ from antennaknobs import in_medium
 
 from . import cost as _cost
 from . import decks as _decks
+from . import live_blocks as _live_blocks
 from . import hosting as _hosting
 from . import tracker
 from . import (
@@ -283,6 +284,26 @@ def _unregister_deck(key: str) -> None:
 
 _DECK_STORE = _decks.DeckStore(_DECK_SETTINGS, _register_deck, _unregister_deck)
 
+
+# The block program being built (web/live_blocks.py, Steve 2026-11-29): the
+# "Design with blocks" view's program is the session's design while it is
+# built, under ``blocks.<hash12>``, and rides every request as ``_blocks``
+# the way an opened deck rides as ``_deck`` -- through the same middleware
+# and /ws seam (`_ensure_design`), with none of the deck's hosted budgets.
+# Local installs only: the hosted app refuses it (`_ensure_blocks`).
+def _register_blocks(key: str, cls) -> None:
+    from . import adapter
+
+    ex = adapter._make_example(key, cls, defer_hints=True)
+    EXAMPLES[key] = dataclasses.replace(ex, label=str(cls.block_program.name))
+
+
+_BLOCKS_STORE = _live_blocks.BlocksStore(
+    _env_int("ANTENNAKNOBS_MAX_BLOCK_DESIGNS", _live_blocks.DEFAULT_MAX_OPEN),
+    _register_blocks,
+    _unregister_deck,
+)
+
 # The routes whose request is a solve: a busy deck slot answers 503 before
 # the request queues anywhere (the turn itself checks again, race-free).
 # /engine_io is absent: it usually answers from its cache without a solve.
@@ -431,6 +452,52 @@ def _ensure_deck(req: dict, ip: str) -> None:
         )
 
 
+def _ensure_blocks(req: dict) -> None:
+    """Make a block-program request's design resolvable, and take the
+    program out of the request (``_blocks``): registered from it when this
+    process does not hold the key, refused when its hash is not the key.
+    Sync: run it in the threadpool."""
+    key = req.get("geometry")
+    tree = req.pop("_blocks", None)
+    if _HOSTED:
+        raise _decks.DeckError(
+            _live_blocks.LOCAL_ONLY, status=403, deck_status="local_only"
+        )
+    if tree is not None and _live_blocks.blocks_key(tree) != key:
+        raise _decks.DeckError(
+            f"the block program this request carries is not {key}", status=400
+        )
+    if key in _BLOCKS_STORE and key in EXAMPLES:
+        _BLOCKS_STORE.get(key)
+        return
+    if tree is None:
+        raise _decks.DeckError(
+            "This block design is no longer loaded on the server; edit it "
+            "again in Design with blocks.",
+            status=409,
+            deck_status="missing",
+        )
+    try:
+        _BLOCKS_STORE.open(tree)
+    except _live_blocks.BlocksRefused as exc:
+        raise _decks.DeckError(exc.message, status=exc.status) from None
+    except _live_blocks.BlockProgramError as exc:
+        raise _decks.DeckError(
+            "the block program has errors: "
+            + "; ".join(e["message"] for e in exc.as_dicts())
+        ) from None
+
+
+def _ensure_design(req: dict, ip: str) -> None:
+    """The one seam for a design the request itself carries: an opened deck
+    (``_deck``) or a block program (``_blocks``). Anything else is left be."""
+    geometry = req.get("geometry")
+    if _decks.is_deck(geometry):
+        _ensure_deck(req, ip)
+    elif _live_blocks.is_blocks(geometry):
+        _ensure_blocks(req)
+
+
 def _deck_status_of(exc: BaseException) -> dict:
     """``{"deck_status": ...}`` for an opened-deck refusal, else ``{}``: the
     word a streamed error record carries so the client can tell busy and
@@ -455,14 +522,16 @@ async def _deck_error(_request: Request, exc: _decks.DeckError):
 
 
 class _DeckRequestMiddleware:
-    """Pure-ASGI gate in front of every POST that names an opened deck.
+    """Pure-ASGI gate in front of every POST that names a design the request
+    carries: an opened deck, or a block program being built.
 
     Buffers the body (requests are small), and when its ``geometry`` is a
     ``deck.*`` key: registers the deck from ``_deck`` if this process does
     not hold it, strips ``_deck`` so no endpoint (or cache key) ever sees the
     text, and answers a solve route with 503 at once while another client's
-    deck holds the slot. Every other request passes through untouched; the
-    substring test keeps that a ``bytes in`` check."""
+    deck holds the slot. A ``blocks.*`` key is the same with ``_blocks``
+    (`_ensure_blocks`), and no deck slot. Every other request passes through
+    untouched; the substring test keeps that a ``bytes in`` check."""
 
     def __init__(self, app) -> None:
         self.app = app
@@ -481,7 +550,7 @@ class _DeckRequestMiddleware:
             if not message.get("more_body", False):
                 break
         body = b"".join(chunks)
-        if b'"deck.' in body and scope.get("path") != "/deck":
+        if (b'"deck.' in body or b'"blocks.' in body) and scope.get("path") != "/deck":
             replaced = await self._gate(scope, body)
             if isinstance(replaced, JSONResponse):
                 await replaced(scope, receive, send)
@@ -510,7 +579,10 @@ class _DeckRequestMiddleware:
             req = json.loads(body)
         except ValueError:
             return None
-        if not isinstance(req, dict) or not _decks.is_deck(req.get("geometry")):
+        if not isinstance(req, dict):
+            return None
+        geometry = req.get("geometry")
+        if not (_decks.is_deck(geometry) or _live_blocks.is_blocks(geometry)):
             return None
         headers = {
             k.decode("latin-1").lower(): v.decode("latin-1")
@@ -519,8 +591,8 @@ class _DeckRequestMiddleware:
         client = scope.get("client")
         ip = _decks.client_ip(headers, client[0] if client else None)
         try:
-            await run_in_threadpool(_ensure_deck, req, ip)
-            if scope.get("path") in _DECK_COMPUTE_PATHS:
+            await run_in_threadpool(_ensure_design, req, ip)
+            if _decks.is_deck(geometry) and scope.get("path") in _DECK_COMPUTE_PATHS:
                 busy = _DECK_GATE.would_refuse(_lane_key(req)[0])
                 if busy is not None:
                     _count_refusal("busy")
@@ -2047,6 +2119,8 @@ _CACHE_KEY_BLOCKLIST = frozenset(
         # An opened deck's text: the geometry key already names it
         # by hash, and the middleware strips it before the endpoint runs.
         "_deck",
+        # A block program being built (live_blocks): the same, by its hash.
+        "_blocks",
         # The reference impedance (AK#1735): it moves the SWR and the Smith
         # centre, never Z, so a Zo edit must land on the same entry. `solve()`
         # re-stamps the response's `z0_ohms` on a hit from the request.
@@ -5497,7 +5571,7 @@ def examples_endpoint():
         _example_entry(name, ex)
         # A snapshot: a deck may register from another thread meanwhile.
         for name, ex in list(EXAMPLES.items())
-        if not _decks.is_deck(name)
+        if not (_decks.is_deck(name) or _live_blocks.is_blocks(name))
     ]
     out.sort(key=lambda e: e["label"])
     return {"examples": out, "errors": load_errors}
@@ -6011,11 +6085,14 @@ async def ws_endpoint(ws: WebSocket):
                     _hosting.session_kind(req.get("geometry"), EXAMPLES),
                 )
             try:
-                if _decks.is_deck(req.get("geometry")):
-                    # An opened deck: registered from the request's
-                    # own `_deck` if this process does not hold it, and the
-                    # text taken out of the request before anything keys it.
-                    await run_in_threadpool(_ensure_deck, req, ws_ip)
+                if _decks.is_deck(req.get("geometry")) or _live_blocks.is_blocks(
+                    req.get("geometry")
+                ):
+                    # An opened deck or a block program being built:
+                    # registered from the request's own `_deck` / `_blocks`
+                    # if this process does not hold it, and taken out of the
+                    # request before anything keys it.
+                    await run_in_threadpool(_ensure_design, req, ws_ip)
                 # The lane turn (issue #382) serializes this solve against the
                 # session's batch work — and outranks it, so at most one chunk
                 # stands between a knob drag and its heatmap. Entering with
@@ -6210,6 +6287,30 @@ if not _HOSTED:
     from .blocks_api import router as _blocks_router
 
     app.include_router(_blocks_router)
+
+
+def _blocks_design(req) -> dict:
+    tree = req.get("program") if isinstance(req, dict) else None
+    try:
+        key, _new = _BLOCKS_STORE.open(tree)
+    except _live_blocks.BlocksRefused as exc:
+        raise HTTPException(status_code=exc.status, detail=exc.message) from None
+    except _live_blocks.BlockProgramError as exc:
+        return {"errors": exc.as_dicts(), "key": None, "example": None}
+    return {"errors": [], "key": key, "example": _example_entry(key, EXAMPLES[key])}
+
+
+async def blocks_design_endpoint(req: dict):
+    """Register the block program being built as a design: ``{program}`` in,
+    ``{errors, key, example}`` out -- its ``blocks.<hash12>`` key and the
+    catalog record /examples would serve for it, or the compile errors (and
+    no key). Every later request for it names the key and carries the
+    program as ``_blocks`` (live_blocks's docstring). Local installs only."""
+    return await run_in_threadpool(_blocks_design, req)
+
+
+if not _HOSTED:
+    app.add_api_route("/blocks/design", blocks_design_endpoint, methods=["POST"])
 
 _FRONTEND_DIR = Path(__file__).resolve().parent / "static"
 _mount_frontend(app, _FRONTEND_DIR)
