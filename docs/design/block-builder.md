@@ -600,6 +600,42 @@ Then the block editor:
   routes stay off the hosted app until then.
 - **Q5: the name is "Design with blocks"** (Steve, 2026-11-29), the view's
   label.
+- **The program being built is the session's design** (Steve, 2026-11-29:
+  the prototype had a live 3-D view, and "the other panes in the carousel
+  are not updated with the geometry as it is being constructed ... If we do
+  that, we can get the 3d view for free"). Once the user edits the program,
+  or starts one with New or a template, every edit that compiles and solves
+  becomes the workbench's design, so the Antenna 3-D view, SWR, Smith, the
+  pattern and every other pane solve it through the normal path, with its
+  params as the knobs. How (`web/live_blocks.py`):
+  - The key is `blocks.<hash12>`: the first 12 hex digits of the SHA-256 of
+    the program's canonical JSON, the form the saved file's trailer holds.
+    The same program is the same key in every process, so the server can
+    check a program a request carries against the key it names. It is the
+    opened deck's hash and length, for the same job.
+  - `POST /blocks/design` registers `blocks_builder(program)` in the web
+    registry, in an LRU of 32 (`ANTENNAKNOBS_MAX_BLOCK_DESIGNS`), and
+    answers the key and its catalog record. Every later request for the key
+    carries the program as `_blocks`, as an opened deck carries `_deck`,
+    through the same seams (the request middleware and the /ws loop on the
+    server; `withDeck` and the fetch wrapper in the page): the server
+    registers it when missing, refuses one whose hash is not the key, and
+    strips it before any endpoint or cache key sees it. None of the deck's
+    hosted budgets apply.
+  - An edit with errors leaves the session on the last program that
+    compiled, and the view says the other views are behind. The next
+    program that compiles is the next solve request, which supersedes the
+    one in flight (the /ws reader trips its token and advances the lane).
+  - Opening a saved design keeps the session on that file's design until
+    the first edit. Save writes the `.py` as before, and the session then
+    moves to the saved `user.<name>`.
+  - The knobs: each new key starts at the new program's defaults, except
+    that a knob the user moved keeps its value when the new program has a
+    knob of the same name with the same default (`carryMovedKnobs`).
+  - The picker lists each session's current program under "Being built",
+    by its design name, tagged "unsaved".
+  - Local installs only: the hosted app refuses a `blocks.*` design by name
+    and does not mount `/blocks/design` (Q4).
 - **Q2: joins stay inside one transform stack** (Steve, 2026-11-24). A point's
   name means a position in the frame of the block it was made in, so nothing
   about it is hidden. One stack of nested transforms is the whole model, as in
