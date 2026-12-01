@@ -29,33 +29,34 @@ import { Card, CardGrid, LinkCard } from "@astrojs/starlight/components";
 {/* What's-new box: refresh as part of the release ritual (bump the version,
     swap the highlights) — a stale "new" box is worse than none. */}
 
-<Card title="New in v0.126.0" icon="star">
-  **On momwire 0.99.0.** The **reuse repeated geometry (faster fill)** box
-  now speeds up `bs2` over a ground too: its ground terms are reused as well
-  as the free-space term, and smaller designs fill faster. The
-  [Faster solves](/advanced/faster-solves/) page has the new timings.
+<Card title="New in v0.127.0" icon="star">
+  **Design with blocks (preview, local installs).** A new view under **All
+  views** builds an antenna from blocks instead of Python: parameters
+  (real or integer, each one a knob), points, wires, and moves, rotations,
+  mirrors and repeats nested around them. The program being built is the
+  session's design, so every edit re-solves live. Beside the outline, a
+  3-D view draws the program as it is built, over the ground; click a wire
+  to select the block that made it. Or switch to the Python view, the
+  house-style code the program writes. **Save** writes that `.py` to your
+  designs folder, and the editor's **Open…** menu opens it again as blocks. **Focus** gives the editor the whole stage. It is a preview:
+  the blocks and their file format may still change.
 
-  **The Station view** (local installs). It shows a design's feed side as a
-  rail of boxes from the rig to the antenna: line, tuner, junctions. It
-  writes the `build_network()` Python for it, and a box and the lines it
-  wrote light up together. Probes at each junction and an A/B rail compare
-  two stations on the same solve.
+  **On momwire 0.100.0.** `bs2` now eliminates junction constraints before
+  the factor by default (**eliminate junction constraints (faster)** in
+  the gear menu; `nec42-bs2` too), which speeds up designs with many
+  junctions: coils, cages and grids. Results change only in the last digits.
+  `MOMWIRE_X_PAIR_REUSE` is the only spelling of the reuse switch now.
 
-  **Block programs.** `--blocks FILE.json` runs a design written as a JSON
-  block program. Moves, rotations, mirrors and repeats nest around the
-  wires, and the program exports as house-style Python that reads back as
-  the same blocks. An editor for them is in the works.
+  **EZNEC files.** `.ez` files from the EZNEC 7.0.4 beta open, and a newer
+  version antennaknobs has not seen opens with the 7.0 layout and a note.
+  A model read for the NEC-5 engine is solved at NEC's speed of light, so
+  it agrees with the same model's `.nec` export.
 
-  **Fan dipoles on one core.** `uniform_cores` builds both bands' arms on one
-  core, as the Yagi's does, so fill reuse finds the repeats.
+  **From v0.126.0: on momwire 0.99.0,** with the Station view and block
+  programs (`--blocks FILE.json`).
 
-  **From v0.125.0: on momwire 0.98.0, with two speed switches.** A momwire
-  tab's gear menu has **reuse repeated geometry (faster fill)** and
-  **rotational symmetry (radial screens)**, and the Yagi takes
-  `uniform_cores`.
-
-  Full notes: [v0.126.0](https://github.com/stevenmburns/antennaknobs/releases/tag/v0.126.0),
-  [v0.125.0](https://github.com/stevenmburns/antennaknobs/releases/tag/v0.125.0).
+  Full notes: [v0.127.0](https://github.com/stevenmburns/antennaknobs/releases/tag/v0.127.0),
+  [v0.126.0](https://github.com/stevenmburns/antennaknobs/releases/tag/v0.126.0).
 </Card>
 
 ## The whole pitch, in one line

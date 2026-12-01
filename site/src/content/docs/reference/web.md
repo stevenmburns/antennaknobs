@@ -2116,6 +2116,36 @@ distribution. It counts toward the reported efficiency the same way the
 network rows do, and the Info pane shows the matching **wire length**
 and **wire weight** rows.
 
+## Design with blocks
+
+**Design with blocks**, under **All views**, builds a design from blocks
+instead of Python. It is a preview and runs on a local install; the hosted
+app shows a note instead. The blocks and their file format
+([block-json-v1.md](https://github.com/stevenmburns/antennaknobs/blob/main/docs/design/block-json-v1.md))
+may still change.
+
+- **The outline** holds the program: parameters (real or integer, each a
+  knob with a slider range), `let` values, named points and mirror points,
+  wires and paths, and move, rotate, mirror, both-sides and repeat blocks
+  nested around them. One wire carries the feed, at its centre. Errors name
+  the block they belong to.
+- **It is the session's design.** Every edit re-solves, and the Antenna,
+  pattern and sweep views follow it.
+- **The 3-D view** beside the outline draws the program as it is built,
+  over the ground, with each named point labelled. Click a wire to select
+  the block that made it. A pass picker narrows a repeat to one pass.
+- **The Python view** in the same place shows the code the program writes,
+  in the catalog's house style.
+- **Open…** starts a new, empty program or one from a template (dipole,
+  inverted vee, hentenna), or opens a saved one. **Save** writes a `.py`
+  to the top of your designs folder, where it is also an ordinary user
+  design. A file edited by hand stays Python: it is never written over and
+  no longer opens as blocks.
+- **Focus** gives the editor the whole stage.
+
+The same programs run from the command line with
+[`--blocks FILE.json`](/reference/cli/).
+
 ## The Station view
 
 **Station**, under **All views**, shows the design's feed side as a rail of
