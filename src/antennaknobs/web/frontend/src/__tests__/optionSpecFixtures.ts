@@ -326,7 +326,7 @@ export const SERVED_OPTION_SPECS: ModelOptionSpecs =
   "kcl_nullspace": {
     "kind": "bool",
     "label": "eliminate junction constraints (faster)",
-    "default": false,
+    "default": true,
     "auto_when_null": false,
     "shown_when": null,
     "gate_label": null,
