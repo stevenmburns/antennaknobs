@@ -189,7 +189,6 @@ def test_the_umbrella_seed_covers_razor(seed, expect, monkeypatch):
         pytest.skip("razor_pair_reuse is not certified here")
     monkeypatch.setenv("ANTENNAKNOBS_PAIR_REUSE", seed)
     monkeypatch.delenv("MOMWIRE_X_PAIR_REUSE", raising=False)
-    monkeypatch.delenv("MOMWIRE_X_RAZOR_PAIR_REUSE", raising=False)
     eng = adapter._make_momwire_engine(
         {"momwire_model": "razor2p", "model_options": {}}, fed_yagi(2)
     )
