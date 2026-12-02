@@ -28,7 +28,9 @@ export type TracePoint = {
    *  unused point, one copy where it was made (no uses), or none. */
   copies: { world: Vec3; uses: TraceUse[] }[];
 };
-export type TracePasses = { block: string; var: string; values: number[] };
+/** `planes` only on a both_sides over several planes: side n is mirrored
+ *  across planes[j] when bit (planes.length - 1 - j) of n is set. */
+export type TracePasses = { block: string; var: string; values: number[]; planes?: string[] };
 export type TraceResponse = {
   errors: BlockErr[];
   wires: TraceWire[];
@@ -44,7 +46,7 @@ export type Picks = Record<string, number>;
 export type DrawWire = { p0: Vec3; p1: Vec3; fed: boolean; block: string; lit: boolean };
 export type DrawFrame = { block: string; origin: Vec3; axes: [Vec3, Vec3, Vec3] };
 /** A copy of a named point: labelled (`named`), or a faint unnamed dot. */
-export type DrawPoint = { name: string; at: Vec3; named: boolean; unused: boolean };
+export type DrawPoint = { name: string; at: Vec3; named: boolean; unused: boolean; block: string };
 export type PickerValue = { value: number; label: string; picked: boolean; possible: boolean };
 export type PickerRow = { block: string; label: string; values: PickerValue[] };
 export type DrawList = {
@@ -73,9 +75,15 @@ export function matches(pass: Pass, picks: Picks): boolean {
   return true;
 }
 
-function valueLabel(kind: string | undefined, v: string, value: number): string {
-  if (kind === "both_sides") return value === 0 ? "as drawn" : "mirrored";
-  return `${v} = ${value}`;
+function valueLabel(kind: string | undefined, d: TracePasses, value: number): string {
+  if (kind === "both_sides") {
+    if (value === 0) return "as drawn";
+    const planes = d.planes ?? [];
+    if (planes.length < 2) return "mirrored";
+    const k = planes.length;
+    return `mirrored ${planes.filter((_, j) => (value >> (k - 1 - j)) & 1).join(", ")}`;
+  }
+  return `${d.var} = ${value}`;
 }
 
 /** A picker row's name: the block's kind, and its id when it has one (a
@@ -123,7 +131,7 @@ export function drawList(trace: TraceResponse, selected: string | null, picks: P
       const named = !p.used
         ? true
         : c.uses.some((u) => (!byUse || selUse(p, u)) && matches(u.pass, picks));
-      points.push({ name: p.name, at: c.world, named, unused: !p.used });
+      points.push({ name: p.name, at: c.world, named, unused: !p.used, block: p.block });
     }
 
   // The picker: every repeat or both_sides the selection's things ran in,
@@ -146,7 +154,7 @@ export function drawList(trace: TraceResponse, selected: string | null, picks: P
         label: rowLabel(kind, d),
         values: d.values.map((value) => ({
           value,
-          label: valueLabel(kind, d.var, value),
+          label: valueLabel(kind, d, value),
           picked: picks[d.block] === value,
           possible: items.some((p) => p[d.block] === value && matches(p, others)),
         })),
@@ -170,7 +178,7 @@ export function picksText(trace: TraceResponse, picks: Picks): string {
     .filter((d) => d.block in picks)
     .map((d) => {
       const kind = trace.blocks[d.block]?.kind;
-      const v = valueLabel(kind, d.var, picks[d.block]);
+      const v = valueLabel(kind, d, picks[d.block]);
       return kind === "both_sides" ? `${rowLabel(kind, d)}: ${v}` : v;
     })
     .join(", ");
@@ -314,4 +322,25 @@ export function wireAt(
     }
   }
   return best;
+}
+
+/** The block whose labelled point's NAME is under (x, y), or null. The hit
+ *  is the label's box, drawn 5 px right of and above the dot in an 11 px
+ *  font (AuthoringView), not the dot: a dot sits on the end of the wires
+ *  through it, and a click there keeps selecting the wire. `charPx` bounds
+ *  a glyph's width at that size. */
+export function pointLabelAt(
+  list: DrawList,
+  screen: (p: Vec3) => [number, number],
+  x: number,
+  y: number,
+  charPx = 7,
+): string | null {
+  for (const p of list.points) {
+    if (!p.named) continue;
+    const [sx, sy] = screen(p.at);
+    const chars = p.name.length + (p.unused ? 1 : 0);
+    if (x >= sx + 3 && x <= sx + 7 + chars * charPx && y >= sy - 18 && y <= sy - 2) return p.block;
+  }
+  return null;
 }

@@ -9,6 +9,7 @@ import {
   splitAtGround,
   togglePick,
   toScreen,
+  pointLabelAt,
   wireAt,
   type DrawList,
   type OrbitCamera,
@@ -261,7 +262,11 @@ export function AuthoringView({
     const canvas = e.currentTarget;
     const r = canvas.getBoundingClientRect();
     const { w, h } = sizeOf(canvas);
-    const hit = wireAt(list, toScreen(cam, fit, w, h), e.clientX - r.left, e.clientY - r.top);
+    const screen = toScreen(cam, fit, w, h);
+    const [x, y] = [e.clientX - r.left, e.clientY - r.top];
+    // A point's name selects the block that made it (a mirror point block
+    // may make several); anywhere else, the wire under the click.
+    const hit = (showNames ? pointLabelAt(list, screen, x, y) : null) ?? wireAt(list, screen, x, y);
     if (hit !== null) onSelect(hit);
   };
 
@@ -348,7 +353,7 @@ export function AuthoringView({
               : "Nothing drawn yet: the program has errors."
             : stale
               ? "The program has errors; this is the last drawing that traced."
-              : "Drag to turn, shift-drag to pan, Ctrl+wheel to zoom. Click a wire to select its block. Purple dots are named points (a ? marks one no wire uses)."}
+              : "Drag to turn, shift-drag to pan, Ctrl+wheel to zoom. Click a wire, or a point's name, to select its block. Purple dots are named points (a ? marks one no wire uses)."}
       </div>
     </section>
   );

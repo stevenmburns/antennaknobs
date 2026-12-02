@@ -45,7 +45,9 @@ export type FieldKind =
   | "optIdent" // a name, or absent when empty
   | "choice"
   | "pointRef" // a point's name or (x, y, z)
-  | "pointList"; // pointRefs separated by commas
+  | "pointList" // pointRefs separated by commas
+  | "identList" // names separated by commas: one is a string, more a list
+  | "planeList"; // planes separated by commas: one is a string, more a list
 
 export type FieldSpec = { key: string; label: string; kind: FieldKind; choices?: readonly string[] };
 export type BlockSpec = {
@@ -103,9 +105,9 @@ export const BLOCK_SPECS: BlockSpec[] = [
     kind: "mirror_point",
     label: "mirror point",
     group: "Points",
-    fields: [f("name", "", "ident"), f("of", "of", "ident"), f("across", "across", "choice", PLANES)],
+    fields: [f("name", "", "identList"), f("of", "of", "identList"), f("across", "across", "planeList", PLANES)],
     body: false,
-    hint: "A point's mirror image across a plane.",
+    hint: "A point's mirror image across a plane. Lists make several: E, F of D, C; across xz, yz reflects across both.",
   },
   {
     kind: "wire",
@@ -154,17 +156,17 @@ export const BLOCK_SPECS: BlockSpec[] = [
     kind: "mirror",
     label: "mirror",
     group: "Transforms",
-    fields: [f("across", "across", "choice", PLANES)],
+    fields: [f("across", "across", "planeList", PLANES)],
     body: true,
-    hint: "Everything inside, reflected across a plane.",
+    hint: "Everything inside, reflected across a plane (or across each of a list, xz, yz).",
   },
   {
     kind: "both_sides",
     label: "both sides",
     group: "Repeat",
-    fields: [f("across", "across", "choice", PLANES)],
+    fields: [f("across", "across", "planeList", PLANES)],
     body: true,
-    hint: "The blocks inside and their mirror image: a symmetric antenna, a balanced load.",
+    hint: "The blocks inside and their mirror image: a symmetric antenna, a balanced load. Across xz, yz: all four quadrants.",
   },
   {
     kind: "repeat",
@@ -250,6 +252,14 @@ function parsePoint(text: string): unknown {
   return t;
 }
 
+/** A list field's text as JSON: one entry is the string (the v1 form every
+ *  saved program has), more are a list of strings. An empty entry stays in
+ *  the list, for the server to name. */
+export function parseList(text: string): string | string[] {
+  const parts = text.split(",").map((t) => t.trim());
+  return parts.length === 1 ? parts[0] : parts;
+}
+
 // --- a block <-> its fields ----------------------------------------------------------
 
 export type Fields = Record<string, string>;
@@ -286,6 +296,8 @@ export function blockFields(b: Block): { fields: Fields; hidden: Record<string, 
     if (fs.kind === "pointRef") fields[fs.key] = pointText(raw);
     else if (fs.kind === "pointList")
       fields[fs.key] = Array.isArray(raw) ? raw.map(pointText).join(", ") : "";
+    else if ((fs.kind === "identList" || fs.kind === "planeList") && Array.isArray(raw))
+      fields[fs.key] = raw.map(exprText).join(", ");
     else fields[fs.key] = raw === undefined ? "" : exprText(raw);
   }
   if (spec.kind === "repeat") {
@@ -340,6 +352,10 @@ export function blockFromFields(
         break;
       case "pointList":
         v = splitTop(text).map(parsePoint);
+        break;
+      case "identList":
+      case "planeList":
+        v = parseList(text);
         break;
       default:
         v = text.trim();
