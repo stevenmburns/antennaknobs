@@ -14,6 +14,7 @@ import type {
 } from "../../lib/ground";
 import { readUiDefaults, type UiDefaults } from "../../lib/settings";
 import { apiFetch } from "../../lib/pin";
+import { LOCAL_BLOCKS_CAPS, readBlocksCaps, type BlocksCaps } from "../../lib/blocks";
 
 /** GET /capabilities, typed. `have_pynec` is still served for compatibility
  *  but is no longer read: PyNEC's availability is roster membership (#628). */
@@ -37,6 +38,9 @@ type CapabilitiesPayload = {
   /** Whether the server's design folder can gain a file (AK#2096): false on
    *  the hosted instance, absent from a server predating it. */
   user_designs?: boolean;
+  /** How Design with blocks works here (save, the auto-solve size, the
+   *  program cap); absent from a server predating it. */
+  blocks?: unknown;
 };
 
 export type CapabilitiesState = {
@@ -81,6 +85,9 @@ export type CapabilitiesState = {
   /** The ⟳ rescan has a folder to read: a local workbench (AK#2096). True
    *  until the server says otherwise, which is how it always was. */
   userDesigns: boolean;
+  /** Design with blocks on this server: a local workbench's until the server
+   *  says otherwise (the hosted app: no Save, a Solve button past a size). */
+  blocksCaps: BlocksCaps;
   error: string | null;
 };
 
@@ -107,6 +114,7 @@ export function useCapabilities(): CapabilitiesState {
   const [versionLabel, setVersionLabel] = useState<string | null>(null);
   const [canSaveStudies, setCanSaveStudies] = useState(false);
   const [userDesigns, setUserDesigns] = useState(true);
+  const [blocksCaps, setBlocksCaps] = useState<BlocksCaps>(LOCAL_BLOCKS_CAPS);
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
@@ -157,6 +165,7 @@ export function useCapabilities(): CapabilitiesState {
         setVersionLabel(typeof c.version_label === "string" ? c.version_label : null);
         setCanSaveStudies(c.can_save_studies === true);
         setUserDesigns(c.user_designs !== false);
+        setBlocksCaps(readBlocksCaps(c.blocks));
         // Each of these is a payload the session cannot start from, so each
         // takes the error path with its own sentence rather than stranding
         // the session on the loading note or starting it on a guess. An
@@ -201,6 +210,7 @@ export function useCapabilities(): CapabilitiesState {
     versionLabel,
     canSaveStudies,
     userDesigns,
+    blocksCaps,
     error,
   };
 }

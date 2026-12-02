@@ -20,13 +20,16 @@ import {
   traceProgram,
   wireNames,
   withChain,
+  LOCAL_BLOCKS_CAPS,
   type BlockErr,
+  type BlocksCaps,
   type OpenedDesign,
   type Program,
   type RenderResponse,
   type SavedDesign,
   type SolveResponse,
 } from "../../lib/blocks";
+import { blocksLink, programFromLink, takeLink } from "../../lib/blockLink";
 import { emptyProgram, freeName } from "../../lib/blockStore";
 import type { OrbitCamera, TraceResponse } from "../../lib/blocksTrace";
 import { CHAIN_VERSION, fmtSwr, fmtZ, type StationChain } from "../../lib/stationRail";
@@ -69,8 +72,25 @@ import { StationPanel } from "./StationPanel";
 // both. The rail solves the program's antenna, the program without its
 // chain, registered as a design of its own (`blocks.<hash12>`), on the
 // session's solve request (its engine, ground and knobs).
+//
+// On the hosted app (`caps`, from /capabilities) the server keeps no files:
+// Save and Open's saved designs give way to Download .py (the Python the
+// render already returned) and Copy share link (`#blocks=<z>`,
+// lib/blockLink.ts), and a page opened on such a link starts on its program.
+// Past `caps.autoSolveSegments` (the design's size, from the render) an edit
+// is checked, rendered and traced but not solved: the view says how large it
+// is and offers Solve, which solves it and hands it to the session as an
+// auto-solve would. The server enforces its own caps either way; the button
+// only keeps a large design from solving on every keystroke.
 
 const DEBOUNCE_MS = 300;
+
+/** The session id the workbench's requests carry, for the hosted turn. */
+function sessionOf(buildRequest: (() => SolveRequest) | undefined): string | undefined {
+  const s = buildRequest ? (buildRequest() as unknown as { _session?: unknown })._session : undefined;
+  return typeof s === "string" && s ? s : undefined;
+}
+
 const HISTORY = 100;
 
 /** What the session lends the view: the design on screen when it is a saved
@@ -93,6 +113,9 @@ export type BlocksContext = {
    *  the program's antenna as its design. Absent: a request with only the
    *  design, solved at the server's defaults. */
   buildRequest?: () => SolveRequest;
+  /** How Design with blocks works on this server; a local workbench's when
+   *  absent. */
+  caps?: BlocksCaps;
 };
 
 /** Where the view's working copy is kept between mounts (the session). */
@@ -128,6 +151,7 @@ export function BlocksPanel({
       focus={context.focus ?? false}
       onFocus={context.onFocus}
       buildRequest={context.buildRequest}
+      caps={context.caps}
     />
   );
   return fill ? body : (
@@ -168,6 +192,7 @@ export function BlocksView({
   focus = false,
   onFocus,
   buildRequest,
+  caps = LOCAL_BLOCKS_CAPS,
 }: {
   initial?: Program;
   design?: string | null;
@@ -177,6 +202,7 @@ export function BlocksView({
   focus?: boolean;
   onFocus?: ((on: boolean) => void) | undefined;
   buildRequest?: (() => SolveRequest) | undefined;
+  caps?: BlocksCaps | undefined;
 }) {
   const [kept] = useState(() => (initial ? null : (draft?.get() ?? null)));
   const [hist, setHist] = useState<History | null>(
@@ -214,6 +240,18 @@ export function BlocksView({
   const [antennaBad, setAntennaBad] = useState<string | null>(null);
   const [failure, setFailure] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  // A program over the server's auto-solve size (`caps`): its key and size,
+  // until Solve is pressed for it (`released`).
+  const [held, setHeld] = useState<{ key: string; segments: number } | null>(null);
+  const [released, setReleased] = useState<string | null>(null);
+  const autoCap = caps.autoSolveSegments;
+  const releasedRef = useRef(released);
+  const capsRef = useRef(caps);
+  const buildRequestRef = useRef(buildRequest);
+  useEffect(() => {
+    capsRef.current = caps;
+    buildRequestRef.current = buildRequest;
+  }, [caps, buildRequest]);
   // The program (its canonical key) the render, solve or failure on screen
   // answers. Until it is the program being edited the view is busy
   // (`aria-busy`): what a caller, a test included, waits on instead of a
@@ -236,6 +274,8 @@ export function BlocksView({
 
   const say = (e: unknown) => setFailure(e instanceof Error ? e.message : String(e));
   const refreshSaved = useCallback(() => {
+    // The hosted app has no designs folder to list.
+    if (!capsRef.current.save) return setSaved([]);
     listSavedDesigns()
       .then(setSaved)
       .catch(() => setSaved([]));
@@ -318,6 +358,20 @@ export function BlocksView({
     }
     if (lastDesign.current !== null || hist) return;
     lastDesign.current = "";
+    // A share link's program, once per page: the session follows it as soon
+    // as it compiles, as it follows a template picked from Open.
+    const z = takeLink(window.location.hash);
+    if (z !== null) {
+      programFromLink(z, caps.maxProgramBytes ?? undefined)
+        .then((p) => open(p, null, true))
+        .catch((e: unknown) => {
+          setFailure(`The link's design did not open: ${e instanceof Error ? e.message : String(e)}`);
+          fetchTemplate("dipole")
+            .then((p) => open(p, null))
+            .catch(say);
+        });
+      return;
+    }
     fetchTemplate("dipole")
       .then((p) => open(p, null))
       .catch((e: unknown) =>
@@ -329,11 +383,13 @@ export function BlocksView({
               : String(e),
         ),
       );
+    // `caps` is read once, for the link's cap.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [initial, design, hist, open, opened]);
   useEffect(() => {
     // The saved designs, for Open: fetched once here, and again after a save.
     if (!initial) refreshSaved();
-  }, [initial, refreshSaved]);
+  }, [initial, refreshSaved, caps.save]);
 
   const save = useCallback(
     async (file: string, overwrite: boolean) => {
@@ -399,16 +455,30 @@ export function BlocksView({
           if (controller.signal.aborted) return;
           setTraceAnswer({ key, errors: false, failure: e instanceof Error ? e.message : String(e) });
         });
-      Promise.all([renderProgram(p, controller.signal), solveProgram(p, controller.signal)])
+      const session = sessionOf(buildRequestRef.current);
+      const cap = capsRef.current.autoSolveSegments;
+      // Locally (no cap) the render and the solve go together, as always.
+      // Under a cap the render goes first: its size decides whether this
+      // edit solves.
+      const solved =
+        cap === null
+          ? Promise.all([renderProgram(p, controller.signal), solveProgram(p, controller.signal, session)])
+          : renderProgram(p, controller.signal).then(async (r) => {
+              const segs = r.size?.segments ?? null;
+              if (segs !== null && segs > cap && releasedRef.current !== key) return [r, null] as const;
+              return [r, await solveProgram(p, controller.signal, session)] as const;
+            });
+      solved
         .then(([r, s]) => {
           if (controller.signal.aborted) return;
           setRender(r);
           if (r.python) setShown({ python: r.python, spans: r.spans });
+          setHeld(s === null ? { key, segments: r.size?.segments ?? 0 } : null);
           setSolve(s);
           setFailure(null);
           setAnswered(key);
           // Compiled and solved: the session's design, when it follows.
-          if (followRef.current && r.python && !r.errors.length && !s.errors.length) {
+          if (s && followRef.current && r.python && !r.errors.length && !s.errors.length) {
             setHanded(key);
             onCompiledRef.current?.(p);
           }
@@ -426,11 +496,23 @@ export function BlocksView({
       clearTimeout(t);
       controller.abort();
     };
-  }, [key]);
+  }, [key, released]);
+
+  // Solve, for a program over the auto-solve size: the solve an edit under it
+  // would have run, and the session's hand-over.
+  const solveHeld = () => {
+    if (!key) return;
+    releasedRef.current = key;
+    setReleased(key);
+  };
+  const heldNow = held !== null && held.key === key && released !== key;
 
   const antennaSrc = program ? canonical(antennaProgram(program)) : null;
   useEffect(() => {
     if (subject !== "station" || !antennaSrc || antenna?.src === antennaSrc) return;
+    // Under an auto-solve size the rail waits for the render's size, and
+    // past it for Solve: registering the antenna is what makes it solve.
+    if (autoCap !== null && (answered !== key || heldNow)) return;
     const controller = new AbortController();
     const t = setTimeout(() => {
       const p = JSON.parse(antennaSrc) as Program;
@@ -457,7 +539,7 @@ export function BlocksView({
     // `antenna` is read for its src only; a registration it answers must
     // not re-run this.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [subject, antennaSrc]);
+  }, [subject, antennaSrc, answered, heldNow]);
 
   // Compile errors when there are any (the solve then has the same ones),
   // else the solve's: one block's or the whole design's.
@@ -651,10 +733,18 @@ export function BlocksView({
         onOpenTemplate={openTemplate}
         onOpenSaved={openSaved}
         onSave={save}
+        canSave={caps.save}
+        python={render && !render.errors.length ? render.python : null}
+        onShare={() => blocksLink(program, window.location.href, caps.maxProgramBytes ?? undefined)}
       />
       {handNotice}
       <StationRow program={program} onChange={change} errors={stationErrors} />
       <div className="station-meta">Z is solved in free space at the station's driver.</div>
+      {heldNow && follow && handed !== null && handed !== key && (
+        <div className="station-meta blocks-stale blocks-behind" role="status">
+          The other views show the last version that solved; Solve updates them.
+        </div>
+      )}
       {behind && (
         <div className="station-meta blocks-stale blocks-behind" role="status">
           The other views show the last version that compiled; this one has errors.
@@ -674,6 +764,13 @@ export function BlocksView({
           </>
         ) : solve ? (
           "not solved: see the errors."
+        ) : heldNow ? (
+          <>
+            not solved yet: {held!.segments} segments, over the {autoCap} this server solves on every edit.{" "}
+            <button className="blocks-solve-button" onClick={solveHeld}>
+              Solve
+            </button>
+          </>
         ) : (
           "solving…"
         )}

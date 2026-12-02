@@ -1,11 +1,15 @@
 import { useState } from "react";
 import { BlocksRequestError, type Program, type SavedDesign } from "../../lib/blocks";
+import type { BlocksLink } from "../../lib/blockLink";
 import { FILE_RE, fileStem, freeName } from "../../lib/blockStore";
 
 // Which design is open, and the ways to change that: a new empty canvas, a
 // template, or a saved block design; and Save / Save as, which write the
 // design as `<file>.py` in the designs folder, where it joins the user
 // designs in the antenna picker with a "blocks" tag (Steve, 2026-11-29, Q3).
+// Where the server keeps no files (`canSave` false: the hosted app), Save
+// gives way to Download .py (the generated Python, from the browser) and
+// Copy share link, and Open lists no saved designs.
 
 const TEMPLATES = [
   ["dipole", "Dipole"],
@@ -24,6 +28,9 @@ export function DesignBar({
   onOpenTemplate,
   onOpenSaved,
   onSave,
+  canSave = true,
+  python = null,
+  onShare,
 }: {
   program: Program;
   /** The file this design saves to, without `.py`; null until saved. */
@@ -34,12 +41,21 @@ export function DesignBar({
   onOpenTemplate: (name: string) => void;
   onOpenSaved: (design: string) => void;
   onSave: SaveFn;
+  /** Whether Save writes the designs folder here. */
+  canSave?: boolean;
+  /** The program's current Python, for Download .py; null while it has
+   *  errors. */
+  python?: string | null;
+  /** The program's share link, or why it has none. */
+  onShare?: () => Promise<BlocksLink>;
 }) {
   const [naming, setNaming] = useState<string | null>(null);
   // A Save as onto a name a block file already holds waits for a yes.
   const [replace, setReplace] = useState<string | null>(null);
   const [note, setNote] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  const [link, setLink] = useState<string | null>(null);
+  const [shared, setShared] = useState<string | null>(null);
   const files = saved.flatMap((d) => (d.file ? [d.file] : []));
 
   const pick = (v: string) => {
@@ -73,6 +89,45 @@ export function DesignBar({
     }
     void write(name, name === file);
   };
+  const stem = fileStem(program.name) || "blocks";
+  const download = () => {
+    if (!python) return;
+    const url = URL.createObjectURL(new Blob([python], { type: "text/x-python" }));
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = `${stem}.py`;
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    URL.revokeObjectURL(url);
+  };
+  const share = async () => {
+    if (!onShare) return;
+    setBusy(true);
+    try {
+      const got = await onShare();
+      if ("refusal" in got) {
+        setLink(null);
+        setShared(null);
+        setNote(got.refusal);
+        return;
+      }
+      setLink(got.url);
+      setNote(null);
+      try {
+        await navigator.clipboard.writeText(got.url);
+        setShared("Link copied.");
+      } catch {
+        // No clipboard here (an insecure origin, a denied permission): the
+        // link is in the box beside the button, selected on focus.
+        setShared("Copy the link from the box.");
+      }
+    } catch (e: unknown) {
+      setNote(e instanceof Error ? e.message : String(e));
+    } finally {
+      setBusy(false);
+    }
+  };
   const startSaveAs = () => {
     setNaming(freeName(fileStem(program.name) || "blocks", files.filter((f) => f !== file)));
     setReplace(null);
@@ -83,7 +138,7 @@ export function DesignBar({
     <div className="blocks-designbar" aria-label="Design">
       <span
         className="blocks-designname"
-        title={file ? `Saved as ${file}.py in your designs folder` : "Not saved"}
+        title={file ? `Saved as ${file}.py in your designs folder` : canSave ? "Not saved" : "Kept in this page; download the .py or copy a share link to keep it"}
       >
         {program.name}
         {file ? <span className="blocks-file"> · {file}.py</span> : null}
@@ -101,7 +156,7 @@ export function DesignBar({
             </option>
           ))}
         </optgroup>
-        {saved.length > 0 && (
+        {canSave && saved.length > 0 && (
           <optgroup label="Your designs">
             {saved.map((d) => (
               <option key={d.design} value={`s:${d.design}`}>
@@ -112,39 +167,66 @@ export function DesignBar({
           </optgroup>
         )}
       </select>
-      <button
-        onClick={() => (file ? void write(file, true) : startSaveAs())}
-        disabled={busy || (!!file && !dirty)}
-        title={file ? `Save to ${file}.py` : "Save as a design file"}
-      >
-        Save
-      </button>
-      {naming === null ? (
-        <button onClick={startSaveAs} disabled={busy} title="Save under a new file name, and keep working on that file">
-          Save as…
+      {canSave ? (
+        <>
+        <button
+          onClick={() => (file ? void write(file, true) : startSaveAs())}
+          disabled={busy || (!!file && !dirty)}
+          title={file ? `Save to ${file}.py` : "Save as a design file"}
+        >
+          Save
         </button>
-      ) : (
-        <span className="blocks-saveas">
-          <input
-            aria-label="File name"
-            value={naming}
-            autoFocus
-            onChange={(e) => {
-              setNaming(e.target.value);
-              setReplace(null);
-            }}
-            onKeyDown={(e) => {
-              e.stopPropagation();
-              if (e.key === "Enter") saveAs();
-              if (e.key === "Escape") setNaming(null);
-            }}
-          />
-          <span className="station-meta">.py</span>
-          <button onClick={saveAs} disabled={busy}>
-            Save
+        {naming === null ? (
+          <button onClick={startSaveAs} disabled={busy} title="Save under a new file name, and keep working on that file">
+            Save as…
           </button>
-          <button onClick={() => setNaming(null)}>Cancel</button>
-        </span>
+        ) : (
+          <span className="blocks-saveas">
+            <input
+              aria-label="File name"
+              value={naming}
+              autoFocus
+              onChange={(e) => {
+                setNaming(e.target.value);
+                setReplace(null);
+              }}
+              onKeyDown={(e) => {
+                e.stopPropagation();
+                if (e.key === "Enter") saveAs();
+                if (e.key === "Escape") setNaming(null);
+              }}
+            />
+            <span className="station-meta">.py</span>
+            <button onClick={saveAs} disabled={busy}>
+              Save
+            </button>
+            <button onClick={() => setNaming(null)}>Cancel</button>
+          </span>
+        )}
+        </>
+      ) : (
+        <>
+          <button onClick={download} disabled={!python} title={python ? `Download ${stem}.py` : "The program has errors; fix them to download its Python"}>
+            Download .py
+          </button>
+          <button onClick={() => void share()} disabled={busy || !onShare} title="A link that opens this design here">
+            Copy share link
+          </button>
+          {shared && (
+            <span className="station-meta" role="status">
+              {shared}
+            </span>
+          )}
+          {link && (
+            <input
+              className="blocks-share-link"
+              aria-label="Share link"
+              readOnly
+              value={link}
+              onFocus={(e) => e.currentTarget.select()}
+            />
+          )}
+        </>
       )}
       {replace && (
         <span className="blocks-replace" role="alert">
