@@ -8,7 +8,7 @@ import { fireEvent, render, screen, waitFor, within } from "@testing-library/rea
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { BlocksView } from "../components/results/BlocksPanel";
 import type { SolveRequest } from "../lib/api";
-import { antennaProgram, canonical, type Program } from "../lib/blocks";
+import { antennaProgram, canonical, programChain, withChain, type Program } from "../lib/blocks";
 
 const COAX = { version: 1, rig: "rig", items: [{ kind: "cable", cable: "RG-8X", length_m: 17.5 }] };
 const BALUN = { kind: "balun", n: 1, lmag_uH: 12, qlmag: 80 };
@@ -264,5 +264,18 @@ describe("a reopened program", () => {
     await openStation();
     expect(lastRail(calls).rails).toEqual([COAX]);
     await waitFor(() => expect(chips()).toEqual(["RG-8X coax"]));
+  });
+});
+
+describe("the chain in the program", () => {
+  it("an empty chain is no chain, and a chain of the wrong shape is the server's error, not a crash", () => {
+    expect(withChain(WITH_COAX, { version: 1, rig: "rig", items: [] })).toEqual(BASE);
+    expect(withChain(BASE, null)).toEqual(BASE);
+    // A program with no station gets none from taking a chain off.
+    const noStation: Program = { block: "design", name: "bare", freq_mhz: 7.1, body: [] };
+    expect(antennaProgram(noStation)).toBe(noStation);
+    const bad = { ...BASE, station: { drivers: BASE.station!.drivers, chain: "coax" } } as unknown as Program;
+    expect(programChain(bad)).toBeNull();
+    expect(programChain(WITH_COAX)).toEqual(COAX);
   });
 });
