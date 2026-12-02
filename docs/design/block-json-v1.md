@@ -216,6 +216,10 @@ So that a program from anyone runs in bounded time and memory:
 A `count` read from a knob is checked when the program runs, since a knob
 can move.
 
+On the hosted app a program is held to an opened deck's budgets as well
+(docs/design/block-builder.md, "On the hosted app"): 64 KB of JSON, and 3000
+segments and 200 wires after meshing, checked on every build.
+
 ## The saved file
 
 `block_codegen.generate` writes the Python and, as its last line,
@@ -231,7 +235,8 @@ saved program for an editor that offers to open it as saved. The file is
 compared as text and never compiled or run.
 
 Design with blocks saves this file as `<file>.py` in the user-design folder
-(`POST /blocks/save`). `block_codegen.read_block_file` says what a `.py` is
+(`POST /blocks/save`, local installs; the hosted app keeps no files and
+offers the same file as a download). `block_codegen.read_block_file` says what a `.py` is
 without running it: `"blocks"` (unedited), `"hand_edited"`, or neither. The
 user-design loader builds an unedited block file with the interpreter, so it
 needs no trust; a hand-edited one is ordinary Python and goes through the

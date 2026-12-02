@@ -1,8 +1,9 @@
 # Block builder: a Scratch-style way to write antenna designs
 
-Status (2026-11-29): written as a proposal on 2026-11-23. Built so far: the
+Status (2026-12-02): written as a proposal on 2026-11-23. Built so far: the
 station rail (S1, the Station view), the block spine (phase 1) and the block
-editor (phase 2, the "Design with blocks" view, local installs). Two editors
+editor (phase 2, the "Design with blocks" view), on local installs and, since
+2026-12-02, on the hosted app ("On the hosted app", below). Two editors
 share one design: **Design with blocks** for the antenna, and the
 **Station** rail for everything between it and the rig.
 
@@ -582,10 +583,10 @@ Then the block editor:
    driver, the design's own on the design header). Save and Save as write
    `<file>.py` into the designs folder (`/blocks/save`), where it joins the
    user designs (Q3), and the picker's block designs reopen as blocks
-   (`/blocks/open`); see "Round trip". The `/blocks` routes are not mounted
-   on the hosted app, and the view says it runs on a local install. Not in
-   phase 2: shared selection with the Antenna view, the quad, yagi and
-   vertical templates, a template gallery on "New", and hosted (Q4).
+   (`/blocks/open`); see "Round trip". Not in phase 2: shared selection with
+   the Antenna view, the quad, yagi and vertical templates, and a template
+   gallery on "New". Hosted (Q4) followed on 2026-12-02: "On the hosted
+   app", below.
 3. **Loads and traps on the antenna's wires** as blocks.
 4. **Direct manipulation.** Dragging points in the Antenna view writes back
    to blocks; the pop-out window.
@@ -604,7 +605,8 @@ Then the block editor:
   hand-written ones, or as their own group? *Decided 2026-11-29, below.*
 - **Q4. Hosted sharing.** A block program is safe data, so a shared link
   could carry a whole design, as an uploaded deck's link does today. Do we
-  want that in phase 2, or later? *Decided 2026-11-29: later.*
+  want that in phase 2, or later? *Decided 2026-11-29: later; built
+  2026-12-02 ("On the hosted app").*
 - **Q5. Naming.** "Blocks", "Builder", "Design with blocks"? *Decided
   2026-11-29: "Design with blocks".*
 ## Decisions (Steve, 2026-11-23)
@@ -636,7 +638,10 @@ Then the block editor:
   workbench.
 - **Q4: hosted sharing comes later** (Steve, 2026-11-29). Sharing a block
   design through a link on the hosted app is not in phase 2; the `/blocks`
-  routes stay off the hosted app until then.
+  routes stay off the hosted app until then. *Revised (Steve): Design with
+  blocks and the station rail ship on the hosted app together, behind the
+  opened decks' budgets, with a share link and a download in place of Save.
+  Built 2026-12-02; see "On the hosted app".*
 - **Q5: the name is "Design with blocks"** (Steve, 2026-11-29), the view's
   label.
 - **The program being built is the session's design** (Steve, 2026-11-29:
@@ -659,8 +664,9 @@ Then the block editor:
     through the same seams (the request middleware and the /ws loop on the
     server; `withDeck` and the fetch wrapper in the page): the server
     registers it when missing, refuses one whose hash is not the key, and
-    strips it before any endpoint or cache key sees it. None of the deck's
-    hosted budgets apply.
+    strips it before any endpoint or cache key sees it. On a local install
+    none of the deck's hosted budgets apply; on the hosted app they all do
+    ("On the hosted app").
   - An edit with errors leaves the session on the last program that
     compiled, and the view says the other views are behind. The next
     program that compiles is the next solve request, which supersedes the
@@ -673,8 +679,8 @@ Then the block editor:
     knob of the same name with the same default (`carryMovedKnobs`).
   - The picker lists each session's current program under "Being built",
     by its design name, tagged "unsaved".
-  - Local installs only: the hosted app refuses a `blocks.*` design by name
-    and does not mount `/blocks/design` (Q4).
+  - On the hosted app the same, under an opened deck's budgets ("On the
+    hosted app").
 - **Q2: joins stay inside one transform stack** (Steve, 2026-11-24). A point's
   name means a position in the frame of the block it was made in, so nothing
   about it is hidden. One stack of nested transforms is the whole model, as in
@@ -699,8 +705,7 @@ Then the block editor:
   blocks and draws the program as it is written. It ports the
   `geometry-proto` page (branch `geometry-proto`), with a block where the
   prototype had a Python line:
-  - `POST /blocks/trace` (`block_trace.py`, local only like the rest of
-    `/blocks`) runs the program with the interpreter itself, through a
+  - `POST /blocks/trace` (`block_trace.py`) runs the program with the interpreter itself, through a
     subclass that only listens, and answers the wires (the interpreter's
     own, seams joined) each with the block that made it, the frames each
     block ran in, and each named point's copies. A *pass* is where in the
@@ -742,7 +747,63 @@ Then the block editor:
   *Built 2026-11-29 in the authoring view (Decisions, above), not in the
   Antenna view.*
 
+## On the hosted app (2026-12-02)
+
+Design with blocks and the station rail run on the hosted app. A block
+program is JSON the interpreter reads (`block_design`, `block_expr`); no
+Python from a request is run there, and the hosted app opens no `.py` in
+this view. What keeps it bounded is the opened decks' machinery
+(`web/decks.py`), the same budgets, not a parallel set:
+
+| guard | value | where |
+|---|---|---|
+| program size | 64 KB of JSON (`ANTENNAKNOBS_DECK_MAX_BYTES`, the deck text cap) | every `/blocks` route and `_blocks` |
+| request body | 256 KB (`ANTENNAKNOBS_DECK_MAX_PY_BYTES`), refused before it is parsed | every POST under `/blocks` and `/station` |
+| structure | 3000 segments, 200 wires (the deck caps), checked on every build after meshing, before any fill | registration, every solve; a knob that grows it is refused by admission, which fails closed for a block design as for a deck |
+| time | the deck watchdog, 60 s a solve (`ANTENNAKNOBS_DECK_BUDGET_S`): the solve's momwire token is tripped and the answer is the budget sentence (503, `deck_status: "budget"`) | `/ws`, the batch routes, `/blocks/solve`, `/station/render`, `/station/gallery` |
+| solves at once | the deck slot: one opened-deck or block-design solve server-wide; another visitor's turn is answered busy at once when it would wait over 10 s (503, `deck_status: "busy"`) | the same routes; the batch routes answer busy before they queue |
+| new programs | 60 a minute per client (`ANTENNAKNOBS_BLOCKS_OPENS_PER_MIN`) | `/blocks/design`, and a `_blocks` the process does not hold |
+| a station | 32 parts a chain | `/station/render`, `/station/gallery` |
+
+The new-programs limit is not the deck's 10 a minute: every edit that
+compiles is a new program, where a deck is opened once, and a registration
+compiles and builds but never solves. The station routes admit the antenna
+by the cost model as a live momwire solve (the rail solves on momwire
+whatever the slot's solver); a catalog design's rail solve takes the
+watchdog but not the slot, as its other hosted solves have no global slot.
+
+Routes. `web/server.py`'s `_HOSTED_AUTHORING` lists every `/blocks` and
+`/station` route the hosted app answers, each with the guard it runs under;
+`/blocks/designs`, `/blocks/open` and `/blocks/save`, which read or write the
+designs folder, are refused (403), and so is any route added later until it
+is listed (`tests/test_hosted_blocks.py` holds the census).
+
+What the page does differently (it learns it from `/capabilities`,
+`blocks: {save, auto_solve_segments, max_program_bytes}`):
+
+- **No Save.** Download .py saves the generated file (the render's Python,
+  trailer and all) from the browser, and Copy share link copies a link
+  carrying the program: its canonical JSON, deflate-raw and base64url as an
+  opened deck's link carries its text, in the page address's fragment,
+  `#blocks=<z>`. A fragment never reaches the server or a proxy's URL limit,
+  so the link is bounded only by the program cap (a 64 KB program never
+  needs more than the 64 KB of link the page allows). A page opened on such
+  a link opens Design with blocks on the program, decoded in the browser
+  under the same cap, and the session follows it as it follows a template.
+- **Solve past a size.** Under 1000 segments
+  (`ANTENNAKNOBS_BLOCKS_AUTO_SOLVE_SEGMENTS`) every edit solves, as locally.
+  Past it an edit is checked, rendered and traced but not solved; the view
+  says how many segments the design has and offers Solve, which solves it
+  and hands it to the other views. 1000: bs2 in free space on the dev
+  laptop takes 0.28 s at 1041 segments and 0.94 s at 2041, and each edit
+  solves twice (the view's Z, and the session's panes). The button is UX;
+  the guards above are the server's either way.
+
 ## Hosted, eventually (Steve, 2026-11-24)
+
+*Answered differently (2026-12-02): the hosted app runs block programs,
+JSON read by an interpreter, never a Python subset; see "On the hosted
+app".*
 
 The authoring tools should run on the hosted app one day, which means no
 arbitrary Python there. The way in is a stylized subset, not a sandbox for the
