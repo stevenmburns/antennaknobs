@@ -13,7 +13,9 @@ A *pass* is where in the program's repeats and both_sides a thing ran: an
 object mapping each enclosing ``repeat`` block to its loop value and each
 enclosing ``both_sides`` block to its side (0 as drawn, 1 mirrored), the
 way the prototype recorded the loop variables of the loops a line is
-inside. The answer::
+inside. A both_sides over k planes has sides 0 .. 2**k - 1 in the order
+they run; its ``passes`` row then carries ``planes``, and bit k-1-j of a
+side says it is mirrored across ``planes[j]``. The answer::
 
     {
       "errors": [],
@@ -21,7 +23,7 @@ inside. The answer::
       "frames": [{"block", "pass", "matrix": 4x4 rows}],
       "points": [{"name", "block", "used": bool,
                   "copies": [{"world", "uses": [{"block", "pass"}]}]}],
-      "passes": [{"block", "var", "values": [...]}],
+      "passes": [{"block", "var", "values": [...], "planes"?: [...]}],
       "blocks": {id: {"kind", "parent": id | None}},
     }
 
@@ -110,9 +112,10 @@ class _Tracer(bd._Interpreter):
         return self.st.stack[-1].A @ np.array([*map(float, local), 1.0])
 
     def _made(self, s, env):
-        name = s.args["name"]
-        if name not in self.made:
-            self.made[name] = self._world(env.get(name))
+        names = s.args["name"]
+        for name in (names,) if isinstance(names, str) else names:
+            if name not in self.made:
+                self.made[name] = self._world(env.get(name))
 
     def r_point(self, s, env):
         super().r_point(s, env)
@@ -172,22 +175,31 @@ def trace(tree) -> dict:
     for bid, s in it.stmts.items():
         if s.kind not in _POINTS:
             continue
-        name = s.args["name"]
-        uses = it.uses.get(name, [])
-        if uses:
-            copies = _copies(uses)
-        elif name in it.made:
-            copies = [{"world": _f3(it.made[name]), "uses": []}]
-        else:
-            copies = []
-        points.append(
-            {"name": name, "block": bid, "used": bool(uses), "copies": copies}
-        )
+        # A mirror point block may make several points: each is reported,
+        # in the block's order, against the one block.
+        names = s.args["name"]
+        for name in (names,) if isinstance(names, str) else names:
+            uses = it.uses.get(name, [])
+            if uses:
+                copies = _copies(uses)
+            elif name in it.made:
+                copies = [{"world": _f3(it.made[name]), "uses": []}]
+            else:
+                copies = []
+            points.append(
+                {"name": name, "block": bid, "used": bool(uses), "copies": copies}
+            )
     passes = []
     for bid, values in it.values.items():
         s = it.stmts[bid]
         var = s.args["var"] if s.kind == "repeat" else "side"
-        passes.append({"block": bid, "var": var, "values": values})
+        row = {"block": bid, "var": var, "values": values}
+        if s.kind == "both_sides" and len(s.args["across"]) > 1:
+            # A side over several planes: bit k-1-j of its value says
+            # whether it is mirrored across planes[j] (block_design's
+            # _Interpreter, the pass hooks).
+            row["planes"] = list(s.args["across"])
+        passes.append(row)
     return {
         "errors": [],
         "wires": wires,
