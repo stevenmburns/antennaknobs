@@ -135,10 +135,15 @@ def admit(
     why_unsized=None,
 ) -> Admission:
     from .decks import RUN_LOCALLY, is_deck
+    from .live_blocks import is_blocks
 
     # An opened deck on the hosted server is a stranger's model: refused
     # where its cost cannot be bounded, never run on the benefit of the doubt.
-    upload = hosted and is_deck(req.get("geometry"))
+    # So is a block program being built there, under the same
+    # budgets; the engine sentences name a deck, the one place they differ.
+    geometry = req.get("geometry")
+    upload = hosted and (is_deck(geometry) or is_blocks(geometry))
+    what = "block design" if is_blocks(geometry) else "opened deck"
     if upload and req.get("solver") in UNCANCELLABLE_DECK_REFUSALS:
         return Admission("refuse", UNCANCELLABLE_DECK_REFUSALS[req["solver"]], None)
 
@@ -149,7 +154,7 @@ def admit(
         why = why_unsized() if why_unsized is not None else None
         return Admission(
             "refuse",
-            "The size of this opened deck could not be judged"
+            f"The size of this {what} could not be judged"
             + (f" ({why})" if why else "")
             + f", so the hosted server will not solve it; {RUN_LOCALLY}.",
             None,

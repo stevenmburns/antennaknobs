@@ -10,7 +10,9 @@ the body is capped at the block file's own size.
 - ``POST /blocks/check``: the compile errors, each on the block that caused
   it (its ``id`` or JSON pointer).
 - ``POST /blocks/render``: the saved file's Python and, per block, the lines
-  it wrote.
+  it wrote, and the design's size (``size``: wires and segments, meshed, or
+  null when it does not build), which the page compares with the hosted
+  app's auto-solve size.
 - ``POST /blocks/solve``: the design solved in free space on momwire's default
   engine, fed where the station's driver says; Z and SWR against 50 ohms, at
   the driver (a station's chain is left off: the rail solves it).
@@ -24,9 +26,15 @@ the body is capped at the block file's own size.
   designs folder, where it joins the user designs (Steve, 2026-11-29, Q3).
   It never writes over a file that is not an unedited block file.
 
-Local installs only, like the station rail: the solve has none of the hosted
-solve path's guards, and the hosted app has no designs folder to save into
-(Steve, 2026-11-29, Q4: hosted sharing of block designs comes later).
+On the hosted app these routes run under the server's authoring
+policy (``request.app.state.authoring``, ``web/server.py``): a program is
+capped at an opened deck's text size, the solve is held to the deck
+structure caps before anything fills and runs in the deck slot under its
+watchdog, and the three routes that touch the designs folder (designs,
+open, save) are refused, since the hosted app keeps no files; the page
+offers the generated ``.py`` as a download and a share link instead. With
+no policy (a router on an app of its own) every route runs as it does
+locally.
 """
 
 from __future__ import annotations
@@ -39,7 +47,7 @@ import time
 from pathlib import Path
 from typing import Annotated
 
-from fastapi import APIRouter, HTTPException, Query
+from fastapi import APIRouter, HTTPException, Query, Request
 from fastapi.concurrency import run_in_threadpool
 
 from .. import block_codegen as cg
@@ -54,16 +62,26 @@ router = APIRouter(prefix="/blocks")
 Z_REF = 50.0
 
 
-def _program(body) -> dict:
+def _program(body, cap: int = bd.MAX_FILE_BYTES) -> dict:
     if not isinstance(body, dict) or not isinstance(body.get("program"), dict):
         raise HTTPException(status_code=422, detail="post {'program': <block program>}")
     prog = body["program"]
-    if len(json.dumps(prog, ensure_ascii=False).encode("utf-8")) > bd.MAX_FILE_BYTES:
+    if len(json.dumps(prog, ensure_ascii=False).encode("utf-8")) > cap:
         raise HTTPException(
             status_code=413,
-            detail=f"a block program is at most {bd.MAX_FILE_BYTES} bytes",
+            detail=f"a block program is at most {cap} bytes here",
         )
     return prog
+
+
+def _policy(request: Request):
+    """The server's authoring policy (hosted caps and turns), or None."""
+    return getattr(request.app.state, "authoring", None)
+
+
+def _cap(request: Request) -> int:
+    policy = _policy(request)
+    return bd.MAX_FILE_BYTES if policy is None else policy.program_cap()
 
 
 def _errors(exc: Exception) -> list[dict]:
@@ -76,8 +94,8 @@ def _errors(exc: Exception) -> list[dict]:
     return [{"block_id": "/", "message": f"{type(exc).__name__}: {exc}"}]
 
 
-def check(body) -> dict:
-    tree = _program(body)
+def check(body, cap: int = bd.MAX_FILE_BYTES) -> dict:
+    tree = _program(body, cap)
     try:
         bd.compile_program(tree)
     except bd.BlockProgramError as exc:
@@ -85,17 +103,29 @@ def check(body) -> dict:
     return {"errors": []}
 
 
-def render(body) -> dict:
-    tree = _program(body)
+def _size(tree) -> dict | None:
+    """The design's meshed wires and segments (what the deck structure caps
+    count), or None when it does not build. Builds; never fills."""
+    from .decks import wire_census
+
+    try:
+        wires, segments = wire_census(bd.blocks_builder(tree)().build_wires())
+    except (ValueError, KeyError, TypeError, NotImplementedError):
+        return None
+    return {"wires": wires, "segments": segments}
+
+
+def render(body, cap: int = bd.MAX_FILE_BYTES) -> dict:
+    tree = _program(body, cap)
     try:
         python, spans = cg.generate_with_spans(tree)
     except bd.BlockProgramError as exc:
-        return {"errors": exc.as_dicts(), "python": None, "spans": {}}
-    return {"errors": [], "python": python, "spans": spans}
+        return {"errors": exc.as_dicts(), "python": None, "spans": {}, "size": None}
+    return {"errors": [], "python": python, "spans": spans, "size": _size(tree)}
 
 
-def trace(body) -> dict:
-    tree = _program(body)
+def trace(body, cap: int = bd.MAX_FILE_BYTES) -> dict:
+    tree = _program(body, cap)
     try:
         return bt.trace(tree)
     except (ValueError, KeyError, TypeError) as exc:
@@ -114,16 +144,21 @@ def _swr(z: complex, z0: float = Z_REF) -> float | None:
     return None if g >= 1 else (1 + g) / (1 - g)
 
 
-def solve(body) -> dict:
+def solve(body, cap: int = bd.MAX_FILE_BYTES, cancel=None, check_wires=None) -> dict:
+    """``cancel`` is the momwire CancelToken the solve stops on; ``check_wires``
+    (the hosted structure caps) sees the meshed wires before anything fills,
+    and raises to refuse them."""
     from ..engines.momwire import MomwireEngine
 
-    tree = _program(body)
+    tree = _program(body, cap)
     t0 = time.perf_counter()
     try:
         cls = bd.blocks_builder(tree)
         # Z at the driver: a station's chain is the rail's to solve (the
         # Station pane), so the antenna is solved without it.
         builder = getattr(cls, "station_antenna", cls)()
+        if check_wires is not None:
+            check_wires(builder.build_wires(), str(cls.block_program.name))
         ran = bd.run(cls.block_program, builder)
         if not any(w.ex is not None for w in ran.wires):
             return {
@@ -135,7 +170,7 @@ def solve(body) -> dict:
                     }
                 ]
             }
-        z = complex(MomwireEngine(builder, ground="free").impedance()[0])
+        z = complex(MomwireEngine(builder, ground="free", cancel=cancel).impedance()[0])
     except (ValueError, KeyError, TypeError, NotImplementedError) as exc:
         return {"errors": _errors(exc)}
     fed = [i for i, w in enumerate(ran.wires) if w.ex is not None]
@@ -298,23 +333,40 @@ async def template_endpoint(name: str):
 
 
 @router.post("/check")
-async def check_endpoint(body: dict):
-    return await run_in_threadpool(check, body)
+async def check_endpoint(body: dict, request: Request):
+    return await run_in_threadpool(check, body, _cap(request))
 
 
 @router.post("/render")
-async def render_endpoint(body: dict):
-    return await run_in_threadpool(render, body)
+async def render_endpoint(body: dict, request: Request):
+    return await run_in_threadpool(render, body, _cap(request))
 
 
 @router.post("/trace")
-async def trace_endpoint(body: dict):
-    return await run_in_threadpool(trace, body)
+async def trace_endpoint(body: dict, request: Request):
+    return await run_in_threadpool(trace, body, _cap(request))
 
 
 @router.post("/solve")
-async def solve_endpoint(body: dict):
-    return await run_in_threadpool(solve, body)
+async def solve_endpoint(body: dict, request: Request):
+    policy = _policy(request)
+    if policy is None:
+        return await run_in_threadpool(solve, body)
+    from .live_blocks import blocks_key
+
+    tree = _program(body, policy.program_cap())
+    # The turn is the session's (``_session``, as the page's other requests
+    # carry it), on the program's own design key: the hosted deck slot is
+    # held per design kind, and a session's own turns never read as busy.
+    turn = {"geometry": blocks_key(tree), "_session": body.get("_session")}
+    return await policy.run(
+        turn,
+        "blocks_solve",
+        solve,
+        body,
+        policy.program_cap(),
+        check_wires=policy.check_wires,
+    )
 
 
 @router.get("/designs")

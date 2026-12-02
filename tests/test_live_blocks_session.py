@@ -177,13 +177,17 @@ def test_the_ws_solve_registers_from_blocks(client, fresh_store, monkeypatch):
     ]
 
 
-def test_the_hosted_flag_refuses_a_block_design(client, fresh_store, monkeypatch):
+def test_the_hosted_flag_serves_a_block_design_under_the_caps(
+    client, fresh_store, monkeypatch
+):
+    # Registered on the hosted app as locally, with the deck structure caps
+    # on its every build (tests/test_hosted_blocks.py).
     monkeypatch.setattr(server, "_HOSTED", True)
     prog = _dipole()
     key = live_blocks.blocks_key(prog)
     r = client.post("/geometry", json={"geometry": key, "_blocks": prog})
-    assert r.status_code == 403 and r.json()["detail"] == live_blocks.LOCAL_ONLY
-    assert len(fresh_store) == 0
+    assert r.status_code == 200, r.text
+    assert len(fresh_store) == 1
 
 
 # A fresh app process in each mode, over HTTP: whether /blocks/design is
@@ -216,8 +220,6 @@ def _probe(hosted):
     return json.loads(proc.stdout.strip().splitlines()[-1])
 
 
-def test_the_hosted_app_refuses_block_designs_and_local_serves_them():
+def test_the_hosted_app_serves_block_designs_as_local_does():
     assert _probe(hosted=False) == [200, 200, None]
-    design, geometry, detail = _probe(hosted=True)
-    assert design != 200
-    assert (geometry, detail) == (403, live_blocks.LOCAL_ONLY)
+    assert _probe(hosted=True) == [200, 200, None]

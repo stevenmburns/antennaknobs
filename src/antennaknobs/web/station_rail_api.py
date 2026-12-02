@@ -10,10 +10,14 @@ momwire engine; both rails, every probe and every gallery card are circuit
 reductions over that one solve, and each response says how many antenna
 solves it took (``antenna_solves``).
 
-Local installs only, for now: these routes solve without the hosted solve
-path's guards (the basis cap, the solve watchdog, the concurrency limit), and
-the hosted app's authoring tools are a later decision (the design note's
-"Hosted, eventually").
+On the hosted app the solving routes (render, gallery) run under
+the server's authoring policy (``request.app.state.authoring``,
+``web/server.py``): the request's chains are capped in length, the antenna
+is admitted by the cost model as a live solve is, and its one solve runs on
+the session's lane under the opened-deck watchdog (and in the deck slot,
+for an opened deck or a block design). Read is capped in size and, as
+everywhere, never runs the file. With no policy (a router on an app of its
+own) every route runs as it does locally.
 """
 
 from __future__ import annotations
@@ -23,7 +27,7 @@ import re
 import time
 from types import SimpleNamespace
 
-from fastapi import APIRouter, HTTPException
+from fastapi import APIRouter, HTTPException, Request
 from fastapi.concurrency import run_in_threadpool
 
 from .. import station_rail as sr
@@ -56,7 +60,7 @@ def _module_for(design: str) -> str:
 class _Antenna:
     """One request's design, attached to the rail and solved once."""
 
-    def __init__(self, req: dict):
+    def __init__(self, req: dict, cancel=None):
         from .adapter import _make_momwire_engine
         from .examples import example_for
 
@@ -86,7 +90,7 @@ class _Antenna:
             )
         bare = sr.antenna_network(self.att)
         object.__setattr__(builder, "build_network", lambda: bare)
-        self.sa = SolvedAntenna(_make_momwire_engine(req, builder))
+        self.sa = SolvedAntenna(_make_momwire_engine(req, builder, cancel=cancel))
 
     def describe(self, origin: str | None = None) -> dict:
         att = self.att
@@ -279,12 +283,12 @@ def _diff(old: str, new: str, context: int = 1) -> list[str]:
 # --- the endpoints' bodies -------------------------------------------------------------
 
 
-def render(body: dict) -> dict:
+def render(body: dict, cancel=None) -> dict:
     """Each rail in ``body["rails"]`` (one or two chains; a null entry, or
     none at all, is the design's starting chain), on one solve of the
-    antenna."""
+    antenna, which stops on ``cancel``."""
     t0 = time.perf_counter()
-    ant = _Antenna(body.get("request"))
+    ant = _Antenna(body.get("request"), cancel)
     start, origin = sr.starting_chain(ant.att, ant.builder)
     rails = body.get("rails") or [None]
     if not isinstance(rails, list) or not 1 <= len(rails) <= 2:
@@ -309,12 +313,13 @@ def render(body: dict) -> dict:
     }
 
 
-def gallery(body: dict) -> dict:
+def gallery(body: dict, cancel=None) -> dict:
     """Cards for one component: a palette key (``add``), a whole component
     record (``item``), or an existing item to move (``move``: its index; the
-    current place is one of the cards)."""
+    current place is one of the cards). The antenna's one solve stops on
+    ``cancel``."""
     t0 = time.perf_counter()
-    ant = _Antenna(body.get("request"))
+    ant = _Antenna(body.get("request"), cancel)
     att = ant.att
     chain = sr.check_chain(body.get("chain"))
     current = None
@@ -419,9 +424,9 @@ def palette() -> dict:
     }
 
 
-def _call(fn, body):
+def _call(fn, body, **kw):
     try:
-        return fn(body)
+        return fn(body, **kw)
     except (KeyError, ValueError, TypeError, NotImplementedError) as e:
         # RailRefusal is a ValueError: its message is the reason, as written.
         detail = str(e) if isinstance(e, sr.RailRefusal) else f"{type(e).__name__}: {e}"
@@ -433,16 +438,32 @@ async def palette_endpoint():
     return palette()
 
 
+async def _solved(request: Request, fn, body: dict):
+    """``fn`` (render or gallery) under the server's authoring policy: its
+    checks on the body, then the antenna's solve in the request's turn."""
+    policy = getattr(request.app.state, "authoring", None)
+    if policy is None:
+        return await run_in_threadpool(_call, fn, body)
+    await run_in_threadpool(policy.check_station, body)
+    inner = body.get("request") if isinstance(body, dict) else None
+    return await policy.run(
+        inner if isinstance(inner, dict) else {}, "station", _call, fn, body
+    )
+
+
 @router.post("/render")
-async def render_endpoint(body: dict):
-    return await run_in_threadpool(_call, render, body)
+async def render_endpoint(body: dict, request: Request):
+    return await _solved(request, render, body)
 
 
 @router.post("/gallery")
-async def gallery_endpoint(body: dict):
-    return await run_in_threadpool(_call, gallery, body)
+async def gallery_endpoint(body: dict, request: Request):
+    return await _solved(request, gallery, body)
 
 
 @router.post("/read")
-async def read_endpoint(body: dict):
+async def read_endpoint(body: dict, request: Request):
+    policy = getattr(request.app.state, "authoring", None)
+    if policy is not None:
+        await run_in_threadpool(policy.check_station, body)
     return await run_in_threadpool(_call, read, body)

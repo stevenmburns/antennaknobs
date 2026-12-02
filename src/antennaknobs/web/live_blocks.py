@@ -18,11 +18,15 @@ the way an opened deck is (`decks`), and travels the same way:
   it on the spot. The server strips ``_blocks`` before any endpoint or cache
   key sees it (``web/server.py``'s request middleware and /ws loop, the seams
   opened decks use).
-- Local installs only: the hosted app refuses a ``blocks.*`` design with
-  `LOCAL_ONLY`, as it does not mount ``/blocks``. None of an opened deck's
-  hosted budgets (text caps, the deck slot, the opens-per-minute limit)
-  apply; the engine's own bounds (`block_design.compile_program`, ``run``)
-  do.
+- On the hosted app a ``blocks.*`` design is a stranger's model,
+  held to an opened deck's hosted budgets (`decks`): its program to the
+  deck text cap (`program_bytes`), every build to the deck structure caps
+  (`capped_builder`), every solve to the deck slot and its watchdog, and a
+  new registration to an opens-per-minute limit of its own (``web/server.py``,
+  `_ensure_blocks`). The program is JSON the interpreter reads; no Python
+  from a request is run. A local install keeps none of those budgets; the
+  engine's own bounds (`block_design.compile_program`, ``run``) hold
+  everywhere.
 """
 
 from __future__ import annotations
@@ -40,12 +44,6 @@ BlockProgramError = bd.BlockProgramError
 
 BLOCKS_NS = "blocks"
 _PREFIX = f"{BLOCKS_NS}."
-
-#: The hosted app's sentence for a ``blocks.*`` design.
-LOCAL_ONLY = (
-    "Designs being built in Design with blocks run on a local install of "
-    "antennaknobs; the hosted app does not solve them."
-)
 
 #: How many block programs one process holds (each edit that compiles is a
 #: new one; the page re-sends the one it is on, so an evicted one comes back).
@@ -65,6 +63,33 @@ class BlocksRefused(ValueError):
 def is_blocks(geometry) -> bool:
     """True for a block program's design key."""
     return isinstance(geometry, str) and geometry.startswith(_PREFIX)
+
+
+def program_bytes(tree) -> int:
+    """The size a program is capped by: its JSON, UTF-8, as the request
+    carried it (not the canonical form, which is never larger)."""
+    return len(json.dumps(tree, ensure_ascii=False).encode("utf-8"))
+
+
+def capped_builder(cls, settings):
+    """``cls`` with every build checked against the opened-deck structure
+    caps (`decks.check_census`, ``settings``'s wires and segments): a knob can
+    move a block design's wire count (a repeat's ``count``) and its density
+    its segments, so the check is on each build, after meshing and before
+    anything fills. A build over the caps raises `decks.DeckError`, which
+    admission quotes when it refuses the solve unsized."""
+    from .decks import check_census
+
+    name = str(cls.block_program.name)
+
+    class Capped(cls):
+        def build_wires(self):
+            wires = super().build_wires()
+            check_census(wires, settings, f"{name}: ", "a block design")
+            return wires
+
+    Capped.__qualname__ = Capped.__name__ = cls.__name__
+    return Capped
 
 
 def blocks_key(tree) -> str:
@@ -109,8 +134,7 @@ class BlocksStore:
         `BlocksRefused`."""
         if not isinstance(tree, dict):
             raise BlocksRefused("a block program is a JSON object")
-        size = len(json.dumps(tree, ensure_ascii=False).encode("utf-8"))
-        if size > bd.MAX_FILE_BYTES:
+        if program_bytes(tree) > bd.MAX_FILE_BYTES:
             raise BlocksRefused(
                 f"a block program is at most {bd.MAX_FILE_BYTES} bytes", status=413
             )

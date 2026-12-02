@@ -72,6 +72,8 @@ the engine and ground rosters.
   ``optimize_budget`` (an optimize run stopped at its time budget),
   ``cost_refused`` (the cost model refused a solve or batch outright) and
   ``cost_withheld`` (a poor-match batch held until the client approves it).
+  A block design on the hosted app is held to the deck budgets
+  and counts under the deck reasons.
   A malformed deck, a design build error and a superseded or cancelled solve
   are not refusals and are not counted. ``ak_deck_opens_total``'s ``busy``
   outcome overlaps ``deck_rate`` for ``POST /deck`` (that counter is about

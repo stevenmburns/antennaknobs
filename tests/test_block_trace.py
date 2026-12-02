@@ -251,8 +251,8 @@ def _probe(hosted):
     return proc.stdout.split()
 
 
-def test_the_hosted_app_does_not_mount_the_trace():
-    # The same probe both ways, so it is seen to tell them apart.
+def test_the_hosted_app_serves_the_trace():
+    # Design with blocks runs on the hosted app; the trace runs the
+    # interpreter only, under the program cap. Both modes answer alike.
     assert _probe(hosted=False) == ["200", "True"]
-    status, answered = _probe(hosted=True)
-    assert status != "200" and answered == "False"
+    assert _probe(hosted=True) == ["200", "True"]
