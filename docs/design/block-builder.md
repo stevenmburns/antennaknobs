@@ -364,6 +364,45 @@ station looks like. Here:
   (`auto_match.py`) already computes Z looking toward the antenna at an
   internal node, and is the template.
 
+### The station in Design with blocks (AK#2399)
+
+Steve, 2026-12-01: the station belongs in the same pane as the geometry,
+"we are authoring the same design." The blocks view's right pane has an
+**Antenna / Station** switch beside 3-D / Python. Station is the rail, its
+schematic, junction probes, A/B rails and gallery (the Station view's
+`StationPanel`, embedded) for the program on screen. The separate Station
+view stays, for catalog designs and opened decks.
+
+- **The chain is saved with the program:** `station.chain`, the rail's own
+  JSON (block-json-v1.md, "`station.chain`"), `schema` still 1. Rail A is
+  that chain, and a rail edit (removing a box, picking a gallery card,
+  keeping rail B) is a program edit, with undo and redo like any other. Rail
+  B is a comparison and is not saved. An empty chain is saved as none.
+- **Where it attaches:** the program's one driver. The rail attaches a block
+  program as it attaches any design with no network and one fed wire (form
+  `"wire"`): the driven wire becomes the port `feed` and the source moves to
+  the rig. A chain on a station with no driver, several drivers, or a block
+  feeding a wire of its own is an error on `/station/chain`; so is a chain
+  the rail refuses.
+- **One file:** the generated `.py` is the rail's file for that antenna. The
+  blocks' class is `Antenna`, and `station_rail.to_python`'s
+  `class Builder(Antenna)` follows it line for line, so the Python pane shows
+  the rail's code with the program's, and a chain item selected there lights
+  its box on the rail. A program without a chain generates exactly what it
+  did. The interpreter builds the same class pair; the saved file solves to
+  the rail's Z at the rig to the bit.
+- **The rail's design:** the program's antenna (the program without its
+  chain), registered as its own `blocks.<hash12>` and posted on the session's
+  solve request (engine, ground, knobs; no measurement plane), so editing the
+  chain never re-keys the antenna and the rail keeps its state. The request
+  middleware registers a block design nested in the rail's `request` from its
+  own `_blocks`, as it does a top-level one.
+- **Errors:** while the program has errors, the rail stays on the last
+  antenna that compiled and says so; the program's errors stay on their
+  blocks, and a chain error on the station row.
+- **Z at the driver** in the view's readout stays the antenna's (the program
+  solved without its chain); the Station pane reads Z at the rig.
+
 ### What shipped first (was "Prototype (throwaway)")
 
 The plan was a throwaway standalone page before S1. It was not built: S1

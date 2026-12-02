@@ -25,7 +25,7 @@ takes `--builder`, or `--builder @FILE.json` anywhere a builder spec goes.
 | `params` | the knobs. `name`, `value` (a number), optional `type` (`"real"`, the default, or `"integer"`), optional `unit` (`"m"`, `"λ"`, `"°"` or `""`, a label only), optional `min` / `max` (the slider's range, `ui_params`) |
 | `schema` | optional, `1` |
 | `body` | the blocks, run in order |
-| `station` | optional: `{"drivers": [{"wire": <a wire name>, "at": "centre"}]}`, below |
+| `station` | optional: `{"drivers": [{"wire": <a wire name>, "at": "centre"}], "chain": <a rail chain>}`, below; `chain` is optional |
 
 A param's `type` sets its knob (Steve, 2026-11-29). A `"real"` param is a
 float knob whatever its value reads as: JSON writes 7.0 as `7`, and a whole
@@ -112,6 +112,43 @@ always a station -- it might only have the feed driver".
   or when the named block runs more or less than once (inside `both_sides`
   or a `repeat`).
 - v1's `feed: "centre"` still works; the editors do not show it.
+
+### `station.chain`
+
+The station rail's chain (docs/design/block-builder.md, "The station rail"),
+from the rig to the driver, saved with the program (AK#2399). It is the
+rail's own JSON, checked by `station_rail.check_chain`:
+
+```json
+"station": {
+  "drivers": [{"wire": "feed", "at": "centre"}],
+  "chain": {"version": 1, "rig": "rig", "items": [
+    {"kind": "cable", "cable": "RG-8X", "length_m": 23.5},
+    {"kind": "balun", "n": 1.0, "lmag_uH": 12.0, "qlmag": 80.0}
+  ]}
+}
+```
+
+- `items` run from the rig towards the antenna; each is one rail component
+  (`cable`, `line`, `l_tuner`, `t_tuner`, `balun`, `unun`, `shorted_stub`,
+  `open_stub`) with its values, and optionally the `name` and `node` the
+  rail froze for it. `version` (1) and `rig` (`"rig"`) may be left out.
+- The chain ends on the antenna the blocks build, the way the rail attaches
+  any design with no network and one fed wire (`station_rail.attach`, form
+  `"wire"`): the driven wire becomes the port `feed`, and the source moves to
+  the rig.
+- So a chain needs exactly one driver, and no block feeding a wire of its own
+  (`feed`, `feed_segment`). A station of several drivers, a block's own feed,
+  a chain the rail refuses (an unknown cable, a bad value, two nodes of one
+  name) is an error on `/station/chain`.
+- The generated file is the rail's file for that antenna, in one `.py`: the
+  blocks' class is named `Antenna`, and `station_rail.to_python`'s
+  `class Builder(Antenna)` (its `build_wires` naming the feed port, its
+  `build_network()`) follows it unchanged, with its imports. The spans carry
+  each item's lines as `/station/chain/items/<i>`.
+- An empty chain (no items) is no chain; the editor saves it as none. A
+  program without a chain generates exactly the Python it did before.
+- `schema` stays 1.
 
 ## Expressions
 
