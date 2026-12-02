@@ -189,6 +189,8 @@ class Program:
     uses_wire: bool = False
     # (pointer of the driver, wire name, block id of the wire block it feeds)
     drivers: list = field(default_factory=list)
+    # The station's chain (``station_rail.check_chain``'s form), or None.
+    chain: dict | None = None
 
     @property
     def default_params(self):
@@ -231,7 +233,12 @@ _DESIGN_KEYS = (
 # the ``name`` a wire block gave it and a position on it; "centre" is the only
 # position here. The driver becomes ``ex`` on that wire, so the code a fed
 # design generates is what a ``feed: "centre"`` wire generates.
-_STATION_KEYS = ({"drivers"}, set())
+#
+# ``chain`` is the station rail's chain from the rig to that driver
+# (AK#2399): saved with the program, it makes the design a station design,
+# its ``build_network()`` the one the rail writes for the antenna the blocks
+# build (`station_attachment`).
+_STATION_KEYS = ({"drivers"}, {"chain"})
 _DRIVER_KEYS = ({"wire", "at"}, set())
 DRIVER_POSITIONS = ("centre",)
 _PARAM_KEYS = ({"name", "value"}, {"type", "unit", "min", "max"})
@@ -273,6 +280,9 @@ class _Compiler:
         self.prog = None
         # wire name -> the compiled wire Stmts carrying it (None: refused)
         self.wire_blocks = {}
+        # Blocks that feed a wire themselves (v1's ``feed``, a path's
+        # ``feed_segment``), not through a driver.
+        self.own_feeds = []
 
     def err(self, block_id, message):
         self.errors.append(BlockError(block_id, message))
@@ -515,6 +525,43 @@ class _Compiler:
             else:
                 stmt.args["ex"] = FEED_EX
             self.prog.drivers.append((p, wire, bid))
+        if "chain" in raw:
+            self.chain(raw["chain"], len(drivers))
+
+    def chain(self, raw, n_drivers):
+        """The station's chain, checked by the rail's own `check_chain` and
+        laid out on the antenna it feeds, so a chain the rail would refuse
+        is an error here, on ``/station/chain``."""
+        from . import station_rail as sr
+
+        where = "/station/chain"
+        try:
+            chain = sr.check_chain(raw)
+        except sr.RailRefusal as exc:
+            self.err(where, str(exc))
+            return
+        # The rail feeds one port (`station_rail.attach`): the antenna it
+        # ends on must carry exactly one source, the driver's.
+        if n_drivers != 1:
+            self.err(
+                where,
+                f"a chain feeds one driver; this station has {n_drivers}. "
+                "Drive one wire, or take the chain off",
+            )
+            return
+        if self.own_feeds:
+            self.err(
+                where,
+                "a chain feeds the station's driver alone; block "
+                f"{', '.join(self.own_feeds)} feeds a wire of its own",
+            )
+            return
+        try:
+            sr.layout(chain, station_attachment())
+        except sr.RailRefusal as exc:
+            self.err(where, str(exc))
+            return
+        self.prog.chain = chain
 
     def param(self, raw, pointer):
         if not isinstance(raw, dict):
@@ -651,6 +698,7 @@ class _Compiler:
             # network side owns (phase 3 / the station rail), not an ex.
             self.err(bid, "feed: 'centre' is the only feed position in v1")
             return None
+        self.own_feeds.append(bid)
         return FEED_EX
 
     def b_let(self, raw, bid, pointer, scope, nesting):
@@ -787,6 +835,8 @@ class _Compiler:
         ):
             self.err(bid, f"feed_segment: a wire number from 0 to {n - 1}")
             return self._path_named(None, name, bid)
+        if seg is not None:
+            self.own_feeds.append(bid)
         if any(r is None for r in refs):
             return self._path_named(None, name, bid)
         stmt = Stmt(
@@ -1226,11 +1276,30 @@ def _finish(prog, it) -> Run:
     return Run(it.st.wires, it.block_of_wire, it.wire_names)
 
 
+def station_attachment(design: str = "blocks", module: str = "blocks"):
+    """The rail's `Attachment` for the antenna a block program builds: what
+    `station_rail.attach` makes of it. The blocks give no network and no
+    ``Wire.name`` (a wire name is a label, `Run.wire_names`), and a chain
+    stands on exactly one driven wire (`_Compiler.chain`), so the attachment
+    is form "wire" on the port ``attach`` names for an unnamed fed wire.
+    ``design`` and ``module`` reach only the line a rail file imports the
+    antenna by, which the one generated file does not write."""
+    from . import station_rail as sr
+
+    return sr.Attachment(design, module, "wire", sr._unique("feed", set()))
+
+
 def blocks_builder(tree) -> type[AntennaBuilder]:
     """An ``AntennaBuilder`` subclass that builds ``tree``. Its knobs are the
     program's params (plus ``design_freq`` / ``freq``); ``build_wires`` runs
     the interpreter, and ``AntennaBuilder`` meshes the result as it does any
-    design's."""
+    design's.
+
+    A program whose station has a chain is the rail's file for it
+    (`station_rail.to_python`, form "wire"): the blocks' class is the antenna
+    (``station_antenna``), and a subclass turns the driven wire into the
+    feed port and returns the chain's network, as the generated file's
+    ``class Builder(Antenna)`` does."""
     prog = compile_program(tree)
 
     class BlocksBuilder(AntennaBuilder):
@@ -1241,7 +1310,24 @@ def blocks_builder(tree) -> type[AntennaBuilder]:
             return run(prog, self).wires
 
     BlocksBuilder.__qualname__ = BlocksBuilder.__name__ = "BlocksBuilder"
-    return BlocksBuilder
+    if prog.chain is None:
+        return BlocksBuilder
+
+    from . import station_rail as sr
+
+    antenna, chain, att = BlocksBuilder, prog.chain, station_attachment()
+
+    class StationBuilder(antenna):
+        station_antenna = antenna
+
+        def build_wires(self):
+            return sr.wires_for(att, super().build_wires())
+
+        def build_network(self):
+            return sr.to_network(chain, att)
+
+    StationBuilder.__qualname__ = StationBuilder.__name__ = "BlocksBuilder"
+    return StationBuilder
 
 
 def load_tree(path) -> dict:

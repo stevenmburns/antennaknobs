@@ -250,7 +250,24 @@ EMITTERS = {
 }
 
 
-def _module(prog, body_lines):
+def _station(prog):
+    """The rail's file for ``prog``'s chain (`station_rail.python_and_spans`,
+    form "wire"), split for the one generated file: ``(imports, cls,
+    spans)``. ``imports`` are its import lines but the first, which imports
+    the antenna from another module; here the antenna is the class above.
+    ``cls`` runs from ``class Builder(Antenna):`` to the end, unchanged, and
+    ``spans`` are each chain item's lines within ``cls``."""
+    from . import station_rail as sr
+    from .block_design import station_attachment
+
+    text, spans = sr.python_and_spans(prog.chain, station_attachment())
+    lines = text.rstrip("\n").split("\n")
+    start = lines.index("class Builder(Antenna):")
+    imports = [ln for ln in lines[1:start] if ln]
+    return imports, lines[start:], [[a - start, b - start] for a, b in spans]
+
+
+def _module(prog, body_lines, station=None):
     # The name is not on line 1 or 2, where Python would read a name like
     # "-*- coding: utf-7 -*-" as the file's encoding (PEP 263).
     out = [
@@ -272,9 +289,17 @@ def _module(prog, body_lines):
     if prog.uses_wire:
         names.append("Wire")
     out.append(f"from antennaknobs import {', '.join(names)}")
+    if station is not None:
+        out += station[0]
     if prog.uses_wires_catalog:
         out.append("from antennaknobs.wire_catalog import WIRES")
-    out += ["", "", "class Builder(AntennaBuilder):"]
+    # With a station, the blocks' class is the antenna the rail's
+    # ``class Builder(Antenna)`` subclasses, as its file imports it.
+    out += [
+        "",
+        "",
+        f"class {'Builder' if station is None else 'Antenna'}(AntennaBuilder):",
+    ]
     out.append(f"{_INDENT}default_params = MappingProxyType(")
     out.append(f"{_INDENT * 2}{{")
     defaults = prog.default_params
@@ -306,10 +331,18 @@ def _generate(tree):
     g = _Gen(prog)
     for s in prog.body:
         g.stmt(s, 2)
-    module = _module(prog, g.lines)
+    station = None if prog.chain is None else _station(prog)
+    module = _module(prog, g.lines, station)
     # The body is the run of lines just before ``return st.wires``.
     offset = len(module) - 1 - len(g.lines)
     spans = {k: [a + offset, b + offset] for k, (a, b) in g.spans.items()}
+    if station is not None:
+        _imports, cls, item_spans = station
+        module += ["", ""]
+        at = len(module)
+        module += cls
+        for i, (a, b) in enumerate(item_spans):
+            spans[f"/station/chain/items/{i}"] = [a + at, b + at]
     return "\n".join(module) + "\n", spans
 
 
