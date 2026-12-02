@@ -583,7 +583,26 @@ class _DeckRequestMiddleware:
             return None
         geometry = req.get("geometry")
         if not (_decks.is_deck(geometry) or _live_blocks.is_blocks(geometry)):
-            return None
+            # The station rail's routes carry the session's solve request as
+            # ``request`` (station_rail_api): its design goes through the
+            # same seam, and its ``_blocks`` / ``_deck`` never reach them.
+            inner = req.get("request")
+            if not isinstance(inner, dict):
+                return None
+            g = inner.get("geometry")
+            if not (_decks.is_deck(g) or _live_blocks.is_blocks(g)):
+                return None
+            client = scope.get("client")
+            headers = {
+                k.decode("latin-1").lower(): v.decode("latin-1")
+                for k, v in scope["headers"]
+            }
+            ip = _decks.client_ip(headers, client[0] if client else None)
+            try:
+                await run_in_threadpool(_ensure_design, inner, ip)
+            except _decks.DeckError as exc:
+                return _deck_refusal(exc)
+            return json.dumps(req).encode()
         headers = {
             k.decode("latin-1").lower(): v.decode("latin-1")
             for k, v in scope["headers"]

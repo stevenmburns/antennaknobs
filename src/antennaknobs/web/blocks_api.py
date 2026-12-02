@@ -12,7 +12,8 @@ the body is capped at the block file's own size.
 - ``POST /blocks/render``: the saved file's Python and, per block, the lines
   it wrote.
 - ``POST /blocks/solve``: the design solved in free space on momwire's default
-  engine, fed where the station's driver says; Z and SWR against 50 ohms.
+  engine, fed where the station's driver says; Z and SWR against 50 ohms, at
+  the driver (a station's chain is left off: the rail solves it).
 - ``POST /blocks/trace``: the wires with the block that made each, the frames
   each block ran in, and where each named point landed, for the authoring
   3-D view (``block_trace``, whose docstring has the shape).
@@ -120,7 +121,9 @@ def solve(body) -> dict:
     t0 = time.perf_counter()
     try:
         cls = bd.blocks_builder(tree)
-        builder = cls()
+        # Z at the driver: a station's chain is the rail's to solve (the
+        # Station pane), so the antenna is solved without it.
+        builder = getattr(cls, "station_antenna", cls)()
         ran = bd.run(cls.block_program, builder)
         if not any(w.ex is not None for w in ran.wires):
             return {
