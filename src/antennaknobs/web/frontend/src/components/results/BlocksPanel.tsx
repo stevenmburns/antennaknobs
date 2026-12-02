@@ -84,14 +84,13 @@ import { StationPanel } from "./StationPanel";
 // only keeps a large design from solving on every keystroke.
 
 const DEBOUNCE_MS = 300;
+const HISTORY = 100;
 
 /** The session id the workbench's requests carry, for the hosted turn. */
 function sessionOf(buildRequest: (() => SolveRequest) | undefined): string | undefined {
   const s = buildRequest ? (buildRequest() as unknown as { _session?: unknown })._session : undefined;
   return typeof s === "string" && s ? s : undefined;
 }
-
-const HISTORY = 100;
 
 /** What the session lends the view: the design on screen when it is a saved
  *  block design (the picker's "blocks" tag), which the view then opens, and
