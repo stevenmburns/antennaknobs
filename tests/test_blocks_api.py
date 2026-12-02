@@ -219,15 +219,18 @@ def test_template_endpoint(client):
     assert client.get("/blocks/template/nope").status_code == 404
 
 
-# Whether /blocks answers, asked of a fresh app over HTTP. (FastAPI keeps an
-# included router as one opaque entry in ``app.routes``, so a scan of route
-# paths sees neither /blocks nor /station whether mounted or not; a probe
-# that cannot fail is not a probe.)
+# Whether /blocks/save answers, asked of a fresh app over HTTP with the
+# environment variable itself set (the hosted app serves Design with
+# blocks but keeps no files). A probe in each mode, so it is seen to tell
+# them apart; tests/test_hosted_blocks.py has the rest of the hosted
+# routes, on this process's app.
 _PROBE = (
     "from fastapi.testclient import TestClient; "
     "from antennaknobs.web import server; "
-    "r = TestClient(server.app).post('/blocks/check', json={'program': {}}); "
-    "print(r.status_code, 'errors' in r.text)"
+    "c = TestClient(server.app); "
+    "s = c.post('/blocks/save', json={'program': {}}); "
+    "r = c.post('/blocks/check', json={'program': {}}); "
+    "print(s.status_code, r.status_code, 'errors' in r.text)"
 )
 
 
@@ -246,11 +249,10 @@ def _probe(hosted):
     return proc.stdout.split()
 
 
-def test_the_hosted_app_does_not_mount_the_router():
-    # The same probe in both modes, so it is seen to tell them apart.
-    assert _probe(hosted=False) == ["200", "True"]
-    status, answered = _probe(hosted=True)
-    assert status != "200" and answered == "False"
+def test_the_hosted_app_refuses_save_and_serves_the_rest():
+    # Locally a save with no file name is the file name's 422.
+    assert _probe(hosted=False) == ["422", "200", "True"]
+    assert _probe(hosted=True) == ["403", "200", "True"]
 
 
 def test_the_local_app_mounts_it(client):

@@ -42,7 +42,14 @@ from pathlib import Path
 
 import momwire
 import numpy as np
-from fastapi import FastAPI, HTTPException, Request, WebSocket, WebSocketDisconnect
+from fastapi import (
+    Depends,
+    FastAPI,
+    HTTPException,
+    Request,
+    WebSocket,
+    WebSocketDisconnect,
+)
 from fastapi.concurrency import run_in_threadpool
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse, Response, StreamingResponse
@@ -289,11 +296,23 @@ _DECK_STORE = _decks.DeckStore(_DECK_SETTINGS, _register_deck, _unregister_deck)
 # "Design with blocks" view's program is the session's design while it is
 # built, under ``blocks.<hash12>``, and rides every request as ``_blocks``
 # the way an opened deck rides as ``_deck`` -- through the same middleware
-# and /ws seam (`_ensure_design`), with none of the deck's hosted budgets.
-# Local installs only: the hosted app refuses it (`_ensure_blocks`).
+# and /ws seam (`_ensure_design`). On the hosted app it is held to
+# an opened deck's budgets: the text cap and an opens limit
+# (`_ensure_blocks`), the structure caps on every build (here), and the deck
+# slot and watchdog on every solve (`_stranger`).
 def _register_blocks(key: str, cls) -> None:
     from . import adapter
 
+    if _HOSTED:
+        cls = _live_blocks.capped_builder(cls, _DECK_SETTINGS)
+        try:
+            # Built once at its defaults, so a program over the caps is
+            # refused when it registers, as an over-limit deck is when it
+            # opens. One that does not run is the solve's to report, as it
+            # is on a local install.
+            cls().build_wires()
+        except (ValueError, KeyError, TypeError):
+            pass
     ex = adapter._make_example(key, cls, defer_hints=True)
     EXAMPLES[key] = dataclasses.replace(ex, label=str(cls.block_program.name))
 
@@ -303,6 +322,51 @@ _BLOCKS_STORE = _live_blocks.BlocksStore(
     _register_blocks,
     _unregister_deck,
 )
+
+# New block programs registered per client per minute, hosted. Not the deck
+# opens limit (10): every edit that compiles is a new program, so an author
+# registers one per pause in typing, where a deck is opened once. 60 is one
+# a second sustained; a registration compiles and builds once (bounded by
+# the interpreter's caps) and never solves, so the slot, not this, is what
+# bounds compute. 0 = off, the local default.
+_BLOCKS_OPENS = _decks.RateLimiter(
+    int(_decks._env_float("ANTENNAKNOBS_BLOCKS_OPENS_PER_MIN", 60 if _HOSTED else 0))
+)
+
+
+# The hosted app's size above which Design with blocks stops solving on
+# every edit and offers a Solve button (served as `blocks.auto_solve_segments`
+# in /capabilities; UX only, the caps above are the guard). bs2 in free space
+# on the dev laptop: 441 segments 0.09 s, 1041 0.28 s, 2041 0.94 s (an
+# invented curtain, N^3 past ~1000); the hosted box is slower and every edit
+# solves twice (the view's Z, and the session's panes), so 1000 keeps an
+# edit's answer near a second there. None: every size auto-solves (local).
+def _blocks_auto_solve_segments() -> int | None:
+    if not _HOSTED:
+        return None
+    return _env_int("ANTENNAKNOBS_BLOCKS_AUTO_SOLVE_SEGMENTS", 1000)
+
+
+def _authoring_body_cap(path) -> int | None:
+    """The hosted cap on a POST body under /blocks or /station, None
+    elsewhere and locally: the largest text a hosted request already carries
+    (a design .py, `DeckSettings.max_py_bytes`). A /station body is a program
+    under its own 64 KB cap, two chains and their previous Python, all well
+    inside it."""
+    if not _HOSTED or not isinstance(path, str):
+        return None
+    if path.startswith(("/blocks/", "/station/")):
+        return _DECK_SETTINGS.max_py_bytes
+    return None
+
+
+def _stranger(geometry) -> bool:
+    """A design held to the opened-deck solve budgets (the deck slot, the
+    watchdog, one-point sweep chunks): an opened deck anywhere, and on the
+    hosted app a block program being built. A local block program
+    keeps the catalog designs' path, as it always has."""
+    return _decks.is_deck(geometry) or (_HOSTED and _live_blocks.is_blocks(geometry))
+
 
 # The routes whose request is a solve: a busy deck slot answers 503 before
 # the request queues anywhere (the turn itself checks again, race-free).
@@ -452,17 +516,54 @@ def _ensure_deck(req: dict, ip: str) -> None:
         )
 
 
-def _ensure_blocks(req: dict) -> None:
+def _blocks_program_cap() -> int:
+    """The largest block program this server takes: an opened deck's text cap
+    on the hosted app, the block file's own size locally."""
+    return _DECK_SETTINGS.max_bytes if _HOSTED else _live_blocks.bd.MAX_FILE_BYTES
+
+
+def _check_blocks_program(tree) -> None:
+    """`decks.DeckError` (413) for a program over `_blocks_program_cap`, by
+    name, before it is hashed or compiled."""
+    cap = _blocks_program_cap()
+    if isinstance(tree, dict) and _live_blocks.program_bytes(tree) > cap:
+        _count_refusal("deck_cap")
+        raise _decks.DeckError(
+            f"a block program is at most {cap // 1024} KB here"
+            + (f"; {_decks.RUN_LOCALLY}" if _HOSTED else ""),
+            status=413,
+        )
+
+
+def _open_blocks(tree, ip: str) -> tuple[str, bool]:
+    """Register ``tree`` (`BlocksStore.open`) under the hosted caps and the
+    opens limit; a program already held costs nothing and counts against
+    nothing. Errors as `BlocksStore.open` raises them."""
+    _check_blocks_program(tree)
+    if isinstance(tree, dict):
+        key = _live_blocks.blocks_key(tree)
+        if key in _BLOCKS_STORE and key in EXAMPLES:
+            _BLOCKS_STORE.get(key)
+            return key, False
+    if not _BLOCKS_OPENS.allow(ip):
+        _count_refusal("deck_rate")
+        raise _decks.DeckError(
+            "Too many new block designs from your address in the last minute; "
+            "try again shortly.",
+            status=429,
+            deck_status="rate",
+        )
+    return _BLOCKS_STORE.open(tree)
+
+
+def _ensure_blocks(req: dict, ip: str) -> None:
     """Make a block-program request's design resolvable, and take the
     program out of the request (``_blocks``): registered from it when this
     process does not hold the key, refused when its hash is not the key.
     Sync: run it in the threadpool."""
     key = req.get("geometry")
     tree = req.pop("_blocks", None)
-    if _HOSTED:
-        raise _decks.DeckError(
-            _live_blocks.LOCAL_ONLY, status=403, deck_status="local_only"
-        )
+    _check_blocks_program(tree)
     if tree is not None and _live_blocks.blocks_key(tree) != key:
         raise _decks.DeckError(
             f"the block program this request carries is not {key}", status=400
@@ -478,7 +579,7 @@ def _ensure_blocks(req: dict) -> None:
             deck_status="missing",
         )
     try:
-        _BLOCKS_STORE.open(tree)
+        _open_blocks(tree, ip)
     except _live_blocks.BlocksRefused as exc:
         raise _decks.DeckError(exc.message, status=exc.status) from None
     except _live_blocks.BlockProgramError as exc:
@@ -495,7 +596,7 @@ def _ensure_design(req: dict, ip: str) -> None:
     if _decks.is_deck(geometry):
         _ensure_deck(req, ip)
     elif _live_blocks.is_blocks(geometry):
-        _ensure_blocks(req)
+        _ensure_blocks(req, ip)
 
 
 def _deck_status_of(exc: BaseException) -> dict:
@@ -530,8 +631,14 @@ class _DeckRequestMiddleware:
     not hold it, strips ``_deck`` so no endpoint (or cache key) ever sees the
     text, and answers a solve route with 503 at once while another client's
     deck holds the slot. A ``blocks.*`` key is the same with ``_blocks``
-    (`_ensure_blocks`), and no deck slot. Every other request passes through
-    untouched; the substring test keeps that a ``bytes in`` check."""
+    (`_ensure_blocks`); on the hosted app it takes the deck slot too
+    (`_stranger`). Every other request passes through untouched; the
+    substring test keeps that a ``bytes in`` check.
+
+    On the hosted app a POST under /blocks or /station is read only up to
+    `_authoring_body_cap` and refused past it (413) before it is parsed:
+    those routes take a stranger's program and chains, where the rest of the
+    app takes a handful of numbers."""
 
     def __init__(self, app) -> None:
         self.app = app
@@ -541,12 +648,28 @@ class _DeckRequestMiddleware:
             await self.app(scope, receive, send)
             return
         chunks = []
+        cap = _authoring_body_cap(scope.get("path"))
+        got = 0
         while True:
             message = await receive()
             if message["type"] != "http.request":
                 # The client left mid-body: nothing to serve.
                 return
-            chunks.append(message.get("body", b""))
+            chunk = message.get("body", b"")
+            got += len(chunk)
+            if cap is not None and got > cap:
+                _count_refusal("deck_cap")
+                refused = JSONResponse(
+                    status_code=413,
+                    content={
+                        "detail": f"a request here is at most {cap // 1024} KB; "
+                        f"{_decks.RUN_LOCALLY}",
+                        "deck_status": "refused",
+                    },
+                )
+                await refused(scope, receive, send)
+                return
+            chunks.append(chunk)
             if not message.get("more_body", False):
                 break
         body = b"".join(chunks)
@@ -586,13 +709,12 @@ class _DeckRequestMiddleware:
             # The station rail's routes carry the session's solve request as
             # ``request`` (station_rail_api): its design goes through the
             # same seam, and its ``_blocks`` / ``_deck`` never reach them.
-            # Those routes only, and only where they are mounted (not on the
-            # hosted app): elsewhere a nested design is not this seam's.
+            # Those routes only: elsewhere a nested design is not this
+            # seam's. The rail's own turn takes the deck slot (its routes'
+            # `_authoring_turn`), so there is no busy check here.
             inner = req.get("request")
-            if (
-                _HOSTED
-                or not isinstance(inner, dict)
-                or not str(scope.get("path")).startswith("/station/")
+            if not isinstance(inner, dict) or not str(scope.get("path")).startswith(
+                "/station/"
             ):
                 return None
             g = inner.get("geometry")
@@ -617,7 +739,7 @@ class _DeckRequestMiddleware:
         ip = _decks.client_ip(headers, client[0] if client else None)
         try:
             await run_in_threadpool(_ensure_design, req, ip)
-            if _decks.is_deck(geometry) and scope.get("path") in _DECK_COMPUTE_PATHS:
+            if _stranger(geometry) and scope.get("path") in _DECK_COMPUTE_PATHS:
                 busy = _DECK_GATE.would_refuse(_lane_key(req)[0])
                 if busy is not None:
                     _count_refusal("busy")
@@ -2274,8 +2396,9 @@ def _lane_key(req: dict) -> tuple[str | None, int | None]:
 async def _deck_turn(req: dict, token):
     """An opened deck's hold on the deck slot and its solve budget,
     for one solve-shaped turn; yields the budget's watchdog (None for any
-    other design, which this leaves untouched)."""
-    if not _decks.is_deck(req.get("geometry")):
+    other design, which this leaves untouched). Hosted, a block program
+    being built is held to it too (`_stranger`)."""
+    if not _stranger(req.get("geometry")):
         yield None
         return
     async with _DECK_GATE.hold(token, _lane_key(req)[0]) as dog:
@@ -2285,7 +2408,7 @@ async def _deck_turn(req: dict, token):
 @contextmanager
 def _deck_turn_sync(req: dict, token):
     """`_deck_turn` for a worker thread (a held sweep's solves)."""
-    if not _decks.is_deck(req.get("geometry")):
+    if not _stranger(req.get("geometry")):
         yield None
         return
     with _DECK_GATE.hold_sync(token, _lane_key(req)[0]) as dog:
@@ -3002,7 +3125,7 @@ async def sweep_endpoint(req: dict, request: Request):
             # An opened deck's chunk is one turn under its solve budget
             # , so it starts at one point and grows only as fast
             # points allow; a catalog design starts at an eighth.
-            chunk_size = 1 if _decks.is_deck(geometry) else max(1, len(freqs) // 8)
+            chunk_size = 1 if _stranger(geometry) else max(1, len(freqs) // 8)
             start = 0
             points_solved = 0
             while start < len(freqs):
@@ -5804,6 +5927,16 @@ def capabilities_endpoint():
         # Whether a design folder can gain a file (AK#2096): the ⟳ rescan reads
         # the SERVER's ~/.antennaknobs/designs, which no hosted user can reach.
         "user_designs": not _HOSTED,
+        # Design with blocks: whether Save writes the designs folder
+        # (else the page offers the .py as a download and a share link), the
+        # size above which an edit waits for Solve instead of solving (null:
+        # every size solves on each edit), and the program cap a share link
+        # is held to.
+        "blocks": {
+            "save": not _HOSTED,
+            "auto_solve_segments": _blocks_auto_solve_segments(),
+            "max_program_bytes": _blocks_program_cap(),
+        },
         # The page reports its crashes to /client-error (AK#1851) only where
         # this says so: the hosted instance. A local workbench reports nowhere.
         "client_error_reports": _HOSTED,
@@ -6298,26 +6431,180 @@ def _mount_frontend(app: FastAPI, directory: Path) -> None:
     )
 
 
-# The station rail (docs/design/block-builder.md), local installs only: its
-# routes solve without the hosted solve path's guards (station_rail_api's
-# docstring). Included before the frontend mount, which answers every path.
-if not _HOSTED:
-    from .station_rail_api import router as _station_rail_router
+# --- Design with blocks and the station rail, local and hosted ----
+#
+# Both routers are mounted on every server. On the hosted app a route under
+# /blocks or /station answers only when it is in _HOSTED_AUTHORING, which
+# names the guard it runs under; every other one is refused there
+# (`_authoring_route_gate`), so a route added later stays off the hosted app
+# until someone decides otherwise. tests/test_hosted_blocks.py holds the
+# census: every route is in _HOSTED_AUTHORING or _LOCAL_AUTHORING, and no
+# route is unaccounted for. The hosted guards are the opened decks' (`decks`):
+# the text cap (`_blocks_program_cap`, and `_authoring_body_cap` on the whole
+# body), the structure caps on every build, the deck slot and its watchdog on
+# every solve, and an opens-per-minute limit on new programs.
+_HOSTED_AUTHORING: dict[tuple[str, str], str] = {
+    ("GET", "/blocks/palette"): "static",
+    ("GET", "/blocks/template/{name}"): "static: a built-in template",
+    ("POST", "/blocks/check"): "program cap; compiles only",
+    ("POST", "/blocks/render"): "program cap; compiles and builds, never fills",
+    ("POST", "/blocks/trace"): "program cap; runs the interpreter, never fills",
+    ("POST", "/blocks/design"): "program cap; opens per minute; structure caps",
+    ("POST", "/blocks/solve"): "program cap; structure caps; deck slot + watchdog",
+    ("GET", "/station/palette"): "static",
+    ("POST", "/station/render"): "chain cap; admission; lane + watchdog (+ slot)",
+    ("POST", "/station/gallery"): "chain cap; admission; lane + watchdog (+ slot)",
+    ("POST", "/station/read"): "text cap; parsed, never run",
+}
+#: The routes the hosted app refuses: each reads or writes the server's
+#: designs folder, which no hosted visitor has.
+_LOCAL_AUTHORING: frozenset[tuple[str, str]] = frozenset(
+    {
+        ("GET", "/blocks/designs"),
+        ("GET", "/blocks/open"),
+        ("POST", "/blocks/save"),
+    }
+)
+_HOSTED_REFUSED_ROUTE = (
+    "This runs on a local install of antennaknobs: the hosted app keeps no "
+    "files. Download the .py or copy a share link instead."
+)
 
-    app.include_router(_station_rail_router)
-
-# The "Design with blocks" view: local installs only, for the same reason
-# (blocks_api's docstring).
-if not _HOSTED:
-    from .blocks_api import router as _blocks_router
-
-    app.include_router(_blocks_router)
+# A station on the hosted app is a handful of parts (the rail's worked
+# examples run to three); the gallery solves one card per place, each a
+# reduction over the chain, so its cost grows with the square of this.
+_HOSTED_CHAIN_ITEMS = 32
 
 
-def _blocks_design(req) -> dict:
+async def _authoring_route_gate(request: Request) -> None:
+    """Refuse, on the hosted app, every /blocks and /station route that is not
+    in `_HOSTED_AUTHORING` (403, by name)."""
+    if not _HOSTED:
+        return
+    route = request.scope.get("route")
+    key = (request.method, getattr(route, "path", request.url.path))
+    if key not in _HOSTED_AUTHORING:
+        raise HTTPException(status_code=403, detail=_HOSTED_REFUSED_ROUTE)
+
+
+@asynccontextmanager
+async def _authoring_turn(req: dict, kind: str):
+    """A /blocks or /station solve's turn; yields its CancelToken. Local: none
+    (None), as these routes always ran. Hosted: the session's lane, and the
+    deck slot with its watchdog for a stranger's design (`_stranger`); a
+    catalog design takes the watchdog alone, on the lane's token, since its
+    other solves on the hosted app have no global slot either. An abort the
+    watchdog caused is `decks.DeckBudgetExceeded`; any other stop (the
+    session's cancel) is a 409, never a 500."""
+    if not _HOSTED:
+        yield None
+        return
+    session, _gen = _lane_key(req)
+    stranger = _stranger(req.get("geometry"))
+    what = "block design" if _live_blocks.is_blocks(req.get("geometry")) else "design"
+    try:
+        async with _LANES.turn(session, kind, None) as token:
+            if stranger:
+                async with _DECK_GATE.hold(token, session) as dog:
+                    try:
+                        yield token
+                    except BaseException as exc:
+                        out = _DECK_GATE.translate(dog, exc, what)
+                        if out is not exc:
+                            raise out from None
+                        raise
+                return
+            dog = _decks._Watchdog(token, _DECK_SETTINGS.budget_s)
+            try:
+                yield token
+            except BaseException as exc:
+                out = _DECK_GATE.translate(dog, exc, what)
+                if out is not exc:
+                    raise out from None
+                raise
+            finally:
+                dog.stop()
+    except (Superseded, momwire.SolveAborted):
+        raise HTTPException(status_code=409, detail="the solve was stopped") from None
+
+
+class _AuthoringPolicy:
+    """What /blocks and /station ask of the server
+    (``request.app.state.authoring``): the program cap, the hosted checks,
+    and the turn a solve runs in. Every answer reads ``_HOSTED`` at call
+    time, as the rest of this module does."""
+
+    @staticmethod
+    def program_cap() -> int:
+        return _blocks_program_cap()
+
+    @staticmethod
+    def check_wires(wires, name: str) -> None:
+        """The deck structure caps on a block design's meshed wires
+        (hosted); `decks.DeckError` over them."""
+        if _HOSTED:
+            _decks.check_census(wires, _DECK_SETTINGS, f"{name}: ", "a block design")
+
+    @staticmethod
+    def check_station(body) -> None:
+        """A /station body's hosted checks: the file read is under the deck
+        text cap, every chain under `_HOSTED_CHAIN_ITEMS`, and the antenna
+        admitted by the cost model as a live momwire solve (the rail solves
+        on momwire whatever the slot's solver). Sync: it builds the design."""
+        if not _HOSTED or not isinstance(body, dict):
+            return
+        text = body.get("text")
+        cap = _DECK_SETTINGS.max_bytes
+        if isinstance(text, str) and len(text.encode("utf-8", "surrogatepass")) > cap:
+            _count_refusal("deck_cap")
+            raise HTTPException(
+                status_code=413,
+                detail=f"a station file is at most {cap // 1024} KB here",
+            )
+        rails = body.get("rails")
+        chains = [body.get("chain"), *(rails if isinstance(rails, list) else [])]
+        for chain in chains:
+            items = chain.get("items") if isinstance(chain, dict) else None
+            if isinstance(items, list) and len(items) > _HOSTED_CHAIN_ITEMS:
+                _count_refusal("deck_cap")
+                raise HTTPException(
+                    status_code=413,
+                    detail=f"a station is at most {_HOSTED_CHAIN_ITEMS} parts here; "
+                    f"{_decks.RUN_LOCALLY}",
+                )
+        inner = body.get("request")
+        if isinstance(inner, dict) and "geometry" in inner:
+            rail = {k: v for k, v in inner.items() if k != "solver"}
+            try:
+                _check_solve_size(rail, use_pynec=False)
+            except SolveTooLargeError as exc:
+                raise HTTPException(status_code=413, detail=str(exc)) from None
+
+    @staticmethod
+    async def run(req: dict, kind: str, fn, *args, **kwargs):
+        """``fn(*args, cancel=<token>, **kwargs)`` in the threadpool, in
+        ``req``'s `_authoring_turn`."""
+        async with _authoring_turn(req, kind) as token:
+            if token is None:
+                return await run_in_threadpool(fn, *args, cancel=None, **kwargs)
+            return await run_in_threadpool(_shed, fn, *args, cancel=token, **kwargs)
+
+
+app.state.authoring = _AuthoringPolicy()
+
+# Included before the frontend mount, which answers every path.
+from .station_rail_api import router as _station_rail_router  # noqa: E402
+from .blocks_api import router as _blocks_router  # noqa: E402
+
+_AUTHORING_GATE = [Depends(_authoring_route_gate)]
+app.include_router(_station_rail_router, dependencies=_AUTHORING_GATE)
+app.include_router(_blocks_router, dependencies=_AUTHORING_GATE)
+
+
+def _blocks_design(req, ip: str) -> dict:
     tree = req.get("program") if isinstance(req, dict) else None
     try:
-        key, _new = _BLOCKS_STORE.open(tree)
+        key, _new = _open_blocks(tree, ip)
     except _live_blocks.BlocksRefused as exc:
         raise HTTPException(status_code=exc.status, detail=exc.message) from None
     except _live_blocks.BlockProgramError as exc:
@@ -6325,17 +6612,24 @@ def _blocks_design(req) -> dict:
     return {"errors": [], "key": key, "example": _example_entry(key, EXAMPLES[key])}
 
 
-async def blocks_design_endpoint(req: dict):
+async def blocks_design_endpoint(req: dict, request: Request):
     """Register the block program being built as a design: ``{program}`` in,
     ``{errors, key, example}`` out -- its ``blocks.<hash12>`` key and the
     catalog record /examples would serve for it, or the compile errors (and
     no key). Every later request for it names the key and carries the
-    program as ``_blocks`` (live_blocks's docstring). Local installs only."""
-    return await run_in_threadpool(_blocks_design, req)
+    program as ``_blocks`` (live_blocks's docstring). Hosted, under the
+    program cap, the opens limit and the structure caps (`_open_blocks`)."""
+    headers = {k.lower(): v for k, v in request.headers.items()}
+    ip = _decks.client_ip(headers, request.client.host if request.client else None)
+    return await run_in_threadpool(_blocks_design, req, ip)
 
 
-if not _HOSTED:
-    app.add_api_route("/blocks/design", blocks_design_endpoint, methods=["POST"])
+app.add_api_route(
+    "/blocks/design",
+    blocks_design_endpoint,
+    methods=["POST"],
+    dependencies=_AUTHORING_GATE,
+)
 
 _FRONTEND_DIR = Path(__file__).resolve().parent / "static"
 _mount_frontend(app, _FRONTEND_DIR)
