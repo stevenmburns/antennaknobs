@@ -586,8 +586,14 @@ class _DeckRequestMiddleware:
             # The station rail's routes carry the session's solve request as
             # ``request`` (station_rail_api): its design goes through the
             # same seam, and its ``_blocks`` / ``_deck`` never reach them.
+            # Those routes only, and only where they are mounted (not on the
+            # hosted app): elsewhere a nested design is not this seam's.
             inner = req.get("request")
-            if not isinstance(inner, dict):
+            if (
+                _HOSTED
+                or not isinstance(inner, dict)
+                or not str(scope.get("path")).startswith("/station/")
+            ):
                 return None
             g = inner.get("geometry")
             if not (_decks.is_deck(g) or _live_blocks.is_blocks(g)):
