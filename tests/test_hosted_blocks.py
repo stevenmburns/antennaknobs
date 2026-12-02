@@ -503,6 +503,19 @@ def test_a_block_design_solves_on_the_hosted_app(client, hosted):
     assert r.status_code == 200 and r.json()["rails"][0]["swr"] > 1.0, r.text
 
 
+def test_a_registered_block_design_is_never_a_metrics_label(client, hosted):
+    # Registered in the catalog under its hash while it is built; the usage
+    # counters' labels are a fixed roster, never a hash.
+    from antennaknobs.web import hosting
+
+    key = client.post("/blocks/design", json={"program": template("dipole")}).json()[
+        "key"
+    ]
+    assert key in server.EXAMPLES
+    assert hosting.design_label(key, server.EXAMPLES) == "blocks"
+    assert hosting.session_kind(key, server.EXAMPLES) == "blocks"
+
+
 def test_new_block_designs_are_rate_limited(client, hosted, monkeypatch):
     monkeypatch.setattr(server, "_BLOCKS_OPENS", decks.RateLimiter(2))
     keys = []

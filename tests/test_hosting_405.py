@@ -230,6 +230,9 @@ def test_deck_opens_are_counted_by_dialect_and_outcome(
     [
         ("dipoles.invvee", "dipoles.invvee", "catalog"),
         ("deck.0123456789ab", "deck", "deck"),
+        # Registered in the catalog under its hash while it is built: the
+        # label must still never be the hash.
+        ("blocks.0123456789ab", "blocks", "blocks"),
         ("user.my_secret_design", "user", "user"),
         ("not.in.catalog", "other", "other"),
         (None, "other", "other"),

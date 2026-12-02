@@ -59,7 +59,7 @@ the engine and ground rosters.
 - ``ak_solves_total{design, engine, ground}``: live solves the server paid
   for (cache hits and failures excluded);
 - ``ak_sessions_total{kind}``: live-solve connections, by what their first
-  solve was of (``catalog`` / ``user`` / ``deck``);
+  solve was of (``catalog`` / ``user`` / ``deck`` / ``blocks``);
 - ``ak_deck_opens_total{dialect, outcome}``: ``POST /deck``, by the dialect it
   was read in and ``ok`` / ``refused`` / ``busy``;
 - ``ak_refusals_total{reason}``: requests the server turned away for capacity
@@ -79,8 +79,8 @@ the engine and ground rosters.
   outcome overlaps ``deck_rate`` for ``POST /deck`` (that counter is about
   opens, this one about turning away, and the two are never summed).
 
-``design`` is the catalog name, or the literal ``deck`` or ``user``, never a
-file name or hash. Off unless hosted.
+``design`` is the catalog name, or the literal ``deck``, ``blocks`` or
+``user``, never a file name or hash. Off unless hosted.
 """
 
 from __future__ import annotations
@@ -321,12 +321,16 @@ _HELP = {
 
 
 def design_label(key, catalog) -> str:
-    """The catalog name, or the literal ``deck`` / ``user``; ``other`` for a
-    key the catalog does not hold (never a file name or hash)."""
+    """The catalog name, or the literal ``deck`` / ``blocks`` / ``user``;
+    ``other`` for a key the catalog does not hold (never a file name or hash).
+    A block program being built is registered in the catalog under its hash,
+    so it is named before the catalog is asked."""
     if not isinstance(key, str):
         return "other"
     if key.startswith("deck."):
         return "deck"
+    if key.startswith("blocks."):
+        return "blocks"
     if key.startswith("user."):
         return "user"
     return key if key in catalog else "other"
@@ -334,7 +338,7 @@ def design_label(key, catalog) -> str:
 
 def session_kind(key, catalog) -> str:
     label = design_label(key, catalog)
-    if label in ("deck", "user", "other"):
+    if label in ("deck", "blocks", "user", "other"):
         return label
     return "catalog"
 
