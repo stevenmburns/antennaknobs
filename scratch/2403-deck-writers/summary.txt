@@ -1,0 +1,201 @@
+shapes: 134; solved: 126
+
+| writer | cells | writes | refuses | field > 20 | card > 80 | launcher rejects | |dZ|/|Z| > 1e-4 vs AK | licensed rejects | licensed > 1e-4 |
+|---|---|---|---|---|---|---|---|---|---|
+| nec2 | 134 | 83 | 51 | 0 | 0 | 0/78 | 0/78 | 0/0 | 0/0 |
+| nec42 | 134 | 87 | 47 | 0 | 0 | 0/82 | 0/82 | 0/82 | 0/82 |
+| nec5 | 134 | 90 | 44 | 0 | 90 | 0/85 | 0/85 | 0/85 | 0/85 |
+| nec5-net | 134 | 122 | 12 | 1 | 122 | 0/117 | 1/117 | 0/117 | 0/117 |
+| ez-nec2 | 11 | 11 | 0 | 4 | 0 | 11/11 | 0/11 | 0/0 | 0/0 |
+| ez-nec4 | 11 | 11 | 0 | 4 | 0 | 11/11 | 0/11 | 11/11 | 0/11 |
+| ez-nec5 | 11 | 11 | 0 | 4 | 0 | 11/11 | 0/11 | 11/11 | 0/11 |
+| ez-nec2+xq | 11 | 11 | 0 | 4 | 0 | 7/11 | 4/11 | 0/0 | 0/0 |
+| ez-nec4+xq | 11 | 11 | 0 | 4 | 0 | 2/11 | 6/11 | 0/11 | 8/11 |
+| ez-nec5+xq | 11 | 11 | 0 | 4 | 0 | 0/11 | 7/11 | 1/11 | 7/11 |
+| ssn | 134 | 73 | 61 | 0 | 4 | 0/0 | 0/0 | 0/0 | 0/0 |
+
+Refusal reasons (first 110 characters), by writer:
+  nec2       40  NotImplementedError: a single NEC-2 deck cannot express TL/virtual-driver networks (or distributed finite-gap 
+  nec2        3  ValueError: this design uses PortAtEnd (a junction-node port), which NEC-2 cannot represent — run it on the mo
+  nec2        3  ValueError: this design uses PortAtVertex (a series apex feed at a junction knot), which NEC-2 cannot represen
+  nec2        2  NotImplementedError: wire 1 dips below z=0: NEC-2 has no below-ground medium and solves a buried conductor as 
+  nec2        1  NotImplementedError: a NEC-2 deck cannot express wire 4's graded mesh (GradedSegments): a card deck numbers wi
+  nec2        1  NotImplementedError: a NEC-2 deck cannot express wire 1's graded mesh (GradedSegments): a card deck numbers wi
+  nec2        1  NotImplementedError: wire 2 dips below z=0: NEC-2 has no below-ground medium and solves a buried conductor as 
+  nec42      41  NotImplementedError: a single NEC-4 deck cannot express TL/virtual-driver networks (or distributed finite-gap 
+  nec42       3  ValueError: this design uses PortAtEnd (a junction-node port), which NEC-2 cannot represent — run it on the mo
+  nec42       3  ValueError: this design uses PortAtVertex (a series apex feed at a junction knot), which NEC-2 cannot represen
+  nec5       39  NotImplementedError: NEC-5 export of TL/virtual-driver networks (and distributed finite-gap ports) is not supp
+  nec5        2  NotImplementedError: port 'end_r' (PortAtEnd) drives a free wire end, and NEC-5 cannot: the binary refuses an 
+  nec5        2  NotImplementedError: port 'feed' is distributed (a finite-gap port spanning its whole named wire) — the NEC-5 
+  nec5        1  NotImplementedError: port 'ant' is distributed (a finite-gap port spanning its whole named wire) — the NEC-5 m
+  nec5-net    2  NotImplementedError: port 'end_r' (PortAtEnd) drives a free wire end, and NEC-5 cannot: the binary refuses an 
+  nec5-net    2  NotImplementedError: port 'feed' is distributed (a finite-gap port spanning its whole named wire) — the NEC-5 
+  nec5-net    1  NotImplementedError: port 'ant' is distributed (a finite-gap port spanning its whole named wire) — the NEC-5 m
+  nec5-net    1  NotImplementedError: a NEC-5 deck of inv.stub_at_feed cannot carry its network: reduced onto its terminals the
+  nec5-net    1  NotImplementedError: a NEC-5 deck of ez.parallel_load cannot carry its network: node 'nt1a' carries a shunt el
+  nec5-net    1  NotImplementedError: a NEC-5 deck of ezfx.20m-10m-GP-WA7ARK cannot carry its network: the current source on 'r
+  nec5-net    1  NotImplementedError: a NEC-5 deck of ezfx.20m-2-Dipoles-1-CF cannot carry its network: the current source on '
+  nec5-net    1  NotImplementedError: a NEC-5 deck of ezfx.Basic-NEC5-DLoop-Vert-Inv cannot carry its network: the current sour
+  nec5-net    1  NotImplementedError: a NEC-5 deck of ezfx.K6STI-RX-Loop cannot carry its network: the current source on 'rig' 
+  nec5-net    1  NotImplementedError: a NEC-5 deck of ezfx.W6NBC_40m_Vert_2El_OVF cannot carry its network: the current source 
+  ssn        11  SsnUnsupported: 2 feedpoints: SimNEC's cascade has one GENERATOR, so the deck's relative drive phasing would b
+  ssn         9  SsnUnsupported: 4 feedpoints: SimNEC's cascade has one GENERATOR, so the deck's relative drive phasing would b
+  ssn         6  SsnUnsupported: Admittance(rig): no SimNEC element mapping (yet)
+  ssn         2  SsnUnsupported: 16 feedpoints: SimNEC's cascade has one GENERATOR, so the deck's relative drive phasing would 
+  ssn         2  SsnUnsupported: port 'end_l' is a junction-node port (PortAtEnd, a shunt attachment at a node), which the SimN
+  ssn         2  SsnUnsupported: unun.Transformer(rig, ant): only the IDEAL transformer maps to TRANSFORMER2 (Mdl ideal); windi
+  ssn         2  SsnUnsupported: branch(es) hang off the generator→antenna cascade: ['Shunt(far)', 'TL(feed, far)']; SimNEC's c
+  ssn         2  SsnUnsupported: source DrivenCurrent on 'feed': SimNEC's GENERATOR is a voltage source; current-forced feeds a
+  ssn         1  SsnUnsupported: BalancedLine(feed0.p, feed0.n, JC1, JC2): a BalancedLine is a four-terminal conductor pair; Si
+  ssn         1  SsnUnsupported: 8 feedpoints: SimNEC's cascade has one GENERATOR, so the deck's relative drive phasing would b
+  ssn         1  SsnUnsupported: node 'driver' has 2 onward series branches; SimNEC's circuit is a single generator→antenna cas
+  ssn         1  SsnUnsupported: branch(es) hang off the generator→antenna cascade: ['TwoPort(front, rear)']; SimNEC's circuit 
+  ssn         1  SsnUnsupported: branch(es) hang off the generator→antenna cascade: ['TL(rear, front)']; SimNEC's circuit is a 
+  ssn         1  SsnUnsupported: branch(es) hang off the generator→antenna cascade: ['TL(feed_a, feed_b)']; SimNEC's circuit is
+  ssn         1  SsnUnsupported: branch(es) hang off the generator→antenna cascade: ['TL(feed, rear)']; SimNEC's circuit is a s
+  ssn         1  SsnUnsupported: branch(es) hang off the generator→antenna cascade: ['TL(d0, d1)', 'TL(d1, d2)', 'TL(d2, d3)', 
+  ssn         1  SsnUnsupported: balun.Transformer(bal, feed): only the IDEAL transformer maps to TRANSFORMER2 (Mdl ideal); win
+  ssn         1  SsnUnsupported: branch(es) hang off the generator→antenna cascade: ['TL(feed0, feed1)', 'TL(feed1, feed2)', 'T
+  ssn         1  NotImplementedError: PyNEC: wire 4 uses the graded-mesh spelling (GradedSegments), which only the momwire engi
+  ssn         1  NotImplementedError: PyNEC: wire 1 uses the graded-mesh spelling (GradedSegments), which only the momwire engi
+  ssn         1  SsnUnsupported: node 'rig' has 2 onward series branches; SimNEC's circuit is a single generator→antenna cascad
+  ssn         1  SsnUnsupported: branch(es) hang off the generator→antenna cascade: ['Shunt(stub_2)', 'Shunt(stub_3)', 'TL(feed
+  ssn         1  SsnUnsupported: tuner.FloatingBalun(rig, tuner.sL, tuner.sR): a FloatingBalun's secondary is a genuinely float
+  ssn         1  SsnUnsupported: FloatingBalun(tuner, liL, liR): a FloatingBalun's secondary is a genuinely floating differenti
+  ssn         1  SsnUnsupported: box.Autotransformer(tap, ant): the autotransformer is a coupled-inductor model (issue #594), n
+  ssn         1  SsnUnsupported: unun.Transformer(pri, ant): only the IDEAL transformer maps to TRANSFORMER2 (Mdl ideal); windi
+  ssn         1  SsnUnsupported: node 'junction' has 2 onward series branches; SimNEC's circuit is a single generator→antenna c
+  ssn         1  SsnUnsupported: port 'eA1' is a junction-node port (PortAtEnd, a shunt attachment at a node), which the SimNEC
+  ssn         1  SsnUnsupported: branch(es) hang off the generator→antenna cascade: ['TL(p1_a, p1_b)', 'TL(p2_a, p2_b)', 'TL(p3
+  ssn         1  SsnUnsupported: feed port 'ant' is a distributed (finite-gap) port (issue #477); the NEC block's EX card is a 
+  ssn         1  SsnUnsupported: TouchstoneLoad(nt1a): no SimNEC element mapping (yet)
+  ssn         1  SsnUnsupported: the source at knot 'feed' is not the design's one voltage source; SimNEC's block has one gener
+  ssn         1  SsnUnsupported: Admittance(tl1b): no SimNEC element mapping (yet)
+
+Every red cell (rejected, or beyond 1e-4), worst first:
+  ezfx.W6NBC_40m_Vert_2El_OVF                ez-nec5+xq licensed rejects        inf z=None PARSITCM: INPUT ERROR - INVALID NUMBER AT REAL POSITION 4
+  ezfx.W6NBC_40m_Vert_2El_OVF                ez-nec5   licensed rejects        inf z=None PARSITCM: INPUT ERROR - INVALID NUMBER AT REAL POSITION 4
+  ezfx.W6NBC_40m_Vert_2El_OVF                ez-nec5   launcher rejects        inf z=None ***** NEC ERROR - this deck asks for nothing: it carries neither an RP nor an XQ card, so there is no run to report
+  ezfx.W6NBC_40m_Vert_2El_OVF                ez-nec4+xq launcher rejects        inf z=None ***** NEC ERROR - NT with an interposed FR card between it and an earlier network card is not supported by this engine (momwire#456): NEC si
+  ezfx.W6NBC_40m_Vert_2El_OVF                ez-nec4   licensed rejects        inf z=None NEC2Error: no ANTENNA INPUT PARAMETERS in NEC-2 printout; tail: T LINE 18  EX   6    9    3    0  1.41421E+00  0.00000E+00  0.00000E+00  0.0
+  ezfx.W6NBC_40m_Vert_2El_OVF                ez-nec4   launcher rejects        inf z=None ***** NEC ERROR - NT with an interposed FR card between it and an earlier network card is not supported by this engine (momwire#456): NEC si
+  ezfx.W6NBC_40m_Vert_2El_OVF                ez-nec2+xq launcher rejects        inf z=None ERROR: EX type 6 is not a voltage source; this engine drives EX 0 only
+  ezfx.W6NBC_40m_Vert_2El_OVF                ez-nec2   launcher rejects        inf z=None ERROR: EX type 6 is not a voltage source; this engine drives EX 0 only
+  ezfx.K6STI-RX-Loop                         ez-nec5   licensed rejects        inf z=None NEC5Error: no ANTENNA INPUT PARAMETERS in NEC-5 printout; tail: T LINE  4  FR   0    1    0    0  3.80000E+00  0.00000E+00  0.00000E+00  0.0
+  ezfx.K6STI-RX-Loop                         ez-nec5   launcher rejects        inf z=None ***** NEC ERROR - this deck asks for nothing: it carries neither an RP nor an XQ card, so there is no run to report
+  ezfx.K6STI-RX-Loop                         ez-nec4   licensed rejects        inf z=None NEC2Error: no ANTENNA INPUT PARAMETERS in NEC-2 printout; tail: T LINE  4  FR   0    1    0    0  3.80000E+00  0.00000E+00  0.00000E+00  0.0
+  ezfx.K6STI-RX-Loop                         ez-nec4   launcher rejects        inf z=None ***** NEC ERROR - a deck with no execute card is not served by this engine's NEC-4.2 printout: no captured NEC-4.2 printout shows how it pri
+  ezfx.K6STI-RX-Loop                         ez-nec2+xq launcher rejects        inf z=None ERROR: EX type 6 is not a voltage source; this engine drives EX 0 only
+  ezfx.K6STI-RX-Loop                         ez-nec2   launcher rejects        inf z=None ERROR: EX type 6 is not a voltage source; this engine drives EX 0 only
+  ezfx.Basic-NEC5-Dipole-40m                 ez-nec5   licensed rejects        inf z=None NEC5Error: no ANTENNA INPUT PARAMETERS in NEC-5 printout; tail: T LINE  2  FR   0    1    0    0  7.15000E+00  0.00000E+00  0.00000E+00  0.0
+  ezfx.Basic-NEC5-Dipole-40m                 ez-nec5   launcher rejects        inf z=None ***** NEC ERROR - this deck asks for nothing: it carries neither an RP nor an XQ card, so there is no run to report
+  ezfx.Basic-NEC5-Dipole-40m                 ez-nec4   licensed rejects        inf z=None NEC2Error: no ANTENNA INPUT PARAMETERS in NEC-2 printout; tail: T LINE  2  FR   0    1    0    0  7.15000E+00  0.00000E+00  0.00000E+00  0.0
+  ezfx.Basic-NEC5-Dipole-40m                 ez-nec4   launcher rejects        inf z=None ***** NEC ERROR - a deck with no execute card is not served by this engine's NEC-4.2 printout: no captured NEC-4.2 printout shows how it pri
+  ezfx.Basic-NEC5-Dipole-40m                 ez-nec2+xq launcher rejects        inf z=None ERROR: EX type 6 is not a voltage source; this engine drives EX 0 only
+  ezfx.Basic-NEC5-Dipole-40m                 ez-nec2   launcher rejects        inf z=None ERROR: EX type 6 is not a voltage source; this engine drives EX 0 only
+  ezfx.Basic-NEC5-DLoop-Vert-Inv             ez-nec5   licensed rejects        inf z=None NEC5Error: no ANTENNA INPUT PARAMETERS in NEC-5 printout; tail: T LINE  6  FR   0    1    0    0  3.60000E+00  0.00000E+00  0.00000E+00  0.0
+  ezfx.Basic-NEC5-DLoop-Vert-Inv             ez-nec5   launcher rejects        inf z=None ***** NEC ERROR - this deck asks for nothing: it carries neither an RP nor an XQ card, so there is no run to report
+  ezfx.Basic-NEC5-DLoop-Vert-Inv             ez-nec4   licensed rejects        inf z=None NEC2Error: no ANTENNA INPUT PARAMETERS in NEC-2 printout; tail: T LINE  6  FR   0    1    0    0  3.60000E+00  0.00000E+00  0.00000E+00  0.0
+  ezfx.Basic-NEC5-DLoop-Vert-Inv             ez-nec4   launcher rejects        inf z=None ***** NEC ERROR - a deck with no execute card is not served by this engine's NEC-4.2 printout: no captured NEC-4.2 printout shows how it pri
+  ezfx.Basic-NEC5-DLoop-Vert-Inv             ez-nec2+xq launcher rejects        inf z=None ERROR: EX type 6 is not a voltage source; this engine drives EX 0 only
+  ezfx.Basic-NEC5-DLoop-Vert-Inv             ez-nec2   launcher rejects        inf z=None ERROR: EX type 6 is not a voltage source; this engine drives EX 0 only
+  ezfx.40m-Dipole                            ez-nec5   licensed rejects        inf z=None NEC5Error: no ANTENNA INPUT PARAMETERS in NEC-5 printout; tail: T LINE  2  FR   0    1    0    0  7.15000E+00  0.00000E+00  0.00000E+00  0.0
+  ezfx.40m-Dipole                            ez-nec5   launcher rejects        inf z=None ***** NEC ERROR - this deck asks for nothing: it carries neither an RP nor an XQ card, so there is no run to report
+  ezfx.40m-Dipole                            ez-nec4   licensed rejects        inf z=None NEC2Error: no ANTENNA INPUT PARAMETERS in NEC-2 printout; tail: T LINE  2  FR   0    1    0    0  7.15000E+00  0.00000E+00  0.00000E+00  0.0
+  ezfx.40m-Dipole                            ez-nec4   launcher rejects        inf z=None ***** NEC ERROR - a deck with no execute card is not served by this engine's NEC-4.2 printout: no captured NEC-4.2 printout shows how it pri
+  ezfx.40m-Dipole                            ez-nec2+xq launcher rejects        inf z=None ERROR: EX type 6 is not a voltage source; this engine drives EX 0 only
+  ezfx.40m-Dipole                            ez-nec2   launcher rejects        inf z=None ERROR: EX type 6 is not a voltage source; this engine drives EX 0 only
+  ezfx.20m-2-Dipoles-1-CF                    ez-nec5   licensed rejects        inf z=None NEC5Error: no ANTENNA INPUT PARAMETERS in NEC-5 printout; tail: T LINE  8  GN   0    0    0    0  1.30000E+01  5.00000E-03  0.00000E+00  0.0
+  ezfx.20m-2-Dipoles-1-CF                    ez-nec5   launcher rejects        inf z=None ***** NEC ERROR - this deck asks for nothing: it carries neither an RP nor an XQ card, so there is no run to report
+  ezfx.20m-2-Dipoles-1-CF                    ez-nec4+xq launcher rejects        inf z=None ***** NEC ERROR - NT with an interposed FR card between it and an earlier network card is not supported by this engine (momwire#456): NEC si
+  ezfx.20m-2-Dipoles-1-CF                    ez-nec4   licensed rejects        inf z=None NEC2Error: no ANTENNA INPUT PARAMETERS in NEC-2 printout; tail: T LINE  8  GN   2    0    0    0  1.30000E+01  5.00000E-03  0.00000E+00  0.0
+  ezfx.20m-2-Dipoles-1-CF                    ez-nec4   launcher rejects        inf z=None ***** NEC ERROR - NT with an interposed FR card between it and an earlier network card is not supported by this engine (momwire#456): NEC si
+  ezfx.20m-2-Dipoles-1-CF                    ez-nec2+xq launcher rejects        inf z=None ERROR: EX type 6 is not a voltage source; this engine drives EX 0 only
+  ezfx.20m-2-Dipoles-1-CF                    ez-nec2   launcher rejects        inf z=None ERROR: EX type 6 is not a voltage source; this engine drives EX 0 only
+  ezfx.20m-10m-GP-WA7ARK                     ez-nec5   licensed rejects        inf z=None NEC5Error: no ANTENNA INPUT PARAMETERS in NEC-5 printout; tail: T LINE 12  FR   0    1    0    0  2.85000E+01  0.00000E+00  0.00000E+00  0.0
+  ezfx.20m-10m-GP-WA7ARK                     ez-nec5   launcher rejects        inf z=None ***** NEC ERROR - this deck asks for nothing: it carries neither an RP nor an XQ card, so there is no run to report
+  ezfx.20m-10m-GP-WA7ARK                     ez-nec4   licensed rejects        inf z=None NEC2Error: no ANTENNA INPUT PARAMETERS in NEC-2 printout; tail: T LINE 12  FR   0    1    0    0  2.85000E+01  0.00000E+00  0.00000E+00  0.0
+  ezfx.20m-10m-GP-WA7ARK                     ez-nec4   launcher rejects        inf z=None ***** NEC ERROR - a deck with no execute card is not served by this engine's NEC-4.2 printout: no captured NEC-4.2 printout shows how it pri
+  ezfx.20m-10m-GP-WA7ARK                     ez-nec2+xq launcher rejects        inf z=None ERROR: EX type 6 is not a voltage source; this engine drives EX 0 only
+  ezfx.20m-10m-GP-WA7ARK                     ez-nec2   launcher rejects        inf z=None ERROR: EX type 6 is not a voltage source; this engine drives EX 0 only
+  ez.vfeed_tl_stub_mininec                   ez-nec5   licensed rejects        inf z=None NEC5Error: no ANTENNA INPUT PARAMETERS in NEC-5 printout; tail: T LINE  4  FR   0    1    0    0  1.42000E+01  0.00000E+00  0.00000E+00  0.0
+  ez.vfeed_tl_stub_mininec                   ez-nec5   launcher rejects        inf z=None ***** NEC ERROR - this deck asks for nothing: it carries neither an RP nor an XQ card, so there is no run to report
+  ez.vfeed_tl_stub_mininec                   ez-nec4   licensed rejects        inf z=None NEC2Error: no ANTENNA INPUT PARAMETERS in NEC-2 printout; tail: T LINE  5  GN   1    0    0    0  0.00000E+00  0.00000E+00  0.00000E+00  0.0
+  ez.vfeed_tl_stub_mininec                   ez-nec4   launcher rejects        inf z=None ***** NEC ERROR - a deck with no execute card is not served by this engine's NEC-4.2 printout: no captured NEC-4.2 printout shows how it pri
+  ez.vfeed_tl_stub_mininec                   ez-nec2   launcher rejects        inf z=None ERROR: deck has no EX card - nothing drives the structure
+  ez.vfeed_lnet                              ez-nec5   licensed rejects        inf z=None NEC5Error: no ANTENNA INPUT PARAMETERS in NEC-5 printout; tail: T LINE  3  GN  -1    0    0    0  0.00000E+00  0.00000E+00  0.00000E+00  0.0
+  ez.vfeed_lnet                              ez-nec5   launcher rejects        inf z=None ***** NEC ERROR - this deck asks for nothing: it carries neither an RP nor an XQ card, so there is no run to report
+  ez.vfeed_lnet                              ez-nec4   licensed rejects        inf z=None NEC2Error: no ANTENNA INPUT PARAMETERS in NEC-2 printout; tail: T LINE  3  GN  -1    0    0    0  0.00000E+00  0.00000E+00  0.00000E+00  0.0
+  ez.vfeed_lnet                              ez-nec4   launcher rejects        inf z=None ***** NEC ERROR - a deck with no execute card is not served by this engine's NEC-4.2 printout: no captured NEC-4.2 printout shows how it pri
+  ez.vfeed_lnet                              ez-nec2   launcher rejects        inf z=None ERROR: deck has no EX card - nothing drives the structure
+  ez.series_c_feed                           ez-nec5   licensed rejects        inf z=None NEC5Error: no ANTENNA INPUT PARAMETERS in NEC-5 printout; tail: T LINE  2  FR   0    1    0    0  1.42000E+01  0.00000E+00  0.00000E+00  0.0
+  ez.series_c_feed                           ez-nec5   launcher rejects        inf z=None ***** NEC ERROR - this deck asks for nothing: it carries neither an RP nor an XQ card, so there is no run to report
+  ez.series_c_feed                           ez-nec4   licensed rejects        inf z=None NEC2Error: no ANTENNA INPUT PARAMETERS in NEC-2 printout; tail: T LINE  2  FR   0    1    0    0  1.42000E+01  0.00000E+00  0.00000E+00  0.0
+  ez.series_c_feed                           ez-nec4   launcher rejects        inf z=None ***** NEC ERROR - a deck with no execute card is not served by this engine's NEC-4.2 printout: no captured NEC-4.2 printout shows how it pri
+  ez.series_c_feed                           ez-nec2   launcher rejects        inf z=None ERROR: deck has no EX card - nothing drives the structure
+  ez.parallel_load                           ez-nec5   licensed rejects        inf z=None NEC5Error: no ANTENNA INPUT PARAMETERS in NEC-5 printout; tail: T LINE  2  FR   0    1    0    0  1.42000E+01  0.00000E+00  0.00000E+00  0.0
+  ez.parallel_load                           ez-nec5   launcher rejects        inf z=None ***** NEC ERROR - this deck asks for nothing: it carries neither an RP nor an XQ card, so there is no run to report
+  ez.parallel_load                           ez-nec4   licensed rejects        inf z=None NEC2Error: no ANTENNA INPUT PARAMETERS in NEC-2 printout; tail: T LINE  2  FR   0    1    0    0  1.42000E+01  0.00000E+00  0.00000E+00  0.0
+  ez.parallel_load                           ez-nec4   launcher rejects        inf z=None ***** NEC ERROR - a deck with no execute card is not served by this engine's NEC-4.2 printout: no captured NEC-4.2 printout shows how it pri
+  ez.parallel_load                           ez-nec2   launcher rejects        inf z=None ERROR: deck has no EX card - nothing drives the structure
+  ezfx.20m-2-Dipoles-1-CF                    ez-nec5+xq launcher              0.989 z=[[0.5, 0.0]] 
+  ez.vfeed_lnet                              ez-nec2+xq launcher              0.986 z=[[1.0, -3.045e-16]] 
+  ez.vfeed_lnet                              ez-nec4+xq launcher              0.986 z=[[1.0, -3.08277e-16]] 
+  ez.vfeed_lnet                              ez-nec4+xq licensed              0.986 z=[[1.0, -3.86615e-16]] 
+  ez.vfeed_lnet                              ez-nec5+xq launcher              0.986 z=[[1.0, 0.0]] 
+  ez.vfeed_lnet                              ez-nec5+xq licensed              0.985 z=[[1.0, -2.0609e-16]] 
+  ezfx.20m-10m-GP-WA7ARK                     ez-nec5+xq launcher              0.982 z=[[1.0, 0.0]] 
+  ezfx.20m-10m-GP-WA7ARK                     ez-nec5+xq licensed              0.981 z=[[1.0, -2.5478e-16]] 
+  ezfx.20m-10m-GP-WA7ARK                     ez-nec4+xq launcher               0.98 z=[[1.0, -3.39873e-16]] 
+  ezfx.W6NBC_40m_Vert_2El_OVF                ez-nec4+xq licensed              0.979 z=[[1.0, -3.09412e-16]] 
+  ezfx.20m-10m-GP-WA7ARK                     ez-nec4+xq licensed              0.979 z=[[1.0, -4.33218e-16]] 
+  ezfx.20m-2-Dipoles-1-CF                    ez-nec4+xq licensed              0.977 z=[[1.0, -5.585e-16]] 
+  ezfx.20m-2-Dipoles-1-CF                    ez-nec5+xq licensed              0.977 z=[[1.0, -2.5477e-16]] 
+  ez.series_c_feed                           ez-nec4+xq licensed              0.976 z=[[73.1998, 7.74396]] 
+  ezfx.W6NBC_40m_Vert_2El_OVF                ez-nec5+xq launcher              0.972 z=[[1.0, 0.0]] 
+  ez.series_c_feed                           ez-nec5+xq licensed              0.949 z=[[72.464, 0.7624]] 
+  ez.parallel_load                           ez-nec5+xq licensed              0.914 z=[[72.551, 0.75456]] 
+  ez.parallel_load                           ez-nec4+xq licensed              0.888 z=[[73.3011, 7.73506]] 
+  ez.parallel_load                           ez-nec2+xq launcher              0.194 z=[[105.13, 262.82]] 
+  ez.parallel_load                           ez-nec4+xq launcher              0.165 z=[[105.129, 262.818]] 
+  ezfx.40m-Dipole                            ez-nec5+xq licensed             0.0377 z=[[72.754, -21.551]] 
+  ezfx.40m-Dipole                            ez-nec5+xq launcher             0.0194 z=[[75.532, -4.2641]] 
+  ezfx.K6STI-RX-Loop                         ez-nec4+xq licensed             0.0132 z=[[9.22588, 801.438]] 
+  ezfx.K6STI-RX-Loop                         ez-nec4+xq launcher             0.0108 z=[[8.55438, 766.216]] 
+  ezfx.K6STI-RX-Loop                         ez-nec5+xq licensed            0.00949 z=[[8.6485, 770.91]] 
+  ezfx.K6STI-RX-Loop                         ez-nec5+xq launcher            0.00929 z=[[8.686, 771.37]] 
+  ez.vfeed_tl_stub_mininec                   ez-nec2+xq launcher              0.008 z=[[45.454, -19.44]] 
+  ezfx.Basic-NEC5-DLoop-Vert-Inv             ez-nec4+xq licensed             0.0027 z=[[79.4225, -49.4417]] 
+  ezfx.Basic-NEC5-DLoop-Vert-Inv             ez-nec4+xq launcher            0.00259 z=[[79.3873, -49.3603]] 
+  ez.series_c_feed                           ez-nec4+xq launcher            0.00181 z=[[73.2498, -203.063]] 
+  ez.series_c_feed                           ez-nec2+xq launcher            0.00181 z=[[73.251, -203.06]] 
+  cat.wire.edz                               nec5-net  launcher            0.00012 z=[[53.899, 0.72365]] 
+  ez.parallel_load                           ez-nec5+xq launcher           0.000115 z=[[101.82, 229.95]] 
+
+Fields over 20 characters:
+  cat.wire.efhw_autotransformer              nec5-net   21 ['-0.000565435599050987']
+  ez.vfeed_tl_stub_mininec                   ez-nec2    21 ['-0.003008225247520827']
+  ez.vfeed_tl_stub_mininec                   ez-nec2+xq  21 ['-0.003008225247520827']
+  ez.vfeed_tl_stub_mininec                   ez-nec4    21 ['-0.003008225247520827']
+  ez.vfeed_tl_stub_mininec                   ez-nec4+xq  21 ['-0.003008225247520827']
+  ez.vfeed_tl_stub_mininec                   ez-nec5    21 ['-0.003008225247520827']
+  ez.vfeed_tl_stub_mininec                   ez-nec5+xq  21 ['-0.003008225247520827']
+  ez.series_c_feed                           ez-nec2    21 ['5.310000009139948e-11']
+  ez.series_c_feed                           ez-nec2+xq  21 ['5.310000009139948e-11']
+  ez.series_c_feed                           ez-nec4    21 ['5.310000009139948e-11']
+  ez.series_c_feed                           ez-nec4+xq  21 ['5.310000009139948e-11']
+  ez.series_c_feed                           ez-nec5    21 ['5.310000009139948e-11']
+  ez.series_c_feed                           ez-nec5+xq  21 ['5.310000009139948e-11']
+  ez.parallel_load                           ez-nec2    21 ['5.554012774229381e-05', '-0.003332407664537629']
+  ez.parallel_load                           ez-nec2+xq  21 ['5.554012774229381e-05', '-0.003332407664537629']
+  ez.parallel_load                           ez-nec4    21 ['5.554012774229381e-05', '-0.003332407664537629']
+  ez.parallel_load                           ez-nec4+xq  21 ['5.554012774229381e-05', '-0.003332407664537629']
+  ez.parallel_load                           ez-nec5    21 ['5.554012774229381e-05', '-0.003332407664537629']
+  ez.parallel_load                           ez-nec5+xq  21 ['5.554012774229381e-05', '-0.003332407664537629']
+  ezfx.W6NBC_40m_Vert_2El_OVF                ez-nec2    22 ['1.6699999832781032e-05', '1.6699999832781032e-05']
+  ezfx.W6NBC_40m_Vert_2El_OVF                ez-nec2+xq  22 ['1.6699999832781032e-05', '1.6699999832781032e-05']
+  ezfx.W6NBC_40m_Vert_2El_OVF                ez-nec4    22 ['1.6699999832781032e-05', '1.6699999832781032e-05']
+  ezfx.W6NBC_40m_Vert_2El_OVF                ez-nec4+xq  22 ['1.6699999832781032e-05', '1.6699999832781032e-05']
+  ezfx.W6NBC_40m_Vert_2El_OVF                ez-nec5    22 ['1.6699999832781032e-05', '1.6699999832781032e-05']
+  ezfx.W6NBC_40m_Vert_2El_OVF                ez-nec5+xq  22 ['1.6699999832781032e-05', '1.6699999832781032e-05']
