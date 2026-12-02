@@ -698,16 +698,19 @@ class DeckGate:
             raise DeckBusy(self.busy_message(wait))
         return False
 
-    def budget_message(self) -> str:
+    def budget_message(self, what: str = "deck") -> str:
         return (
-            f"This deck took longer than the hosted server's "
+            f"This {what} took longer than the hosted server's "
             f"{self.settings.budget_s:g} s solve budget, so the solve was stopped; "
             f"{RUN_LOCALLY}."
         )
 
-    def translate(self, dog: _Watchdog | None, exc: BaseException) -> BaseException:
+    def translate(
+        self, dog: _Watchdog | None, exc: BaseException, what: str = "deck"
+    ) -> BaseException:
         """``exc`` as the caller should see it: an abort the watchdog caused
-        is the budget's message, anything else passes through."""
+        is the budget's message (naming ``what`` was stopped), anything else
+        passes through."""
         import momwire
 
         # A native kernel's raw abort (the server's `_shed` maps it to
@@ -717,7 +720,7 @@ class DeckGate:
         )
         if dog is not None and dog.fired and aborted:
             _refused("deck_watchdog")
-            return DeckBudgetExceeded(self.budget_message())
+            return DeckBudgetExceeded(self.budget_message(what))
         return exc
 
     @asynccontextmanager
@@ -761,6 +764,33 @@ class DeckGate:
                 self._release()
 
 
+def wire_census(wires) -> tuple[int, int]:
+    """``(wires, segments)`` of a meshed build: what the opened-deck structure
+    caps count. A wire whose ``n_seg`` is a graded mesh counts its parts."""
+    from antennaknobs.wire_catalog import as_wire
+
+    n_seg = 0
+    for t in wires:
+        seg = as_wire(t).n_seg
+        n_seg += seg if isinstance(seg, int) else sum(getattr(seg, "counts", (0,)))
+    return len(wires), n_seg
+
+
+def check_census(wires, settings: DeckSettings, prefix: str, what: str) -> None:
+    """`DeckError` when a build is over the opened-deck structure caps
+    (``max_wires``, ``max_segments``): the check a design that builds its own
+    wires (a design .py, a block program) gets on every build, where a deck's
+    cards are checked before they build (`nec_import.GeometryLimits`)."""
+    n_wires, n_seg = wire_census(wires)
+    if n_wires > settings.max_wires or n_seg > settings.max_segments:
+        _refused("deck_cap")
+        raise DeckError(
+            f"{prefix}{n_wires} wires, {n_seg} segments is over the limit "
+            f"for {what} ({settings.max_wires} wires, {settings.max_segments} "
+            f"segments); {settings.bigger}"
+        )
+
+
 class DeckStore:
     """The parsed opened decks, an LRU by design key. ``register`` is the
     caller's hook that turns ``(key, builder class)`` into a registered
@@ -794,24 +824,11 @@ class DeckStore:
         """A design .py's builder: its code runs only in the sandbox
         (AK#2149); every build it hands back meets the opened-deck limits."""
         from antennaknobs.design_sandbox import Limits, SandboxError, sandboxed_builder
-        from antennaknobs.wire_catalog import as_wire
 
         st = self.settings
 
         def check(wires):
-            n_seg = 0
-            for t in wires:
-                seg = as_wire(t).n_seg
-                n_seg += (
-                    seg if isinstance(seg, int) else sum(getattr(seg, "counts", (0,)))
-                )
-            if len(wires) > st.max_wires or n_seg > st.max_segments:
-                _refused("deck_cap")
-                raise DeckError(
-                    f"{name}: {len(wires)} wires, {n_seg} segments is over the limit "
-                    f"for an opened design ({st.max_wires} wires, {st.max_segments} "
-                    f"segments); {st.bigger}"
-                )
+            check_census(wires, st, f"{name}: ", "an opened design")
 
         lim = Limits(max_source_bytes=st.max_py_bytes)
         try:
