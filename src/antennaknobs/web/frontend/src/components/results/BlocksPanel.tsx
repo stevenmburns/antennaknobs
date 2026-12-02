@@ -1,18 +1,25 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import type { SolveRequest } from "../../lib/api";
 import {
+  antennaProgram,
   BlocksRequestError,
   canonical,
+  chainItemKey,
+  chainItemOf,
   fetchTemplate,
   keyAtLine,
   listSavedDesigns,
   MINIMAL_STATION,
   normalizeProgram,
   openSavedDesign,
+  programChain,
+  registerProgram,
   renderProgram,
   saveProgram,
   solveProgram,
   traceProgram,
   wireNames,
+  withChain,
   type BlockErr,
   type OpenedDesign,
   type Program,
@@ -22,10 +29,11 @@ import {
 } from "../../lib/blocks";
 import { emptyProgram, freeName } from "../../lib/blockStore";
 import type { OrbitCamera, TraceResponse } from "../../lib/blocksTrace";
-import { fmtSwr, fmtZ } from "../../lib/stationRail";
+import { CHAIN_VERSION, fmtSwr, fmtZ, type StationChain } from "../../lib/stationRail";
 import { AuthoringView } from "../blocks/AuthoringView";
 import { DesignBar } from "../blocks/DesignBar";
 import { OutlineEditor } from "../blocks/OutlineEditor";
+import { StationPanel } from "./StationPanel";
 
 // The "Design with blocks" view (docs/design/block-builder.md, phase 2). One
 // program, v1 JSON, held here and edited in our own outline editor (Steve,
@@ -51,6 +59,16 @@ import { OutlineEditor } from "../blocks/OutlineEditor";
 // last program that compiled, and this view says they are behind. Opening a
 // saved design hands nothing over until it is edited: the session stays on
 // that file's design.
+//
+// An Antenna / Station switch beside it (AK#2399, Steve 2026-12-01: "we are
+// authoring the same design"): Station is the station rail (StationPanel,
+// the Station view's own pieces) for the program on screen, rail A being the
+// program's `station.chain`. A rail edit is a program edit, undone like any
+// other, and the program's Python is the rail's file (the antenna's class
+// and the rail's `Builder(Antenna)` in one .py), so the Python pane serves
+// both. The rail solves the program's antenna, the program without its
+// chain, registered as a design of its own (`blocks.<hash12>`), on the
+// session's solve request (its engine, ground and knobs).
 
 const DEBOUNCE_MS = 300;
 const HISTORY = 100;
@@ -71,6 +89,10 @@ export type BlocksContext = {
    *  view is on screen, for room beside the outline. */
   focus?: boolean;
   onFocus?: (on: boolean) => void;
+  /** The session's solve request, which the Station pane's rail posts with
+   *  the program's antenna as its design. Absent: a request with only the
+   *  design, solved at the server's defaults. */
+  buildRequest?: () => SolveRequest;
 };
 
 /** Where the view's working copy is kept between mounts (the session). */
@@ -105,6 +127,7 @@ export function BlocksPanel({
       onCompiled={context.onCompiled}
       focus={context.focus ?? false}
       onFocus={context.onFocus}
+      buildRequest={context.buildRequest}
     />
   );
   return fill ? body : (
@@ -144,6 +167,7 @@ export function BlocksView({
   onCompiled,
   focus = false,
   onFocus,
+  buildRequest,
 }: {
   initial?: Program;
   design?: string | null;
@@ -152,6 +176,7 @@ export function BlocksView({
   onCompiled?: ((program: Program) => void) | undefined;
   focus?: boolean;
   onFocus?: ((on: boolean) => void) | undefined;
+  buildRequest?: (() => SolveRequest) | undefined;
 }) {
   const [kept] = useState(() => (initial ? null : (draft?.get() ?? null)));
   const [hist, setHist] = useState<History | null>(
@@ -180,6 +205,13 @@ export function BlocksView({
     null,
   );
   const [sidePane, setSidePane] = useState<"3d" | "python">("3d");
+  const [subject, setSubject] = useState<"antenna" | "station">("antenna");
+  // The Station pane's antenna: the program without its chain, registered
+  // (`blocks.<hash12>`), with the canonical form it was registered from.
+  // Kept while a later edit has errors, so the rail stays on the last
+  // antenna that compiled; `antennaBad` says the one on screen did not.
+  const [antenna, setAntenna] = useState<{ key: string; program: Program; src: string } | null>(null);
+  const [antennaBad, setAntennaBad] = useState<string | null>(null);
   const [failure, setFailure] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   // The program (its canonical key) the render, solve or failure on screen
@@ -396,6 +428,37 @@ export function BlocksView({
     };
   }, [key]);
 
+  const antennaSrc = program ? canonical(antennaProgram(program)) : null;
+  useEffect(() => {
+    if (subject !== "station" || !antennaSrc || antenna?.src === antennaSrc) return;
+    const controller = new AbortController();
+    const t = setTimeout(() => {
+      const p = JSON.parse(antennaSrc) as Program;
+      registerProgram(p, controller.signal)
+        .then((r) => {
+          if (controller.signal.aborted) return;
+          if (r.key) {
+            setAntenna({ key: r.key, program: p, src: antennaSrc });
+            setAntennaBad(null);
+          } else {
+            setAntennaBad(antennaSrc);
+          }
+        })
+        .catch((e: unknown) => {
+          if (controller.signal.aborted) return;
+          setAntennaBad(antennaSrc);
+          say(e);
+        });
+    }, DEBOUNCE_MS);
+    return () => {
+      clearTimeout(t);
+      controller.abort();
+    };
+    // `antenna` is read for its src only; a registration it answers must
+    // not re-run this.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [subject, antennaSrc]);
+
   // Compile errors when there are any (the solve then has the same ones),
   // else the solve's: one block's or the whole design's.
   const errorList: BlockErr[] = useMemo(() => {
@@ -455,6 +518,45 @@ export function BlocksView({
     else undo();
   };
   const editorProps = { program, onChange: change, selected, onSelect: setSelected, errors };
+  const chain: StationChain = programChain(program) ?? { version: CHAIN_VERSION, rig: "rig", items: [] };
+  // A rail edit is a program edit: one more step of the undo history.
+  const onRailChain = (c: StationChain) => change(withChain(program, c));
+  const stationPane = (
+    <div className="blocks-station-pane">
+      {antennaBad === antennaSrc && (
+        <div className="station-meta blocks-stale" role="status">
+          {antenna
+            ? "The program has errors (on their blocks); the station is on the last antenna that compiled."
+            : "The station needs a program that compiles; its errors are on their blocks."}
+        </div>
+      )}
+      {antenna ? (
+        <StationPanel
+          station={{
+            geometry: antenna.key,
+            // The session's request on the program's antenna. A measurement
+            // plane is the session design's own, and the antenna has no
+            // network to cut.
+            buildRequest: () => {
+              const req: Record<string, unknown> = { ...(buildRequest ? buildRequest() : {}) };
+              delete req.plane;
+              return { ...req, geometry: antenna.key, _blocks: antenna.program } as unknown as SolveRequest;
+            },
+            program: {
+              chain,
+              onChain: onRailChain,
+              selected: chainItemOf(selected),
+              onSelect: (i) => setSelected(i === null ? null : chainItemKey(i)),
+            },
+          }}
+          size={0}
+          fill
+        />
+      ) : (
+        antennaBad !== antennaSrc && <div className="station-empty">Opening the station…</div>
+      )}
+    </div>
+  );
   const stationErrors = [...errors].filter(([k]) => k.startsWith("/station"));
   // The design's own errors (block_id "/": a refusal from the pipeline after
   // the blocks, or the design's fields) sit on the design header.
@@ -582,17 +684,35 @@ export function BlocksView({
       <div className="blocks-work">
         {outline}
         <div className="blocks-work-side">
-          <div className="station-tabs blocks-side-switch" role="tablist" aria-label="Drawing or code">
-            <button role="tab" className={sidePane === "3d" ? "active" : undefined} aria-selected={sidePane === "3d"} onClick={() => setSidePane("3d")}>
-              3-D
-            </button>
-            <button role="tab" className={sidePane === "python" ? "active" : undefined} aria-selected={sidePane === "python"} onClick={() => setSidePane("python")}>
-              Python
-            </button>
+          <div className="blocks-side-switches">
+            <div className="station-tabs blocks-side-switch" role="tablist" aria-label="Antenna or station">
+              <button role="tab" className={subject === "antenna" ? "active" : undefined} aria-selected={subject === "antenna"} onClick={() => setSubject("antenna")}>
+                Antenna
+              </button>
+              <button role="tab" className={subject === "station" ? "active" : undefined} aria-selected={subject === "station"} onClick={() => setSubject("station")}>
+                Station
+              </button>
+            </div>
+            <div className="station-tabs blocks-side-switch" role="tablist" aria-label="Drawing or code">
+              <button role="tab" className={sidePane === "3d" ? "active" : undefined} aria-selected={sidePane === "3d"} onClick={() => setSidePane("3d")}>
+                {subject === "station" ? "Rail" : "3-D"}
+              </button>
+              <button role="tab" className={sidePane === "python" ? "active" : undefined} aria-selected={sidePane === "python"} onClick={() => setSidePane("python")}>
+                Python
+              </button>
+            </div>
           </div>
-          <div className="blocks-side-pane" hidden={sidePane !== "3d"}>
+          <div className="blocks-side-pane" hidden={sidePane !== "3d" || subject !== "antenna"}>
             {authoring}
           </div>
+          {/* Mounted while Station is chosen: its rails (A/B, the gallery)
+              last across the Rail / Python switch, and nothing solves the
+              station while the antenna is on screen. */}
+          {subject === "station" && (
+            <div className="blocks-side-pane" hidden={sidePane !== "3d"}>
+              {stationPane}
+            </div>
+          )}
           <div className="blocks-side-pane" hidden={sidePane !== "python"}>
             {pythonPane}
           </div>
@@ -634,6 +754,7 @@ function StationRow({
                     onChange({
                       ...program,
                       station: {
+                        ...station,
                         drivers: station.drivers.map((x, k) => (k === i ? { ...x, wire: e.target.value } : x)),
                       },
                     })

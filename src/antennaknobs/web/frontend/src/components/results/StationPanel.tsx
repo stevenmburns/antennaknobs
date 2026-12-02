@@ -31,6 +31,20 @@ import {
 export type StationContext = {
   geometry: string;
   buildRequest: () => SolveRequest;
+  /** In Design with blocks (AK#2399): the program's own station, which rail
+   *  A is. Its chain comes from the program, and every edit to rail A goes
+   *  back to it (`onChain`), so the program holds the chain and its undo
+   *  holds the edits; rail B stays a comparison here. The program's Python
+   *  shows the rail's code, so this view does not; its selection (a chain
+   *  item) lights the box here. */
+  program?: ProgramStation;
+};
+
+export type ProgramStation = {
+  chain: StationChain;
+  onChain: (chain: StationChain) => void;
+  selected: number | null;
+  onSelect: (i: number | null) => void;
 };
 
 const RAIL_NAMES = ["A", "B"] as const;
@@ -62,7 +76,13 @@ export function StationPanel({
       </div>
     );
   }
-  const rail = <StationRail key={station.geometry} station={station} />;
+  // A program's rail follows its antenna through edits (the program is the
+  // one design); the Station view's starts afresh on another design.
+  const rail = station.program ? (
+    <StationRail station={station} />
+  ) : (
+    <StationRail key={station.geometry} station={station} />
+  );
   return fill ? rail : (
     <div className="station-box" style={{ width: size, height: size }}>
       {rail}
@@ -71,7 +91,8 @@ export function StationPanel({
 }
 
 function StationRail({ station }: { station: StationContext }) {
-  const [rails, setRails] = useState<(StationChain | null)[]>([null]);
+  const own = station.program ?? null;
+  const [rails, setRails] = useState<(StationChain | null)[]>([own ? own.chain : null]);
   const [active, setActive] = useState(0);
   const [data, setData] = useState<RenderResponse | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -92,6 +113,20 @@ function StationRail({ station }: { station: StationContext }) {
   const request = station.buildRequest();
   const requestJson = JSON.stringify(request);
   const railsJson = JSON.stringify(rails.map((c) => (c ? chainToJson(c) : null)));
+
+  // The program's chain moved (an undo, a redo, another design opened): rail
+  // A is it again. The server's frozen copy of the same chain (its names
+  // written in) is not a move, so it is compared as JSON and only on change.
+  // Adjusted while rendering (React's "storing information from previous
+  // renders"), so the rail never posts the chain it is leaving.
+  const ownJson = own ? chainToJson(own.chain) : null;
+  const [seenOwn, setSeenOwn] = useState(ownJson);
+  if (ownJson !== seenOwn) {
+    setSeenOwn(ownJson);
+    if (ownJson !== null && !(rails[0] && chainToJson(rails[0]) === ownJson)) {
+      setRails([JSON.parse(ownJson) as StationChain, ...rails.slice(1)]);
+    }
+  }
 
   useEffect(() => {
     fetchPalette()
@@ -141,9 +176,13 @@ function StationRail({ station }: { station: StationContext }) {
   const shown = data?.rails[active] ?? null;
   const litSpan = shown && lit !== null ? (shown.spans[lit] ?? null) : null;
   const chain = rails[active] ?? null;
+  // The chip lit: the one under the pointer, else the program's selection.
+  const litChip = lit ?? (own && active === 0 ? own.selected : null);
 
-  const setChain = (c: StationChain) =>
+  const setChain = (c: StationChain) => {
     setRails((rs) => rs.map((r, i) => (i === active ? c : r)));
+    if (own && active === 0) own.onChain(c);
+  };
 
   const openGallery = (title: string, what: { add: string } | { move: number }) => {
     if (!chain) return;
@@ -212,8 +251,10 @@ function StationRail({ station }: { station: StationContext }) {
           ) : (
             <button
               onClick={() => {
-                setRails((rs) => [rs[active]]);
+                const kept = rails[active];
+                setRails([kept]);
                 setActive(0);
+                if (own && active !== 0 && kept) own.onChain(kept);
               }}
             >
               Keep only {RAIL_NAMES[active]}
@@ -234,10 +275,13 @@ function StationRail({ station }: { station: StationContext }) {
 
       <Rail
         rail={shown}
-        lit={lit}
+        lit={litChip}
         onLight={setLit}
-        antennaLabel={`${ant.design} · ${ant.feed}`}
-        onMove={(i) => openGallery(`Move ${shown.chips[i].label}`, { move: i })}
+        antennaLabel={own ? ant.feed : `${ant.design} · ${ant.feed}`}
+        onMove={(i) => {
+          if (own && active === 0) own.onSelect(i);
+          openGallery(`Move ${shown.chips[i].label}`, { move: i });
+        }}
         onRemove={(i) => chain && setChain(withoutItem(chain, i))}
       />
       {shown.advisories.length > 0 && (
@@ -251,32 +295,34 @@ function StationRail({ station }: { station: StationContext }) {
       {data.rails.length === 2 && <Compare rails={data.rails} />}
 
       <div className="station-panes">
-        <section className="station-pane">
-          <h3>Python</h3>
-          <pre
-            className="station-code"
-            aria-label="Generated Python"
-            onMouseLeave={() => setLit(null)}
-          >
-            {shown.python.split("\n").map((ln, i) => {
-              const cls = [
-                shown.changed.includes(i) ? "changed" : "",
-                litSpan && litSpan[0] <= i && i <= litSpan[1] ? "lit" : "",
-              ]
-                .filter(Boolean)
-                .join(" ");
-              return (
-                <div
-                  key={i}
-                  className={cls || undefined}
-                  onMouseEnter={() => setLit(chipAtLine(shown.spans, i))}
-                >
-                  {ln || " "}
-                </div>
-              );
-            })}
-          </pre>
-        </section>
+        {!own && (
+          <section className="station-pane">
+            <h3>Python</h3>
+            <pre
+              className="station-code"
+              aria-label="Generated Python"
+              onMouseLeave={() => setLit(null)}
+            >
+              {shown.python.split("\n").map((ln, i) => {
+                const cls = [
+                  shown.changed.includes(i) ? "changed" : "",
+                  litSpan && litSpan[0] <= i && i <= litSpan[1] ? "lit" : "",
+                ]
+                  .filter(Boolean)
+                  .join(" ");
+                return (
+                  <div
+                    key={i}
+                    className={cls || undefined}
+                    onMouseEnter={() => setLit(chipAtLine(shown.spans, i))}
+                  >
+                    {ln || " "}
+                  </div>
+                );
+              })}
+            </pre>
+          </section>
+        )}
         <section className="station-pane">
           <h3>Schematic</h3>
           {shown.svg ? (
@@ -313,19 +359,21 @@ function StationRail({ station }: { station: StationContext }) {
         />
       )}
 
-      <details className="station-read">
-        <summary>Read a station file back onto rail {RAIL_NAMES[active]}</summary>
-        <textarea
-          aria-label="Station file"
-          value={readText}
-          onChange={(e) => setReadText(e.target.value)}
-          spellCheck={false}
-        />
-        <button onClick={onRead} disabled={!readText.trim()}>
-          Put on the rail
-        </button>
-        {readMsg && <div className="station-read-msg">{readMsg}</div>}
-      </details>
+      {!own && (
+        <details className="station-read">
+          <summary>Read a station file back onto rail {RAIL_NAMES[active]}</summary>
+          <textarea
+            aria-label="Station file"
+            value={readText}
+            onChange={(e) => setReadText(e.target.value)}
+            spellCheck={false}
+          />
+          <button onClick={onRead} disabled={!readText.trim()}>
+            Put on the rail
+          </button>
+          {readMsg && <div className="station-read-msg">{readMsg}</div>}
+        </details>
+      )}
     </div>
   );
 }

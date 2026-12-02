@@ -9,6 +9,7 @@
 import type { ExampleDescriptor } from "./params";
 import { apiFetch } from "./pin";
 import type { TraceResponse } from "./blocksTrace";
+import { chainFromData, chainToJson, type StationChain } from "./stationRail";
 
 export type Expr = number | string | { ref: string };
 export type Block = { block: string; id?: string; body?: Block[]; [k: string]: unknown };
@@ -24,7 +25,9 @@ export type Param = {
   id?: string;
 };
 export type Driver = { wire: string; at: string };
-export type Station = { drivers: Driver[] };
+/** `chain`: the station rail's chain from the rig to the one driver (AK#2399;
+ *  the server's `station_rail.check_chain` is the authority on it). */
+export type Station = { drivers: Driver[]; chain?: StationChain };
 export type Program = {
   block: "design";
   schema?: number;
@@ -434,6 +437,39 @@ export function normalizeProgram(p: Program): Program {
 /** The minimal station every new program starts with: one driver, on the
  *  centre of the wire named `feed`. */
 export const MINIMAL_STATION: Station = { drivers: [{ wire: "feed", at: "centre" }] };
+
+/** The program's station chain, or null when it has none. */
+export function programChain(p: Program): StationChain | null {
+  const c = p.station?.chain;
+  return c ? chainFromData(c) : null;
+}
+
+/** `p` with `chain` as its station's chain. An empty chain is no chain: the
+ *  rig on the driver, which saves and generates as a program that never had
+ *  one. */
+export function withChain(p: Program, chain: StationChain | null): Program {
+  const empty = !chain || chain.items.length === 0;
+  if (!p.station && empty) return p;
+  const station: Station = { ...(p.station ?? MINIMAL_STATION) };
+  delete station.chain;
+  if (empty) return { ...p, station };
+  return { ...p, station: { ...station, chain: JSON.parse(chainToJson(chain)) as StationChain } };
+}
+
+/** The antenna the station feeds: `p` without its chain. The station rail
+ *  solves this design and lays the chain on it. */
+export function antennaProgram(p: Program): Program {
+  return withChain(p, null);
+}
+
+/** The block key a chain item's lines carry in the render's spans. */
+export const chainItemKey = (i: number) => `/station/chain/items/${i}`;
+
+/** The chain item a block key names, or null. */
+export function chainItemOf(key: string | null): number | null {
+  const m = key ? /^\/station\/chain\/items\/(\d+)$/.exec(key) : null;
+  return m ? Number(m[1]) : null;
+}
 
 /** JSON with sorted keys: two programs are the same program when these are
  *  equal (the server's canonical_json). */
