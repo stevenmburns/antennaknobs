@@ -119,6 +119,9 @@ export interface MountDesignSessionOptions {
    *  undefined, which is a server predating it — the default, so most tests
    *  exercise the no-label render path without asking for it. */
   versionLabel?: string;
+  /** /capabilities' `blocks` (Design with blocks here: save, the
+   *  auto-solve size); omitted when undefined, a local workbench. */
+  blocks?: unknown;
   /** /capabilities' `can_save_studies` (AK#1757 step 7 unit 4); omitted
    *  from the payload when undefined, which is a server predating it. */
   canSaveStudies?: boolean;
@@ -204,6 +207,7 @@ export function mountDesignSession(opts: MountDesignSessionOptions = {}) {
     pickRuns = false,
     versionLabel,
     canSaveStudies,
+    blocks,
     soilRanges,
     slotSeeds = SERVED_SLOT_SEEDS,
     storage = {},
@@ -255,6 +259,7 @@ export function mountDesignSession(opts: MountDesignSessionOptions = {}) {
           ...(uiDefaults === undefined ? {} : { ui_defaults: uiDefaults }),
           ...(versionLabel === undefined ? {} : { version_label: versionLabel }),
           ...(canSaveStudies === undefined ? {} : { can_save_studies: canSaveStudies }),
+          ...(blocks === undefined ? {} : { blocks }),
           ...(soilRanges === undefined ? {} : { soil_ranges: soilRanges }),
         });
       if (path.startsWith("/examples"))

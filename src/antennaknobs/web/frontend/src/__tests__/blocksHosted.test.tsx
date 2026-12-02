@@ -1,8 +1,8 @@
 // Design with blocks on the hosted app: no Save (the server keeps no files),
 // Download .py and a share link instead; a page opened on a share link starts
 // on its program; and past the server's auto-solve size an edit waits for
-// Solve, saying how large the design is. Over a stubbed /blocks; the designs
-// are invented.
+// Solve, saying how large the design is. Over a stubbed /blocks, and the
+// whole workbench for the link; the designs are invented.
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { BlocksPanel, BlocksView } from "../components/results/BlocksPanel";
@@ -15,6 +15,7 @@ import {
 } from "../lib/blockLink";
 import { canonical, readBlocksCaps, type BlocksCaps, type Program } from "../lib/blocks";
 import { compressDeck } from "../lib/decks";
+import { mountReady, untilDom } from "./designSessionHarness";
 
 const LOOP: Program = {
   block: "design",
@@ -206,5 +207,33 @@ describe("the auto-solve size", () => {
     render(<BlocksView initial={LOOP} />);
     await settle();
     expect(solves(calls)).toHaveLength(1);
+  });
+});
+
+describe("the workbench on a share link", () => {
+  it("opens Design with blocks on the link's program, with no Save", async () => {
+    const got = await blocksLink(LOOP, "https://example.test/");
+    if (!("url" in got)) throw new Error(got.refusal);
+    window.location.hash = new URL(got.url).hash;
+    const rendered: Program[] = [];
+    await mountReady({
+      blocks: { save: false, auto_solve_segments: 1000, max_program_bytes: 65536 },
+      routes: {
+        "/blocks/render": (_url, init) => {
+          rendered.push((JSON.parse(String(init?.body)) as { program: Program }).program);
+          return json(200, { errors: [], python: "class LoopBuilder:\n    pass\n", spans: {}, size: { wires: 1, segments: 41 } });
+        },
+        "/blocks/solve": () => json(200, { errors: [], z_re: 72, z_im: 1, swr: 1.4, z_ref: 50, freq_mhz: 14.1, wires: 1, ms: 5 }),
+        "/blocks/trace": () => json(200, { errors: [], wires: [], frames: [], points: [], passes: [], blocks: {} }),
+        "/blocks/design": () => json(200, { errors: [], key: null, example: null }),
+      },
+    });
+    const stage = () =>
+      [...document.querySelectorAll(".blocks-fill")].find((el) => !el.closest(".thumbstrip")) ?? null;
+    await untilDom(stage);
+    await untilDom(() => (rendered.length ? rendered : null));
+    expect(canonical(rendered[0])).toBe(canonical(LOOP));
+    expect(await screen.findByRole("button", { name: "Download .py" })).toBeTruthy();
+    expect(screen.queryByRole("button", { name: "Save" })).toBeNull();
   });
 });
