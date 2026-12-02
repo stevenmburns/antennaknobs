@@ -31,6 +31,7 @@ does with a plain tuple. A point is not seen after its body ends.
 from __future__ import annotations
 
 import builtins
+import contextlib
 import json
 import keyword
 import math
@@ -55,10 +56,12 @@ SCHEMA_VERSION = 1
 MAX_REPEAT_COUNT = 256
 MAX_REPEAT_NESTING = 3
 # Every block with a body is one or more statically nested blocks of the
-# generated build_wires (see block_codegen): move, rotate, mirror and
-# with_wire one each (a ``with``); both_sides three (the shared-seams
-# ``with``, the ``for side`` and its ``with``); a repeat two (the
-# shared-seams ``with`` and the ``for``), three with an ``each``. CPython
+# generated build_wires (see block_codegen): move, rotate and with_wire one
+# each (a ``with``); a mirror one per plane (a context manager each in one
+# ``with``, which CPython counts as nested blocks); both_sides three per plane
+# (the shared-seams ``with``, the ``for side`` and its ``with``: a block over
+# k planes generates exactly k nested single-plane both_sides); a repeat two
+# (the shared-seams ``with`` and the ``for``), three with an ``each``. CPython
 # refuses a function nested deeper than 20 such blocks (21 on 3.14), so a
 # program over that would run here and export as a file that cannot
 # compile. 12 keeps 8 levels of margin and is still four transforms inside
@@ -591,7 +594,8 @@ class _Compiler:
             self.err(
                 bid,
                 f"blocks nest at most {MAX_NESTING} deep (a both sides counts 3, "
-                "a repeat 2, or 3 with an each, every other block 1)",
+                "a repeat 2, or 3 with an each, every other block 1; a both "
+                "sides or a mirror counts that once per plane it lists)",
             )
             return []
         self.depth += cost
@@ -670,21 +674,62 @@ class _Compiler:
         return Stmt("point", bid, {"name": raw["name"], "at": at})
 
     def b_mirror_point(self, raw, bid, pointer, scope, nesting):
-        of = None
-        if isinstance(raw["of"], str):
-            of = self.point_ref(bid, raw["of"], scope, "of")
-        else:
-            self.err(bid, "of: the name of a point")
-        across = raw["across"]
-        if across not in PLANES:
-            self.err(bid, f"across: one of {', '.join(PLANES)}")
-        if not self.declare(bid, raw["name"], "point"):
-            return None
-        scope.points[raw["name"]] = bid
-        if of is None or across not in PLANES:
+        """One point's image, or a list of them: ``name`` and ``of`` are both
+        a string or both lists of one length, entry i of ``name`` the image
+        of entry i of ``of``. Every ``of`` is read before any ``name`` is
+        made, so an entry cannot be the image of another entry's image."""
+        names, ofs = raw["name"], raw["of"]
+        across = self.planes(raw, bid)
+        if isinstance(names, str) and isinstance(ofs, str):
+            of = self.point_ref(bid, ofs, scope, "of")
+            if not self.declare(bid, names, "point"):
+                return None
+            scope.points[names] = bid
+            if of is None or across is None:
+                return None
+            return Stmt(
+                "mirror_point",
+                bid,
+                {"name": (names,), "of": (of[1],), "across": across},
+            )
+        if not isinstance(names, list) or not isinstance(ofs, list):
+            if isinstance(names, str | list) and isinstance(ofs, str | list):
+                self.err(bid, "name and of: both one point, or both lists of points")
+            else:
+                self.err(bid, "name and of: a point's name each, or two lists of names")
+            return self._made_anyway(bid, names, scope)
+        if not names or len(names) != len(ofs):
+            if not names:
+                self.err(bid, "name: a list of at least one point name")
+            else:
+                self.err(bid, f"{len(names)} names but {len(ofs)} points")
+            return self._made_anyway(bid, names, scope)
+        ok = across is not None
+        for n, o in zip(names, ofs, strict=True):
+            who = n if isinstance(n, str) else repr(n)
+            if not isinstance(o, str):
+                self.err(bid, f"{who}: of: the name of a point")
+                ok = False
+            elif not scope.point(o):
+                self.err(bid, f"{who}: no point is named {o!r} here")
+                ok = False
+        made = set()
+        for n in names:
+            if isinstance(n, str) and n in made:
+                self.err(bid, f"{n!r} is named twice in this block")
+                ok = False
+                continue
+            if not self.declare(bid, n, "point"):
+                ok = False
+                continue
+            made.add(n)
+            scope.points[n] = bid
+        if not ok:
             return None
         return Stmt(
-            "mirror_point", bid, {"name": raw["name"], "of": of[1], "across": across}
+            "mirror_point",
+            bid,
+            {"name": tuple(names), "of": tuple(ofs), "across": across},
         )
 
     def b_wire(self, raw, bid, pointer, scope, nesting):
@@ -783,25 +828,59 @@ class _Compiler:
             return None
         return Stmt("rotate", bid, {"axis": axis, "deg": deg}, body)
 
-    def _plane(self, raw, bid):
-        if raw["across"] not in PLANES:
-            self.err(bid, f"across: one of {', '.join(PLANES)}")
+    def _made_anyway(self, bid, names, scope):
+        """A refused mirror point's names still exist, so the blocks that
+        use them do not each report them again; the program is refused
+        either way."""
+        for n in [names] if isinstance(names, str) else names:
+            if (
+                isinstance(n, str)
+                and not scope.point(n)
+                and self.declare(bid, n, "point")
+            ):
+                scope.points[n] = bid
+
+    def planes(self, raw, bid):
+        """``across``: one plane, or a list of distinct planes, as a tuple
+        in the order given (None, reported, when it is neither)."""
+        across = raw["across"]
+        if isinstance(across, str):
+            if across not in PLANES:
+                self.err(bid, f"across: one of {', '.join(PLANES)}")
+                return None
+            return (across,)
+        if not isinstance(across, list) or not across:
+            self.err(
+                bid, f"across: one of {', '.join(PLANES)}, or a list of at least one"
+            )
             return None
-        return raw["across"]
+        ok = True
+        for i, p in enumerate(across):
+            if not isinstance(p, str) or p not in PLANES:
+                self.err(bid, f"across: {p!r} is not a plane ({', '.join(PLANES)})")
+                ok = False
+            elif p in across[:i]:
+                self.err(bid, f"across: {p!r} is listed twice")
+                ok = False
+        return tuple(across) if ok else None
 
     def b_mirror(self, raw, bid, pointer, scope, nesting):
-        plane = self._plane(raw, bid)
-        body = self._nested(raw, bid, pointer, scope, nesting)
+        planes = self.planes(raw, bid)
+        cost = 1 if planes is None else len(planes)
+        body = self._nested(raw, bid, pointer, scope, nesting, cost=cost)
         self.prog.uses_transform = True
-        return None if plane is None else Stmt("mirror", bid, {"across": plane}, body)
+        if planes is None:
+            return None
+        return Stmt("mirror", bid, {"across": planes}, body)
 
     def b_both_sides(self, raw, bid, pointer, scope, nesting):
-        plane = self._plane(raw, bid)
-        body = self._nested(raw, bid, pointer, scope, nesting, cost=3)
+        planes = self.planes(raw, bid)
+        cost = 3 * (1 if planes is None else len(planes))
+        body = self._nested(raw, bid, pointer, scope, nesting, cost=cost)
         self.prog.uses_transform = True
-        return (
-            None if plane is None else Stmt("both_sides", bid, {"across": plane}, body)
-        )
+        if planes is None:
+            return None
+        return Stmt("both_sides", bid, {"across": planes}, body)
 
     def b_repeat(self, raw, bid, pointer, scope, nesting):
         if nesting >= MAX_REPEAT_NESTING:
@@ -961,7 +1040,10 @@ class _Interpreter:
     # for the engines: ``_frame`` is told the block whose body (or, for a
     # leaf, whose statement) runs under the frame now on top of the stack;
     # ``_enter_pass`` / ``_leave_pass`` bracket one pass of a repeat (its
-    # loop value) or one side of a both_sides (0 as drawn, 1 mirrored).
+    # loop value) or one side of a both_sides: over planes p_0 .. p_{k-1}
+    # the side n in 0 .. 2**k - 1 is the copy mirrored across each p_j
+    # whose bit k-1-j of n is set, so 0 is as drawn, one plane gives 0 and
+    # 1, and n counts the sides in the order they run.
     def _frame(self, bid):
         pass
 
@@ -990,9 +1072,13 @@ class _Interpreter:
         env.vars[s.args["name"]] = self.triple(s.args["at"], env, s.block_id)
 
     def r_mirror_point(self, s, env):
-        p = env.get(s.args["of"])
-        k = PLANE_AXIS[s.args["across"]]
-        env.vars[s.args["name"]] = tuple(-c if i == k else c for i, c in enumerate(p))
+        # Reflections in the coordinate planes commute and each negates one
+        # coordinate exactly, so the image across several is one negation per
+        # listed axis, the bits of a chain of single mirror points.
+        axes = {PLANE_AXIS[p] for p in s.args["across"]}
+        for name, of in zip(s.args["name"], s.args["of"], strict=True):
+            p = env.get(of)
+            env.vars[name] = tuple(-c if i in axes else c for i, c in enumerate(p))
 
     def r_wire(self, s, env):
         a = self.end(s.args["from"], env, s.block_id)
@@ -1049,15 +1135,31 @@ class _Interpreter:
         self._r_under(s, env, _ROT[s.args["axis"]](deg))
 
     def r_mirror(self, s, env):
-        self._r_under(s, env, _MIRROR[s.args["across"]]())
+        # One push per plane, outermost first: the frames, to the bit, of
+        # the nested single-plane mirrors the generated ``with`` spells.
+        *outer, last = s.args["across"]
+        with contextlib.ExitStack() as stack:
+            for p in outer:
+                stack.enter_context(self.st.push_pop_tr(_MIRROR[p]()))
+            self._r_under(s, env, _MIRROR[last]())
 
     def r_both_sides(self, s, env):
+        self._r_sides(s, env, s.args["across"], 0)
+
+    def _r_sides(self, s, env, planes, n):
+        # Over k planes: k nested single-plane both_sides, the first plane
+        # outermost, each level sharing its own seams as a nested block
+        # does, so the wires and their order are the nested program's.
         with self.st.shared_seams():
-            for k, side in enumerate((Transform(), _MIRROR[s.args["across"]]())):
-                # The second side is this block's too, not the last block of
-                # the first side's body.
+            for k, side in enumerate((Transform(), _MIRROR[planes[0]]())):
+                if len(planes) > 1:
+                    with self.st.push_pop_tr(side):
+                        self._r_sides(s, env, planes[1:], 2 * n + k)
+                    continue
+                # Every side is this block's, not the last block of the
+                # previous side's body.
                 self.current = s.block_id
-                self._enter_pass(s.block_id, k)
+                self._enter_pass(s.block_id, 2 * n + k)
                 self._r_under(s, env, side)
                 self._leave_pass()
 

@@ -111,9 +111,12 @@ def _point(g, s, d):
 
 
 def _mirror_point(g, s, d):
-    p, k = s.args["of"], PLANE_AXIS[s.args["across"]]
-    parts = ", ".join(f"-{p}[{i}]" if i == k else f"{p}[{i}]" for i in range(3))
-    g.emit(d, f"{s.args['name']} = ({parts})")
+    # One line per point, each what a single mirror point writes, so a
+    # list block's code is its single blocks' code, line for line.
+    axes = {PLANE_AXIS[p] for p in s.args["across"]}
+    for name, p in zip(s.args["name"], s.args["of"], strict=True):
+        parts = ", ".join(f"-{p}[{i}]" if i in axes else f"{p}[{i}]" for i in range(3))
+        g.emit(d, f"{name} = ({parts})")
 
 
 def _feed(s):
@@ -150,6 +153,22 @@ def _with(g, s, d, head):
     g.body(s.body, d + 1)
 
 
+def _with_all(g, s, d, heads):
+    """One ``with`` over several context managers: on one line when it
+    fits, else parenthesized one a line, as ruff format writes it."""
+    line = f"with {', '.join(heads)}:"
+    # One head is the single-plane block's line at any length, as it
+    # always was: only a list wraps.
+    if len(heads) == 1 or len(_INDENT * d + line) <= _LINE:
+        g.emit(d, line)
+    else:
+        g.emit(d, "with (")
+        for h in heads:
+            g.emit(d + 1, f"{h},")
+        g.emit(d, "):")
+    g.body(s.body, d + 1)
+
+
 def _move(g, s, d):
     x, y, z = (g.e(c) for c in s.args["by"])
     _with(g, s, d, f"st.push_pop_tr(Transform.translate({x}, {y}, {z}))")
@@ -165,14 +184,24 @@ def _rotate(g, s, d):
 
 
 def _mirror(g, s, d):
-    _with(g, s, d, f"st.push_pop_tr(Transform.{_MIRROR[s.args['across']]}())")
+    # ``with a, b:`` is ``with a: with b:`` by the language's definition,
+    # so the frames are the nested single-plane mirrors'.
+    heads = [f"st.push_pop_tr(Transform.{_MIRROR[p]}())" for p in s.args["across"]]
+    _with_all(g, s, d, heads)
 
 
 def _both_sides(g, s, d):
+    # Over k planes: k nested single-plane both_sides, the first plane
+    # outermost. Each inner level's push and its shared-seams ``with`` share
+    # one statement, the same enter and exit order as two nested ``with``s.
+    *outer, last = s.args["across"]
     g.emit(d, "with st.shared_seams():")
-    d += 1
-    g.emit(d, f"for side in (Transform(), Transform.{_MIRROR[s.args['across']]}()):")
-    _with(g, s, d + 1, "st.push_pop_tr(side)")
+    for p in outer:
+        g.emit(d + 1, f"for side in (Transform(), Transform.{_MIRROR[p]}()):")
+        g.emit(d + 2, "with st.push_pop_tr(side), st.shared_seams():")
+        d += 2
+    g.emit(d + 1, f"for side in (Transform(), Transform.{_MIRROR[last]}()):")
+    _with(g, s, d + 2, "st.push_pop_tr(side)")
 
 
 def _repeat(g, s, d):
