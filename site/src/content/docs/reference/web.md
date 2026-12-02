@@ -2129,11 +2129,17 @@ may still change.
   wires and paths, and move, rotate, mirror, both-sides and repeat blocks
   nested around them. One wire carries the feed, at its centre. Errors name
   the block they belong to.
+- **Lists save blocks.** A mirror point's name and `of` fields take
+  comma-separated lists of the same length: `E, F, G, H` of `D, C, B, A`
+  makes four points in one block. The `across` field of a mirror point,
+  mirror or both-sides block takes one plane or a list of them, such as
+  `xz, yz`. A mirror point or mirror reflects across every plane listed; a
+  both-sides block makes every combination, so `xz, yz` gives four quadrants.
 - **It is the session's design.** Every edit re-solves, and the Antenna,
   pattern and sweep views follow it.
 - **The 3-D view** beside the outline draws the program as it is built,
-  over the ground, with each named point labelled. Click a wire to select
-  the block that made it. A pass picker narrows a repeat to one pass.
+  over the ground, with each named point labelled. Click a wire, or a
+  named point, to select the block that made it. A pass picker narrows a repeat to one pass.
 - **The Python view** in the same place shows the code the program writes,
   in the catalog's house style.
 - **Open…** starts a new, empty program or one from a template (dipole,

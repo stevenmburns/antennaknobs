@@ -49,18 +49,39 @@ are refused.
 |---|---|---|
 | `let` | `name`, `value` | `name = value` |
 | `point` | `name`, `at: [x, y, z]` | `P = (x, y, z)` |
-| `mirror_point` | `name`, `of` (a point), `across` (`yz` / `xz` / `xy`) | `Q = (P[0], -P[1], P[2])` for `xz` |
+| `mirror_point` | `name`, `of` (a point), `across` (a plane, or a list of planes) | `Q = (P[0], -P[1], P[2])` for `xz`; one such line per point |
 | `wire` | `from`, `to` (a point name or `[x, y, z]`), optional `feed` | `st.emit(Wire(P, Q))` |
 | `wire_x` / `wire_y` / `wire_z` | `from`, `to` (numbers along the axis), optional off-axis coordinates (`y`, `z` for `wire_x`), optional `feed` | `st.wire_x(a, b, y=...)` |
 | `path` | `points` (2 or more), optional `feed_segment` | `st.path([A, B, C])` |
 | `loop` | `points` (3 or more), optional `feed_segment` | `st.path([A, B, C], closed=True)` |
 | `move` | `by: [dx, dy, dz]`, `body` | `with st.push_pop_tr(Transform.translate(dx, dy, dz)):` |
 | `rotate` | `axis` (`x` / `y` / `z`), `deg`, `body` | `with st.push_pop_tr(Transform.rotZ(deg)):` |
-| `mirror` | `across` (a plane), `body` | `with st.push_pop_tr(Transform.mirrorXZ()):` |
-| `both_sides` | `across`, `body` | `with st.shared_seams():` + `for side in (Transform(), Transform.mirrorXZ()):` + `with st.push_pop_tr(side):` |
+| `mirror` | `across` (a plane, or a list of planes), `body` | `with st.push_pop_tr(Transform.mirrorXZ()):`; over `[xz, yz]`, `with st.push_pop_tr(Transform.mirrorXZ()), st.push_pop_tr(Transform.mirrorYZ()):` |
+| `both_sides` | `across` (a plane, or a list of planes), `body` | `with st.shared_seams():` + `for side in (Transform(), Transform.mirrorXZ()):` + `with st.push_pop_tr(side):`; each further plane adds `with st.push_pop_tr(side), st.shared_seams():` + its own `for side in ...:` inside the one before |
 | `repeat` | `count`, optional `var` (default `i`), optional `each`, `body` | `with st.shared_seams():` + `for i in range(count):` |
 | `with_wire` | `spec` (a `WIRES` name, e.g. `"14-awg"`), `body` | `with st.wire_spec(WIRES["14-awg"]):` |
 
+- **Lists** (AK#2390, still `schema: 1`; a single string stays valid
+  everywhere, and generates the code it always did):
+  - `mirror_point`'s `name` and `of` are both a point name, or both lists
+    of point names of one length (at least 1): entry i of `name` is the image
+    of entry i of `of`. `{"name": ["E", "F", "G", "H"], "of": ["D", "C",
+    "B", "A"], "across": "xz"}` is four mirror points in one block. Every
+    `of` is read before any `name` is made, so an entry cannot mirror
+    another entry of the same block. A name may not repeat within the block
+    or reuse any other name in the design.
+  - `across` on `mirror_point`, `mirror` and `both_sides` is a plane or a
+    list of distinct planes (at least 1). On `mirror_point` and `mirror` it
+    is the composition, one image reflected across every listed plane;
+    coordinate-plane reflections commute, so the order changes nothing.
+    On `both_sides` it is every combination: `["xz", "yz"]` is the drawn
+    body and its three images, four quadrants, and three planes give eight.
+  - Each list form is the nested single-plane blocks, to the bit, wires and
+    their order both: `both_sides ["xz", "yz"] {B}` is `both_sides "xz" {
+    both_sides "yz" {B} }`, the first plane outermost, and `mirror` likewise.
+    A wire lying in a listed plane is made once per side, coincident copies
+    included, as a single-plane `both_sides` makes it.
+  - In nesting, a `mirror` counts 1 and a `both_sides` 3 per plane listed.
 - `feed` is `"centre"`, the only position in v1: `ex=1 + 0j` on that wire.
   `feed_segment` (0-based) puts it on one wire of a path. An off-centre or
   end feed is a port on the wire, which belongs to the network side.
@@ -149,7 +170,7 @@ So that a program from anyone runs in bounded time and memory:
 |---|---|---|
 | repeat count | 0 to 256 | the catalog's largest repeat is 120 radials |
 | repeat nesting | 3 | an array of rotated elements of repeated parts |
-| block nesting | 12 | counted as the generated code nests: `both_sides` 3, `repeat` 2 (3 with `each`), every other block with a body 1. CPython refuses a function nested past 20 such blocks, so a deeper program would run but export as a file that cannot compile |
+| block nesting | 12 | counted as the generated code nests: `both_sides` 3 per plane, `mirror` 1 per plane, `repeat` 2 (3 with `each`), every other block with a body 1. CPython refuses a function nested past 20 such blocks, so a deeper program would run but export as a file that cannot compile |
 | wires | 3000 | the hosted upload's segment cap; a wire is at least one segment |
 | steps (statements run + repeat passes) | 100 000 | three nested repeats of 256 emit nothing but run 16.7 M passes |
 | blocks | 2000 | bounds the compile pass |
