@@ -438,10 +438,16 @@ export function normalizeProgram(p: Program): Program {
  *  centre of the wire named `feed`. */
 export const MINIMAL_STATION: Station = { drivers: [{ wire: "feed", at: "centre" }] };
 
-/** The program's station chain, or null when it has none. */
+/** The program's station chain, or null when it has none or one of the
+ *  wrong shape (its error is the server's, on `/station/chain`). */
 export function programChain(p: Program): StationChain | null {
   const c = p.station?.chain;
-  return c ? chainFromData(c) : null;
+  if (!c) return null;
+  try {
+    return chainFromData(c);
+  } catch {
+    return null;
+  }
 }
 
 /** `p` with `chain` as its station's chain. An empty chain is no chain: the
