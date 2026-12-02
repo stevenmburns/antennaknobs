@@ -6204,6 +6204,10 @@ div.opt-bands-readout {
 .blocks-side-pane > .blocks-3d .blocks-3d-canvas { flex: 1 1 auto; height: auto; min-height: 300px; }
 .blocks-side-pane > .station-pane { flex: 1 1 auto; min-height: 0; display: flex; flex-direction: column; }
 .blocks-side-pane > .station-pane > .station-code { flex: 1 1 auto; min-height: 0; max-height: none; overflow: auto; }
+/* AK#2399: the Antenna / Station switch beside the 3-D / Python one; the
+   Station pane scrolls on its own, as the Station view does. */
+.blocks-side-switches { display: flex; flex-wrap: wrap; gap: var(--space-3); }
+.blocks-side-pane > .blocks-station-pane { flex: 1 1 auto; min-height: 0; overflow: auto; }
 /* Focus: the session's controls and the thumbnails hidden, for room. */
 .app.blocks-focus { grid-template-columns: 1fr; }
 .app.blocks-focus > .sidebar,

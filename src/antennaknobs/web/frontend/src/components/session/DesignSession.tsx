@@ -1576,6 +1576,9 @@ function DesignSessionBody({
     onCompiled: followBlocks,
     focus: blocksFocused,
     onFocus: setBlocksFocus,
+    // The Station pane's rail posts the session's solve request, on the
+    // program's antenna, as the Station view posts it on the design.
+    buildRequest,
   };
 
   // "Save as my defaults" (AK#1492): the session's switches, ground and slots
