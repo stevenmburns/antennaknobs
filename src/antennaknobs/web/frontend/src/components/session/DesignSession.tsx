@@ -347,7 +347,8 @@ import { useEngineFiles } from "./useEngineFiles";
 import { useSchematic } from "./useSchematic";
 import type { StationContext } from "../results/StationPanel";
 import type { BlocksContext, BlocksDraft, DraftKeeper } from "../results/BlocksPanel";
-import { registerProgram, type Program } from "../../lib/blocks";
+import { registerProgram, type BlocksCaps, type Program } from "../../lib/blocks";
+import { linkPayload } from "../../lib/blockLink";
 import { useSolveChannel } from "./useSolveChannel";
 import { useSolverSlots } from "./useSolverSlots";
 import { gridCells, gridShape, useViewPrefs, withChartCopies } from "./useViewPrefs";
@@ -416,6 +417,7 @@ export function DesignSession({
     versionLabel,
     canSaveStudies,
     userDesigns,
+    blocksCaps,
     error,
   } = useCapabilities();
   if (error !== null)
@@ -445,6 +447,7 @@ export function DesignSession({
       versionLabel={versionLabel}
       canSaveStudies={canSaveStudies}
       userDesigns={userDesigns}
+      blocksCaps={blocksCaps}
       deepLink={deepLink}
     />
   );
@@ -466,6 +469,7 @@ function DesignSessionBody({
   versionLabel,
   canSaveStudies,
   userDesigns,
+  blocksCaps,
 }: {
   id: number;
   active: boolean;
@@ -489,6 +493,9 @@ function DesignSessionBody({
   canSaveStudies: boolean;
   /** The ⟳ rescan has a design folder to read (AK#2096). */
   userDesigns: boolean;
+  /** How Design with blocks works on this server (the hosted app: no Save,
+   *  a Solve button past a size). */
+  blocksCaps: BlocksCaps;
 }) {
   const [geometry, setGeometry] = useState<string>("");
 
@@ -1579,7 +1586,15 @@ function DesignSessionBody({
     // The Station pane's rail posts the session's solve request, on the
     // program's antenna, as the Station view posts it on the design.
     buildRequest,
+    caps: blocksCaps,
   };
+  // A share link (`#blocks=<z>`, lib/blockLink.ts) opens Design with blocks
+  // on its program; the view itself reads the program from the fragment.
+  useEffect(() => {
+    if (linkPayload(window.location.hash) !== null) setView("blocks");
+    // Once, on the first mount: the fragment is the page's, not the tab's.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   // "Save as my defaults" (AK#1492): the session's switches, ground and slots
   // as the startup settings file, then a one-line note saying where it went.

@@ -137,10 +137,10 @@ export const VIEWS: ViewMeta[] = [
   },
   // Design with blocks (docs/design/block-builder.md, "What the user sees"):
   // the outline editor on one block program, its Python and its impedance.
-  // Unpinned, local installs only (its /blocks routes are not mounted on the
-  // hosted app, and the view then says so). NOT stale: it solves its own program, which an
-  // optimizer run never touches. Its readout starts minimized: the view shows
-  // its own Z.
+  // Unpinned. On the hosted app too, under the opened decks' budgets and with
+  // no Save (a download and a share link instead). NOT stale: it solves its
+  // own program, which an optimizer run never touches. Its readout starts
+  // minimized: the view shows its own Z.
   {
     id: "blocks",
     label: "Design with blocks",

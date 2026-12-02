@@ -595,11 +595,40 @@ export function adjustAfterRemoval(from: number[], to: number[]): number[] | nul
 // --- the server --------------------------------------------------------------------
 
 export type BlockErr = { block_id: string; message: string };
+/** The design's meshed size, as the server's structure caps count it; null
+ *  when it does not build. */
+export type DesignSize = { wires: number; segments: number };
 export type RenderResponse = {
   errors: BlockErr[];
   python: string | null;
   spans: Record<string, [number, number]>;
+  /** Absent from a server predating it. */
+  size?: DesignSize | null;
 };
+
+/** How Design with blocks works on this server (/capabilities `blocks`):
+ *  whether Save writes the designs folder (the hosted app keeps no files:
+ *  Download .py and a share link instead), the size above which an edit
+ *  waits for Solve (null: every edit solves), and the program cap. */
+export type BlocksCaps = {
+  save: boolean;
+  autoSolveSegments: number | null;
+  maxProgramBytes: number | null;
+};
+
+/** A local workbench's, and a server's predating the field. */
+export const LOCAL_BLOCKS_CAPS: BlocksCaps = { save: true, autoSolveSegments: null, maxProgramBytes: null };
+
+export function readBlocksCaps(v: unknown): BlocksCaps {
+  if (!v || typeof v !== "object") return LOCAL_BLOCKS_CAPS;
+  const o = v as { save?: unknown; auto_solve_segments?: unknown; max_program_bytes?: unknown };
+  const positive = (x: unknown) => (typeof x === "number" && x > 0 ? x : null);
+  return {
+    save: o.save !== false,
+    autoSolveSegments: positive(o.auto_solve_segments),
+    maxProgramBytes: positive(o.max_program_bytes),
+  };
+}
 export type SolveResponse = {
   errors: BlockErr[];
   z_re?: number;
@@ -661,8 +690,10 @@ async function post<T>(path: string, body: unknown, signal?: AbortSignal): Promi
 
 export const renderProgram = (program: Program, signal?: AbortSignal) =>
   post<RenderResponse>("/blocks/render", { program }, signal);
-export const solveProgram = (program: Program, signal?: AbortSignal) =>
-  post<SolveResponse>("/blocks/solve", { program }, signal);
+/** `session`: the workbench tab's session id, so the hosted server takes the
+ *  solve in that session's turn (its own work never reads as busy). */
+export const solveProgram = (program: Program, signal?: AbortSignal, session?: string) =>
+  post<SolveResponse>("/blocks/solve", session ? { program, _session: session } : { program }, signal);
 /** The program's trace, for the authoring 3-D view (lib/blocksTrace). */
 export const traceProgram = (program: Program, signal?: AbortSignal) =>
   post<TraceResponse>("/blocks/trace", { program }, signal);

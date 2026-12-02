@@ -1,7 +1,8 @@
 // Design with blocks, the whole view over a stubbed /blocks: errors land on
 // the block the server names; Save writes the program as a .py and never
-// over Python; a hand-edited file offers the Round trip's choice; and on the
-// hosted app, where /blocks is not mounted, the view says it is local only.
+// over Python; a hand-edited file offers the Round trip's choice; and a
+// server without /blocks (one predating it) is said to be local only. The
+// hosted app's own behaviour is blocksHosted.test.tsx's.
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { BlocksPanel, BlocksView, type BlocksDraft } from "../components/results/BlocksPanel";
@@ -250,7 +251,7 @@ describe("opening a saved design", () => {
 });
 
 describe("local installs only", () => {
-  it("says so where the hosted app has no /blocks", async () => {
+  it("says so where the server has no /blocks", async () => {
     stub(() => ({ status: 404, body: { detail: "Not Found" } }));
     render(<BlocksPanel size={400} fill context={{ design: null, onSaved: () => {} }} />);
     expect((await screen.findByRole("alert")).textContent).toBe(
