@@ -48,11 +48,13 @@ function FieldInput({
   onCommit,
   label,
   wide,
+  placeholder,
 }: {
   value: string;
   onCommit: (t: string) => void;
   label: string;
   wide?: boolean;
+  placeholder?: string | undefined;
 }) {
   const [text, setText] = useState(value);
   const focused = useRef(false);
@@ -63,6 +65,7 @@ function FieldInput({
     <input
       className={`outline-input${wide ? " wide" : ""}`}
       aria-label={label}
+      placeholder={placeholder}
       value={text}
       size={Math.max(3, Math.min(wide ? 40 : 18, text.length + 1))}
       spellCheck={false}
@@ -109,6 +112,7 @@ function Field({
           onCommit={onCommit}
           label={label}
           wide={spec.kind === "pointList" || spec.kind === "pointRef"}
+          placeholder={spec.kind === "planeList" ? spec.choices!.join(" / ") : undefined}
         />
       )}
     </label>
