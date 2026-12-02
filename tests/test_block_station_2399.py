@@ -114,8 +114,20 @@ def z_of(builder, req=None):
 
 
 @pytest.fixture
-def client():
-    return TestClient(app)
+def client(monkeypatch):
+    """A client over a fresh block store whose registrations are removed
+    afterwards: a ``blocks.<hash>`` left in the registry is not a design
+    module, and the registry-wide tests that import every entry would meet
+    it on the same worker."""
+    from antennaknobs.web import live_blocks
+    from antennaknobs.web import server
+
+    store = live_blocks.BlocksStore(2, server._register_blocks, server._unregister_deck)
+    monkeypatch.setattr(server, "_BLOCKS_STORE", store)
+    yield TestClient(app)
+    for key in list(server.EXAMPLES):
+        if live_blocks.is_blocks(key):
+            del server.EXAMPLES[key]
 
 
 # --- the program: checked by the rail, schema 1 ----------------------------------
