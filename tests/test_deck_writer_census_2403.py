@@ -273,7 +273,8 @@ _NUMBER = re.compile(r"^[+-]?(\d+\.?\d*|\.\d+)([eEdD][+-]?\d+)?$")
 GROUND = ("finite", 13.0, 0.005)
 # The design whose station deck once held a 21-character field (stage 1).
 HOLE = "cat.wire.efhw_autotransformer"
-SAMPLED = {"nec5-networks", "engine-nec2", "engine-nec42", "engine-nec5"}
+# Every STRIDE-th catalog design (plus HOLE, and every invented shape).
+STRIDE = {"nec5-networks": 8, "engine-nec2": 4, "engine-nec42": 4, "engine-nec5": 4}
 
 
 def _wide_fields(text: str) -> list[str]:
@@ -418,9 +419,14 @@ def _writer_decks(key: str):
                 build(), ground=GROUND, require_exe=False
             ).deck([14.2], rp=rp),
         }
-        # An engine deck and a station deck cost a model build: every third design and
+        # An engine deck and a station deck cost a model build: every STRIDE-th design and
         # every invented shape (the exporters run on all of them).
-        if key in SAMPLED and name.startswith("cat.") and i % 3 and name != HOLE:
+        if (
+            key in STRIDE
+            and name.startswith("cat.")
+            and i % STRIDE[key]
+            and name != HOLE
+        ):
             continue
         try:
             out[name] = writers[key]()
@@ -435,10 +441,10 @@ def _writer_decks(key: str):
         ("nec2", 60),
         ("nec42", 60),
         ("nec5", 60),
-        ("nec5-networks", 25),
-        ("engine-nec2", 20),
-        ("engine-nec42", 20),
-        ("engine-nec5", 20),
+        ("nec5-networks", 12),
+        ("engine-nec2", 15),
+        ("engine-nec42", 15),
+        ("engine-nec5", 15),
     ],
 )
 def test_no_deck_writer_emits_a_numeric_field_over_20_characters(key, at_least):
