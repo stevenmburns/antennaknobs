@@ -1,0 +1,5 @@
+AK solved Z, bs2 via the momwire NEC-5 launcher, before vs after (ohm)
+ez.vfeed_tl_stub_mininec           before 45.1371076353-19.5456734885j  after 45.1371076353-19.5456734885j  |dZ|/|Z| 0.00e+00
+ez.series_c_feed                   before 73.691-203.41j  after 73.691-203.41j  |dZ|/|Z| 0.00e+00
+ez.parallel_load                   before 101.830460981+229.922994036j  after 101.830460981+229.922994036j  |dZ|/|Z| 0.00e+00
+ezfx.W6NBC_40m_Vert_2El_OVF        before 35.0545790938+1.93342739202j  after 35.0545790938+1.93342739202j  |dZ|/|Z| 2.09e-14

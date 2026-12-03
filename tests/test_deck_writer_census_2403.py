@@ -238,19 +238,19 @@ def test_the_frontend_asks_for_deck_text_in_the_counted_places():
 
 def test_the_writer_entry_points_the_doc_lists_exist():
     from antennaknobs import ez_import, maa_import, nec5_station, simnec_import
-    from antennaknobs import nec5_export, nec_export, simnec_export
+    from antennaknobs import deck_numbers, nec5_export, nec_export, simnec_export
     from antennaknobs.engines import nec2, nec5
 
     for mod, name in [
         (nec_export, "export_nec"),
         (nec_export, "export_nec_structure"),
         (nec_export, "_deck_text"),
-        (nec_export, "_num"),
         (nec_export, "fit_card"),
         (nec5_export, "export_nec5"),
         (nec5_station, "station_deck"),
         (nec5_station, "_full"),
-        (nec5, "_num"),
+        (nec5, "_num"),  # one line: deck_numbers.field(style="E")
+        (deck_numbers, "field"),
         (ez_import, "_fmt"),
         (ez_import, "ez_source_view"),
         (maa_import, "_fmt"),
@@ -261,3 +261,217 @@ def test_the_writer_entry_points_the_doc_lists_exist():
     assert callable(nec5.NEC5Engine.deck) and callable(nec2.NEC2Engine.deck)
     assert "nec_text" in ez_import.EzImport.__annotations__
     assert "nec_text" in maa_import.MaaImport.__annotations__
+
+
+# --- stage 2: no numeric field longer than 20 characters, from any writer -------------
+# The licensed NEC-5 and NEC-4.2 read the first 20 characters of a field and
+# say nothing (AK#2402). `deck_numbers.field` is the one formatter; this walks
+# every deck every writer emits for the catalog, the `.ez` fixtures and the
+# network shapes and measures the widest field.
+
+_NUMBER = re.compile(r"^[+-]?(\d+\.?\d*|\.\d+)([eEdD][+-]?\d+)?$")
+GROUND = ("finite", 13.0, 0.005)
+# The design whose station deck once held a 21-character field (stage 1).
+HOLE = "cat.wire.efhw_autotransformer"
+SAMPLED = {"nec5-networks", "engine-nec2", "engine-nec42", "engine-nec5"}
+
+
+def _wide_fields(text: str) -> list[str]:
+    out = []
+    for ln in text.splitlines():
+        toks = ln.split()
+        if (
+            not toks
+            or toks[0][:2] in ("CM", "CE")
+            or not re.fullmatch(r"[A-Z][A-Z0-9]", toks[0])
+        ):
+            continue
+        out += [t for t in toks[1:] if _NUMBER.match(t) and len(t) > 20]
+    return out
+
+
+def _invented_builders():
+    """The stage-1 network shapes, in this file's own words (invented)."""
+    from types import MappingProxyType
+
+    from antennaknobs.builder import AntennaBuilder
+    from antennaknobs.network import (
+        TL,
+        Driven,
+        Load,
+        Network,
+        PortOnWire,
+        PortVirtual,
+        Shunt,
+        Wire,
+    )
+    from antennaknobs.station import l_network_tuner, t_network_tuner
+
+    half = 299.792458 / 14.2 / 4 * 0.96
+
+    def make(wires, network=None):
+        class B(AntennaBuilder):
+            default_params = MappingProxyType({"freq": 14.2})
+
+            def build_wires(self):
+                return list(wires)
+
+            def build_network(self):
+                return network
+
+        b = B()
+        b.freq = 14.2
+        return b
+
+    def dipole(**kw):
+        return Wire((0, -half, 10.0), (0, half, 10.0), 21, name="feed", **kw)
+
+    def tuned(box):
+        from antennaknobs.network import Instance
+
+        return Network(
+            ports={"feed": PortOnWire("feed"), "rig": PortVirtual("rig")},
+            branches=[Instance("match", box, rig="rig", out="feed")],
+            sources=[Driven(port="rig", voltage=1 + 0j)],
+        )
+
+    feed = {"feed": PortOnWire("feed")}
+    return {
+        "plain": make([dipole(ex=1 + 0j)]),
+        # The AK#2402 shape: a series capacitor of 21 characters at repr.
+        "series_c": make(
+            [dipole()],
+            Network(
+                ports=feed,
+                branches=[Load(port="feed", c=5.310000009139948e-11)],
+                sources=[Driven(port="feed", voltage=1 + 0j)],
+            ),
+        ),
+        "tl_stub": make(
+            [dipole()],
+            Network(
+                ports={**feed, "rig": PortVirtual("rig"), "far": PortVirtual("far")},
+                branches=[
+                    TL(a="rig", b="feed", z0=50.0, length=3.0),
+                    TL(a="feed", b="far", z0=600.0, length=1.7),
+                    Shunt(port="far", l=0.0),
+                ],
+                sources=[Driven(port="rig", voltage=1 + 0j)],
+            ),
+        ),
+        "l_tuner": make([dipole()], tuned(l_network_tuner(1.2, 150.0))),
+        "t_tuner": make([dipole()], tuned(t_network_tuner(200.0, 250.0, 1.5))),
+    }
+
+
+def _catalog_builders():
+    import importlib
+
+    from antennaknobs.cli import list_builtin_designs
+
+    return {
+        f"cat.{d}": importlib.import_module(f"antennaknobs.designs.{d}").Builder
+        for d in list_builtin_designs()
+    }
+
+
+def _writer_decks(key: str):
+    """{design: deck text} for one writer, every design it can write."""
+    from antennaknobs.engines import nec2 as e2
+    from antennaknobs.engines import nec5 as e5
+    from antennaknobs.engines import nec42 as e42
+    from antennaknobs.nec5_export import export_nec5
+    from antennaknobs.nec_export import export_nec
+
+    rp = (31, 73, 2.903225806451613, 4.9999999999)
+    out = {}
+    for i, (name, fac) in enumerate(
+        {**_catalog_builders(), **_invented_builders()}.items()
+    ):
+
+        def build(f=fac):
+            return f() if isinstance(f, type) else f
+
+        writers = {
+            "nec2": lambda: export_nec(build(), ground=GROUND, include_rp=False),
+            "nec42": lambda: export_nec(
+                build(), ground=GROUND, include_rp=False, dialect="nec42"
+            ),
+            "nec5": lambda: export_nec5(
+                build(), ground=GROUND, design=name, rung="d", ground_name="g"
+            ),
+            "nec5-networks": lambda: export_nec5(
+                build(),
+                ground=GROUND,
+                design=name,
+                rung="d",
+                ground_name="g",
+                networks=True,
+            ),
+            "engine-nec2": lambda: e2.NEC2Engine(
+                build(), ground=GROUND, nec2_exe="/bin/true"
+            ).deck(14.2, rp=rp),
+            "engine-nec42": lambda: e42.NEC42Engine(
+                build(), ground=GROUND, nec42_exe="/bin/true"
+            ).deck(14.2, rp=rp),
+            "engine-nec5": lambda: e5.NEC5Engine(
+                build(), ground=GROUND, require_exe=False
+            ).deck([14.2], rp=rp),
+        }
+        # An engine deck and a station deck cost a model build: every third design and
+        # every invented shape (the exporters run on all of them).
+        if key in SAMPLED and name.startswith("cat.") and i % 3 and name != HOLE:
+            continue
+        try:
+            out[name] = writers[key]()
+        except Exception:  # noqa: BLE001 - any refusal writes no deck
+            pass
+    return out
+
+
+@pytest.mark.parametrize(
+    ("key", "at_least"),
+    [
+        ("nec2", 60),
+        ("nec42", 60),
+        ("nec5", 60),
+        ("nec5-networks", 25),
+        ("engine-nec2", 20),
+        ("engine-nec42", 20),
+        ("engine-nec5", 20),
+    ],
+)
+def test_no_deck_writer_emits_a_numeric_field_over_20_characters(key, at_least):
+    decks = _writer_decks(key)
+    assert len(decks) >= at_least, len(decks)  # the census measured something
+    wide = {n: w[:3] for n, t in decks.items() if (w := _wide_fields(t))}
+    assert not wide, wide
+
+
+def test_no_ez_or_maa_listing_has_a_numeric_field_over_20_characters():
+    """The `.ez` fixtures under tests/ (EZNEC-written, one of which carries
+    `1.6699999832781032e-05`, 22 characters at repr), invented ones with the
+    other long shapes, and an invented `.maa` whose coordinate spells 21."""
+    from antennaknobs.ez_import import read_ez
+    from antennaknobs.maa_import import read_maa
+    from tests.test_ez_import_1958 import DIPOLE, ez_file
+    from tests.test_maa_import_1897 import maa
+
+    raws = {p.name: p.read_bytes() for p in sorted(ROOT.glob("tests/**/*.ez"))}
+    assert len(raws) >= 7
+    raws["series_c"] = ez_file(
+        DIPOLE,
+        loads=({"wire": 1, "pct": 50.0, "rlc": ("S", 0.0, 0.0, 5.31e-11, 0.0)},),
+        load_type="R",
+    )
+    wide = {}
+    for name, raw in raws.items():
+        for reading in ("nec2", "nec4", "nec5"):
+            text = read_ez(raw, name=name, reading=reading).nec_text
+            if w := _wide_fields(text):
+                wide[f"{name}:{reading}"] = w[:3]
+    ugly = maa(["-0.000123456789012345,\t-5.17,\t3.0,\t0.0,\t5.17,\t3.0,\t0.001,\t-1"])
+    text = read_maa(ugly).nec_text
+    assert "-0.000123456789012345" not in text  # the reading did see the 21
+    wide["maa"] = _wide_fields(text)
+    assert not {k: v for k, v in wide.items() if v}, wide
