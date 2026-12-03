@@ -73,14 +73,18 @@ def snap(out_path: str) -> None:
 
     for name, (fac, g) in shapes().items():
         g5 = None if g in (None, "free") else g
-        attempt(f"{name}|export|nec2", lambda: export_nec(fac(), ground=g, include_rp=False))
+        attempt(
+            f"{name}|export|nec2", lambda: export_nec(fac(), ground=g, include_rp=False)
+        )
         attempt(
             f"{name}|export|nec42",
             lambda: export_nec(fac(), ground=g, include_rp=False, dialect="nec42"),
         )
         attempt(
             f"{name}|export|nec5",
-            lambda: export_nec5(fac(), ground=g5, design=name, rung="d", ground_name="g"),
+            lambda: export_nec5(
+                fac(), ground=g5, design=name, rung="d", ground_name="g"
+            ),
         )
         attempt(
             f"{name}|export|nec5net",

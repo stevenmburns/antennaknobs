@@ -397,10 +397,10 @@ def _writer_decks(key: str):
             "nec42": lambda: export_nec(
                 build(), ground=GROUND, include_rp=False, dialect="nec42"
             ),
-            "nec5": lambda: export_nec5(
+            "nec5": lambda name=name: export_nec5(
                 build(), ground=GROUND, design=name, rung="d", ground_name="g"
             ),
-            "nec5-networks": lambda: export_nec5(
+            "nec5-networks": lambda name=name: export_nec5(
                 build(),
                 ground=GROUND,
                 design=name,
