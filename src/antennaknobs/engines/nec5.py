@@ -46,6 +46,7 @@ from ..engine import (
     graded_panels,
     vertex_only_names,
 )
+from ..deck_numbers import field
 from ._external import find_exe, run_exe
 from ._nec_wire import (
     BURIED_JACKET_ADVISORY_CARDS,
@@ -278,7 +279,9 @@ class NEC5Error(RuntimeError):
 
 
 def _num(x) -> str:
-    return f"{float(x):.6E}"
+    """NEC-5's deck spelling of a real: `%.6E`, at most 20 characters
+    (`deck_numbers.field`, AK#2403)."""
+    return field(x, style="E")
 
 
 # The per-panel expansion lives in `engine.graded_panels`, shared with the
