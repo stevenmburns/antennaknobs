@@ -216,3 +216,58 @@ The full matrix is in `scratch/2403-deck-writers/RESULTS.md`. The headline:
 - The CLI's NEC-5 network writer agrees with AK's reducer route within
   1.2e-4 on all 32 network designs it writes (licensed NEC-5: 5.9e-5). It
   has one 21-character field (`_full`) and refuses a bare shorted stub.
+
+## Stage 2 (2026-12-03): one number formatter
+
+**One formatter.** `src/antennaknobs/deck_numbers.py` holds `field(x, *,
+sig=7, style="g", bare=False)`, and every NEC deck writer spells a real
+through it. It guarantees `len <= 20` for every finite float, by writing the
+most precise spelling that fits: it starts at the precision asked for and
+steps down one significant figure at a time. NaN and infinity raise
+`ValueError` naming the value. This closes AK#2402 (the licensed NEC-5 and
+NEC-4.2 read the first 20 characters of a number and say nothing).
+
+| mode | spelling | used by |
+|---|---|---|
+| `sig=7` | `%.7g` | `nec_export` (`GW` / `LD` / `EX` / `FR` / `GN` / `GD`), the `FR` / `EX` cards of `simnec_export`'s NEC block |
+| `sig=7, bare=True` | `%.7g`, no leading zero | `nec_export._gw` and `fit_card` when a card must shrink to 80 columns |
+| `sig=6` | `%.6g` | `NEC2Engine.deck`'s `RP` fields (was `:g`) |
+| `sig=7, style="E"` | `%.6E` | `engines/nec5._num` (now a one-line alias) |
+| `sig=15` | `%.15g`, stepped down | `nec5_station._full` (now a one-line alias) |
+| `sig=None` | `repr`, else `%.{n}g` from 17 | `ez_import._fmt`, `maa_import._fmt` (one-line aliases; the prose messages that quote a number use it too) |
+
+`nec_export._num` is deleted. `simnec_export._fmt` and `_conductivity_token`
+are left alone: the `.ssn` directive text is the SimNEC daemon's own
+language, not a NEC deck field.
+
+**What changed in the output.** Only fields that were over 20 characters.
+Measured (`scratch/2403-deck-writers/byte_identity.py`, results in
+`stage2/`): 1,965 cells (111 catalog designs and 13 invented network shapes,
+by the NEC-2, NEC-4.2 and NEC-5 engine decks with and without an `RP` card,
+the exporters, the three `/export_nec` downloads through the real route, and
+the `.ez` listings in the three readings). 1,952 are byte-identical. The 13
+that differ are exactly the cells that held a field over 20 characters, and
+every changed line held one:
+
+- `cat.wire.efhw_autotransformer` in the CLI's NEC-5 network writer:
+  `-0.000565435599050987` style 21-character `_full` fields, now at most 20.
+- The `.ez` listing (three readings each) of four models:
+  `1.6699999832781032e-05` (22) is `1.6699999832781e-05`;
+  `5.310000009139948e-11` (21) is `5.31000000913995e-11`; the two `NT`
+  admittances at 21 and 22 characters lose their last digit or two.
+
+The listing is not what AK solves. AK's bs2 impedance for the four changed
+models is unchanged: three bit-for-bit, the fourth at 2.1e-14 relative
+(`stage2/ez_answers.txt`).
+
+**Gates.** `tests/test_deck_numbers_2403.py` (property test: 6,000 random
+floats and the edge cases over eight modes, length and round-trip) and the
+stage 2 section of `tests/test_deck_writer_census_2403.py` (no numeric field
+over 20 characters in any deck any writer emits for the catalog, the seven
+`.ez` fixtures and the network shapes). Reverting `ez_import._fmt` to
+`repr`, or `nec5_station._full` to its old loop, turns the census red.
+
+Not covered by the census, and why: the network designs' NEC-2 / NEC-4.2
+engine decks (the multiport-Y structure decks) need a binary to be built and
+are skipped when the stand-in binary refuses; they spell numbers through the
+same `field`.
