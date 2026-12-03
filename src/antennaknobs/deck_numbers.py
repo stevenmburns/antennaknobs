@@ -4,7 +4,7 @@ closes AK#2402).
 The licensed NEC-5 and NEC-4.2 read only the FIRST 20 characters of a numeric
 field, and they do it silently: a 21-character capacitor changed an
 impedance from -270.6 to -56.5 ohm, and a 22-character
-`1.6699999832781032e-05` cut at 20 leaves `1.669999983278103e-`. So a writer
+`1.6699999832781032e-05` cut at 20 leaves `1.6699999832781032e-`. So a writer
 must not be able to emit a longer field, whatever the value. Before this
 module seven writers each spelled numbers their own way (`%.7g`, `%.6E`,
 `%.15g`, `repr`, `:g`), and the `repr` and `%.15g` ones could overrun.
