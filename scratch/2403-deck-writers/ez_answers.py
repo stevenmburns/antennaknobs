@@ -18,7 +18,9 @@ sys.path.insert(0, str(HERE.parents[1] / "tests"))
 sys.path.insert(0, str(HERE))
 import antennaknobs  # noqa: E402
 
-os.environ.setdefault("MOMWIRE_PORTAL_RUNTIME_DIR", tempfile.mkdtemp(prefix="mwrt-", dir="/tmp"))
+os.environ.setdefault(
+    "MOMWIRE_PORTAL_RUNTIME_DIR", tempfile.mkdtemp(prefix="mwrt-", dir="/tmp")
+)
 import baseline  # noqa: E402
 from antennaknobs.file_designs import builder_from_text  # noqa: E402
 
