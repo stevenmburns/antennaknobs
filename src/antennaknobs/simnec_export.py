@@ -158,7 +158,8 @@ from xml.sax.saxutils import escape as _xml_escape
 from .auto_match import design_freq_mhz, find_tuners
 from .engines._nec_wire import nec_wire_material
 from .engines.pynec import DEFAULT_GROUND, WIRE_CONDUCTIVITY, PyNECEngine
-from .nec_export import _gw, _num, export_nec
+from .deck_numbers import field
+from .nec_export import _gw, export_nec
 from .simnec_import import _RESISTIVITY_OHM_M
 from .wire_catalog import gap_segment, port_at, port_wire
 from .network import (
@@ -1222,8 +1223,8 @@ def _station_cards(eng, feed_port: str, deck_loads, freq_mhz: float):
         freq_mhz,
     )
     cards = geom + [
-        f"FR 0 1 0 0 {_num(freq_mhz)} {_num(0.0)}",
-        f"EX 0 {tag} {seg} 0 {_num(1.0)} {_num(0.0)}",
+        f"FR 0 1 0 0 {field(freq_mhz)} {field(0.0)}",
+        f"EX 0 {tag} {seg} 0 {field(1.0)} {field(0.0)}",
     ]
     return cards, statements, feed_elements
 

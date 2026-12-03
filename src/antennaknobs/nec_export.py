@@ -43,6 +43,7 @@ import re
 import numpy as np
 
 from .card_text import card_text
+from .deck_numbers import field
 from .engine import expand_graded_wires
 from .engines.nec2 import refuse_nec2_geometry
 from .engines.nec42 import refuse_gn3_near_field, refuse_nec42_geometry
@@ -107,8 +108,8 @@ def _gyrator_cards(eng, tups, freq_mhz):
         acc += as_wire(t).n_seg
     ptag = len(tups) + 1
     gw = [
-        f"GW {ptag} {nseg} 0. 0. {_num(zbase)} "
-        f"{_num(total)} 0. {_num(zbase)} {_num(prad)}"
+        f"GW {ptag} {nseg} 0. 0. {field(zbase)} "
+        f"{field(total)} 0. {field(zbase)} {field(prad)}"
     ]
     nt, ex = [], []
     for j, (tag, seg, current) in enumerate(eng.current_sources, start=1):
@@ -116,7 +117,7 @@ def _gyrator_cards(eng, tups, freq_mhz):
         # convention — no within-tag rank to recompute.
         nt.append(f"NT {ptag} {j} 0 {seg_base[tag - 1] + seg} 0. 0. 0. 1. 0. 0.")
         v = 1j * complex(current)
-        ex.append(f"EX 0 {ptag} {j} 0 {_num(v.real)} {_num(v.imag)}")
+        ex.append(f"EX 0 {ptag} {j} 0 {field(v.real)} {field(v.imag)}")
     return gw, nt, ex
 
 
@@ -129,7 +130,7 @@ def _ex6_cards(eng):
     prints the same impedance, to every printed digit, as its ``EX 0`` twin.
     `nec_import` reads the card back as a `DrivenCurrent` (issue #442)."""
     return [
-        f"EX 6 {tag} {seg} 0 {_num(complex(i).real)} {_num(complex(i).imag)}"
+        f"EX 6 {tag} {seg} 0 {field(complex(i).real)} {field(complex(i).imag)}"
         for tag, seg, i in eng.current_sources
     ]
 
@@ -156,7 +157,7 @@ class NearField(NamedTuple):
 
 def near_field_card(nf: NearField) -> str:
     nx, ny, nz = (int(n) for n in nf.counts)
-    vals = " ".join(_num(v) for v in (*nf.start, *nf.step))
+    vals = " ".join(field(v) for v in (*nf.start, *nf.step))
     return f"{'NH' if nf.magnetic else 'NE'} 0 {nx} {ny} {nz} {vals}"
 
 
@@ -181,21 +182,6 @@ def _segment_centres(tups) -> np.ndarray:
 CARD_COLUMNS = 80
 
 
-def _num(x, digits=7, bare=False):
-    """A NEC free-format real, as short as it can be written: `digits`
-    significant figures (7 is what the `.6E` spelling this replaced carried)
-    and no padding, so a card fits NEC-2's 80-column record. 4nec2 and EZNEC
-    write their decks the same way (`GW 1 12 0.0 0.0 0.0 0.0 0.0 23.5 .04`).
-    ``bare`` drops a leading zero (`.0005`, `-.05`), as EZNEC does, which both
-    the Fortran readers and nec2c take."""
-    s = f"{float(x):.{digits}g}"
-    if s == "-0":
-        return "0"
-    if bare and s.startswith(("0.", "-0.")):
-        s = s.replace("0.", ".", 1)
-    return s
-
-
 def _gw(tag, n_seg, p0, p1, radius):
     """A GW card, inside `CARD_COLUMNS`. The only card with seven reals, so the
     only one that can overflow: three of the catalog's run to 81 columns at 7
@@ -204,7 +190,9 @@ def _gw(tag, n_seg, p0, p1, radius):
     below 5, and refuses rather than let the reader truncate it."""
     values = (*p0, *p1, radius)
     for digits, bare in ((7, False), (7, True), (6, True), (5, True)):
-        card = f"GW {tag} {n_seg} " + " ".join(_num(v, digits, bare) for v in values)
+        card = f"GW {tag} {n_seg} " + " ".join(
+            field(v, sig=digits, bare=bare) for v in values
+        )
         if len(card) <= CARD_COLUMNS:
             return card
     raise ValueError(
@@ -258,7 +246,7 @@ def fit_card(card: str, columns: int = CARD_COLUMNS) -> str:
             (nd, b) for nd in range(d - 1, 4, -1) for b in (bare, True)
         ]
         for nd, nb in steps:
-            t = _num(x, nd, nb)
+            t = field(x, sig=nd, bare=nb)
             if len(t) < cur:
                 state[k] = (nd, nb)
                 text[k] = t
@@ -302,7 +290,7 @@ def _ground_cards(ground, dialect="nec2", sommerfeld=2):
         _, eps_r, sigma = ground
         return [
             "GN 1 0 0 0 0 0",
-            f"GD 0 0 0 0 {_num(eps_r)} {_num(sigma)} {_num(0.0)} {_num(0.0)}",
+            f"GD 0 0 0 0 {field(eps_r)} {field(sigma)} {field(0.0)} {field(0.0)}",
         ]
     if (
         isinstance(ground, tuple)
@@ -317,8 +305,8 @@ def _ground_cards(ground, dialect="nec2", sommerfeld=2):
         # IPERF 2 = Sommerfeld-Norton, 0 = reflection-coefficient approximation.
         iperf = 2 if ground[0] == "finite" else 0
         if dialect == "nec42" and iperf == 2:
-            return [f"GN {int(sommerfeld)} 0 0 0 {_num(eps_r)} {_num(sigma)} NOFILE"]
-        return [f"GN {iperf} 0 0 0 {_num(eps_r)} {_num(sigma)}"]
+            return [f"GN {int(sommerfeld)} 0 0 0 {field(eps_r)} {field(sigma)} NOFILE"]
+        return [f"GN {iperf} 0 0 0 {field(eps_r)} {field(sigma)}"]
     raise ValueError(f"unrecognised ground spec: {ground!r}")
 
 
@@ -652,7 +640,7 @@ def _deck_text(
                 if z != 0:
                     lines.append(
                         f"LD 4 {tag} {seg} {seg} "
-                        f"{_num(z.real)} {_num(z.imag)} {_num(0.0)}"
+                        f"{field(z.real)} {field(z.imag)} {field(0.0)}"
                     )
                 continue
             r = float(br.r) if br.r is not None else 0.0
@@ -661,7 +649,9 @@ def _deck_text(
             if r == 0.0 and l == 0.0 and c == 0.0:
                 continue
             ldtyp = 1 if br.parallel else 0
-            lines.append(f"LD {ldtyp} {tag} {seg} {seg} {_num(r)} {_num(l)} {_num(c)}")
+            lines.append(
+                f"LD {ldtyp} {tag} {seg} {seg} {field(r)} {field(l)} {field(c)}"
+            )
 
     # Wire material (issue #316): the same LD cards the engine emits —
     # conductor loss as LD 5 (spec conductivity from the design, else the
@@ -677,15 +667,15 @@ def _deck_text(
         for tag, t in enumerate(eng.tups, start=1):
             mat = eng._material_for(t)
             if mat.conductivity is not None:
-                lines.append(f"LD 5 {tag} 0 0 {_num(mat.conductivity)} 0. 0.")
+                lines.append(f"LD 5 {tag} 0 0 {field(mat.conductivity)} 0. 0.")
             if mat.inductance is not None:
-                lines.append(f"LD 2 {tag} 0 0 0. {_num(mat.inductance)} 0.")
+                lines.append(f"LD 2 {tag} 0 0 0. {field(mat.inductance)} 0.")
     else:
         mat = eng._design_material()
         if mat.conductivity is not None:
-            lines.append(f"LD 5 0 0 0 {_num(mat.conductivity)} 0. 0.")
+            lines.append(f"LD 5 0 0 0 {field(mat.conductivity)} 0. 0.")
         if mat.inductance is not None:
-            lines.append(f"LD 2 0 0 0 0. {_num(mat.inductance)} 0.")
+            lines.append(f"LD 2 0 0 0 0. {field(mat.inductance)} 0.")
 
     lines.extend(_ground_cards(eng.ground, dialect, sommerfeld))
 
@@ -697,10 +687,10 @@ def _deck_text(
     lines.extend(gy_nt)
     for tag, seg, v in excitations if structure_only else eng.excitation_pairs:
         v = complex(v)
-        lines.append(f"EX 0 {tag} {seg} 0 {_num(v.real)} {_num(v.imag)}")
+        lines.append(f"EX 0 {tag} {seg} 0 {field(v.real)} {field(v.imag)}")
     lines.extend(gy_ex)
 
-    lines.append(f"FR 0 {npoints} 0 0 {_num(freq)} {_num(df)}")
+    lines.append(f"FR 0 {npoints} 0 0 {field(freq)} {field(df)}")
     if include_rp:
         # RP triggers the solve and prints input parameters + the pattern.
         # Hemisphere cut matching PyNECEngine._collect_pattern defaults.

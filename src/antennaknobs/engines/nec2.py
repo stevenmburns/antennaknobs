@@ -708,6 +708,7 @@ class NEC2Engine(SimulationEngine):
         `sources` is refused on the single-deck route, whose feeds are the
         design's own.
         """
+        from ..deck_numbers import field
         from ..nec_export import export_nec, export_nec_structure, rp_mode
 
         if self._use_reducer:
@@ -742,7 +743,7 @@ class NEC2Engine(SimulationEngine):
         n_theta, n_phi, del_theta, del_phi = rp
         card = (
             f"RP {rp_mode(self.ground)} {n_theta} {n_phi} 1000 0 0 "
-            f"{del_theta:g} {del_phi:g}"
+            f"{field(del_theta, sig=6)} {field(del_phi, sig=6)}"
         )
         # export_nec closes with XQ then EN; the pattern card replaces the XQ
         # (an RP triggers the solve itself) so the deck runs once, not twice.

@@ -149,7 +149,8 @@ def test_nec_export_carries_spec():
     radius on the GW cards, the global LD 5 when the design's wire is
     lossy, and neither for the ideal default."""
     from antennaknobs.engines._nec_wire import nec_wire_material
-    from antennaknobs.nec_export import _num, export_nec
+    from antennaknobs.nec_export import export_nec
+    from antennaknobs.deck_numbers import field as _num
 
     deck = export_nec(_builder("28-awg"), ground=None)
     assert f"LD 5 0 0 0 {_num(5.8e7)} 0. 0." in deck

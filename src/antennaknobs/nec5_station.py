@@ -73,6 +73,7 @@ from dataclasses import dataclass
 import numpy as np
 
 from .card_text import card_text
+from .deck_numbers import field as deck_field
 from .network import (
     TL,
     Admittance,
@@ -195,14 +196,10 @@ class StationDeck:
 
 
 def _full(x: float) -> str:
-    """A real at full precision inside NEC-5's token limit."""
-    for digits in range(_DIGITS, 0, -1):
-        s = f"{float(x):.{digits}g}"
-        if s in ("-0", "0"):
-            return "0"
-        if "e" not in s or len(s) <= _TOKEN_MAX:
-            return s
-    raise ValueError(f"{x!r} cannot be written inside NEC-5's number token")
+    """A real at up to `_DIGITS` significant figures, inside NEC-5's token
+    limit: the one deck formatter (`deck_numbers.field`, AK#2403) steps the
+    figures down until the whole token, sign and exponent included, fits."""
+    return deck_field(x, sig=_DIGITS)
 
 
 def quarter_wave_pair(n: float) -> tuple[tuple[float, bool], tuple[float, bool]]:

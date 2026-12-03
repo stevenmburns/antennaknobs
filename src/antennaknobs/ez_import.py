@@ -125,6 +125,7 @@ import numpy as np
 
 from . import network as _net
 from .builder import C_LIGHT_MHZ_M
+from .deck_numbers import field
 from .nec_import import (
     NEC_C_LIGHT_MHZ_M,
     GeometryLimitError,
@@ -1486,8 +1487,9 @@ class EzImport:
 
 
 def _fmt(v: float) -> str:
-    r = repr(float(v))
-    return "0" if r in ("0.0", "-0.0") else r
+    """A real at full precision, at most 20 characters
+    (`deck_numbers.field`, AK#2403)."""
+    return field(v, sig=None)
 
 
 class _Deck:

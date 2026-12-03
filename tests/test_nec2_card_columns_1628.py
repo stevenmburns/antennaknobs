@@ -28,7 +28,8 @@ import antennaknobs.web.examples  # noqa: F401  registration order
 from antennaknobs import AntennaBuilder, resolve_variant_params
 from antennaknobs.designs.dipoles.invvee import Builder as InvVee
 from antennaknobs.network import Wire
-from antennaknobs.nec_export import CARD_COLUMNS, _gw, _num, export_nec
+from antennaknobs.nec_export import CARD_COLUMNS, _gw, export_nec
+from antennaknobs.deck_numbers import field
 from antennaknobs.web.adapter import list_designs
 
 
@@ -52,7 +53,7 @@ def _as_an_80_column_reader_reads(line):
     ],
 )
 def test_numbers_are_compact_at_seven_figures(x, kw, text):
-    assert _num(x, **kw) == text
+    assert field(x, **kw) == text
 
 
 def test_the_reported_deck_fits_and_reads_whole():
