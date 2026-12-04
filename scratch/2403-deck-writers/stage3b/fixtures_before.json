@@ -1,0 +1,203 @@
+[
+ {
+  "fixture": "20m-10m-GP-WA7ARK",
+  "reading": "file's",
+  "source_dialect": "nec2",
+  "source": "AK's NEC-2 deck for 20m-10m-GP-WA7ARK.ez (the file's engine setting) cannot be written: a NEC-2 deck of antennaknobs.file_designs.20m-10m-GP-WA7ARK cannot carry its network: the current source on 'rig' is not written into a station deck; drive the station with a voltage source",
+  "download_nec2": "422: {\"detail\":\"a NEC-2 deck of antennaknobs.file_designs.20m-10m-GP-WA7ARK cannot carry its network: the current source on 'rig' is not written into a station deck; drive the station with a voltage source\"}",
+  "download_nec4": "422: {\"detail\":\"a NEC-4.2 deck of antennaknobs.file_designs.20m-10m-GP-WA7ARK cannot carry its network: the current source on 'rig' is not written into a station deck; drive the station with a voltage source\"}",
+  "download_nec5": "422: {\"detail\":\"a NEC-5 deck of deck.dbeb8b6ab44c cannot carry its network: the current source on 'rig' is not written into a station deck; drive the station with a voltage source\"}"
+ },
+ {
+  "fixture": "20m-10m-GP-WA7ARK",
+  "reading": "nec2",
+  "source_dialect": "nec2",
+  "source": "AK's NEC-2 deck for 20m-10m-GP-WA7ARK.ez (opened in the NEC-2 reading) cannot be written: a NEC-2 deck of antennaknobs.file_designs.20m-10m-GP-WA7ARK cannot carry its network: the current source on 'rig' is not written into a station deck; drive the station with a voltage source"
+ },
+ {
+  "fixture": "20m-10m-GP-WA7ARK",
+  "reading": "nec4",
+  "source_dialect": "nec4",
+  "source": "AK's NEC-4.2 deck for 20m-10m-GP-WA7ARK.ez (opened in the NEC-4.2 reading) cannot be written: a NEC-4.2 deck of antennaknobs.file_designs.20m-10m-GP-WA7ARK cannot carry its network: the current source on 'rig' is not written into a station deck; drive the station with a voltage source"
+ },
+ {
+  "fixture": "20m-10m-GP-WA7ARK",
+  "reading": "nec5",
+  "source_dialect": "nec5",
+  "source": "AK's NEC-5 deck for 20m-10m-GP-WA7ARK.ez (opened in the NEC-5 reading) cannot be written: a NEC-5 deck of deck.6f7b4b03a856 cannot carry its network: the current source on 'rig' is not written into a station deck; drive the station with a voltage source"
+ },
+ {
+  "fixture": "20m-2-Dipoles-1-CF",
+  "reading": "file's",
+  "source_dialect": "nec2",
+  "source": "AK's NEC-2 deck for 20m-2-Dipoles-1-CF.ez (the file's engine setting) cannot be written: a NEC-2 deck of antennaknobs.file_designs.20m-2-Dipoles-1-CF cannot carry its network: the current source on 'rig' is not written into a station deck; drive the station with a voltage source",
+  "download_nec2": "422: {\"detail\":\"a NEC-2 deck of antennaknobs.file_designs.20m-2-Dipoles-1-CF cannot carry its network: the current source on 'rig' is not written into a station deck; drive the station with a voltage source\"}",
+  "download_nec4": "422: {\"detail\":\"a NEC-4.2 deck of antennaknobs.file_designs.20m-2-Dipoles-1-CF cannot carry its network: the current source on 'rig' is not written into a station deck; drive the station with a voltage source\"}",
+  "download_nec5": "422: {\"detail\":\"a NEC-5 deck of deck.1ff62f7d5df6 cannot carry its network: the current source on 'rig' is not written into a station deck; drive the station with a voltage source\"}"
+ },
+ {
+  "fixture": "20m-2-Dipoles-1-CF",
+  "reading": "nec2",
+  "source_dialect": "nec2",
+  "source": "AK's NEC-2 deck for 20m-2-Dipoles-1-CF.ez (opened in the NEC-2 reading) cannot be written: a NEC-2 deck of antennaknobs.file_designs.20m-2-Dipoles-1-CF cannot carry its network: the current source on 'rig' is not written into a station deck; drive the station with a voltage source"
+ },
+ {
+  "fixture": "20m-2-Dipoles-1-CF",
+  "reading": "nec4",
+  "source_dialect": "nec4",
+  "source": "AK's NEC-4.2 deck for 20m-2-Dipoles-1-CF.ez (opened in the NEC-4.2 reading) cannot be written: a NEC-4.2 deck of antennaknobs.file_designs.20m-2-Dipoles-1-CF cannot carry its network: the current source on 'rig' is not written into a station deck; drive the station with a voltage source"
+ },
+ {
+  "fixture": "20m-2-Dipoles-1-CF",
+  "reading": "nec5",
+  "source_dialect": "nec5",
+  "source": "AK's NEC-5 deck for 20m-2-Dipoles-1-CF.ez (opened in the NEC-5 reading) cannot be written: a NEC-5 deck of deck.c027e3d7236c cannot carry its network: the current source on 'rig' is not written into a station deck; drive the station with a voltage source"
+ },
+ {
+  "fixture": "40m-Dipole",
+  "reading": "file's",
+  "source_dialect": "nec2",
+  "source": "deck",
+  "source_text": "CM antennaknobs.file_designs.40m-Dipole\nCM exported by antennaknobs.nec_export\nCE\nGW 1 11 0 0 9.144 0 20.1168 9.144 0.00102621\nGW 2 2 0. 0. 8586.971 0.2096451 0. 8586.971 0.0005241127\nGE 0\nLD 5 1 0 0 5.747126e+07 0. 0.\nGN 2 0 0 0 13 0.002\nNT 2 1 0 6 0. 0. 0. 1. 0. 0.\nEX 0 2 1 0 0 1.414214\nFR 0 1 0 0 7.15 0\nRP 0 19 37 1000 0 0 10 10\nEN\n",
+  "download_nec2": "deck",
+  "download_nec2_text": "CM antennaknobs.file_designs.40m-Dipole\nCM exported by antennaknobs.nec_export\nCE\nGW 1 11 0 0 9.144 0 20.1168 9.144 0.00102621\nGW 2 2 0. 0. 8586.971 0.2096451 0. 8586.971 0.0005241127\nGE 0\nLD 5 1 0 0 5.747126e+07 0. 0.\nGN 2 0 0 0 13 0.002\nNT 2 1 0 6 0. 0. 0. 1. 0. 0.\nEX 0 2 1 0 0 1.414214\nFR 0 1 0 0 7.15 0\nRP 0 19 37 1000 0 0 10 10\nEN\n",
+  "download_nec4": "deck",
+  "download_nec4_text": "CM antennaknobs.file_designs.40m-Dipole\nCM exported by antennaknobs.nec_export\nCM NEC-4.2\nCE\nGW 1 11 0 0 9.144 0 20.1168 9.144 0.00102621\nGE 0\nLD 5 1 0 0 5.747126e+07 0. 0.\nGN 2 0 0 0 13 0.002 NOFILE\nEX 6 1 6 0 1.414214 0\nFR 0 1 0 0 7.15 0\nRP 0 19 37 1000 0 0 10 10\nEN\n",
+  "download_nec5": "deck",
+  "download_nec5_text": "CM antennaknobs catalog design deck.5baacfb09b32 (default mesh, finite-13-0.002 ground)\nCM 7.15 MHz; MIT licence, github.com/stevenmburns/antennaknobs\nCM NEC-5\nCE\nGW 1 12 0.000000E+00 0.000000E+00 9.144000E+00 0.000000E+00 2.011680E+01 9.144000E+00 1.026210E-03\nGE 1 0\nGN 0 0 0 0 1.300000E+01 2.000000E-03 1.000000E+00 0.000000E+00 NOFILE\nLD 5 1 0 0 5.747126E+07 0. 0.\nEX 4 1 6 2 1.414214E+00 0.000000E+00\nFR 0 1 0 0 7.150000E+00 0.000000E+00\nXQ 0\nEN\n"
+ },
+ {
+  "fixture": "40m-Dipole",
+  "reading": "nec2",
+  "source_dialect": "nec2",
+  "source": "deck",
+  "source_text": "CM antennaknobs.file_designs.40m-Dipole\nCM exported by antennaknobs.nec_export\nCE\nGW 1 11 0 0 9.144 0 20.1168 9.144 0.00102621\nGW 2 2 0. 0. 8586.971 0.2096451 0. 8586.971 0.0005241127\nGE 0\nLD 5 1 0 0 5.747126e+07 0. 0.\nGN 2 0 0 0 13 0.002\nNT 2 1 0 6 0. 0. 0. 1. 0. 0.\nEX 0 2 1 0 0 1.414214\nFR 0 1 0 0 7.15 0\nRP 0 19 37 1000 0 0 10 10\nEN\n"
+ },
+ {
+  "fixture": "40m-Dipole",
+  "reading": "nec4",
+  "source_dialect": "nec4",
+  "source": "deck",
+  "source_text": "CM antennaknobs.file_designs.40m-Dipole\nCM exported by antennaknobs.nec_export\nCM NEC-4.2\nCE\nGW 1 11 0 0 9.144 0 20.1168 9.144 0.00102621\nGE 0\nLD 5 1 0 0 5.747126e+07 0. 0.\nGN 2 0 0 0 13 0.002 NOFILE\nEX 6 1 6 0 1.414214 0\nFR 0 1 0 0 7.15 0\nRP 0 19 37 1000 0 0 10 10\nEN\n"
+ },
+ {
+  "fixture": "40m-Dipole",
+  "reading": "nec5",
+  "source_dialect": "nec5",
+  "source": "deck",
+  "source_text": "CM antennaknobs catalog design deck.4c29df95a105 (default mesh, finite-13-0.002 ground)\nCM 7.15 MHz; MIT licence, github.com/stevenmburns/antennaknobs\nCM NEC-5\nCE\nGW 1 6 0.000000E+00 0.000000E+00 9.144000E+00 0.000000E+00 1.097280E+01 9.144000E+00 1.026210E-03\nGW 2 5 0.000000E+00 1.097280E+01 9.144000E+00 0.000000E+00 2.011680E+01 9.144000E+00 1.026210E-03\nGE 1 0\nGN 0 0 0 0 1.300000E+01 2.000000E-03 1.000000E+00 0.000000E+00 NOFILE\nLD 5 1 0 0 5.747126E+07 0. 0.\nLD 5 2 0 0 5.747126E+07 0. 0.\nEX 4 1 6 2 1.414214E+00 0.000000E+00\nFR 0 1 0 0 7.150000E+00 0.000000E+00\nXQ 0\nEN\n"
+ },
+ {
+  "fixture": "Basic-NEC5-DLoop-Vert-Inv",
+  "reading": "file's",
+  "source_dialect": "nec5",
+  "source": "AK's NEC-5 deck for Basic-NEC5-DLoop-Vert-Inv.ez (the file's engine setting) cannot be written: a NEC-5 deck of deck.52efb8771c5c cannot carry its network: the current source on 'rig' is not written into a station deck; drive the station with a voltage source",
+  "download_nec2": "422: {\"detail\":\"a NEC-2 deck of antennaknobs.file_designs.Basic-NEC5-DLoop-Vert-Inv cannot carry its network: the current source on 'rig' is not written into a station deck; drive the station with a voltage source\"}",
+  "download_nec4": "422: {\"detail\":\"a NEC-4.2 deck of antennaknobs.file_designs.Basic-NEC5-DLoop-Vert-Inv cannot carry its network: the current source on 'rig' is not written into a station deck; drive the station with a voltage source\"}",
+  "download_nec5": "422: {\"detail\":\"a NEC-5 deck of deck.52efb8771c5c cannot carry its network: the current source on 'rig' is not written into a station deck; drive the station with a voltage source\"}"
+ },
+ {
+  "fixture": "Basic-NEC5-DLoop-Vert-Inv",
+  "reading": "nec2",
+  "source_dialect": "nec2",
+  "source": "AK's NEC-2 deck for Basic-NEC5-DLoop-Vert-Inv.ez (opened in the NEC-2 reading) cannot be written: a NEC-2 deck of antennaknobs.file_designs.Basic-NEC5-DLoop-Vert-Inv cannot carry its network: the current source on 'rig' is not written into a station deck; drive the station with a voltage source"
+ },
+ {
+  "fixture": "Basic-NEC5-DLoop-Vert-Inv",
+  "reading": "nec4",
+  "source_dialect": "nec4",
+  "source": "AK's NEC-4.2 deck for Basic-NEC5-DLoop-Vert-Inv.ez (opened in the NEC-4.2 reading) cannot be written: a NEC-4.2 deck of antennaknobs.file_designs.Basic-NEC5-DLoop-Vert-Inv cannot carry its network: the current source on 'rig' is not written into a station deck; drive the station with a voltage source"
+ },
+ {
+  "fixture": "Basic-NEC5-DLoop-Vert-Inv",
+  "reading": "nec5",
+  "source_dialect": "nec5",
+  "source": "AK's NEC-5 deck for Basic-NEC5-DLoop-Vert-Inv.ez (opened in the NEC-5 reading) cannot be written: a NEC-5 deck of deck.d61f57193aaa cannot carry its network: the current source on 'rig' is not written into a station deck; drive the station with a voltage source"
+ },
+ {
+  "fixture": "Basic-NEC5-Dipole-40m",
+  "reading": "file's",
+  "source_dialect": "nec5",
+  "source": "deck",
+  "source_text": "CM antennaknobs catalog design deck.8014d0f2b107 (default mesh, somm13 ground)\nCM 7.15 MHz; MIT licence, github.com/stevenmburns/antennaknobs\nCM NEC-5\nCE\nGW 1 1 0.000000E+00 -1.000000E-01 1.000000E+01 0.000000E+00 0.000000E+00 1.000000E+01 1.026210E-03\nGW 2 1 0.000000E+00 0.000000E+00 1.000000E+01 0.000000E+00 1.000000E-01 1.000000E+01 1.026210E-03\nGW 3 50 0.000000E+00 -1.000000E-01 1.000000E+01 0.000000E+00 -1.000000E+01 1.000000E+01 1.026210E-03\nGW 4 50 0.000000E+00 1.000000E-01 1.000000E+01 0.000000E+00 1.000000E+01 1.000000E+01 1.026210E-03\nGE 1 0\nGN 0 0 0 0 1.300000E+01 5.000000E-03 1.000000E+00 0.000000E+00 NOFILE\nLD 5 1 0 0 5.747126E+07 0. 0.\nLD 5 2 0 0 5.747126E+07 0. 0.\nLD 5 3 0 0 5.747126E+07 0. 0.\nLD 5 4 0 0 5.747126E+07 0. 0.\nEX 4 1 1 2 1.414214E+00 0.000000E+00\nFR 0 1 0 0 7.150000E+00 0.000000E+00\nXQ 0\nEN\n",
+  "download_nec2": "422: {\"detail\":\"this design uses PortAtVertex (a series apex feed at a junction knot), which NEC-2 cannot represent \u2014 run it on the momwire or NEC-5 engine, or author the short-bridge idiom explicitly if a NEC-2 approximation is wanted (issue #898)\"}",
+  "download_nec4": "422: {\"detail\":\"this design uses PortAtVertex (a series apex feed at a junction knot), which NEC-4.2 cannot represent \u2014 run it on the momwire or NEC-5 engine, or author the short-bridge idiom explicitly if a NEC-4.2 approximation is wanted (issue #898)\"}",
+  "download_nec5": "deck",
+  "download_nec5_text": "CM antennaknobs catalog design deck.8014d0f2b107 (default mesh, somm13 ground)\nCM 7.15 MHz; MIT licence, github.com/stevenmburns/antennaknobs\nCM NEC-5\nCE\nGW 1 1 0.000000E+00 -1.000000E-01 1.000000E+01 0.000000E+00 0.000000E+00 1.000000E+01 1.026210E-03\nGW 2 1 0.000000E+00 0.000000E+00 1.000000E+01 0.000000E+00 1.000000E-01 1.000000E+01 1.026210E-03\nGW 3 50 0.000000E+00 -1.000000E-01 1.000000E+01 0.000000E+00 -1.000000E+01 1.000000E+01 1.026210E-03\nGW 4 50 0.000000E+00 1.000000E-01 1.000000E+01 0.000000E+00 1.000000E+01 1.000000E+01 1.026210E-03\nGE 1 0\nGN 0 0 0 0 1.300000E+01 5.000000E-03 1.000000E+00 0.000000E+00 NOFILE\nLD 5 1 0 0 5.747126E+07 0. 0.\nLD 5 2 0 0 5.747126E+07 0. 0.\nLD 5 3 0 0 5.747126E+07 0. 0.\nLD 5 4 0 0 5.747126E+07 0. 0.\nEX 4 1 1 2 1.414214E+00 0.000000E+00\nFR 0 1 0 0 7.150000E+00 0.000000E+00\nXQ 0\nEN\n"
+ },
+ {
+  "fixture": "Basic-NEC5-Dipole-40m",
+  "reading": "nec2",
+  "source_dialect": "nec2",
+  "source": "deck",
+  "source_text": "CM antennaknobs.file_designs.Basic-NEC5-Dipole-40m\nCM exported by antennaknobs.nec_export\nCE\nGW 1 2 0 -0.1 10 0 0.1 10 0.00102621\nGW 2 50 0 -0.1 10 0 -10 10 0.00102621\nGW 3 50 0 0.1 10 0 10 10 0.00102621\nGW 4 2 0. 0. 8485.803 0.2096451 0. 8485.803 0.0005241127\nGE 0\nLD 5 1 0 0 5.747126e+07 0. 0.\nLD 5 2 0 0 5.747126e+07 0. 0.\nLD 5 3 0 0 5.747126e+07 0. 0.\nGN 2 0 0 0 13 0.005\nNT 4 1 0 1 0. 0. 0. 1. 0. 0.\nEX 0 4 1 0 0 1.414214\nFR 0 1 0 0 7.15 0\nRP 0 19 37 1000 0 0 10 10\nEN\n"
+ },
+ {
+  "fixture": "Basic-NEC5-Dipole-40m",
+  "reading": "nec4",
+  "source_dialect": "nec4",
+  "source": "deck",
+  "source_text": "CM antennaknobs.file_designs.Basic-NEC5-Dipole-40m\nCM exported by antennaknobs.nec_export\nCM NEC-4.2\nCE\nGW 1 2 0 -0.1 10 0 0.1 10 0.00102621\nGW 2 50 0 -0.1 10 0 -10 10 0.00102621\nGW 3 50 0 0.1 10 0 10 10 0.00102621\nGE 0\nLD 5 1 0 0 5.747126e+07 0. 0.\nLD 5 2 0 0 5.747126e+07 0. 0.\nLD 5 3 0 0 5.747126e+07 0. 0.\nGN 2 0 0 0 13 0.005 NOFILE\nEX 6 1 1 0 1.414214 0\nFR 0 1 0 0 7.15 0\nRP 0 19 37 1000 0 0 10 10\nEN\n"
+ },
+ {
+  "fixture": "Basic-NEC5-Dipole-40m",
+  "reading": "nec5",
+  "source_dialect": "nec5",
+  "source": "deck",
+  "source_text": "CM antennaknobs catalog design deck.8f37cd8cc001 (default mesh, somm13 ground)\nCM 7.15 MHz; MIT licence, github.com/stevenmburns/antennaknobs\nCM NEC-5\nCE\nGW 1 1 0.000000E+00 -1.000000E-01 1.000000E+01 0.000000E+00 0.000000E+00 1.000000E+01 1.026210E-03\nGW 2 1 0.000000E+00 0.000000E+00 1.000000E+01 0.000000E+00 1.000000E-01 1.000000E+01 1.026210E-03\nGW 3 50 0.000000E+00 -1.000000E-01 1.000000E+01 0.000000E+00 -1.000000E+01 1.000000E+01 1.026210E-03\nGW 4 50 0.000000E+00 1.000000E-01 1.000000E+01 0.000000E+00 1.000000E+01 1.000000E+01 1.026210E-03\nGE 1 0\nGN 0 0 0 0 1.300000E+01 5.000000E-03 1.000000E+00 0.000000E+00 NOFILE\nLD 5 1 0 0 5.747126E+07 0. 0.\nLD 5 2 0 0 5.747126E+07 0. 0.\nLD 5 3 0 0 5.747126E+07 0. 0.\nLD 5 4 0 0 5.747126E+07 0. 0.\nEX 4 1 1 2 1.414214E+00 0.000000E+00\nFR 0 1 0 0 7.150000E+00 0.000000E+00\nXQ 0\nEN\n"
+ },
+ {
+  "fixture": "K6STI-RX-Loop",
+  "reading": "file's",
+  "source_dialect": "nec2",
+  "source": "AK's NEC-2 deck for K6STI-RX-Loop.ez (the file's engine setting) cannot be written: a NEC-2 deck of antennaknobs.file_designs.K6STI-RX-Loop cannot carry its network: the current source on 'rig' is not written into a station deck; drive the station with a voltage source",
+  "download_nec2": "422: {\"detail\":\"a NEC-2 deck of antennaknobs.file_designs.K6STI-RX-Loop cannot carry its network: the current source on 'rig' is not written into a station deck; drive the station with a voltage source\"}",
+  "download_nec4": "422: {\"detail\":\"a NEC-4.2 deck of antennaknobs.file_designs.K6STI-RX-Loop cannot carry its network: the current source on 'rig' is not written into a station deck; drive the station with a voltage source\"}",
+  "download_nec5": "422: {\"detail\":\"a NEC-5 deck of deck.2dd1a02ef008 cannot carry its network: the current source on 'rig' is not written into a station deck; drive the station with a voltage source\"}"
+ },
+ {
+  "fixture": "K6STI-RX-Loop",
+  "reading": "nec2",
+  "source_dialect": "nec2",
+  "source": "AK's NEC-2 deck for K6STI-RX-Loop.ez (opened in the NEC-2 reading) cannot be written: a NEC-2 deck of antennaknobs.file_designs.K6STI-RX-Loop cannot carry its network: the current source on 'rig' is not written into a station deck; drive the station with a voltage source"
+ },
+ {
+  "fixture": "K6STI-RX-Loop",
+  "reading": "nec4",
+  "source_dialect": "nec4",
+  "source": "AK's NEC-4.2 deck for K6STI-RX-Loop.ez (opened in the NEC-4.2 reading) cannot be written: a NEC-4.2 deck of antennaknobs.file_designs.K6STI-RX-Loop cannot carry its network: the current source on 'rig' is not written into a station deck; drive the station with a voltage source"
+ },
+ {
+  "fixture": "K6STI-RX-Loop",
+  "reading": "nec5",
+  "source_dialect": "nec5",
+  "source": "AK's NEC-5 deck for K6STI-RX-Loop.ez (opened in the NEC-5 reading) cannot be written: a NEC-5 deck of deck.1275c607bad7 cannot carry its network: the current source on 'rig' is not written into a station deck; drive the station with a voltage source"
+ },
+ {
+  "fixture": "W6NBC_40m_Vert_2El_OVF",
+  "reading": "file's",
+  "source_dialect": "nec2",
+  "source": "AK's NEC-2 deck for W6NBC_40m_Vert_2El_OVF.ez (the file's engine setting) cannot be written: a NEC-2 deck of antennaknobs.file_designs.W6NBC_40m_Vert_2El_OVF cannot carry its network: the current source on 'rig' is not written into a station deck; drive the station with a voltage source",
+  "download_nec2": "422: {\"detail\":\"a NEC-2 deck of antennaknobs.file_designs.W6NBC_40m_Vert_2El_OVF cannot carry its network: the current source on 'rig' is not written into a station deck; drive the station with a voltage source\"}",
+  "download_nec4": "422: {\"detail\":\"a NEC-4.2 deck of antennaknobs.file_designs.W6NBC_40m_Vert_2El_OVF cannot carry its network: the current source on 'rig' is not written into a station deck; drive the station with a voltage source\"}",
+  "download_nec5": "422: {\"detail\":\"a NEC-5 deck of deck.63dc72d465d6 cannot carry its network: the current source on 'rig' is not written into a station deck; drive the station with a voltage source\"}"
+ },
+ {
+  "fixture": "W6NBC_40m_Vert_2El_OVF",
+  "reading": "nec2",
+  "source_dialect": "nec2",
+  "source": "AK's NEC-2 deck for W6NBC_40m_Vert_2El_OVF.ez (opened in the NEC-2 reading) cannot be written: a NEC-2 deck of antennaknobs.file_designs.W6NBC_40m_Vert_2El_OVF cannot carry its network: the current source on 'rig' is not written into a station deck; drive the station with a voltage source"
+ },
+ {
+  "fixture": "W6NBC_40m_Vert_2El_OVF",
+  "reading": "nec4",
+  "source_dialect": "nec4",
+  "source": "AK's NEC-4.2 deck for W6NBC_40m_Vert_2El_OVF.ez (opened in the NEC-4.2 reading) cannot be written: a NEC-4.2 deck of antennaknobs.file_designs.W6NBC_40m_Vert_2El_OVF cannot carry its network: the current source on 'rig' is not written into a station deck; drive the station with a voltage source"
+ },
+ {
+  "fixture": "W6NBC_40m_Vert_2El_OVF",
+  "reading": "nec5",
+  "source_dialect": "nec5",
+  "source": "AK's NEC-5 deck for W6NBC_40m_Vert_2El_OVF.ez (opened in the NEC-5 reading) cannot be written: a NEC-5 deck of deck.f7ea244d3e62 cannot carry its network: the current source on 'rig' is not written into a station deck; drive the station with a voltage source"
+ }
+]

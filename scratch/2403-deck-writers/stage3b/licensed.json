@@ -1,0 +1,457 @@
+[
+ {
+  "z_route": [
+   28.46236294380454,
+   -10.17610129423545
+  ],
+  "z_composite": [
+   28.462362943804543,
+   -10.176101294235465
+  ],
+  "z_deck": [
+   28.462,
+   -10.1764
+  ],
+  "rel": 1.5550995026069e-05,
+  "rel_composite": 1.5550995025823646e-05,
+  "tol": 6.65758486317828e-05,
+  "z_aip": [
+   28.461999913769596,
+   -10.17641415023818
+  ],
+  "rel_aip": 4.681479328284133e-07,
+  "tol_aip": 3.7167060411825626e-05,
+  "knots": 3.0226793841713807e-09,
+  "written": 0.0,
+  "widest": 53,
+  "s": 0.3,
+  "deck": "CM cur_tl_feed\nCM exported by antennaknobs.nec_export\nCM NEC-4.2\nCM antennaknobs NEC-4.2 station deck\nCM NT/TL station cards valid at 14.2 MHz only\nCM (NT values and the lambda/4 transformer lines are computed at it)\nCM wire 2 is the phantom wire for virtual nodes, each knot pinned open by LD 4 1e+10 ohm\nCM knot 2/1: node rig, pin moves Z 3.0e-09\nCE\nGW 1 21 0 -5.066915 10 0 5.066915 10 0.0005\nGW 2 2 0 0 4322.535 0.1055634 0 4322.535 0.0002639085\nGE 0\nLD 4 2 1 1 10000000000 0 0\nGN 2 0 0 0 13 0.005 NOFILE\nTL 2 1 1 11 50 3.00007547221218 0 0 0 0\nEX 6 2 1 0 1 0\nFR 0 1 0 0 14.2 0\nXQ 0\nEN\n",
+  "shape": "cur_tl_feed",
+  "ground": "finite",
+  "dialect": "nec42",
+  "binary": "licensed"
+ },
+ {
+  "z_route": [
+   25.97991319795414,
+   -9.99017857549886
+  ],
+  "z_composite": [
+   25.97991319795414,
+   -9.990178575498875
+  ],
+  "z_deck": [
+   25.98,
+   -9.9903
+  ],
+  "rel": 5.362404209338173e-06,
+  "rel_composite": 5.362404208870919e-06,
+  "tol": 6.368685772701368e-05,
+  "z_aip": [
+   25.9795925279305,
+   -9.99014095603478
+  ],
+  "rel_aip": 1.5714885063740815e-05,
+  "tol_aip": 3.1929563565624925e-05,
+  "knots": 2.7834501958531178e-09,
+  "written": 0.0,
+  "widest": 99,
+  "s": 1.42,
+  "deck": "CM antennaknobs NEC-5 station deck: cur_tl_feed\nCM NT/TL station cards valid at 14.2 MHz only\nCM (NT values and the lambda/4 transformer lines are computed at it)\nCM wire 2 is the phantom wire for virtual nodes, each knot pinned open by LD 4 1e+10 ohm\nCM knot 2/1: node rig, pin moves Z 2.8e-09\nCM NEC-5\nCE\nGW 1 22 0.000000E+00 -5.066915E+00 1.000000E+01 0.000000E+00 5.066915E+00 1.000000E+01 5.000000E-04\nGW 2 2 0 0 4322.53521126761 0.10556338028169 0 4322.53521126761 0.000263908450704225\nGE 1 0\nGN 0 0 0 0 1.300000E+01 5.000000E-03 1.000000E+00 0.000000E+00 NOFILE\nLD 4 2 1 2 10000000000 0 0\nTL 2 1 1 11 50 3.00007547221218 0 0 0 0\nEX 4 2 1 2 1 0\nFR 0 1 0 0 1.420000E+01 0.000000E+00\nXQ 0\nEN\n",
+  "shape": "cur_tl_feed",
+  "ground": "finite",
+  "dialect": "nec5",
+  "binary": "licensed"
+ },
+ {
+  "z_route": [
+   28.457061329982338,
+   -10.135640465935808
+  ],
+  "z_composite": [
+   28.457061329982345,
+   -10.135640465935817
+  ],
+  "z_deck": [
+   28.45627412066739,
+   -10.1360363294011
+  ],
+  "rel": 2.916887333878817e-05,
+  "rel_composite": 2.9168873338866204e-05,
+  "tol": 6.452482336194963e-05,
+  "z_aip": [
+   28.45636246882428,
+   -10.136351939458901
+  ],
+  "rel_aip": 1.0849602239906652e-05,
+  "tol_aip": 3.515885342478668e-05,
+  "knots": 3.0241307479526376e-09,
+  "written": 0.0,
+  "widest": 53,
+  "s": 0.11,
+  "deck": "CM rig#gyrator\nCM exported by antennaknobs.nec_export\nCM antennaknobs NEC-2 station deck\nCM NT/TL station cards valid at 14.2 MHz only\nCM (NT values and the lambda/4 transformer lines are computed at it)\nCM wire 2 is the phantom wire for virtual nodes, each knot pinned open by LD 4\nCM 1e+10 ohm\nCM the current source on node rig is a gyrator: EX 0 on segment 2/2 through an\nCM NT of Y12 = j, so the impedance printed there is 1/Z of node rig\nCM knot 2/1: node rig, pin moves Z 3.0e-09\nCM knot 2/2: node rig#gyrator, pin moves Z 3.3e-12\nCE\nGW 1 21 0 -5.066915 10 0 5.066915 10 0.0005\nGW 2 2 0 0 4322.535 0.1055634 0 4322.535 0.0002639085\nGE 0\nLD 4 2 1 1 10000000000 0 0\nLD 4 2 2 2 10000000000 0 0\nGN 2 0 0 0 13 0.005\nTL 2 1 1 11 50 3.00007547221218 0 0 0 0\nNT 2 2 2 1 0. 0. 0. 1. 0. 0.\nEX 0 2 2 0 0 1\nFR 0 1 0 0 14.2 0\nXQ 0\nEN\n",
+  "shape": "cur_tl_feed",
+  "ground": "finite",
+  "dialect": "nec2",
+  "binary": "nec2c"
+ },
+ {
+  "z_route": [
+   64.26613443216878,
+   -35.04360516522319
+  ],
+  "z_composite": [
+   64.26613443216878,
+   -35.04360516522319
+  ],
+  "z_deck": [
+   64.2667,
+   -35.0445
+  ],
+  "rel": 1.4461572377095276e-05,
+  "rel_composite": 1.4461572377095276e-05,
+  "tol": 4.992804915550417e-05,
+  "z_aip": [
+   64.26668449757507,
+   -35.04453702897124
+  ],
+  "rel_aip": 5.483988289266755e-07,
+  "tol_aip": 2.2508784510940198e-05,
+  "knots": 9.566877113984561e-09,
+  "written": 1.9413825989698248e-16,
+  "widest": 53,
+  "s": 0.34,
+  "deck": "CM cur_feed_open_stub\nCM exported by antennaknobs.nec_export\nCM NEC-4.2\nCM antennaknobs NEC-4.2 station deck\nCM NT/TL station cards valid at 14.2 MHz only\nCM (NT values and the lambda/4 transformer lines are computed at it)\nCM wire 2 is the phantom wire for virtual nodes, each knot pinned open by LD 4 1e+10 ohm\nCM knot 2/1: node far, pin moves Z 9.6e-09\nCE\nGW 1 21 0 -5.066915 10 0 5.066915 10 0.0005\nGW 2 2 0 0 4322.535 0.1055634 0 4322.535 0.0002639085\nGE 0\nLD 4 2 1 1 10000000000 0 0\nGN 2 0 0 0 13 0.005 NOFILE\nTL 1 11 2 1 600 1.7000427675869 0 0 0 0\nEX 6 1 11 0 0.5 0.25\nFR 0 1 0 0 14.2 0\nXQ 0\nEN\n",
+  "shape": "cur_feed_open_stub",
+  "ground": "finite",
+  "dialect": "nec42",
+  "binary": "licensed"
+ },
+ {
+  "z_route": [
+   62.5512866774129,
+   -40.588802721017764
+  ],
+  "z_composite": [
+   62.5512866774129,
+   -40.58880272101776
+  ],
+  "z_deck": [
+   62.551,
+   -40.589
+  ],
+  "rel": 4.666974988353844e-06,
+  "rel_composite": 4.666974988407864e-06,
+  "tol": 5.050292774489616e-05,
+  "z_aip": [
+   62.55099180261523,
+   -40.58952199157824
+  ],
+  "rel_aip": 7.001229913162419e-06,
+  "tol_aip": 2.196188506516189e-05,
+  "knots": 9.745474505847844e-09,
+  "written": 0.0,
+  "widest": 99,
+  "s": 1.42,
+  "deck": "CM antennaknobs NEC-5 station deck: cur_feed_open_stub\nCM NT/TL station cards valid at 14.2 MHz only\nCM (NT values and the lambda/4 transformer lines are computed at it)\nCM wire 2 is the phantom wire for virtual nodes, each knot pinned open by LD 4 1e+10 ohm\nCM knot 2/1: node far, pin moves Z 9.7e-09\nCM NEC-5\nCE\nGW 1 22 0.000000E+00 -5.066915E+00 1.000000E+01 0.000000E+00 5.066915E+00 1.000000E+01 5.000000E-04\nGW 2 2 0 0 4322.53521126761 0.10556338028169 0 4322.53521126761 0.000263908450704225\nGE 1 0\nGN 0 0 0 0 1.300000E+01 5.000000E-03 1.000000E+00 0.000000E+00 NOFILE\nLD 4 2 1 2 10000000000 0 0\nTL 1 11 2 1 600 1.7000427675869 0 0 0 0\nEX 4 1 11 2 0.5 0.25\nFR 0 1 0 0 1.420000E+01 0.000000E+00\nXQ 0\nEN\n",
+  "shape": "cur_feed_open_stub",
+  "ground": "finite",
+  "dialect": "nec5",
+  "binary": "licensed"
+ },
+ {
+  "z_route": [
+   64.17416101729229,
+   -35.03914650203462
+  ],
+  "z_composite": [
+   64.17416101729229,
+   -35.03914650203462
+  ],
+  "z_deck": [
+   64.17413498116528,
+   -35.039163236717215
+  ],
+  "rel": 4.2330136608711153e-07,
+  "rel_composite": 4.2330136608711153e-07,
+  "tol": 7.696333550179468e-05,
+  "z_aip": [
+   64.17545852135073,
+   -35.040983573874335
+  ],
+  "rel_aip": 3.0780606482816184e-05,
+  "tol_aip": 4.9603958508426925e-05,
+  "knots": 9.557413600913927e-09,
+  "written": 2.1729918603285033e-16,
+  "widest": 53,
+  "s": 0.11,
+  "deck": "CM feed#gyrator\nCM exported by antennaknobs.nec_export\nCM antennaknobs NEC-2 station deck\nCM NT/TL station cards valid at 14.2 MHz only\nCM (NT values and the lambda/4 transformer lines are computed at it)\nCM wire 2 is the phantom wire for virtual nodes, each knot pinned open by LD 4\nCM 1e+10 ohm\nCM the current source on node feed is a gyrator: EX 0 on segment 2/2 through an\nCM NT of Y12 = j, so the impedance printed there is 1/Z of node feed\nCM knot 2/1: node far, pin moves Z 9.6e-09\nCM knot 2/2: node feed#gyrator, pin moves Z 1.4e-12\nCE\nGW 1 21 0 -5.066915 10 0 5.066915 10 0.0005\nGW 2 2 0 0 4322.535 0.1055634 0 4322.535 0.0002639085\nGE 0\nLD 4 2 1 1 10000000000 0 0\nLD 4 2 2 2 10000000000 0 0\nGN 2 0 0 0 13 0.005\nTL 1 11 2 1 600 1.7000427675869 0 0 0 0\nNT 2 2 1 11 0. 0. 0. 1. 0. 0.\nEX 0 2 2 0 -0.25 0.5\nFR 0 1 0 0 14.2 0\nXQ 0\nEN\n",
+  "shape": "cur_feed_open_stub",
+  "ground": "finite",
+  "dialect": "nec2",
+  "binary": "nec2c"
+ },
+ {
+  "z_route": [
+   33.98855186502657,
+   -15.682118967800788
+  ],
+  "z_composite": [
+   33.98855186502658,
+   -15.682118967800795
+  ],
+  "z_deck": [
+   33.9882,
+   -15.6825
+  ],
+  "rel": 1.3855727461313099e-05,
+  "rel_composite": 1.3855727461302423e-05,
+  "tol": 6.053193715753262e-05,
+  "z_aip": [
+   33.98814700822791,
+   -15.682523446668347
+  ],
+  "rel_aip": 1.548075410885871e-06,
+  "tol_aip": 3.217311247858919e-05,
+  "knots": 3.743194250325956e-09,
+  "written": 2.5542421360874577e-15,
+  "widest": 76,
+  "s": 0.29,
+  "deck": "CM cur_virtual_feed_tl_stub\nCM exported by antennaknobs.nec_export\nCM NEC-4.2\nCM antennaknobs NEC-4.2 station deck\nCM NT/TL station cards valid at 14.2 MHz only\nCM (NT values and the lambda/4 transformer lines are computed at it)\nCM the network is written REDUCED onto its terminals (NT cards of its Y there), because Shunt on 'far' is a dead short\nCM to ground, which no NEC card spells\nCM wire 2 is the phantom wire for virtual nodes, each knot pinned open by LD 4 1e+10 ohm\nCM knot 2/1: node rig, pin moves Z 3.7e-09\nCE\nGW 1 21 0 -5.066915 10 0 5.066915 10 0.0005\nGW 2 2 0 0 4322.535 0.1055634 0 4322.535 0.0002639085\nGE 0\nLD 4 2 1 1 10000000000 0 0\nGN 2 0 0 0 13 0.005 NOFILE\nNT 1 11 2 1 0 -0.0191142925946895 0 0.0256788902679133 0 -0.0161060673471687\nEX 6 2 1 0 1 0\nFR 0 1 0 0 14.2 0\nXQ 0\nEN\n",
+  "shape": "cur_virtual_feed_tl_stub",
+  "ground": "finite",
+  "dialect": "nec42",
+  "binary": "licensed"
+ },
+ {
+  "z_route": [
+   31.016219042504584,
+   -15.66921940933076
+  ],
+  "z_composite": [
+   31.016219042504577,
+   -15.669219409330765
+  ],
+  "z_deck": [
+   31.016,
+   -15.669
+  ],
+  "rel": 8.921913974895433e-06,
+  "rel_composite": 8.9219139748595e-06,
+  "tol": 6.398857715514036e-05,
+  "z_aip": [
+   31.015834057666307,
+   -15.669200304986454
+  ],
+  "rel_aip": 7.485451490271021e-06,
+  "tol_aip": 3.361969946475385e-05,
+  "knots": 3.4749537641078166e-09,
+  "written": 2.0682619253940524e-15,
+  "widest": 99,
+  "s": 1.47,
+  "deck": "CM antennaknobs NEC-5 station deck: cur_virtual_feed_tl_stub\nCM NT/TL station cards valid at 14.2 MHz only\nCM (NT values and the lambda/4 transformer lines are computed at it)\nCM the network is written REDUCED onto its terminals (NT cards of its Y there), because Shunt on 'far' is a dead short to ground, which no NEC card spells\nCM wire 2 is the phantom wire for virtual nodes, each knot pinned open by LD 4 1e+10 ohm\nCM knot 2/1: node rig, pin moves Z 3.5e-09\nCM NEC-5\nCE\nGW 1 22 0.000000E+00 -5.066915E+00 1.000000E+01 0.000000E+00 5.066915E+00 1.000000E+01 5.000000E-04\nGW 2 2 0 0 4322.53521126761 0.10556338028169 0 4322.53521126761 0.000263908450704225\nGE 1 0\nGN 0 0 0 0 1.300000E+01 5.000000E-03 1.000000E+00 0.000000E+00 NOFILE\nLD 4 2 1 2 10000000000 0 0\nNT 1 11 2 1 0 -0.0191142925946895 0 0.0256788902679133 0 -0.0161060673471687\nEX 4 2 1 2 1 0\nFR 0 1 0 0 1.420000E+01 0.000000E+00\nXQ 0\nEN\n",
+  "shape": "cur_virtual_feed_tl_stub",
+  "ground": "finite",
+  "dialect": "nec5",
+  "binary": "licensed"
+ },
+ {
+  "z_route": [
+   33.97868455195199,
+   -15.634401411667593
+  ],
+  "z_composite": [
+   33.978684551951986,
+   -15.634401411667595
+  ],
+  "z_deck": [
+   33.97826375996573,
+   -15.634925715636403
+  ],
+  "rel": 1.797395518952161e-05,
+  "rel_composite": 1.797395518936567e-05,
+  "tol": 6.807460838494838e-05,
+  "z_aip": [
+   33.977914827531976,
+   -15.635310007441515
+  ],
+  "rel_aip": 1.3877886400102668e-05,
+  "tol_aip": 3.9755525133788194e-05,
+  "knots": 3.742975230601006e-09,
+  "written": 2.0831768369305263e-15,
+  "widest": 76,
+  "s": 0.11,
+  "deck": "CM rig#gyrator\nCM exported by antennaknobs.nec_export\nCM antennaknobs NEC-2 station deck\nCM NT/TL station cards valid at 14.2 MHz only\nCM (NT values and the lambda/4 transformer lines are computed at it)\nCM the network is written REDUCED onto its terminals (NT cards of its Y there),\nCM because Shunt on 'far' is a dead short to ground, which no NEC card spells\nCM wire 2 is the phantom wire for virtual nodes, each knot pinned open by LD 4\nCM 1e+10 ohm\nCM the current source on node rig is a gyrator: EX 0 on segment 2/2 through an\nCM NT of Y12 = j, so the impedance printed there is 1/Z of node rig\nCM knot 2/1: node rig, pin moves Z 3.7e-09\nCM knot 2/2: node rig#gyrator, pin moves Z 2.7e-12\nCE\nGW 1 21 0 -5.066915 10 0 5.066915 10 0.0005\nGW 2 2 0 0 4322.535 0.1055634 0 4322.535 0.0002639085\nGE 0\nLD 4 2 1 1 10000000000 0 0\nLD 4 2 2 2 10000000000 0 0\nGN 2 0 0 0 13 0.005\nNT 1 11 2 1 0 -0.0191142925946895 0 0.0256788902679133 0 -0.0161060673471687\nNT 2 2 2 1 0. 0. 0. 1. 0. 0.\nEX 0 2 2 0 0 1\nFR 0 1 0 0 14.2 0\nXQ 0\nEN\n",
+  "shape": "cur_virtual_feed_tl_stub",
+  "ground": "finite",
+  "dialect": "nec2",
+  "binary": "nec2c"
+ },
+ {
+  "z_route": [
+   71.3790979588846,
+   3.6665050997689574
+  ],
+  "z_composite": [
+   71.3790979588846,
+   3.6665050997689574
+  ],
+  "z_deck": [
+   71.3798,
+   3.66562
+  ],
+  "rel": 1.580617894881911e-05,
+  "rel_composite": 1.580617894881911e-05,
+  "tol": 5.0907356859569034e-05,
+  "z_aip": [
+   71.37980000000002,
+   3.665592544780046
+  ],
+  "rel_aip": 3.8412953514050465e-07,
+  "tol_aip": 2.1028732235830014e-05,
+  "knots": 7.147320175833607e-09,
+  "written": 7.191393017468572e-14,
+  "widest": 120,
+  "s": 0.28,
+  "deck": "CM cur_series_rlc\nCM exported by antennaknobs.nec_export\nCM NEC-4.2\nCM antennaknobs NEC-4.2 station deck\nCM NT/TL station cards valid at 14.2 MHz only\nCM (NT values and the lambda/4 transformer lines are computed at it)\nCM wire 2 is the phantom wire for virtual nodes, each knot pinned open by LD 4 1e+10 ohm\nCM knot 2/1: node rig, pin moves Z 7.1e-09\nCE\nGW 1 21 0 -5.066915 10 0 5.066915 10 0.0005\nGW 2 2 0 0 4322.535 0.1055634 0 4322.535 0.0002639085\nGE 0\nLD 4 2 1 1 10000000000 0 0\nGN 2 0 0 0 13 0.005 NOFILE\nNT 1 11 2 1 .0023388739956755 -.027823629052615 -.002338873995675 .0278236290526149 .0023388739956755 -.0278236290526149\nEX 6 2 1 0 1 0\nFR 0 1 0 0 14.2 0\nXQ 0\nEN\n",
+  "shape": "cur_series_rlc",
+  "ground": "finite",
+  "dialect": "nec42",
+  "binary": "licensed"
+ },
+ {
+  "z_route": [
+   70.27522235747293,
+   -2.443701489412121
+  ],
+  "z_composite": [
+   70.27522235747293,
+   -2.443701489412121
+  ],
+  "z_deck": [
+   70.275,
+   -2.4442
+  ],
+  "rel": 7.76267088271775e-06,
+  "rel_composite": 7.76267088271775e-06,
+  "tol": 5.392525033176465e-05,
+  "z_aip": [
+   70.27500000000002,
+   -2.4445074552199513
+  ],
+  "rel_aip": 4.37238534380653e-06,
+  "tol_aip": 2.137431288718504e-05,
+  "knots": 7.03176943632279e-09,
+  "written": 8.332590125419335e-16,
+  "widest": 131,
+  "s": 1.53,
+  "deck": "CM antennaknobs NEC-5 station deck: cur_series_rlc\nCM NT/TL station cards valid at 14.2 MHz only\nCM (NT values and the lambda/4 transformer lines are computed at it)\nCM wire 2 is the phantom wire for virtual nodes, each knot pinned open by LD 4 1e+10 ohm\nCM knot 2/1: node rig, pin moves Z 7.0e-09\nCM NEC-5\nCE\nGW 1 22 0.000000E+00 -5.066915E+00 1.000000E+01 0.000000E+00 5.066915E+00 1.000000E+01 5.000000E-04\nGW 2 2 0 0 4322.53521126761 0.10556338028169 0 4322.53521126761 0.000263908450704225\nGE 1 0\nGN 0 0 0 0 1.300000E+01 5.000000E-03 1.000000E+00 0.000000E+00 NOFILE\nLD 4 2 1 2 10000000000 0 0\nNT 1 11 2 1 0.00233887399567549 -0.0278236290526149 -0.00233887399567549 0.0278236290526149 0.00233887399567549 -0.0278236290526149\nEX 4 2 1 2 1 0\nFR 0 1 0 0 1.420000E+01 0.000000E+00\nXQ 0\nEN\n",
+  "shape": "cur_series_rlc",
+  "ground": "finite",
+  "dialect": "nec5",
+  "binary": "licensed"
+ },
+ {
+  "z_route": [
+   71.28139125655933,
+   3.6592641302986806
+  ],
+  "z_composite": [
+   71.28139125655933,
+   3.6592641302986806
+  ],
+  "z_deck": [
+   71.28178273789543,
+   3.6571141049332194
+  ],
+  "rel": 3.0618113523695866e-05,
+  "rel_composite": 3.0618113523695866e-05,
+  "tol": 7.959480537650303e-05,
+  "z_aip": [
+   71.28300000000002,
+   3.657492544780046
+  ],
+  "rel_aip": 1.7859211184314895e-05,
+  "tol_aip": 4.9774324317540286e-05,
+  "knots": 7.138926455815348e-09,
+  "written": 6.747042985859736e-08,
+  "widest": 80,
+  "s": 0.12,
+  "deck": "CM rig#gyrator\nCM exported by antennaknobs.nec_export\nCM antennaknobs NEC-2 station deck\nCM NT/TL station cards valid at 14.2 MHz only\nCM (NT values and the lambda/4 transformer lines are computed at it)\nCM wire 2 is the phantom wire for virtual nodes, each knot pinned open by LD 4\nCM 1e+10 ohm\nCM the current source on node rig is a gyrator: EX 0 on segment 2/2 through an\nCM NT of Y12 = j, so the impedance printed there is 1/Z of node rig\nCM knot 2/1: node rig, pin moves Z 7.1e-09\nCM knot 2/2: node rig#gyrator, pin moves Z 1.4e-12\nCM the network cards' figures (the 80-column record) move Z 6.7e-08\nCE\nGW 1 21 0 -5.066915 10 0 5.066915 10 0.0005\nGW 2 2 0 0 4322.535 0.1055634 0 4322.535 0.0002639085\nGE 0\nLD 4 2 1 1 10000000000 0 0\nLD 4 2 2 2 10000000000 0 0\nGN 2 0 0 0 13 0.005\nNT 1 11 2 1 .002338874 -.02782363 -.002338874 .0278236291 .002338874 -.027823629\nNT 2 2 2 1 0. 0. 0. 1. 0. 0.\nEX 0 2 2 0 0 1\nFR 0 1 0 0 14.2 0\nXQ 0\nEN\n",
+  "shape": "cur_series_rlc",
+  "ground": "finite",
+  "dialect": "nec2",
+  "binary": "nec2c"
+ },
+ {
+  "refused": "NotImplementedError: NEC-4.2 does not serve the MININEC-type ground as NEC-2's GN 1 + GD spelling: measured, it accepts the cards and prints the perfect-ground pattern to the digit, so the soil the pattern should reflect off is never read. Use the Sommerfeld or reflection-coefficient ground on this ",
+  "shape": "cur_virtual_feed_tl_stub",
+  "ground": "mininec",
+  "dialect": "nec42",
+  "binary": "licensed"
+ },
+ {
+  "z_route": [
+   28.07042838944416,
+   -17.14713869146806
+  ],
+  "z_composite": [
+   28.070428389444167,
+   -17.147138691468076
+  ],
+  "z_deck": [
+   28.07,
+   -17.148
+  ],
+  "rel": 2.9244850811011297e-05,
+  "rel_composite": 2.9244850810720657e-05,
+  "tol": 6.798014979444982e-05,
+  "z_aip": [
+   28.069564487167007,
+   -17.148008771459722
+  ],
+  "rel_aip": 1.3242942477619761e-05,
+  "tol_aip": 3.388455950368272e-05,
+  "knots": 3.289336225588508e-09,
+  "written": 2.2161185096274085e-15,
+  "widest": 99,
+  "s": 0.03,
+  "deck": "CM antennaknobs NEC-5 station deck: cur_virtual_feed_tl_stub\nCM NT/TL station cards valid at 14.2 MHz only\nCM (NT values and the lambda/4 transformer lines are computed at it)\nCM the network is written REDUCED onto its terminals (NT cards of its Y there), because Shunt on 'far' is a dead short to ground, which no NEC card spells\nCM wire 2 is the phantom wire for virtual nodes, each knot pinned open by LD 4 1e+10 ohm\nCM knot 2/1: node rig, pin moves Z 3.3e-09\nCM NEC-5\nCE\nGW 1 22 0.000000E+00 -5.066915E+00 1.000000E+01 0.000000E+00 5.066915E+00 1.000000E+01 5.000000E-04\nGW 2 2 0 0 4322.53521126761 0.10556338028169 0 4322.53521126761 0.000263908450704225\nGE 1 0\nGD 0 0 0 0 1.300000E+01 5.000000E-03 1.000000E+00 0.000000E+00\nLD 4 2 1 2 10000000000 0 0\nNT 1 11 2 1 0 -0.0191142925946895 0 0.0256788902679133 0 -0.0161060673471687\nEX 4 2 1 2 1 0\nFR 0 1 0 0 1.420000E+01 0.000000E+00\nXQ 0\nEN\n",
+  "shape": "cur_virtual_feed_tl_stub",
+  "ground": "mininec",
+  "dialect": "nec5",
+  "binary": "licensed"
+ },
+ {
+  "z_route": [
+   30.64565229501927,
+   -17.03106419349918
+  ],
+  "z_composite": [
+   30.645652295019275,
+   -17.031064193499187
+  ],
+  "z_deck": [
+   30.647037989715983,
+   -17.030366383599745
+  ],
+  "rel": 4.4251951235208874e-05,
+  "rel_composite": 4.425195123520951e-05,
+  "tol": 6.92225017158983e-05,
+  "z_aip": [
+   30.64675683850176,
+   -17.030250053732665
+  ],
+  "rel_aip": 8.67830173468195e-06,
+  "tol_aip": 3.726995863181585e-05,
+  "knots": 3.5088659971048208e-09,
+  "written": 2.108582302367028e-15,
+  "widest": 76,
+  "s": 0.02,
+  "deck": "CM rig#gyrator\nCM exported by antennaknobs.nec_export\nCM antennaknobs NEC-2 station deck\nCM NT/TL station cards valid at 14.2 MHz only\nCM (NT values and the lambda/4 transformer lines are computed at it)\nCM the network is written REDUCED onto its terminals (NT cards of its Y there),\nCM because Shunt on 'far' is a dead short to ground, which no NEC card spells\nCM wire 2 is the phantom wire for virtual nodes, each knot pinned open by LD 4\nCM 1e+10 ohm\nCM the current source on node rig is a gyrator: EX 0 on segment 2/2 through an\nCM NT of Y12 = j, so the impedance printed there is 1/Z of node rig\nCM knot 2/1: node rig, pin moves Z 3.5e-09\nCM knot 2/2: node rig#gyrator, pin moves Z 2.9e-12\nCE\nGW 1 21 0 -5.066915 10 0 5.066915 10 0.0005\nGW 2 2 0 0 4322.535 0.1055634 0 4322.535 0.0002639085\nGE 0\nLD 4 2 1 1 10000000000 0 0\nLD 4 2 2 2 10000000000 0 0\nGN 1 0 0 0 0 0\nGD 0 0 0 0 13 0.005 0 0\nNT 1 11 2 1 0 -0.0191142925946895 0 0.0256788902679133 0 -0.0161060673471687\nNT 2 2 2 1 0. 0. 0. 1. 0. 0.\nEX 0 2 2 0 0 1\nFR 0 1 0 0 14.2 0\nXQ 0\nEN\n",
+  "shape": "cur_virtual_feed_tl_stub",
+  "ground": "mininec",
+  "dialect": "nec2",
+  "binary": "nec2c"
+ }
+]

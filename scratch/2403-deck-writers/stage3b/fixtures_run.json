@@ -1,0 +1,956 @@
+[
+ {
+  "z_route": [
+   [
+    42.82356653746625,
+    12.745111302913045
+   ]
+  ],
+  "z_deck": [
+   [
+    44.50977757964369,
+    16.314633560281695
+   ]
+  ],
+  "rel": [
+   0.08835642496648052
+  ],
+  "tol": [
+   0.00011063882806632464
+  ],
+  "ok": false,
+  "excite": [
+   "EX 0 9 2 0 0 1.4142135623731"
+  ],
+  "deck": "CM rig#gyrator\nCM exported by antennaknobs.nec_export\nCM antennaknobs NEC-2 station deck\nCM NT/TL station cards valid at 28.5 MHz only\nCM (NT values and the lambda/4 transformer lines are computed at it)\nCM wire 9 is the phantom wire for virtual nodes, each knot pinned open by LD 4\nCM 1e+10 ohm\nCM the current source on node rig is a gyrator: EX 0 on segment 9/2 through an\nCM NT of Y12 = j, so the impedance printed there is 1/Z of node rig\nCM knot 9/1: node rig, pin moves Z 4.5e-09\nCM knot 9/2: node rig#gyrator, pin moves Z 2.2e-12\nCM the network cards' figures (the 80-column record) move Z 5.1e-07\nCM jacketed wire: GW radius = equivalent radius a' = a*(b/a)^((er-1)/er)\nCM its LD 5 conductivity is scaled by (a/a')^2; LD 2 = jacket inductance\nCE\nGW 1 3 0 0 6 0 0 6.1 0.001158846\nGW 2 27 0 0 6.1 0 0 8.77 0.001158846\nGW 3 3 0 0 8.77 0 0 8.87 0.001158846\nGW 4 38 0 0 8.87 0 0 12.67 0.001158846\nGW 5 9 0 0 6 1.61 0 6 0.001158846\nGW 6 9 0 0 6 -1.331386e-15 1.61 6 0.001158846\nGW 7 9 0 0 6 -1.61 -2.662773e-15 6 0.001158846\nGW 8 9 0 0 6 3.994159e-15 -1.61 6 0.001158846\nGW 9 2 0 0 2230.507 0.05259517 0 2230.507 0.0001314879\nGE 0\nLD 4 9 1 1 10000000000 0 0\nLD 4 9 2 2 10000000000 0 0\nLD 4 3 2 2 0 -6908.03533640768 0\nLD 5 1 0 0 4.506836e+07 0. 0.\nLD 2 1 0 0 0. 2.431046e-08 0.\nLD 5 2 0 0 4.506836e+07 0. 0.\nLD 2 2 0 0 0. 2.431046e-08 0.\nLD 5 3 0 0 4.506836e+07 0. 0.\nLD 2 3 0 0 0. 2.431046e-08 0.\nLD 5 4 0 0 4.506836e+07 0. 0.\nLD 2 4 0 0 0. 2.431046e-08 0.\nLD 5 5 0 0 4.506836e+07 0. 0.\nLD 2 5 0 0 0. 2.431046e-08 0.\nLD 5 6 0 0 4.506836e+07 0. 0.\nLD 2 6 0 0 0. 2.431046e-08 0.\nLD 5 7 0 0 4.506836e+07 0. 0.\nLD 2 7 0 0 0. 2.431046e-08 0.\nLD 5 8 0 0 4.506836e+07 0. 0.\nLD 2 8 0 0 0. 2.431046e-08 0.\nGN 2 0 0 0 13 0.005\nNT 9 1 1 2 .042864273 -2.1695685 -.042864273 2.169659008 .0428642733 -2.16956849\nNT 9 2 9 1 0. 0. 0. 1. 0. 0.\nEX 0 9 2 0 0 1.4142135623731\nFR 0 1 0 0 28.5 0\nXQ 0\nEN\n",
+  "fixture": "20m-10m-GP-WA7ARK",
+  "dialect": "nec2",
+  "binary": "launcher",
+  "s": 3.3
+ },
+ {
+  "z_route": [
+   [
+    44.509435964241604,
+    16.309883262661423
+   ]
+  ],
+  "z_deck": [
+   [
+    44.5054,
+    16.3095
+   ]
+  ],
+  "rel": [
+   8.55234679489093e-05
+  ],
+  "tol": [
+   0.00010076429897700727
+  ],
+  "ok": true,
+  "excite": [
+   "EX 6 9 1 0 1.4142135623731 0"
+  ],
+  "deck": "CM antennaknobs.file_designs.20m-10m-GP-WA7ARK\nCM exported by antennaknobs.nec_export\nCM NEC-4.2\nCM antennaknobs NEC-4.2 station deck\nCM NT/TL station cards valid at 28.5 MHz only\nCM (NT values and the lambda/4 transformer lines are computed at it)\nCM wire 9 is the phantom wire for virtual nodes, each knot pinned open by LD 4 1e+10 ohm\nCM knot 9/1: node rig, pin moves Z 4.7e-09\nCM jacketed wire: GW radius = equivalent radius a' = a*(b/a)^((er-1)/er)\nCM its LD 5 conductivity is scaled by (a/a')^2; LD 2 = jacket inductance\nCE\nGW 1 3 0 0 6 0 0 6.1 0.001158846\nGW 2 27 0 0 6.1 0 0 8.77 0.001158846\nGW 3 3 0 0 8.77 0 0 8.87 0.001158846\nGW 4 38 0 0 8.87 0 0 12.67 0.001158846\nGW 5 9 0 0 6 1.61 0 6 0.001158846\nGW 6 9 0 0 6 -1.331386e-15 1.61 6 0.001158846\nGW 7 9 0 0 6 -1.61 -2.662773e-15 6 0.001158846\nGW 8 9 0 0 6 3.994159e-15 -1.61 6 0.001158846\nGW 9 2 0 0 2230.507 0.05259517 0 2230.507 0.0001314879\nGE 0\nLD 4 9 1 1 10000000000 0 0\nLD 4 3 2 2 0 -6908.03533640768 0\nLD 5 1 0 0 4.506836e+07 0. 0.\nLD 2 1 0 0 0. 2.431046e-08 0.\nLD 5 2 0 0 4.506836e+07 0. 0.\nLD 2 2 0 0 0. 2.431046e-08 0.\nLD 5 3 0 0 4.506836e+07 0. 0.\nLD 2 3 0 0 0. 2.431046e-08 0.\nLD 5 4 0 0 4.506836e+07 0. 0.\nLD 2 4 0 0 0. 2.431046e-08 0.\nLD 5 5 0 0 4.506836e+07 0. 0.\nLD 2 5 0 0 0. 2.431046e-08 0.\nLD 5 6 0 0 4.506836e+07 0. 0.\nLD 2 6 0 0 0. 2.431046e-08 0.\nLD 5 7 0 0 4.506836e+07 0. 0.\nLD 2 7 0 0 0. 2.431046e-08 0.\nLD 5 8 0 0 4.506836e+07 0. 0.\nLD 2 8 0 0 0. 2.431046e-08 0.\nGN 2 0 0 0 13 0.005 NOFILE\nNT 9 1 1 2 0.0428642734409823 -2.16956848888613 -0.042864273328552 2.1696590075489 0.0428642733409823 -2.16956848888613\nEX 6 9 1 0 1.4142135623731 0\nFR 0 1 0 0 28.5 0\nXQ 0\nEN\n",
+  "fixture": "20m-10m-GP-WA7ARK",
+  "dialect": "nec42",
+  "binary": "launcher",
+  "s": 1.4
+ },
+ {
+  "z_route": [
+   [
+    46.559517900151555,
+    20.482264423718522
+   ]
+  ],
+  "z_deck": [
+   [
+    46.558,
+    20.482
+   ]
+  ],
+  "rel": [
+   3.0290786499019503e-05
+  ],
+  "tol": [
+   9.70217159592777e-05
+  ],
+  "ok": true,
+  "excite": [
+   "EX 4 9 1 2 1.4142135623731 0"
+  ],
+  "deck": "CM antennaknobs NEC-5 station deck: antennaknobs.file_designs.20m-10m-GP-WA7ARK\nCM NT/TL station cards valid at 28.5 MHz only\nCM (NT values and the lambda/4 transformer lines are computed at it)\nCM wire 9 is the phantom wire for virtual nodes, each knot pinned open by LD 4 1e+10 ohm\nCM knot 9/1: node rig, pin moves Z 5.1e-09\nCM NEC-5\nCM jacketed wire: GW radius = equivalent radius a' = a*(b/a)^((er-1)/er)\nCM its LD 5 conductivity is scaled by (a/a')^2; LD 2 = jacket inductance\nCE\nGW 1 4 0.000000E+00 0.000000E+00 6.000000E+00 0.000000E+00 0.000000E+00 6.100000E+00 1.158846E-03\nGW 2 27 0.000000E+00 0.000000E+00 6.100000E+00 0.000000E+00 0.000000E+00 8.770000E+00 1.158846E-03\nGW 3 4 0.000000E+00 0.000000E+00 8.770000E+00 0.000000E+00 0.000000E+00 8.870000E+00 1.158846E-03\nGW 4 38 0.000000E+00 0.000000E+00 8.870000E+00 0.000000E+00 0.000000E+00 1.267000E+01 1.158846E-03\nGW 5 9 0.000000E+00 0.000000E+00 6.000000E+00 1.610000E+00 0.000000E+00 6.000000E+00 1.158846E-03\nGW 6 9 0.000000E+00 0.000000E+00 6.000000E+00 -1.331386E-15 1.610000E+00 6.000000E+00 1.158846E-03\nGW 7 9 0.000000E+00 0.000000E+00 6.000000E+00 -1.610000E+00 -2.662773E-15 6.000000E+00 1.158846E-03\nGW 8 9 0.000000E+00 0.000000E+00 6.000000E+00 3.994159E-15 -1.610000E+00 6.000000E+00 1.158846E-03\nGW 9 2 0 0 2230.55964912281 0.0525964912280702 0 2230.55964912281 0.000131491228070175\nGE 1 0\nGN 0 0 0 0 1.300000E+01 5.000000E-03 1.000000E+00 0.000000E+00 NOFILE\nLD 5 1 0 0 4.506836E+07 0. 0.\nLD 2 1 0 0 0. 2.431046E-08 0.\nLD 5 2 0 0 4.506836E+07 0. 0.\nLD 2 2 0 0 0. 2.431046E-08 0.\nLD 5 3 0 0 4.506836E+07 0. 0.\nLD 2 3 0 0 0. 2.431046E-08 0.\nLD 5 4 0 0 4.506836E+07 0. 0.\nLD 2 4 0 0 0. 2.431046E-08 0.\nLD 5 5 0 0 4.506836E+07 0. 0.\nLD 2 5 0 0 0. 2.431046E-08 0.\nLD 5 6 0 0 4.506836E+07 0. 0.\nLD 2 6 0 0 0. 2.431046E-08 0.\nLD 5 7 0 0 4.506836E+07 0. 0.\nLD 2 7 0 0 0. 2.431046E-08 0.\nLD 5 8 0 0 4.506836E+07 0. 0.\nLD 2 8 0 0 0. 2.431046E-08 0.\nLD 4 9 1 2 10000000000 0 0\nLD 4 3 2 2 0 -6908.03533640768 0\nNT 9 1 1 2 0.0428642734409823 -2.16956848888613 -0.042864273328552 2.1696590075489 0.0428642733409823 -2.16956848888613\nEX 4 9 1 2 1.4142135623731 0\nFR 0 1 0 0 2.850000E+01 0.000000E+00\nXQ 0\nEN\n",
+  "fixture": "20m-10m-GP-WA7ARK",
+  "dialect": "nec5",
+  "binary": "launcher",
+  "s": 1.3
+ },
+ {
+  "z_route": [
+   [
+    46.880310423328496,
+    2.479203505673437
+   ]
+  ],
+  "z_deck": [
+   [
+    46.88131933835841,
+    2.478620268342713
+   ]
+  ],
+  "rel": [
+   2.482361376586277e-05
+  ],
+  "tol": [
+   0.00011312391472485467
+  ],
+  "ok": true,
+  "excite": [
+   "EX 0 9 2 0 0 1.4142135623731"
+  ],
+  "deck": "CM rig#gyrator\nCM exported by antennaknobs.nec_export\nCM antennaknobs NEC-2 station deck\nCM NT/TL station cards valid at 28.5 MHz only\nCM (NT values and the lambda/4 transformer lines are computed at it)\nCM wire 9 is the phantom wire for virtual nodes, each knot pinned open by LD 4\nCM 1e+10 ohm\nCM the current source on node rig is a gyrator: EX 0 on segment 9/2 through an\nCM NT of Y12 = j, so the impedance printed there is 1/Z of node rig\nCM knot 9/1: node rig, pin moves Z 4.7e-09\nCM knot 9/2: node rig#gyrator, pin moves Z 2.1e-12\nCM the network cards' figures (the 80-column record) move Z 5.3e-07\nCM jacketed wire: GW radius = equivalent radius a' = a*(b/a)^((er-1)/er)\nCM its LD 5 conductivity is scaled by (a/a')^2; LD 2 = jacket inductance\nCE\nGW 1 3 0 0 6 0 0 6.1 0.001158846\nGW 2 27 0 0 6.1 0 0 8.77 0.001158846\nGW 3 3 0 0 8.77 0 0 8.87 0.001158846\nGW 4 38 0 0 8.87 0 0 12.67 0.001158846\nGW 5 9 0 0 6 1.61 0 6 0.001158846\nGW 6 9 0 0 6 -1.331386e-15 1.61 6 0.001158846\nGW 7 9 0 0 6 -1.61 -2.662773e-15 6 0.001158846\nGW 8 9 0 0 6 3.994159e-15 -1.61 6 0.001158846\nGW 9 2 0 0 2230.56 0.05259649 0 2230.56 0.0001314912\nGE 0\nLD 4 9 1 1 10000000000 0 0\nLD 4 9 2 2 10000000000 0 0\nLD 4 3 2 2 0 -6908.03533640768 0\nLD 5 1 0 0 4.506836e+07 0. 0.\nLD 2 1 0 0 0. 2.431046e-08 0.\nLD 5 2 0 0 4.506836e+07 0. 0.\nLD 2 2 0 0 0. 2.431046e-08 0.\nLD 5 3 0 0 4.506836e+07 0. 0.\nLD 2 3 0 0 0. 2.431046e-08 0.\nLD 5 4 0 0 4.506836e+07 0. 0.\nLD 2 4 0 0 0. 2.431046e-08 0.\nLD 5 5 0 0 4.506836e+07 0. 0.\nLD 2 5 0 0 0. 2.431046e-08 0.\nLD 5 6 0 0 4.506836e+07 0. 0.\nLD 2 6 0 0 0. 2.431046e-08 0.\nLD 5 7 0 0 4.506836e+07 0. 0.\nLD 2 7 0 0 0. 2.431046e-08 0.\nLD 5 8 0 0 4.506836e+07 0. 0.\nLD 2 8 0 0 0. 2.431046e-08 0.\nGN 2 0 0 0 13 0.005\nNT 9 1 1 2 .042864273 -2.1695685 -.042864273 2.169659008 .0428642733 -2.16956849\nNT 9 2 9 1 0. 0. 0. 1. 0. 0.\nEX 0 9 2 0 0 1.4142135623731\nFR 0 1 0 0 28.5 0\nXQ 0\nEN\n",
+  "fixture": "20m-10m-GP-WA7ARK",
+  "dialect": "nec2",
+  "binary": "nec2c",
+  "s": 0.2
+ },
+ {
+  "z_route": [
+   [
+    46.172231440950206,
+    5.218314628838678
+   ]
+  ],
+  "z_deck": [
+   [
+    46.1729,
+    5.21822
+   ]
+  ],
+  "rel": [
+   1.4531489607048596e-05
+  ],
+  "tol": [
+   9.922521421767897e-05
+  ],
+  "ok": true,
+  "excite": [
+   "EX 6 9 1 0 1.4142135623731 0"
+  ],
+  "deck": "CM antennaknobs.file_designs.20m-10m-GP-WA7ARK\nCM exported by antennaknobs.nec_export\nCM NEC-4.2\nCM antennaknobs NEC-4.2 station deck\nCM NT/TL station cards valid at 28.5 MHz only\nCM (NT values and the lambda/4 transformer lines are computed at it)\nCM wire 9 is the phantom wire for virtual nodes, each knot pinned open by LD 4 1e+10 ohm\nCM knot 9/1: node rig, pin moves Z 4.6e-09\nCM jacketed wire: GW radius = equivalent radius a' = a*(b/a)^((er-1)/er)\nCM its LD 5 conductivity is scaled by (a/a')^2; LD 2 = jacket inductance\nCE\nGW 1 3 0 0 6 0 0 6.1 0.001158846\nGW 2 27 0 0 6.1 0 0 8.77 0.001158846\nGW 3 3 0 0 8.77 0 0 8.87 0.001158846\nGW 4 38 0 0 8.87 0 0 12.67 0.001158846\nGW 5 9 0 0 6 1.61 0 6 0.001158846\nGW 6 9 0 0 6 -1.331386e-15 1.61 6 0.001158846\nGW 7 9 0 0 6 -1.61 -2.662773e-15 6 0.001158846\nGW 8 9 0 0 6 3.994159e-15 -1.61 6 0.001158846\nGW 9 2 0 0 2230.56 0.05259649 0 2230.56 0.0001314912\nGE 0\nLD 4 9 1 1 10000000000 0 0\nLD 4 3 2 2 0 -6908.03533640768 0\nLD 5 1 0 0 4.506836e+07 0. 0.\nLD 2 1 0 0 0. 2.431046e-08 0.\nLD 5 2 0 0 4.506836e+07 0. 0.\nLD 2 2 0 0 0. 2.431046e-08 0.\nLD 5 3 0 0 4.506836e+07 0. 0.\nLD 2 3 0 0 0. 2.431046e-08 0.\nLD 5 4 0 0 4.506836e+07 0. 0.\nLD 2 4 0 0 0. 2.431046e-08 0.\nLD 5 5 0 0 4.506836e+07 0. 0.\nLD 2 5 0 0 0. 2.431046e-08 0.\nLD 5 6 0 0 4.506836e+07 0. 0.\nLD 2 6 0 0 0. 2.431046e-08 0.\nLD 5 7 0 0 4.506836e+07 0. 0.\nLD 2 7 0 0 0. 2.431046e-08 0.\nLD 5 8 0 0 4.506836e+07 0. 0.\nLD 2 8 0 0 0. 2.431046e-08 0.\nGN 2 0 0 0 13 0.005 NOFILE\nNT 9 1 1 2 0.0428642734409823 -2.16956848888613 -0.042864273328552 2.1696590075489 0.0428642733409823 -2.16956848888613\nEX 6 9 1 0 1.4142135623731 0\nFR 0 1 0 0 28.5 0\nXQ 0\nEN\n",
+  "fixture": "20m-10m-GP-WA7ARK",
+  "dialect": "nec42",
+  "binary": "licensed",
+  "s": 0.4
+ },
+ {
+  "z_route": [
+   [
+    45.22801639381379,
+    17.863091354577968
+   ]
+  ],
+  "z_deck": [
+   [
+    45.227,
+    17.863
+   ]
+  ],
+  "rel": [
+   2.0985752128095244e-05
+  ],
+  "tol": [
+   0.00010011633489398838
+  ],
+  "ok": true,
+  "excite": [
+   "EX 4 9 1 2 1.4142135623731 0"
+  ],
+  "deck": "CM antennaknobs NEC-5 station deck: antennaknobs.file_designs.20m-10m-GP-WA7ARK\nCM NT/TL station cards valid at 28.5 MHz only\nCM (NT values and the lambda/4 transformer lines are computed at it)\nCM wire 9 is the phantom wire for virtual nodes, each knot pinned open by LD 4 1e+10 ohm\nCM knot 9/1: node rig, pin moves Z 4.9e-09\nCM NEC-5\nCM jacketed wire: GW radius = equivalent radius a' = a*(b/a)^((er-1)/er)\nCM its LD 5 conductivity is scaled by (a/a')^2; LD 2 = jacket inductance\nCE\nGW 1 4 0.000000E+00 0.000000E+00 6.000000E+00 0.000000E+00 0.000000E+00 6.100000E+00 1.158846E-03\nGW 2 27 0.000000E+00 0.000000E+00 6.100000E+00 0.000000E+00 0.000000E+00 8.770000E+00 1.158846E-03\nGW 3 4 0.000000E+00 0.000000E+00 8.770000E+00 0.000000E+00 0.000000E+00 8.870000E+00 1.158846E-03\nGW 4 38 0.000000E+00 0.000000E+00 8.870000E+00 0.000000E+00 0.000000E+00 1.267000E+01 1.158846E-03\nGW 5 9 0.000000E+00 0.000000E+00 6.000000E+00 1.610000E+00 0.000000E+00 6.000000E+00 1.158846E-03\nGW 6 9 0.000000E+00 0.000000E+00 6.000000E+00 -1.331386E-15 1.610000E+00 6.000000E+00 1.158846E-03\nGW 7 9 0.000000E+00 0.000000E+00 6.000000E+00 -1.610000E+00 -2.662773E-15 6.000000E+00 1.158846E-03\nGW 8 9 0.000000E+00 0.000000E+00 6.000000E+00 3.994159E-15 -1.610000E+00 6.000000E+00 1.158846E-03\nGW 9 2 0 0 2230.55964912281 0.0525964912280702 0 2230.55964912281 0.000131491228070175\nGE 1 0\nGN 0 0 0 0 1.300000E+01 5.000000E-03 1.000000E+00 0.000000E+00 NOFILE\nLD 5 1 0 0 4.506836E+07 0. 0.\nLD 2 1 0 0 0. 2.431046E-08 0.\nLD 5 2 0 0 4.506836E+07 0. 0.\nLD 2 2 0 0 0. 2.431046E-08 0.\nLD 5 3 0 0 4.506836E+07 0. 0.\nLD 2 3 0 0 0. 2.431046E-08 0.\nLD 5 4 0 0 4.506836E+07 0. 0.\nLD 2 4 0 0 0. 2.431046E-08 0.\nLD 5 5 0 0 4.506836E+07 0. 0.\nLD 2 5 0 0 0. 2.431046E-08 0.\nLD 5 6 0 0 4.506836E+07 0. 0.\nLD 2 6 0 0 0. 2.431046E-08 0.\nLD 5 7 0 0 4.506836E+07 0. 0.\nLD 2 7 0 0 0. 2.431046E-08 0.\nLD 5 8 0 0 4.506836E+07 0. 0.\nLD 2 8 0 0 0. 2.431046E-08 0.\nLD 4 9 1 2 10000000000 0 0\nLD 4 3 2 2 0 -6908.03533640768 0\nNT 9 1 1 2 0.0428642734409823 -2.16956848888613 -0.042864273328552 2.1696590075489 0.0428642733409823 -2.16956848888613\nEX 4 9 1 2 1.4142135623731 0\nFR 0 1 0 0 2.850000E+01 0.000000E+00\nXQ 0\nEN\n",
+  "fixture": "20m-10m-GP-WA7ARK",
+  "dialect": "nec5",
+  "binary": "licensed",
+  "s": 1.2
+ },
+ {
+  "z_route": [
+   [
+    17.59476707510253,
+    21.239744581887972
+   ]
+  ],
+  "z_deck": [
+   [
+    17.641114874494672,
+    21.262153683970386
+   ]
+  ],
+  "rel": [
+   0.0018665471158204542
+  ],
+  "tol": [
+   2.9968723472167884e-05
+  ],
+  "ok": false,
+  "excite": [
+   "EX 0 3 3 0 0 1.4142135623731"
+  ],
+  "deck": "CM rig#gyrator\nCM exported by antennaknobs.nec_export\nCM antennaknobs NEC-2 station deck\nCM NT/TL station cards valid at 14.15 MHz only\nCM (NT values and the lambda/4 transformer lines are computed at it)\nCM wire 3 is the phantom wire for virtual nodes, each knot pinned open by LD 4\nCM 1e+10 ohm\nCM the current source on node rig is a gyrator: EX 0 on segment 3/3 through an\nCM NT of Y12 = j, so the impedance printed there is 1/Z of node rig\nCM knot 3/1: node rig, pin moves Z 2.8e-09\nCM knot 3/2: node nt2b, pin moves Z 3.0e-09\nCM knot 3/3: node rig#gyrator, pin moves Z 3.6e-12\nCM the network cards' figures (the 80-column record) move Z 2.2e-07\nCE\nGW 1 51 0 0 10 0 10.35 10 0.00102621\nGW 2 51 5.3 0 10 5.3 10.35 10 0.00102621\nGW 3 3 0 0 4340.849 0.1059337 0 4340.849 0.0001765562\nGE 0\nLD 4 3 1 1 10000000000 0 0\nLD 4 3 2 2 10000000000 0 0\nLD 4 3 3 3 10000000000 0 0\nLD 5 1 0 0 5.747126e+07 0. 0.\nLD 5 2 0 0 5.747126e+07 0. 0.\nGN 2 0 0 0 13 0.005\nNT 3 1 1 26 .000189679 .000115324 -.000119109 .0132437629 .000189679 .0001153242\nNT 2 26 3 2 .000189679 .000115324 -.00011911 .0132437629 .0001899295 .0159407834\nNT 3 1 3 2 3.6343e-07 -.0190639 -3.6343e-07 .0190638964 3.63432e-07 -.019063896\nNT 3 3 3 1 0. 0. 0. 1. 0. 0.\nEX 0 3 3 0 0 1.4142135623731\nFR 0 1 0 0 14.15 0\nXQ 0\nEN\n",
+  "fixture": "20m-2-Dipoles-1-CF",
+  "dialect": "nec2",
+  "binary": "launcher",
+  "s": 3.1
+ },
+ {
+  "z_route": [
+   [
+    17.639866022507622,
+    21.257564256633167
+   ]
+  ],
+  "z_deck": [
+   [
+    17.6409,
+    21.2612
+   ]
+  ],
+  "rel": [
+   0.00013683763824491192
+  ],
+  "tol": [
+   3.5820930613299494e-05
+  ],
+  "ok": false,
+  "excite": [
+   "EX 6 3 1 0 1.4142135623731 0"
+  ],
+  "deck": "CM antennaknobs.file_designs.20m-2-Dipoles-1-CF\nCM exported by antennaknobs.nec_export\nCM NEC-4.2\nCM antennaknobs NEC-4.2 station deck\nCM NT/TL station cards valid at 14.15 MHz only\nCM (NT values and the lambda/4 transformer lines are computed at it)\nCM wire 3 is the phantom wire for virtual nodes, each knot pinned open by LD 4 1e+10 ohm\nCM knot 3/1: node rig, pin moves Z 2.8e-09\nCM knot 3/2: node nt2b, pin moves Z 3.0e-09\nCE\nGW 1 51 0 0 10 0 10.35 10 0.00102621\nGW 2 51 5.3 0 10 5.3 10.35 10 0.00102621\nGW 3 2 0 0 4340.849 0.1059337 0 4340.849 0.0002648343\nGE 0\nLD 4 3 1 1 10000000000 0 0\nLD 4 3 2 2 10000000000 0 0\nLD 5 1 0 0 5.747126e+07 0. 0.\nLD 5 2 0 0 5.747126e+07 0. 0.\nGN 2 0 0 0 13 0.005 NOFILE\nNT 3 1 1 26 .00018967906338 .0001153242377723 -.00011910897036 0.0132437629088034 .00018967896337999 .00011532423777235\nNT 2 26 3 2 .00018967896338 .0001153242377723 -.00011910897036 0.0132437629088034 .00018992950853741 0.0159407833893397\nNT 3 1 3 2 3.63432147697e-07 -.019063896442368 -3.634321477e-07 0.0190638964423677 3.634321476974e-07 -.0190638964423677\nEX 6 3 1 0 1.4142135623731 0\nFR 0 1 0 0 14.15 0\nXQ 0\nEN\n",
+  "fixture": "20m-2-Dipoles-1-CF",
+  "dialect": "nec42",
+  "binary": "launcher",
+  "s": 0.4
+ },
+ {
+  "z_route": [
+   [
+    17.677145253877534,
+    21.279380697114114
+   ]
+  ],
+  "z_deck": [
+   [
+    17.677,
+    21.279
+   ]
+  ],
+  "rel": [
+   1.4729158569418725e-05
+  ],
+  "tol": [
+   3.580544203090667e-05
+  ],
+  "ok": true,
+  "excite": [
+   "EX 4 3 1 2 1.4142135623731 0"
+  ],
+  "deck": "CM antennaknobs NEC-5 station deck: antennaknobs.file_designs.20m-2-Dipoles-1-CF\nCM NT/TL station cards valid at 14.15 MHz only\nCM (NT values and the lambda/4 transformer lines are computed at it)\nCM wire 3 is the phantom wire for virtual nodes, each knot pinned open by LD 4 1e+10 ohm\nCM knot 3/1: node rig, pin moves Z 2.8e-09\nCM knot 3/2: node nt2b, pin moves Z 3.0e-09\nCM NEC-5\nCE\nGW 1 52 0.000000E+00 0.000000E+00 1.000000E+01 0.000000E+00 1.035000E+01 1.000000E+01 1.026210E-03\nGW 2 52 5.300000E+00 0.000000E+00 1.000000E+01 5.300000E+00 1.035000E+01 1.000000E+01 1.026210E-03\nGW 3 3 0 0 4340.95583038869 0.105936395759717 0 4340.95583038869 0.000176560659599529\nGE 1 0\nGN 0 0 0 0 1.300000E+01 5.000000E-03 1.000000E+00 0.000000E+00 NOFILE\nLD 5 1 0 0 5.747126E+07 0. 0.\nLD 5 2 0 0 5.747126E+07 0. 0.\nLD 4 3 1 2 10000000000 0 0\nLD 4 3 2 2 10000000000 0 0\nNT 3 1 1 26 0.000189679063379989 0.00011532423777235 -0.00011910897035963 0.0132437629088034 0.000189678963379989 0.00011532423777235\nNT 2 26 3 2 0.000189678963379989 0.00011532423777235 -0.00011910897035963 0.0132437629088034 0.00018992950853741 0.0159407833893397\nNT 3 1 3 2 3.63432147697402e-07 -0.0190638964423677 -3.634321476974e-07 0.0190638964423677 3.63432147697402e-07 -0.0190638964423677\nEX 4 3 1 2 1.4142135623731 0\nFR 0 1 0 0 1.415000E+01 0.000000E+00\nXQ 0\nEN\n",
+  "fixture": "20m-2-Dipoles-1-CF",
+  "dialect": "nec5",
+  "binary": "launcher",
+  "s": 0.3
+ },
+ {
+  "z_route": [
+   [
+    17.871278805429284,
+    21.27182270430776
+   ]
+  ],
+  "z_deck": [
+   [
+    17.87193137919348,
+    21.27125701597192
+   ]
+  ],
+  "rel": [
+   3.1085259751131186e-05
+  ],
+  "tol": [
+   6.051494472131222e-05
+  ],
+  "ok": true,
+  "excite": [
+   "EX 0 3 3 0 0 1.4142135623731"
+  ],
+  "deck": "CM rig#gyrator\nCM exported by antennaknobs.nec_export\nCM antennaknobs NEC-2 station deck\nCM NT/TL station cards valid at 14.15 MHz only\nCM (NT values and the lambda/4 transformer lines are computed at it)\nCM wire 3 is the phantom wire for virtual nodes, each knot pinned open by LD 4\nCM 1e+10 ohm\nCM the current source on node rig is a gyrator: EX 0 on segment 3/3 through an\nCM NT of Y12 = j, so the impedance printed there is 1/Z of node rig\nCM knot 3/1: node rig, pin moves Z 2.8e-09\nCM knot 3/2: node nt2b, pin moves Z 2.9e-09\nCM knot 3/3: node rig#gyrator, pin moves Z 3.6e-12\nCM the network cards' figures (the 80-column record) move Z 2.2e-07\nCE\nGW 1 51 0 0 10 0 10.35 10 0.00102621\nGW 2 51 5.3 0 10 5.3 10.35 10 0.00102621\nGW 3 3 0 0 4340.956 0.1059364 0 4340.956 0.0001765607\nGE 0\nLD 4 3 1 1 10000000000 0 0\nLD 4 3 2 2 10000000000 0 0\nLD 4 3 3 3 10000000000 0 0\nLD 5 1 0 0 5.747126e+07 0. 0.\nLD 5 2 0 0 5.747126e+07 0. 0.\nGN 2 0 0 0 13 0.005\nNT 3 1 1 26 .000189679 .000115324 -.000119109 .0132437629 .000189679 .0001153242\nNT 2 26 3 2 .000189679 .000115324 -.00011911 .0132437629 .0001899295 .0159407834\nNT 3 1 3 2 3.6343e-07 -.0190639 -3.6343e-07 .0190638964 3.63432e-07 -.019063896\nNT 3 3 3 1 0. 0. 0. 1. 0. 0.\nEX 0 3 3 0 0 1.4142135623731\nFR 0 1 0 0 14.15 0\nXQ 0\nEN\n",
+  "fixture": "20m-2-Dipoles-1-CF",
+  "dialect": "nec2",
+  "binary": "nec2c",
+  "s": 0.2
+ },
+ {
+  "z_route": [
+   [
+    17.626763409851204,
+    21.23942131859177
+   ]
+  ],
+  "z_deck": [
+   [
+    17.6268,
+    21.2395
+   ]
+  ],
+  "rel": [
+   3.1438444451541554e-06
+  ],
+  "tol": [
+   3.586164118816259e-05
+  ],
+  "ok": true,
+  "excite": [
+   "EX 6 3 1 0 1.4142135623731 0"
+  ],
+  "deck": "CM antennaknobs.file_designs.20m-2-Dipoles-1-CF\nCM exported by antennaknobs.nec_export\nCM NEC-4.2\nCM antennaknobs NEC-4.2 station deck\nCM NT/TL station cards valid at 14.15 MHz only\nCM (NT values and the lambda/4 transformer lines are computed at it)\nCM wire 3 is the phantom wire for virtual nodes, each knot pinned open by LD 4 1e+10 ohm\nCM knot 3/1: node rig, pin moves Z 2.8e-09\nCM knot 3/2: node nt2b, pin moves Z 3.0e-09\nCE\nGW 1 51 0 0 10 0 10.35 10 0.00102621\nGW 2 51 5.3 0 10 5.3 10.35 10 0.00102621\nGW 3 2 0 0 4340.956 0.1059364 0 4340.956 0.000264841\nGE 0\nLD 4 3 1 1 10000000000 0 0\nLD 4 3 2 2 10000000000 0 0\nLD 5 1 0 0 5.747126e+07 0. 0.\nLD 5 2 0 0 5.747126e+07 0. 0.\nGN 2 0 0 0 13 0.005 NOFILE\nNT 3 1 1 26 .00018967906338 .0001153242377723 -.00011910897036 0.0132437629088034 .00018967896337999 .00011532423777235\nNT 2 26 3 2 .00018967896338 .0001153242377723 -.00011910897036 0.0132437629088034 .00018992950853741 0.0159407833893397\nNT 3 1 3 2 3.63432147697e-07 -.019063896442368 -3.634321477e-07 0.0190638964423677 3.634321476974e-07 -.0190638964423677\nEX 6 3 1 0 1.4142135623731 0\nFR 0 1 0 0 14.15 0\nXQ 0\nEN\n",
+  "fixture": "20m-2-Dipoles-1-CF",
+  "dialect": "nec42",
+  "binary": "licensed",
+  "s": 0.5
+ },
+ {
+  "z_route": [
+   [
+    17.69315824079225,
+    21.03055622183395
+   ]
+  ],
+  "z_deck": [
+   [
+    17.693,
+    21.031
+   ]
+  ],
+  "rel": [
+   1.7143013470206238e-05
+  ],
+  "tol": [
+   6.672714059318201e-05
+  ],
+  "ok": true,
+  "excite": [
+   "EX 4 3 1 2 1.4142135623731 0"
+  ],
+  "deck": "CM antennaknobs NEC-5 station deck: antennaknobs.file_designs.20m-2-Dipoles-1-CF\nCM NT/TL station cards valid at 14.15 MHz only\nCM (NT values and the lambda/4 transformer lines are computed at it)\nCM wire 3 is the phantom wire for virtual nodes, each knot pinned open by LD 4 1e+10 ohm\nCM knot 3/1: node rig, pin moves Z 2.7e-09\nCM knot 3/2: node nt2b, pin moves Z 2.9e-09\nCM NEC-5\nCE\nGW 1 52 0.000000E+00 0.000000E+00 1.000000E+01 0.000000E+00 1.035000E+01 1.000000E+01 1.026210E-03\nGW 2 52 5.300000E+00 0.000000E+00 1.000000E+01 5.300000E+00 1.035000E+01 1.000000E+01 1.026210E-03\nGW 3 3 0 0 4340.95583038869 0.105936395759717 0 4340.95583038869 0.000176560659599529\nGE 1 0\nGN 0 0 0 0 1.300000E+01 5.000000E-03 1.000000E+00 0.000000E+00 NOFILE\nLD 5 1 0 0 5.747126E+07 0. 0.\nLD 5 2 0 0 5.747126E+07 0. 0.\nLD 4 3 1 2 10000000000 0 0\nLD 4 3 2 2 10000000000 0 0\nNT 3 1 1 26 0.000189679063379989 0.00011532423777235 -0.00011910897035963 0.0132437629088034 0.000189678963379989 0.00011532423777235\nNT 2 26 3 2 0.000189678963379989 0.00011532423777235 -0.00011910897035963 0.0132437629088034 0.00018992950853741 0.0159407833893397\nNT 3 1 3 2 3.63432147697402e-07 -0.0190638964423677 -3.634321476974e-07 0.0190638964423677 3.63432147697402e-07 -0.0190638964423677\nEX 4 3 1 2 1.4142135623731 0\nFR 0 1 0 0 1.415000E+01 0.000000E+00\nXQ 0\nEN\n",
+  "fixture": "20m-2-Dipoles-1-CF",
+  "dialect": "nec5",
+  "binary": "licensed",
+  "s": 1.9
+ },
+ {
+  "z_route": [
+   [
+    8.561565702976424,
+    766.4609009972
+   ]
+  ],
+  "z_deck": [
+   [
+    8.757860247143752,
+    774.1344302772288
+   ]
+  ],
+  "rel": [
+   0.010014288656268295
+  ],
+  "tol": [
+   9.431808785289977e-05
+  ],
+  "ok": false,
+  "excite": [
+   "EX 0 5 2 0 0 1.4142135623731"
+  ],
+  "deck": "CM rig#gyrator\nCM exported by antennaknobs.nec_export\nCM antennaknobs NEC-2 station deck\nCM NT/TL station cards valid at 3.8 MHz only\nCM (NT values and the lambda/4 transformer lines are computed at it)\nCM wire 5 is the phantom wire for virtual nodes, each knot pinned open by LD 4\nCM 1e+10 ohm\nCM the current source on node rig is a gyrator: EX 0 on segment 5/2 through an\nCM NT of Y12 = j, so the impedance printed there is 1/Z of node rig\nCM knot 5/1: node rig, pin moves Z 7.7e-08\nCM knot 5/2: node rig#gyrator, pin moves Z 1.3e-13\nCM jacketed wire: GW radius = equivalent radius a' = a*(b/a)^((er-1)/er)\nCM its LD 5 conductivity is scaled by (a/a')^2; LD 2 = jacket inductance\nCE\nGW 1 39 2.125 2.125 3 -4.375 2.125 3 0.001248136\nGW 2 39 2.125 -4.375 3 -4.375 -4.375 3 0.001248136\nGW 3 39 2.125 2.125 3 2.125 -4.375 3 0.001248136\nGW 4 39 -4.375 2.125 3 -4.375 -4.375 3 0.001248136\nGW 5 2 0 0 15822.3 0.3944638 0 15822.3 0.0009861594\nGE 0\nLD 4 5 1 1 10000000000 0 0\nLD 4 5 2 2 10000000000 0 0\nLD 2 1 0 0 0. 6.234215e-08 0.\nLD 2 2 0 0 0. 6.234215e-08 0.\nLD 2 3 0 0 0. 6.234215e-08 0.\nLD 2 4 0 0 0. 6.234215e-08 0.\nGN 2 0 0 0 20 0.0303\nTL 1 1 5 1 450 4.94505494505495 0 0 1e-10 0\nTL 2 39 5 1 -450 4.94505494505495 0 0 0 0\nNT 5 2 5 1 0. 0. 0. 1. 0. 0.\nEX 0 5 2 0 0 1.4142135623731\nFR 0 1 0 0 3.8 0\nXQ 0\nEN\n",
+  "fixture": "K6STI-RX-Loop",
+  "dialect": "nec2",
+  "binary": "launcher",
+  "s": 3.3
+ },
+ {
+  "z_route": [
+   [
+    8.768983620096662,
+    774.5656806869098
+   ]
+  ],
+  "z_deck": [
+   [
+    8.75792,
+    774.134
+   ]
+  ],
+  "rel": [
+   0.0005574669517771419
+  ],
+  "tol": [
+   6.281708700956345e-05
+  ],
+  "ok": false,
+  "excite": [
+   "EX 6 5 1 0 1.4142135623731 0"
+  ],
+  "deck": "CM antennaknobs.file_designs.K6STI-RX-Loop\nCM exported by antennaknobs.nec_export\nCM NEC-4.2\nCM antennaknobs NEC-4.2 station deck\nCM NT/TL station cards valid at 3.8 MHz only\nCM (NT values and the lambda/4 transformer lines are computed at it)\nCM wire 5 is the phantom wire for virtual nodes, each knot pinned open by LD 4 1e+10 ohm\nCM knot 5/1: node rig, pin moves Z 7.7e-08\nCM jacketed wire: GW radius = equivalent radius a' = a*(b/a)^((er-1)/er)\nCM its LD 5 conductivity is scaled by (a/a')^2; LD 2 = jacket inductance\nCE\nGW 1 39 2.125 2.125 3 -4.375 2.125 3 0.001248136\nGW 2 39 2.125 -4.375 3 -4.375 -4.375 3 0.001248136\nGW 3 39 2.125 2.125 3 2.125 -4.375 3 0.001248136\nGW 4 39 -4.375 2.125 3 -4.375 -4.375 3 0.001248136\nGW 5 2 0 0 15822.3 0.3944638 0 15822.3 0.0009861594\nGE 0\nLD 4 5 1 1 10000000000 0 0\nLD 2 1 0 0 0. 6.234215e-08 0.\nLD 2 2 0 0 0. 6.234215e-08 0.\nLD 2 3 0 0 0. 6.234215e-08 0.\nLD 2 4 0 0 0. 6.234215e-08 0.\nGN 2 0 0 0 20 0.0303 NOFILE\nTL 1 1 5 1 450 4.94505494505495 0 0 1e-10 0\nTL 2 39 5 1 -450 4.94505494505495 0 0 0 0\nEX 6 5 1 0 1.4142135623731 0\nFR 0 1 0 0 3.8 0\nXQ 0\nEN\n",
+  "fixture": "K6STI-RX-Loop",
+  "dialect": "nec42",
+  "binary": "launcher",
+  "s": 0.5
+ },
+ {
+  "z_route": [
+   [
+    8.87334624496998,
+    778.5996488548892
+   ]
+  ],
+  "z_deck": [
+   [
+    8.873,
+    778.59
+   ]
+  ],
+  "rel": [
+   1.2399746628542222e-05
+  ],
+  "tol": [
+   6.315419418042391e-05
+  ],
+  "ok": true,
+  "excite": [
+   "EX 4 7 1 2 1.4142135623731 0"
+  ],
+  "deck": "CM antennaknobs NEC-5 station deck: antennaknobs.file_designs.K6STI-RX-Loop\nCM NT/TL station cards valid at 3.8 MHz only\nCM (NT values and the lambda/4 transformer lines are computed at it)\nCM wire 7 is the phantom wire for virtual nodes, each knot pinned open by LD 4 1e+10 ohm\nCM knot 7/1: node rig, pin moves Z 7.8e-08\nCM NEC-5\nCM jacketed wire: GW radius = equivalent radius a' = a*(b/a)^((er-1)/er)\nCM its LD 5 conductivity is scaled by (a/a')^2; LD 2 = jacket inductance\nCE\nGW 1 1 2.125000E+00 2.125000E+00 3.000000E+00 2.041667E+00 2.125000E+00 3.000000E+00 1.248136E-03\nGW 2 39 2.041667E+00 2.125000E+00 3.000000E+00 -4.375000E+00 2.125000E+00 3.000000E+00 1.248136E-03\nGW 3 39 2.125000E+00 -4.375000E+00 3.000000E+00 -4.291667E+00 -4.375000E+00 3.000000E+00 1.248136E-03\nGW 4 1 -4.291667E+00 -4.375000E+00 3.000000E+00 -4.375000E+00 -4.375000E+00 3.000000E+00 1.248136E-03\nGW 5 39 2.125000E+00 2.125000E+00 3.000000E+00 2.125000E+00 -4.375000E+00 3.000000E+00 1.248136E-03\nGW 6 39 -4.375000E+00 2.125000E+00 3.000000E+00 -4.375000E+00 -4.375000E+00 3.000000E+00 1.248136E-03\nGW 7 2 0 0 15822.6973684211 0.394473684210526 0 15822.6973684211 0.000986184210526316\nGE 1 0\nGN 0 0 0 0 2.000000E+01 3.030000E-02 1.000000E+00 0.000000E+00 NOFILE\nLD 2 1 0 0 0. 6.234215E-08 0.\nLD 2 2 0 0 0. 6.234215E-08 0.\nLD 2 3 0 0 0. 6.234215E-08 0.\nLD 2 4 0 0 0. 6.234215E-08 0.\nLD 2 5 0 0 0. 6.234215E-08 0.\nLD 2 6 0 0 0. 6.234215E-08 0.\nLD 4 7 1 2 10000000000 0 0\nTL 1 1 7 1 450 4.9451793498003 0 0 1e-10 0\nTL 3 39 7 1 -450 4.9451793498003 0 0 0 0\nEX 4 7 1 2 1.4142135623731 0\nFR 0 1 0 0 3.800000E+00 0.000000E+00\nXQ 0\nEN\n",
+  "fixture": "K6STI-RX-Loop",
+  "dialect": "nec5",
+  "binary": "launcher",
+  "s": 0.4
+ },
+ {
+  "z_route": [
+   [
+    9.477569466760317,
+    812.1646723915765
+   ]
+  ],
+  "z_deck": [
+   [
+    9.478078177889445,
+    812.1710896359501
+   ]
+  ],
+  "rel": [
+   7.92565615339378e-06
+  ],
+  "tol": [
+   0.00010046008865765274
+  ],
+  "ok": true,
+  "excite": [
+   "EX 0 5 2 0 0 1.4142135623731"
+  ],
+  "deck": "CM rig#gyrator\nCM exported by antennaknobs.nec_export\nCM antennaknobs NEC-2 station deck\nCM NT/TL station cards valid at 3.8 MHz only\nCM (NT values and the lambda/4 transformer lines are computed at it)\nCM wire 5 is the phantom wire for virtual nodes, each knot pinned open by LD 4\nCM 1e+10 ohm\nCM the current source on node rig is a gyrator: EX 0 on segment 5/2 through an\nCM NT of Y12 = j, so the impedance printed there is 1/Z of node rig\nCM knot 5/1: node rig, pin moves Z 8.1e-08\nCM knot 5/2: node rig#gyrator, pin moves Z 1.2e-13\nCM jacketed wire: GW radius = equivalent radius a' = a*(b/a)^((er-1)/er)\nCM its LD 5 conductivity is scaled by (a/a')^2; LD 2 = jacket inductance\nCE\nGW 1 39 2.125 2.125 3 -4.375 2.125 3 0.001248136\nGW 2 39 2.125 -4.375 3 -4.375 -4.375 3 0.001248136\nGW 3 39 2.125 2.125 3 2.125 -4.375 3 0.001248136\nGW 4 39 -4.375 2.125 3 -4.375 -4.375 3 0.001248136\nGW 5 2 0 0 15822.7 0.3944737 0 15822.7 0.0009861842\nGE 0\nLD 4 5 1 1 10000000000 0 0\nLD 4 5 2 2 10000000000 0 0\nLD 2 1 0 0 0. 6.234215e-08 0.\nLD 2 2 0 0 0. 6.234215e-08 0.\nLD 2 3 0 0 0. 6.234215e-08 0.\nLD 2 4 0 0 0. 6.234215e-08 0.\nGN 2 0 0 0 20 0.0303\nTL 1 1 5 1 450 4.9451793498003 0 0 1e-10 0\nTL 2 39 5 1 -450 4.9451793498003 0 0 0 0\nNT 5 2 5 1 0. 0. 0. 1. 0. 0.\nEX 0 5 2 0 0 1.4142135623731\nFR 0 1 0 0 3.8 0\nXQ 0\nEN\n",
+  "fixture": "K6STI-RX-Loop",
+  "dialect": "nec2",
+  "binary": "nec2c",
+  "s": 0.3
+ },
+ {
+  "z_route": [
+   [
+    9.493831050704065,
+    812.173056357106
+   ]
+  ],
+  "z_deck": [
+   [
+    9.49462,
+    812.2
+   ]
+  ],
+  "rel": [
+   3.318670765961298e-05
+  ],
+  "tol": [
+   6.600354464510145e-05
+  ],
+  "ok": true,
+  "excite": [
+   "EX 6 5 1 0 1.4142135623731 0"
+  ],
+  "deck": "CM antennaknobs.file_designs.K6STI-RX-Loop\nCM exported by antennaknobs.nec_export\nCM NEC-4.2\nCM antennaknobs NEC-4.2 station deck\nCM NT/TL station cards valid at 3.8 MHz only\nCM (NT values and the lambda/4 transformer lines are computed at it)\nCM wire 5 is the phantom wire for virtual nodes, each knot pinned open by LD 4 1e+10 ohm\nCM knot 5/1: node rig, pin moves Z 8.1e-08\nCM jacketed wire: GW radius = equivalent radius a' = a*(b/a)^((er-1)/er)\nCM its LD 5 conductivity is scaled by (a/a')^2; LD 2 = jacket inductance\nCE\nGW 1 39 2.125 2.125 3 -4.375 2.125 3 0.001248136\nGW 2 39 2.125 -4.375 3 -4.375 -4.375 3 0.001248136\nGW 3 39 2.125 2.125 3 2.125 -4.375 3 0.001248136\nGW 4 39 -4.375 2.125 3 -4.375 -4.375 3 0.001248136\nGW 5 2 0 0 15822.7 0.3944737 0 15822.7 0.0009861842\nGE 0\nLD 4 5 1 1 10000000000 0 0\nLD 2 1 0 0 0. 6.234215e-08 0.\nLD 2 2 0 0 0. 6.234215e-08 0.\nLD 2 3 0 0 0. 6.234215e-08 0.\nLD 2 4 0 0 0. 6.234215e-08 0.\nGN 2 0 0 0 20 0.0303 NOFILE\nTL 1 1 5 1 450 4.9451793498003 0 0 1e-10 0\nTL 2 39 5 1 -450 4.9451793498003 0 0 0 0\nEX 6 5 1 0 1.4142135623731 0\nFR 0 1 0 0 3.8 0\nXQ 0\nEN\n",
+  "fixture": "K6STI-RX-Loop",
+  "dialect": "nec42",
+  "binary": "licensed",
+  "s": 0.6
+ },
+ {
+  "z_route": [
+   [
+    8.840522492001952,
+    778.296289462288
+   ]
+  ],
+  "z_deck": [
+   [
+    8.8404,
+    778.29
+   ]
+  ],
+  "rel": [
+   8.082075287708005e-06
+  ],
+  "tol": [
+   6.312850631094582e-05
+  ],
+  "ok": true,
+  "excite": [
+   "EX 4 7 1 2 1.4142135623731 0"
+  ],
+  "deck": "CM antennaknobs NEC-5 station deck: antennaknobs.file_designs.K6STI-RX-Loop\nCM NT/TL station cards valid at 3.8 MHz only\nCM (NT values and the lambda/4 transformer lines are computed at it)\nCM wire 7 is the phantom wire for virtual nodes, each knot pinned open by LD 4 1e+10 ohm\nCM knot 7/1: node rig, pin moves Z 7.8e-08\nCM NEC-5\nCM jacketed wire: GW radius = equivalent radius a' = a*(b/a)^((er-1)/er)\nCM its LD 5 conductivity is scaled by (a/a')^2; LD 2 = jacket inductance\nCE\nGW 1 1 2.125000E+00 2.125000E+00 3.000000E+00 2.041667E+00 2.125000E+00 3.000000E+00 1.248136E-03\nGW 2 39 2.041667E+00 2.125000E+00 3.000000E+00 -4.375000E+00 2.125000E+00 3.000000E+00 1.248136E-03\nGW 3 39 2.125000E+00 -4.375000E+00 3.000000E+00 -4.291667E+00 -4.375000E+00 3.000000E+00 1.248136E-03\nGW 4 1 -4.291667E+00 -4.375000E+00 3.000000E+00 -4.375000E+00 -4.375000E+00 3.000000E+00 1.248136E-03\nGW 5 39 2.125000E+00 2.125000E+00 3.000000E+00 2.125000E+00 -4.375000E+00 3.000000E+00 1.248136E-03\nGW 6 39 -4.375000E+00 2.125000E+00 3.000000E+00 -4.375000E+00 -4.375000E+00 3.000000E+00 1.248136E-03\nGW 7 2 0 0 15822.6973684211 0.394473684210526 0 15822.6973684211 0.000986184210526316\nGE 1 0\nGN 0 0 0 0 2.000000E+01 3.030000E-02 1.000000E+00 0.000000E+00 NOFILE\nLD 2 1 0 0 0. 6.234215E-08 0.\nLD 2 2 0 0 0. 6.234215E-08 0.\nLD 2 3 0 0 0. 6.234215E-08 0.\nLD 2 4 0 0 0. 6.234215E-08 0.\nLD 2 5 0 0 0. 6.234215E-08 0.\nLD 2 6 0 0 0. 6.234215E-08 0.\nLD 4 7 1 2 10000000000 0 0\nTL 1 1 7 1 450 4.9451793498003 0 0 1e-10 0\nTL 3 39 7 1 -450 4.9451793498003 0 0 0 0\nEX 4 7 1 2 1.4142135623731 0\nFR 0 1 0 0 3.800000E+00 0.000000E+00\nXQ 0\nEN\n",
+  "fixture": "K6STI-RX-Loop",
+  "dialect": "nec5",
+  "binary": "licensed",
+  "s": 1.5
+ },
+ {
+  "z_route": [
+   [
+    32.274723136924074,
+    0.3877856870390089
+   ]
+  ],
+  "z_deck": [
+   [
+    33.66489722170924,
+    1.1973977668233253
+   ]
+  ],
+  "rel": [
+   0.04984171053089364
+  ],
+  "tol": [
+   0.0009511249063254106
+  ],
+  "ok": false,
+  "excite": [
+   "EX 0 9 4 0 0 1.4142135623731"
+  ],
+  "deck": "CM rig#gyrator\nCM exported by antennaknobs.nec_export\nCM antennaknobs NEC-2 station deck\nCM NT/TL station cards valid at 7.1 MHz only\nCM (NT values and the lambda/4 transformer lines are computed at it)\nCM wire 9 is the phantom wire for virtual nodes, each knot pinned open by LD 4\nCM 1e+10 ohm\nCM the current source on node rig is a gyrator: EX 0 on segment 9/4 through an\nCM NT of Y12 = j, so the impedance printed there is 1/Z of node rig\nCM knot 9/1: node rig, pin moves Z 3.2e-09\nCM knot 9/2: node tl1b, pin moves Z 3.2e-09\nCM knot 9/3: node tl2b, pin moves Z 1.5e-08\nCM knot 9/4: node rig#gyrator, pin moves Z 3.1e-12\nCM the network cards' figures (the 80-column record) move Z 1.4e-08\nCE\nGW 1 20 0 0 15.24 0 0 4.8768 0.00102621\nGW 2 3 0 0 4.8768 0 0 4.7244 0.00102621\nGW 3 3 0 0 4.7244 0 0 4.572 0.00102621\nGW 4 8 0 0 4.572 0 0 1.524 0.00102621\nGW 5 20 -10.5 0 15.24 -10.5 0 4.8768 0.00102621\nGW 6 3 -10.5 0 4.8768 -10.5 0 4.7244 0.00102621\nGW 7 3 -10.5 0 4.7244 -10.5 0 4.572 0.00102621\nGW 8 8 -10.5 0 4.572 -10.5 0 1.524 0.00102621\nGW 9 4 0 0 8597.258 0.2111214 0 8597.258 0.0002639018\nGE 0\nLD 0 2 2 2 0 1.67e-05 0\nLD 0 6 2 2 0 1.67e-05 0\nLD 4 9 1 1 10000000000 0 0\nLD 4 9 2 2 10000000000 0 0\nLD 4 9 3 3 10000000000 0 0\nLD 4 9 4 4 10000000000 0 0\nLD 5 1 0 0 5.747126e+07 0. 0.\nLD 5 2 0 0 5.747126e+07 0. 0.\nLD 5 3 0 0 5.747126e+07 0. 0.\nLD 5 4 0 0 5.747126e+07 0. 0.\nLD 5 5 0 0 5.747126e+07 0. 0.\nLD 5 6 0 0 5.747126e+07 0. 0.\nLD 5 7 0 0 5.747126e+07 0. 0.\nLD 5 8 0 0 5.747126e+07 0. 0.\nGN 2 0 0 0 13 0.002\nTL 3 2 9 2 -50 21.13 0 0 0 0\nTL 7 2 9 3 50 21.13 0 0 0 0\nNT 9 2 9 3 8.0498e-08 -.008966476 -8.0398e-08 .0089664759 1.0805e-06 -.008966476\nNT 9 1 9 2 1000.0000000797 0.00892212325460789 -1000 0 1000 0\nNT 9 4 9 1 0. 0. 0. 1. 0. 0.\nEX 0 9 4 0 0 1.4142135623731\nFR 0 1 0 0 7.1 0\nXQ 0\nEN\n",
+  "fixture": "W6NBC_40m_Vert_2El_OVF",
+  "dialect": "nec2",
+  "binary": "launcher",
+  "s": 5.8
+ },
+ {
+  "z_route": [
+   [
+    33.66993759505986,
+    1.2007329395988435
+   ]
+  ],
+  "z_deck": [
+   [
+    33.6575,
+    1.1935
+   ]
+  ],
+  "rel": [
+   0.00042704782255701903
+  ],
+  "tol": [
+   0.000942789775671142
+  ],
+  "ok": true,
+  "excite": [
+   "EX 6 9 1 0 1.4142135623731 0"
+  ],
+  "deck": "CM antennaknobs.file_designs.W6NBC_40m_Vert_2El_OVF\nCM exported by antennaknobs.nec_export\nCM NEC-4.2\nCM antennaknobs NEC-4.2 station deck\nCM NT/TL station cards valid at 7.1 MHz only\nCM (NT values and the lambda/4 transformer lines are computed at it)\nCM wire 9 is the phantom wire for virtual nodes, each knot pinned open by LD 4 1e+10 ohm\nCM knot 9/1: node rig, pin moves Z 3.4e-09\nCM knot 9/2: node tl1b, pin moves Z 3.4e-09\nCM knot 9/3: node tl2b, pin moves Z 1.4e-08\nCE\nGW 1 20 0 0 15.24 0 0 4.8768 0.00102621\nGW 2 3 0 0 4.8768 0 0 4.7244 0.00102621\nGW 3 3 0 0 4.7244 0 0 4.572 0.00102621\nGW 4 8 0 0 4.572 0 0 1.524 0.00102621\nGW 5 20 -10.5 0 15.24 -10.5 0 4.8768 0.00102621\nGW 6 3 -10.5 0 4.8768 -10.5 0 4.7244 0.00102621\nGW 7 3 -10.5 0 4.7244 -10.5 0 4.572 0.00102621\nGW 8 8 -10.5 0 4.572 -10.5 0 1.524 0.00102621\nGW 9 3 0 0 8597.258 0.2111214 0 8597.258 0.0003518691\nGE 0\nLD 0 2 2 2 0 1.67e-05 0\nLD 0 6 2 2 0 1.67e-05 0\nLD 4 9 1 1 10000000000 0 0\nLD 4 9 2 2 10000000000 0 0\nLD 4 9 3 3 10000000000 0 0\nLD 5 1 0 0 5.747126e+07 0. 0.\nLD 5 2 0 0 5.747126e+07 0. 0.\nLD 5 3 0 0 5.747126e+07 0. 0.\nLD 5 4 0 0 5.747126e+07 0. 0.\nLD 5 5 0 0 5.747126e+07 0. 0.\nLD 5 6 0 0 5.747126e+07 0. 0.\nLD 5 7 0 0 5.747126e+07 0. 0.\nLD 5 8 0 0 5.747126e+07 0. 0.\nGN 2 0 0 0 13 0.002 NOFILE\nTL 3 2 9 2 -50 21.13 0 0 0 0\nTL 7 2 9 3 50 21.13 0 0 0 0\nNT 9 2 9 3 8.04976899451e-08 -.00896647589294 -8.0397689945e-08 .00896647589294038 1.080497689945e-06 -.0089664758929404\nNT 9 1 9 2 1000.0000000797 0.00892212325460789 -1000 0 1000 0\nEX 6 9 1 0 1.4142135623731 0\nFR 0 1 0 0 7.1 0\nXQ 0\nEN\n",
+  "fixture": "W6NBC_40m_Vert_2El_OVF",
+  "dialect": "nec42",
+  "binary": "launcher",
+  "s": 0.6
+ },
+ {
+  "z_route": [
+   [
+    35.054579093836914,
+    1.9334273920226588
+   ]
+  ],
+  "z_deck": [
+   [
+    35.063,
+    1.9372
+   ]
+  ],
+  "rel": [
+   0.00026282900348780153
+  ],
+  "tol": [
+   0.0009361412633649407
+  ],
+  "ok": true,
+  "excite": [
+   "EX 4 9 1 2 1.4142135623731 0"
+  ],
+  "deck": "CM antennaknobs NEC-5 station deck: antennaknobs.file_designs.W6NBC_40m_Vert_2El_OVF\nCM NT/TL station cards valid at 7.1 MHz only\nCM (NT values and the lambda/4 transformer lines are computed at it)\nCM wire 9 is the phantom wire for virtual nodes, each knot pinned open by LD 4 1e+10 ohm\nCM knot 9/1: node rig, pin moves Z 3.5e-09\nCM knot 9/2: node tl1b, pin moves Z 3.5e-09\nCM knot 9/3: node tl2b, pin moves Z 1.3e-08\nCM NEC-5\nCE\nGW 1 20 0.000000E+00 0.000000E+00 1.524000E+01 0.000000E+00 0.000000E+00 4.876800E+00 1.026210E-03\nGW 2 4 0.000000E+00 0.000000E+00 4.876800E+00 0.000000E+00 0.000000E+00 4.724400E+00 1.026210E-03\nGW 3 4 0.000000E+00 0.000000E+00 4.724400E+00 0.000000E+00 0.000000E+00 4.572000E+00 1.026210E-03\nGW 4 8 0.000000E+00 0.000000E+00 4.572000E+00 0.000000E+00 0.000000E+00 1.524000E+00 1.026210E-03\nGW 5 20 -1.050000E+01 0.000000E+00 1.524000E+01 -1.050000E+01 0.000000E+00 4.876800E+00 1.026210E-03\nGW 6 4 -1.050000E+01 0.000000E+00 4.876800E+00 -1.050000E+01 0.000000E+00 4.724400E+00 1.026210E-03\nGW 7 4 -1.050000E+01 0.000000E+00 4.724400E+00 -1.050000E+01 0.000000E+00 4.572000E+00 1.026210E-03\nGW 8 8 -1.050000E+01 0.000000E+00 4.572000E+00 -1.050000E+01 0.000000E+00 1.524000E+00 1.026210E-03\nGW 9 4 0 0 8597.47042253521 0.21112676056338 0 8597.47042253521 0.000263908450704225\nGE 1 0\nGN 0 0 0 0 1.300000E+01 2.000000E-03 1.000000E+00 0.000000E+00 NOFILE\nLD 5 1 0 0 5.747126E+07 0. 0.\nLD 5 2 0 0 5.747126E+07 0. 0.\nLD 5 3 0 0 5.747126E+07 0. 0.\nLD 5 4 0 0 5.747126E+07 0. 0.\nLD 5 5 0 0 5.747126E+07 0. 0.\nLD 5 6 0 0 5.747126E+07 0. 0.\nLD 5 7 0 0 5.747126E+07 0. 0.\nLD 5 8 0 0 5.747126E+07 0. 0.\nLD 0 2 2 2 0.000000E+00 1.670000E-05 0.000000E+00\nLD 0 6 2 2 0.000000E+00 1.670000E-05 0.000000E+00\nLD 4 9 1 2 10000000000 0 0\nLD 4 9 2 2 10000000000 0 0\nLD 4 9 3 2 10000000000 0 0\nTL 3 2 9 2 -50 21.1305315759478 0 0 0 0\nTL 7 2 9 3 50 21.1305315759478 0 0 0 0\nNT 9 2 9 3 8.04976899451448e-08 -0.00896647589294038 -8.0397689945145e-08 0.00896647589294038 1.08049768994514e-06 -0.00896647589294038\nNT 9 1 9 2 1000.0000000797 0.00892212325460789 -1000 0 1000 0\nEX 4 9 1 2 1.4142135623731 0\nFR 0 1 0 0 7.100000E+00 0.000000E+00\nXQ 0\nEN\n",
+  "fixture": "W6NBC_40m_Vert_2El_OVF",
+  "dialect": "nec5",
+  "binary": "launcher",
+  "s": 0.5
+ },
+ {
+  "z_route": [
+   [
+    47.7160094602094,
+    6.3218149227879765
+   ]
+  ],
+  "z_deck": [
+   [
+    47.71950711992675,
+    6.324908547856271
+   ]
+  ],
+  "rel": [
+   9.70123012724347e-05
+  ],
+  "tol": [
+   0.0008623955645300576
+  ],
+  "ok": true,
+  "excite": [
+   "EX 0 9 4 0 0 1.4142135623731"
+  ],
+  "deck": "CM rig#gyrator\nCM exported by antennaknobs.nec_export\nCM antennaknobs NEC-2 station deck\nCM NT/TL station cards valid at 7.1 MHz only\nCM (NT values and the lambda/4 transformer lines are computed at it)\nCM wire 9 is the phantom wire for virtual nodes, each knot pinned open by LD 4\nCM 1e+10 ohm\nCM the current source on node rig is a gyrator: EX 0 on segment 9/4 through an\nCM NT of Y12 = j, so the impedance printed there is 1/Z of node rig\nCM knot 9/1: node rig, pin moves Z 4.8e-09\nCM knot 9/2: node tl1b, pin moves Z 4.8e-09\nCM knot 9/3: node tl2b, pin moves Z 3.6e-09\nCM knot 9/4: node rig#gyrator, pin moves Z 2.1e-12\nCM the network cards' figures (the 80-column record) move Z 6.8e-09\nCE\nGW 1 20 0 0 15.24 0 0 4.8768 0.00102621\nGW 2 3 0 0 4.8768 0 0 4.7244 0.00102621\nGW 3 3 0 0 4.7244 0 0 4.572 0.00102621\nGW 4 8 0 0 4.572 0 0 1.524 0.00102621\nGW 5 20 -10.5 0 15.24 -10.5 0 4.8768 0.00102621\nGW 6 3 -10.5 0 4.8768 -10.5 0 4.7244 0.00102621\nGW 7 3 -10.5 0 4.7244 -10.5 0 4.572 0.00102621\nGW 8 8 -10.5 0 4.572 -10.5 0 1.524 0.00102621\nGW 9 4 0 0 8597.47 0.2111268 0 8597.47 0.0002639085\nGE 0\nLD 0 2 2 2 0 1.67e-05 0\nLD 0 6 2 2 0 1.67e-05 0\nLD 4 9 1 1 10000000000 0 0\nLD 4 9 2 2 10000000000 0 0\nLD 4 9 3 3 10000000000 0 0\nLD 4 9 4 4 10000000000 0 0\nLD 5 1 0 0 5.747126e+07 0. 0.\nLD 5 2 0 0 5.747126e+07 0. 0.\nLD 5 3 0 0 5.747126e+07 0. 0.\nLD 5 4 0 0 5.747126e+07 0. 0.\nLD 5 5 0 0 5.747126e+07 0. 0.\nLD 5 6 0 0 5.747126e+07 0. 0.\nLD 5 7 0 0 5.747126e+07 0. 0.\nLD 5 8 0 0 5.747126e+07 0. 0.\nGN 2 0 0 0 13 0.002\nTL 3 2 9 2 -50 21.1305315759478 0 0 0 0\nTL 7 2 9 3 50 21.1305315759478 0 0 0 0\nNT 9 2 9 3 8.0498e-08 -.008966476 -8.0398e-08 .0089664759 1.0805e-06 -.008966476\nNT 9 1 9 2 1000.0000000797 0.00892212325460789 -1000 0 1000 0\nNT 9 4 9 1 0. 0. 0. 1. 0. 0.\nEX 0 9 4 0 0 1.4142135623731\nFR 0 1 0 0 7.1 0\nXQ 0\nEN\n",
+  "fixture": "W6NBC_40m_Vert_2El_OVF",
+  "dialect": "nec2",
+  "binary": "nec2c",
+  "s": 0.3
+ },
+ {
+  "z_route": [
+   [
+    47.6712932177524,
+    6.191781641547593
+   ]
+  ],
+  "z_deck": [
+   [
+    47.6732,
+    6.19359
+   ]
+  ],
+  "rel": [
+   5.4666711720623634e-05
+  ],
+  "tol": [
+   0.0008487341542394704
+  ],
+  "ok": true,
+  "excite": [
+   "EX 6 9 1 0 1.4142135623731 0"
+  ],
+  "deck": "CM antennaknobs.file_designs.W6NBC_40m_Vert_2El_OVF\nCM exported by antennaknobs.nec_export\nCM NEC-4.2\nCM antennaknobs NEC-4.2 station deck\nCM NT/TL station cards valid at 7.1 MHz only\nCM (NT values and the lambda/4 transformer lines are computed at it)\nCM wire 9 is the phantom wire for virtual nodes, each knot pinned open by LD 4 1e+10 ohm\nCM knot 9/1: node rig, pin moves Z 4.8e-09\nCM knot 9/2: node tl1b, pin moves Z 4.8e-09\nCM knot 9/3: node tl2b, pin moves Z 3.6e-09\nCE\nGW 1 20 0 0 15.24 0 0 4.8768 0.00102621\nGW 2 3 0 0 4.8768 0 0 4.7244 0.00102621\nGW 3 3 0 0 4.7244 0 0 4.572 0.00102621\nGW 4 8 0 0 4.572 0 0 1.524 0.00102621\nGW 5 20 -10.5 0 15.24 -10.5 0 4.8768 0.00102621\nGW 6 3 -10.5 0 4.8768 -10.5 0 4.7244 0.00102621\nGW 7 3 -10.5 0 4.7244 -10.5 0 4.572 0.00102621\nGW 8 8 -10.5 0 4.572 -10.5 0 1.524 0.00102621\nGW 9 3 0 0 8597.47 0.2111268 0 8597.47 0.0003518779\nGE 0\nLD 0 2 2 2 0 1.67e-05 0\nLD 0 6 2 2 0 1.67e-05 0\nLD 4 9 1 1 10000000000 0 0\nLD 4 9 2 2 10000000000 0 0\nLD 4 9 3 3 10000000000 0 0\nLD 5 1 0 0 5.747126e+07 0. 0.\nLD 5 2 0 0 5.747126e+07 0. 0.\nLD 5 3 0 0 5.747126e+07 0. 0.\nLD 5 4 0 0 5.747126e+07 0. 0.\nLD 5 5 0 0 5.747126e+07 0. 0.\nLD 5 6 0 0 5.747126e+07 0. 0.\nLD 5 7 0 0 5.747126e+07 0. 0.\nLD 5 8 0 0 5.747126e+07 0. 0.\nGN 2 0 0 0 13 0.002 NOFILE\nTL 3 2 9 2 -50 21.1305315759478 0 0 0 0\nTL 7 2 9 3 50 21.1305315759478 0 0 0 0\nNT 9 2 9 3 8.04976899451e-08 -.00896647589294 -8.0397689945e-08 .00896647589294038 1.080497689945e-06 -.0089664758929404\nNT 9 1 9 2 1000.0000000797 0.00892212325460789 -1000 0 1000 0\nEX 6 9 1 0 1.4142135623731 0\nFR 0 1 0 0 7.1 0\nXQ 0\nEN\n",
+  "fixture": "W6NBC_40m_Vert_2El_OVF",
+  "dialect": "nec42",
+  "binary": "licensed",
+  "s": 0.7
+ },
+ {
+  "z_route": [
+   [
+    31.506330322244096,
+    -0.04595032404270903
+   ]
+  ],
+  "z_deck": [
+   [
+    31.503,
+    -0.04764
+   ]
+  ],
+  "rel": [
+   0.00011852974281571733
+  ],
+  "tol": [
+   0.0009708313535381325
+  ],
+  "ok": true,
+  "excite": [
+   "EX 4 9 1 2 1.4142135623731 0"
+  ],
+  "deck": "CM antennaknobs NEC-5 station deck: antennaknobs.file_designs.W6NBC_40m_Vert_2El_OVF\nCM NT/TL station cards valid at 7.1 MHz only\nCM (NT values and the lambda/4 transformer lines are computed at it)\nCM wire 9 is the phantom wire for virtual nodes, each knot pinned open by LD 4 1e+10 ohm\nCM knot 9/1: node rig, pin moves Z 3.1e-09\nCM knot 9/2: node tl1b, pin moves Z 3.1e-09\nCM knot 9/3: node tl2b, pin moves Z 1.6e-08\nCM NEC-5\nCE\nGW 1 20 0.000000E+00 0.000000E+00 1.524000E+01 0.000000E+00 0.000000E+00 4.876800E+00 1.026210E-03\nGW 2 4 0.000000E+00 0.000000E+00 4.876800E+00 0.000000E+00 0.000000E+00 4.724400E+00 1.026210E-03\nGW 3 4 0.000000E+00 0.000000E+00 4.724400E+00 0.000000E+00 0.000000E+00 4.572000E+00 1.026210E-03\nGW 4 8 0.000000E+00 0.000000E+00 4.572000E+00 0.000000E+00 0.000000E+00 1.524000E+00 1.026210E-03\nGW 5 20 -1.050000E+01 0.000000E+00 1.524000E+01 -1.050000E+01 0.000000E+00 4.876800E+00 1.026210E-03\nGW 6 4 -1.050000E+01 0.000000E+00 4.876800E+00 -1.050000E+01 0.000000E+00 4.724400E+00 1.026210E-03\nGW 7 4 -1.050000E+01 0.000000E+00 4.724400E+00 -1.050000E+01 0.000000E+00 4.572000E+00 1.026210E-03\nGW 8 8 -1.050000E+01 0.000000E+00 4.572000E+00 -1.050000E+01 0.000000E+00 1.524000E+00 1.026210E-03\nGW 9 4 0 0 8597.47042253521 0.21112676056338 0 8597.47042253521 0.000263908450704225\nGE 1 0\nGN 0 0 0 0 1.300000E+01 2.000000E-03 1.000000E+00 0.000000E+00 NOFILE\nLD 5 1 0 0 5.747126E+07 0. 0.\nLD 5 2 0 0 5.747126E+07 0. 0.\nLD 5 3 0 0 5.747126E+07 0. 0.\nLD 5 4 0 0 5.747126E+07 0. 0.\nLD 5 5 0 0 5.747126E+07 0. 0.\nLD 5 6 0 0 5.747126E+07 0. 0.\nLD 5 7 0 0 5.747126E+07 0. 0.\nLD 5 8 0 0 5.747126E+07 0. 0.\nLD 0 2 2 2 0.000000E+00 1.670000E-05 0.000000E+00\nLD 0 6 2 2 0.000000E+00 1.670000E-05 0.000000E+00\nLD 4 9 1 2 10000000000 0 0\nLD 4 9 2 2 10000000000 0 0\nLD 4 9 3 2 10000000000 0 0\nTL 3 2 9 2 -50 21.1305315759478 0 0 0 0\nTL 7 2 9 3 50 21.1305315759478 0 0 0 0\nNT 9 2 9 3 8.04976899451448e-08 -0.00896647589294038 -8.0397689945145e-08 0.00896647589294038 1.08049768994514e-06 -0.00896647589294038\nNT 9 1 9 2 1000.0000000797 0.00892212325460789 -1000 0 1000 0\nEX 4 9 1 2 1.4142135623731 0\nFR 0 1 0 0 7.100000E+00 0.000000E+00\nXQ 0\nEN\n",
+  "fixture": "W6NBC_40m_Vert_2El_OVF",
+  "dialect": "nec5",
+  "binary": "licensed",
+  "s": 2.0
+ },
+ {
+  "z_route": [
+   [
+    79.20746281070603,
+    -49.36840131119253
+   ]
+  ],
+  "z_deck": [
+   [
+    79.14647543344455,
+    -49.39386942300341
+   ]
+  ],
+  "rel": [
+   0.0007081251234219458
+  ],
+  "tol": [
+   1.609540485629938e-05
+  ],
+  "ok": false,
+  "excite": [
+   "EX 0 6 2 0 0 1.4142135623731"
+  ],
+  "deck": "CM rig#gyrator\nCM exported by antennaknobs.nec_export\nCM antennaknobs NEC-2 station deck\nCM NT/TL station cards valid at 3.6 MHz only\nCM (NT values and the lambda/4 transformer lines are computed at it)\nCM wire 6 is the phantom wire for virtual nodes, each knot pinned open by LD 4\nCM 1e+10 ohm\nCM the current source on node rig is a gyrator: EX 0 on segment 6/2 through an\nCM NT of Y12 = j, so the impedance printed there is 1/Z of node rig\nCM knot 6/1: node rig, pin moves Z 9.3e-09\nCM knot 6/2: node rig#gyrator, pin moves Z 1.1e-12\nCE\nGW 1 184 0 18.28 20 0 -18.28 20 0.00102621\nGW 2 21 0 -18.28 20 0 -15.28169 17.2182 0.00102621\nGW 3 21 0 -15.28169 17.2182 0 -12.28339 14.4364 0.00102621\nGW 4 85 0 -12.28339 14.4364 0 0 3.04 0.00102621\nGW 5 126 0 18.28 20 0 0 3.04 0.00102621\nGW 6 2 0 0 16855.14 0.4163784 0 16855.14 0.001040946\nGE 0\nLD 4 6 1 1 10000000000 0 0\nLD 4 6 2 2 10000000000 0 0\nLD 5 1 0 0 5.747126e+07 0. 0.\nLD 5 2 0 0 5.747126e+07 0. 0.\nLD 5 3 0 0 5.747126e+07 0. 0.\nLD 5 4 0 0 5.747126e+07 0. 0.\nLD 5 5 0 0 5.747126e+07 0. 0.\nGN 2 0 0 0 13 0.005\nTL 3 11 6 1 600 0.0320834033911731 0 0 1e-10 0\nNT 6 2 6 1 0. 0. 0. 1. 0. 0.\nEX 0 6 2 0 0 1.4142135623731\nFR 0 1 0 0 3.6 0\nXQ 0\nEN\n",
+  "fixture": "Basic-NEC5-DLoop-Vert-Inv",
+  "dialect": "nec2",
+  "binary": "launcher",
+  "s": 2.5
+ },
+ {
+  "z_route": [
+   [
+    79.14609919044,
+    -49.37897649555935
+   ]
+  ],
+  "z_deck": [
+   [
+    79.1463,
+    -49.3789
+   ]
+  ],
+  "rel": [
+   2.3035050042163657e-06
+  ],
+  "tol": [
+   1.7073853693415253e-05
+  ],
+  "ok": true,
+  "excite": [
+   "EX 6 6 1 0 1.4142135623731 0"
+  ],
+  "deck": "CM antennaknobs.file_designs.Basic-NEC5-DLoop-Vert-Inv\nCM exported by antennaknobs.nec_export\nCM NEC-4.2\nCM antennaknobs NEC-4.2 station deck\nCM NT/TL station cards valid at 3.6 MHz only\nCM (NT values and the lambda/4 transformer lines are computed at it)\nCM wire 6 is the phantom wire for virtual nodes, each knot pinned open by LD 4 1e+10 ohm\nCM knot 6/1: node rig, pin moves Z 9.3e-09\nCE\nGW 1 184 0 18.28 20 0 -18.28 20 0.00102621\nGW 2 21 0 -18.28 20 0 -15.28169 17.2182 0.00102621\nGW 3 21 0 -15.28169 17.2182 0 -12.28339 14.4364 0.00102621\nGW 4 85 0 -12.28339 14.4364 0 0 3.04 0.00102621\nGW 5 126 0 18.28 20 0 0 3.04 0.00102621\nGW 6 2 0 0 16855.14 0.4163784 0 16855.14 0.001040946\nGE 0\nLD 4 6 1 1 10000000000 0 0\nLD 5 1 0 0 5.747126e+07 0. 0.\nLD 5 2 0 0 5.747126e+07 0. 0.\nLD 5 3 0 0 5.747126e+07 0. 0.\nLD 5 4 0 0 5.747126e+07 0. 0.\nLD 5 5 0 0 5.747126e+07 0. 0.\nGN 2 0 0 0 13 0.005 NOFILE\nTL 3 11 6 1 600 0.0320834033911731 0 0 1e-10 0\nEX 6 6 1 0 1.4142135623731 0\nFR 0 1 0 0 3.6 0\nXQ 0\nEN\n",
+  "fixture": "Basic-NEC5-DLoop-Vert-Inv",
+  "dialect": "nec42",
+  "binary": "launcher",
+  "s": 0.7
+ },
+ {
+  "z_route": [
+   [
+    79.09788168359904,
+    -49.47585150859625
+   ]
+  ],
+  "z_deck": [
+   [
+    79.098,
+    -49.476
+   ]
+  ],
+  "rel": [
+   2.0350524730449026e-06
+  ],
+  "tol": [
+   1.707433055011909e-05
+  ],
+  "ok": true,
+  "excite": [
+   "EX 4 4 1 2 1.4142135623731 0"
+  ],
+  "deck": "CM antennaknobs NEC-5 station deck: antennaknobs.file_designs.Basic-NEC5-DLoop-Vert-Inv\nCM NT/TL station cards valid at 3.6 MHz only\nCM (NT values and the lambda/4 transformer lines are computed at it)\nCM wire 4 is the phantom wire for virtual nodes, each knot pinned open by LD 4 1e+10 ohm\nCM knot 4/1: node rig, pin moves Z 9.3e-09\nCM NEC-5\nCE\nGW 1 184 0.000000E+00 1.828000E+01 2.000000E+01 0.000000E+00 -1.828000E+01 2.000000E+01 1.026210E-03\nGW 2 126 0.000000E+00 -1.828000E+01 2.000000E+01 0.000000E+00 0.000000E+00 3.040000E+00 1.026210E-03\nGW 3 126 0.000000E+00 1.828000E+01 2.000000E+01 0.000000E+00 0.000000E+00 3.040000E+00 1.026210E-03\nGW 4 2 0 0 16855.5555555556 0.416388888888889 0 16855.5555555556 0.00104097222222222\nGE 1 0\nGN 0 0 0 0 1.300000E+01 5.000000E-03 1.000000E+00 0.000000E+00 NOFILE\nLD 5 1 0 0 5.747126E+07 0. 0.\nLD 5 2 0 0 5.747126E+07 0. 0.\nLD 5 3 0 0 5.747126E+07 0. 0.\nLD 4 4 1 2 10000000000 0 0\nTL 2 31 4 1 600 0.0320842105263158 0 0 1e-10 0\nEX 4 4 1 2 1.4142135623731 0\nFR 0 1 0 0 3.600000E+00 0.000000E+00\nXQ 0\nEN\n",
+  "fixture": "Basic-NEC5-DLoop-Vert-Inv",
+  "dialect": "nec5",
+  "binary": "launcher",
+  "s": 0.5
+ },
+ {
+  "z_route": [
+   [
+    79.10177364433373,
+    -49.26317564050699
+   ]
+  ],
+  "z_deck": [
+   [
+    79.10199887933199,
+    -49.26365746056741
+   ]
+  ],
+  "rel": [
+   5.7074681073854055e-06
+  ],
+  "tol": [
+   1.6073231121585303e-05
+  ],
+  "ok": true,
+  "excite": [
+   "EX 0 6 2 0 0 1.4142135623731"
+  ],
+  "deck": "CM rig#gyrator\nCM exported by antennaknobs.nec_export\nCM antennaknobs NEC-2 station deck\nCM NT/TL station cards valid at 3.6 MHz only\nCM (NT values and the lambda/4 transformer lines are computed at it)\nCM wire 6 is the phantom wire for virtual nodes, each knot pinned open by LD 4\nCM 1e+10 ohm\nCM the current source on node rig is a gyrator: EX 0 on segment 6/2 through an\nCM NT of Y12 = j, so the impedance printed there is 1/Z of node rig\nCM knot 6/1: node rig, pin moves Z 9.3e-09\nCM knot 6/2: node rig#gyrator, pin moves Z 1.1e-12\nCE\nGW 1 184 0 18.28 20 0 -18.28 20 0.00102621\nGW 2 21 0 -18.28 20 0 -15.28169 17.2182 0.00102621\nGW 3 21 0 -15.28169 17.2182 0 -12.28339 14.4364 0.00102621\nGW 4 85 0 -12.28339 14.4364 0 0 3.04 0.00102621\nGW 5 126 0 18.28 20 0 0 3.04 0.00102621\nGW 6 2 0 0 16855.56 0.4163889 0 16855.56 0.001040972\nGE 0\nLD 4 6 1 1 10000000000 0 0\nLD 4 6 2 2 10000000000 0 0\nLD 5 1 0 0 5.747126e+07 0. 0.\nLD 5 2 0 0 5.747126e+07 0. 0.\nLD 5 3 0 0 5.747126e+07 0. 0.\nLD 5 4 0 0 5.747126e+07 0. 0.\nLD 5 5 0 0 5.747126e+07 0. 0.\nGN 2 0 0 0 13 0.005\nTL 3 11 6 1 600 0.0320842105263158 0 0 1e-10 0\nNT 6 2 6 1 0. 0. 0. 1. 0. 0.\nEX 0 6 2 0 0 1.4142135623731\nFR 0 1 0 0 3.6 0\nXQ 0\nEN\n",
+  "fixture": "Basic-NEC5-DLoop-Vert-Inv",
+  "dialect": "nec2",
+  "binary": "nec2c",
+  "s": 0.8
+ },
+ {
+  "z_route": [
+   [
+    79.17153123670883,
+    -49.46664807736555
+   ]
+  ],
+  "z_deck": [
+   [
+    79.1716,
+    -49.4665
+   ]
+  ],
+  "rel": [
+   1.7488640617425388e-06
+  ],
+  "tol": [
+   1.7075310538630934e-05
+  ],
+  "ok": true,
+  "excite": [
+   "EX 6 6 1 0 1.4142135623731 0"
+  ],
+  "deck": "CM antennaknobs.file_designs.Basic-NEC5-DLoop-Vert-Inv\nCM exported by antennaknobs.nec_export\nCM NEC-4.2\nCM antennaknobs NEC-4.2 station deck\nCM NT/TL station cards valid at 3.6 MHz only\nCM (NT values and the lambda/4 transformer lines are computed at it)\nCM wire 6 is the phantom wire for virtual nodes, each knot pinned open by LD 4 1e+10 ohm\nCM knot 6/1: node rig, pin moves Z 9.3e-09\nCE\nGW 1 184 0 18.28 20 0 -18.28 20 0.00102621\nGW 2 21 0 -18.28 20 0 -15.28169 17.2182 0.00102621\nGW 3 21 0 -15.28169 17.2182 0 -12.28339 14.4364 0.00102621\nGW 4 85 0 -12.28339 14.4364 0 0 3.04 0.00102621\nGW 5 126 0 18.28 20 0 0 3.04 0.00102621\nGW 6 2 0 0 16855.56 0.4163889 0 16855.56 0.001040972\nGE 0\nLD 4 6 1 1 10000000000 0 0\nLD 5 1 0 0 5.747126e+07 0. 0.\nLD 5 2 0 0 5.747126e+07 0. 0.\nLD 5 3 0 0 5.747126e+07 0. 0.\nLD 5 4 0 0 5.747126e+07 0. 0.\nLD 5 5 0 0 5.747126e+07 0. 0.\nGN 2 0 0 0 13 0.005 NOFILE\nTL 3 11 6 1 600 0.0320842105263158 0 0 1e-10 0\nEX 6 6 1 0 1.4142135623731 0\nFR 0 1 0 0 3.6 0\nXQ 0\nEN\n",
+  "fixture": "Basic-NEC5-DLoop-Vert-Inv",
+  "dialect": "nec42",
+  "binary": "licensed",
+  "s": 1.8
+ },
+ {
+  "z_route": [
+   [
+    79.0978388776589,
+    -48.49938412400426
+   ]
+  ],
+  "z_deck": [
+   [
+    79.098,
+    -48.5
+   ]
+  ],
+  "rel": [
+   6.861215964354664e-06
+  ],
+  "tol": [
+   1.706264943296402e-05
+  ],
+  "ok": true,
+  "excite": [
+   "EX 4 4 1 2 1.4142135623731 0"
+  ],
+  "deck": "CM antennaknobs NEC-5 station deck: antennaknobs.file_designs.Basic-NEC5-DLoop-Vert-Inv\nCM NT/TL station cards valid at 3.6 MHz only\nCM (NT values and the lambda/4 transformer lines are computed at it)\nCM wire 4 is the phantom wire for virtual nodes, each knot pinned open by LD 4 1e+10 ohm\nCM knot 4/1: node rig, pin moves Z 9.3e-09\nCM NEC-5\nCE\nGW 1 184 0.000000E+00 1.828000E+01 2.000000E+01 0.000000E+00 -1.828000E+01 2.000000E+01 1.026210E-03\nGW 2 126 0.000000E+00 -1.828000E+01 2.000000E+01 0.000000E+00 0.000000E+00 3.040000E+00 1.026210E-03\nGW 3 126 0.000000E+00 1.828000E+01 2.000000E+01 0.000000E+00 0.000000E+00 3.040000E+00 1.026210E-03\nGW 4 2 0 0 16855.5555555556 0.416388888888889 0 16855.5555555556 0.00104097222222222\nGE 1 0\nGN 0 0 0 0 1.300000E+01 5.000000E-03 1.000000E+00 0.000000E+00 NOFILE\nLD 5 1 0 0 5.747126E+07 0. 0.\nLD 5 2 0 0 5.747126E+07 0. 0.\nLD 5 3 0 0 5.747126E+07 0. 0.\nLD 4 4 1 2 10000000000 0 0\nTL 2 31 4 1 600 0.0320842105263158 0 0 1e-10 0\nEX 4 4 1 2 1.4142135623731 0\nFR 0 1 0 0 3.600000E+00 0.000000E+00\nXQ 0\nEN\n",
+  "fixture": "Basic-NEC5-DLoop-Vert-Inv",
+  "dialect": "nec5",
+  "binary": "licensed",
+  "s": 3.1
+ },
+ {
+  "refused": "StationDeckRefusal: the engine handed to the station writer does not solve this network by reduction, so it has no antenna Y to measure on",
+  "fixture": "40m-Dipole",
+  "dialect": "nec2",
+  "binary": "launcher",
+  "s": 0.9
+ },
+ {
+  "refused": "StationDeckRefusal: the engine handed to the station writer does not solve this network by reduction, so it has no antenna Y to measure on",
+  "fixture": "40m-Dipole",
+  "dialect": "nec42",
+  "binary": "launcher",
+  "s": 0.1
+ },
+ {
+  "refused": "StationDeckRefusal: the engine handed to the station writer does not solve this network by reduction, so it has no antenna Y to measure on",
+  "fixture": "40m-Dipole",
+  "dialect": "nec5",
+  "binary": "launcher",
+  "s": 0.1
+ },
+ {
+  "refused": "StationDeckRefusal: the engine handed to the station writer does not solve this network by reduction, so it has no antenna Y to measure on",
+  "fixture": "40m-Dipole",
+  "dialect": "nec2",
+  "binary": "nec2c",
+  "s": 0.0
+ },
+ {
+  "refused": "StationDeckRefusal: the engine handed to the station writer does not solve this network by reduction, so it has no antenna Y to measure on",
+  "fixture": "40m-Dipole",
+  "dialect": "nec42",
+  "binary": "licensed",
+  "s": 0.1
+ },
+ {
+  "refused": "StationDeckRefusal: the engine handed to the station writer does not solve this network by reduction, so it has no antenna Y to measure on",
+  "fixture": "40m-Dipole",
+  "dialect": "nec5",
+  "binary": "licensed",
+  "s": 0.3
+ },
+ {
+  "error": "ValueError: this design uses PortAtVertex (a series apex feed at a junction knot), which NEC-2 cannot represent \u2014 run it on the momwire or NEC-5 engine, or author the short-bridge idiom explicitly if a NEC-2 approximation is wanted (issue #898)",
+  "fixture": "Basic-NEC5-Dipole-40m",
+  "dialect": "nec2",
+  "binary": "launcher",
+  "s": 0.0
+ },
+ {
+  "error": "ValueError: this design uses PortAtVertex (a series apex feed at a junction knot), which NEC-4.2 cannot represent \u2014 run it on the momwire or NEC-5 engine, or author the short-bridge idiom explicitly if a NEC-4.2 approximation is wanted (issue #898)",
+  "fixture": "Basic-NEC5-Dipole-40m",
+  "dialect": "nec42",
+  "binary": "launcher",
+  "s": 0.0
+ },
+ {
+  "refused": "StationDeckRefusal: the engine handed to the station writer does not solve this network by reduction, so it has no antenna Y to measure on",
+  "fixture": "Basic-NEC5-Dipole-40m",
+  "dialect": "nec5",
+  "binary": "launcher",
+  "s": 0.1
+ },
+ {
+  "error": "ValueError: this design uses PortAtVertex (a series apex feed at a junction knot), which NEC-2 cannot represent \u2014 run it on the momwire or NEC-5 engine, or author the short-bridge idiom explicitly if a NEC-2 approximation is wanted (issue #898)",
+  "fixture": "Basic-NEC5-Dipole-40m",
+  "dialect": "nec2",
+  "binary": "nec2c",
+  "s": 0.0
+ },
+ {
+  "error": "ValueError: this design uses PortAtVertex (a series apex feed at a junction knot), which NEC-4.2 cannot represent \u2014 run it on the momwire or NEC-5 engine, or author the short-bridge idiom explicitly if a NEC-4.2 approximation is wanted (issue #898)",
+  "fixture": "Basic-NEC5-Dipole-40m",
+  "dialect": "nec42",
+  "binary": "licensed",
+  "s": 0.0
+ },
+ {
+  "refused": "StationDeckRefusal: the engine handed to the station writer does not solve this network by reduction, so it has no antenna Y to measure on",
+  "fixture": "Basic-NEC5-Dipole-40m",
+  "dialect": "nec5",
+  "binary": "licensed",
+  "s": 0.4
+ }
+]

@@ -1,0 +1,42 @@
+antennaknobs from /home/smburns/antennas/antennaknobs/src/antennaknobs/__init__.py
+nec2: 132 shapes; refused before 21, after 12; lifted 9, newly refused 0
+    lifted: ez.20m-10m-GP-WA7ARK: current source behind a network
+    lifted: ez.20m-2-Dipoles-1-CF: current source behind a network
+    lifted: ez.Basic-NEC5-DLoop-Vert-Inv: current source behind a network
+    lifted: ez.K6STI-RX-Loop: current source behind a network
+    lifted: ez.W6NBC_40m_Vert_2El_OVF: current source behind a network
+    lifted: inv.cur_feed_open_stub: current source behind a network
+    lifted: inv.cur_series_rlc: current source behind a network
+    lifted: inv.cur_tl_feed: current source behind a network
+    lifted: inv.cur_virtual_feed_tl_stub: current source behind a network
+    still   3  PortAtEnd (free-end port)
+    still   3  buried wire (NEC-2)
+    still   2  PortAtVertex (vertex knot)
+    still   2  graded mesh (NEC-2)
+    still   2  distributed (finite-gap) port
+nec42: 132 shapes; refused before 17, after 8; lifted 9, newly refused 0
+    lifted: ez.20m-10m-GP-WA7ARK: current source behind a network
+    lifted: ez.20m-2-Dipoles-1-CF: current source behind a network
+    lifted: ez.Basic-NEC5-DLoop-Vert-Inv: current source behind a network
+    lifted: ez.K6STI-RX-Loop: current source behind a network
+    lifted: ez.W6NBC_40m_Vert_2El_OVF: current source behind a network
+    lifted: inv.cur_feed_open_stub: current source behind a network
+    lifted: inv.cur_series_rlc: current source behind a network
+    lifted: inv.cur_tl_feed: current source behind a network
+    lifted: inv.cur_virtual_feed_tl_stub: current source behind a network
+    still   3  PortAtEnd (free-end port)
+    still   2  PortAtVertex (vertex knot)
+    still   2  distributed (finite-gap) port
+    still   1  MININEC-type ground (NEC-4.2)
+nec5: 132 shapes; refused before 14, after 5; lifted 9, newly refused 0
+    lifted: ez.20m-10m-GP-WA7ARK: current source behind a network
+    lifted: ez.20m-2-Dipoles-1-CF: current source behind a network
+    lifted: ez.Basic-NEC5-DLoop-Vert-Inv: current source behind a network
+    lifted: ez.K6STI-RX-Loop: current source behind a network
+    lifted: ez.W6NBC_40m_Vert_2El_OVF: current source behind a network
+    lifted: inv.cur_feed_open_stub: current source behind a network
+    lifted: inv.cur_series_rlc: current source behind a network
+    lifted: inv.cur_tl_feed: current source behind a network
+    lifted: inv.cur_virtual_feed_tl_stub: current source behind a network
+    still   3  distributed (finite-gap) port
+    still   2  PortAtEnd (free-end port)

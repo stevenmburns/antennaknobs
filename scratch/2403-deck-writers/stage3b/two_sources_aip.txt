@@ -1,0 +1,4 @@
+two current sources (1 A, -j A), launcher comparator = AIP-read Y; rel / tol per port; |Z_volts - Z|/|Z|
+nec2 launcher ['5.7e-05 / 1.3e-04', '1.3e-05 / 7.8e-05'] ['1.09', '1.09']
+nec42 launcher ['3.6e-06 / 1.4e-04', '1.1e-06 / 5.7e-05'] ['1.09', '1.09']
+nec5 launcher ['1.2e-05 / 1.4e-04', '1.4e-05 / 5.7e-05'] ['1.09', '1.09']
