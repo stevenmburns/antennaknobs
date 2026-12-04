@@ -62,7 +62,7 @@ from types import MappingProxyType
 
 from .builder import C_LIGHT_MHZ_M, AntennaBuilder
 from .deck_pragma_note import env_feature, pragma_notes
-from .ez_import import accept_guesses_from_env, read_ez
+from .ez_import import accept_guesses_from_env, export_dialect, read_ez
 from .frequency_range import DEFAULT_AMATEUR_BANDS
 from .maa_import import decode_maa, read_maa
 from .nec_import import _NEC_SMIN, NEC_C_LIGHT_MHZ_M, SySymbol, classify_sy, parse_nec
@@ -1269,9 +1269,12 @@ def _ez_builder(
         file_deck=deck,
         c_light_mhz_m=imp.c_light_mhz_m,
     )
-    # The reading chosen for it (None: the file's engine setting), so the
-    # Files view shows the cards it was read into (AK#1958).
+    # The deck dialect the file is written out in (AK#2403 stage 4): the
+    # reading chosen for it, or EZNEC's engine setting when none was (then
+    # `file_ez_reading` is None). Files › Source shows AK's export deck in
+    # that dialect; the .ez itself is binary.
     cls.file_ez_reading = dialect
+    cls.file_ez_dialect = export_dialect(imp.model, dialect)
     return cls
 
 

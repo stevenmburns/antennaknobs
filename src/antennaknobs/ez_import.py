@@ -144,7 +144,7 @@ __all__ = [
     "EzUnknownFormat",
     "accept_guesses_from_env",
     "decode_ez",
-    "ez_source_view",
+    "export_dialect",
     "read_ez",
 ]
 
@@ -1459,8 +1459,14 @@ def _var_r(R: float, F_mhz: float, f_hz: float, kind: str = "S") -> float:
 class EzImport:
     """An ``.ez`` read as a deck: the `NecDeck` the file design builds from,
     its frequency and ground (in the CLI's ``--ground`` shape), the notes the
-    app shows, and the NEC card text the deck was parsed from (`nec_text`,
-    shown in the Files view and kept for tests)."""
+    app shows, and the NEC card text the deck was parsed from (`nec_text`).
+
+    `nec_text` is the reader's internal form, not a deck: `read_ez` parses it
+    and then edits the parse (placeholders, jackets, joined splits), it has
+    no execute card, and it runs nowhere. No surface shows it (AK#2403 stage
+    4): Files › Source for an ``.ez`` shows AK's export deck for the file's
+    dialect (`export_dialect`). It is kept because `read_ez` builds the
+    model from it and the reader's tests pin the readings through it."""
 
     deck: NecDeck
     model: EzModel
@@ -2799,15 +2805,16 @@ def _notes(m: EzModel, dk: _Deck, deck: NecDeck, reading: str | None) -> list[st
     return out
 
 
-def ez_source_view(raw: bytes, name: str, reading: str | None = None) -> str:
-    """What the Files view shows for an ``.ez``: the NEC cards it was read
-    into (the file itself is binary), or why it was refused."""
-    try:
-        imp = read_ez(
-            raw, name=name, accept_guesses=accept_guesses_from_env(), reading=reading
-        )
-    except ValueError as e:
-        return (
-            f"CM {name} is an EZNEC .ez file (binary); it was not read:\nCM {e}\nEN\n"
-        )
-    return imp.nec_text
+def export_dialect(m: EzModel, reading: str | None = None) -> str:
+    """The deck dialect an ``.ez`` is written out in (AK#2403 stage 4):
+    ``reading`` when one was chosen, else the engine EZNEC was set to --
+    "nec5" for the external NEC-5, "nec4" for NEC-4, and "nec2" for the rest
+    (EZNEC's own NEC-2 core, or a file that names no engine). The keys are
+    the `/export_nec` route's ``dialect`` words."""
+    if reading is not None:
+        return reading
+    if m.nec5:
+        return "nec5"
+    if m.engine is not None and m.engine[0] == _ENGINE_NEC4:
+        return "nec4"
+    return "nec2"
