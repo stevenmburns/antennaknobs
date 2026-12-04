@@ -4417,8 +4417,67 @@ async def norm_check_endpoint(req: dict, request: Request):
         return {"available": False, "error": user_designs.format_solve_error(exc)}
 
 
+# Why a network deck's download is refused over the hosted size cap.
+DECK_SOLVE_REFUSAL = (
+    "Writing this design's network into the deck measures the antenna with a "
+    "momwire bs2 solve at the deck's frequency"
+)
+
+
+def _deck_write_solves(ex, req: dict) -> bool:
+    """Whether writing ``req``'s deck runs a solve: a network on the
+    reduction route, which the writers spell as a station deck and measure
+    (`nec5_station.station_deck`). A design that does not build answers
+    False and its writer reports why; hosted, a writer that meets a solve
+    without the gate refuses it anyway (`require_gate`)."""
+    cls = getattr(ex, "builder_cls", None)
+    if cls is None:
+        return False
+    from antennaknobs.engines.nec5 import _network_needs_reducer
+
+    from .adapter import _build_builder
+
+    try:
+        net = _build_builder(cls, req).build_network()
+    except Exception:  # noqa: BLE001 — the writer builds it again and names the error
+        return False
+    return net is not None and _network_needs_reducer(net)
+
+
+async def _gated_deck_write(req: dict, writer, request: Request | None = None):
+    """``writer(req, cancel=token)`` under the gate every hosted solve takes:
+    the cost model's admission (hosted, its size cap refuses by name), the
+    session's lane and, for an opened deck or a block program, the deck slot
+    and its solve budget (`_solve_turn`). The measuring solve carries the
+    turn's CancelToken, so the budget's watchdog and a disconnect stop it
+    mid-solve. Any caller that writes a network deck on the server goes
+    through here (AK#2403)."""
+    # The measurement is momwire bs2 whatever tab the user is on, so it is
+    # admitted as that, not as the slot's engine.
+    probe = {**req, "solver": "momwire", "momwire_model": "bs2"}
+    adm = _admit(probe, kind="deck_export", use_pynec=False)
+    if adm.verdict == "refuse":
+        _count_refusal("cost_refused")
+        raise HTTPException(
+            status_code=413, detail=f"{DECK_SOLVE_REFUSAL}. {adm.reason}"
+        )
+    session, _gen = _lane_key(req)
+    try:
+        # No generation: a download is one click, not a knob's state, so a
+        # later live solve does not supersede it.
+        async with _solve_turn(req, session, "deck_export", None) as token:
+            if request is None:
+                return await run_in_threadpool(_shed, writer, req, cancel=token)
+            async with cancel_on_disconnect(request, token):
+                return await run_in_threadpool(_shed, writer, req, cancel=token)
+    except (Superseded, momwire.SolveAborted) as exc:
+        raise HTTPException(
+            status_code=409, detail="the deck's measuring solve was stopped"
+        ) from exc
+
+
 @app.post("/export_nec")
-async def export_nec_endpoint(req: dict):
+async def export_nec_endpoint(req: dict, request: Request):
     """Render the current design as a downloadable .nec card deck.
 
     `dialect` picks the spelling: "nec2" (the default, so an old client that
@@ -4430,11 +4489,16 @@ async def export_nec_endpoint(req: dict):
 
     Reuses the same builder construction as the live solve (params, variant,
     frequency, ground), so the deck matches the antenna on screen. 422 for a
-    design the chosen dialect cannot express, with the reason as the detail:
-    TL / virtual-driver networks have no single-deck spelling in EITHER dialect,
-    while buried, ground-contact and graded designs refuse only as NEC-2 and the
-    sentence points at the NEC-5 (and NEC-4) download. Writing a NEC-4 deck
-    runs no NEC-4.2, so it is served with no binary, on the hosted app too.
+    design the chosen dialect cannot express, with the reason as the detail,
+    naming the construct and the dialect: a distributed or free-end port, a
+    vertex port in NEC-2 / NEC-4.2, and buried, ground-contact and graded
+    designs as NEC-2 (that sentence points at the NEC-5 and NEC-4 downloads).
+    A network on the reduction route (a line, a virtual node, a two-port, a
+    transformer, a tuner) is spelled in the deck at its one frequency, as TL /
+    NT cards (AK#2403 stage 3). Writing it measures the antenna with one
+    momwire bs2 solve, which takes the solve gate (`_gated_deck_write`):
+    hosted, over the size cap it is a 413 by name. Writing a deck runs no
+    NEC binary, so every dialect is served with none, on the hosted app too.
     """
     geometry = req.get("geometry", next(iter(EXAMPLES)))
     ex = example_for(geometry)
@@ -4452,7 +4516,10 @@ async def export_nec_endpoint(req: dict):
             detail=f"{dialect.upper()} export unavailable for this design.",
         )
     try:
-        deck = await run_in_threadpool(writer, req)
+        if await run_in_threadpool(_deck_write_solves, ex, req):
+            deck = await _gated_deck_write(req, writer, request)
+        else:
+            deck = await run_in_threadpool(writer, req)
     except (NotImplementedError, ValueError) as e:
         # ValueError: request validation (bad freq / radius / n_per_wire) —
         # a clean 422 rather than a 500 (issue #347).

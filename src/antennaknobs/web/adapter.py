@@ -5915,7 +5915,7 @@ def _make_example(name: str, cls, *, defer_hints: bool = False) -> AntennaExampl
         metrics["measurement_freq_mhz"] = meas_freq
         return metrics
 
-    def nec_export(req: dict) -> str:
+    def nec_export(req: dict, cancel=None) -> str:
         # Same builder construction as pynec_solve, then serialise to a NEC2
         # card deck. Ground/freq mirror what the live solve uses so the
         # downloaded deck matches the antenna the user is viewing.
@@ -5938,9 +5938,14 @@ def _make_example(name: str, cls, *, defer_hints: bool = False) -> AntennaExampl
             freq=meas_freq,
             wire_radius=_slot_wire_radius(req),
             networks=True,
+            # A network's deck measures the antenna with a solve: hosted, it
+            # runs only under the server's solve gate, whose token this is
+            # (`server._gated_deck_write`); without one it is refused.
+            cancel=cancel,
+            require_gate=_HOSTED,
         )
 
-    def nec4_export(req: dict) -> str:
+    def nec4_export(req: dict, cancel=None) -> str:
         # The NEC-4 twin of `nec_export` (AK#1803): the same builder and ground
         # construction, written in `export_nec`'s NEC-4.2 dialect, which serves
         # the buried and graded designs the NEC-2 deck refuses. Writing a deck
@@ -5960,6 +5965,8 @@ def _make_example(name: str, cls, *, defer_hints: bool = False) -> AntennaExampl
             dialect="nec42",
             sommerfeld=_nec42_sommerfeld(req),
             networks=True,
+            cancel=cancel,
+            require_gate=_HOSTED,
         )
 
     def ssn_export(req: dict) -> str:
@@ -5995,7 +6002,7 @@ def _make_example(name: str, cls, *, defer_hints: bool = False) -> AntennaExampl
             wire_radius=_slot_wire_radius(req),
         )
 
-    def nec5_export(req: dict) -> str:
+    def nec5_export(req: dict, cancel=None) -> str:
         # The NEC-5 twin of `nec_export` (#1389). Same builder construction, so
         # the deck matches the antenna on screen, and the SAME writer the corpus
         # tool's `catalog-nec5/` is built with — a download of a design at a
@@ -6030,6 +6037,8 @@ def _make_example(name: str, cls, *, defer_hints: bool = False) -> AntennaExampl
             ),
             wire_radius=wire_radius,
             networks=True,
+            cancel=cancel,
+            require_gate=_HOSTED,
         )
 
     def schematic_svg(req: dict) -> str | None:
