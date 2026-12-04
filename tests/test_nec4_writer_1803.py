@@ -321,12 +321,13 @@ def test_every_card_fits_80_columns(name):
     assert max(len(ln) for ln in long) <= CARD_COLUMNS
 
 
-def test_a_card_past_column_80_is_refused(monkeypatch):
-    """The tripwire runs on this dialect's decks too."""
+def test_a_card_past_column_120_is_refused(monkeypatch):
+    """The tripwire runs on this dialect's decks too, at NEC-4.2's record
+    (AK#2403: a station deck's network cards may use it)."""
     import antennaknobs.nec_export as ne
 
-    monkeypatch.setattr(ne, "_ex6_cards", lambda eng: ["EX 6 1 11 0 " + "1" * 80])
-    with pytest.raises(ValueError, match="past column 80"):
+    monkeypatch.setattr(ne, "_ex6_cards", lambda eng: ["EX 6 1 11 0 " + "1" * 120])
+    with pytest.raises(ValueError, match="past column 120"):
         _nec42(_current_dipole())
 
 

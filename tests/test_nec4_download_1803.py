@@ -79,11 +79,18 @@ def test_a_buried_design_over_the_fast_ground_refuses_by_name(client):
     assert "only over its Sommerfeld ground" in r.json()["detail"]
 
 
-def test_a_tl_network_refuses_naming_the_nec4_deck(client):
+def test_a_tl_network_is_spelled_in_the_nec4_deck(client):
+    """AK#2403 stage 3: the download carries the network at its frequency."""
     r = _post(client, "broadband.lpda")
+    assert r.status_code == 200, r.text
+    assert "\nTL " in r.text and "CM NEC-4.2" in r.text
+
+
+def test_what_nec4_cannot_carry_refuses_naming_the_construct(client):
+    r = _post(client, "wire.zepp")
     assert r.status_code == 422
     detail = r.json()["detail"]
-    assert detail.startswith("a single NEC-4 deck cannot express"), detail
+    assert "NEC-4.2" in detail and "distributed" in detail, detail
     assert "PyNEC" not in detail, detail
 
 
