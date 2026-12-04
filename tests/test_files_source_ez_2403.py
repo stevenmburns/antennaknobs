@@ -309,3 +309,15 @@ def test_other_design_files_are_still_their_own_text(client):
         "language": "nec",
         "text": deck,
     }
+
+
+def test_design_source_is_callable_without_a_request():
+    """`.github/scripts/wheel_solve_smoke.py` calls the endpoint directly,
+    with no Starlette request (the wheel-smoke cell that caught this). The
+    gated `.ez` path takes the request only to stop a solve on disconnect, so
+    the endpoint must still answer without one."""
+    import asyncio
+
+    geometry = next(iter(server.EXAMPLES))
+    src = asyncio.run(server.design_source_endpoint({"geometry": geometry}))
+    assert src["geometry"] == geometry and "available" in src

@@ -4720,7 +4720,7 @@ async def _ez_source(ex, geometry: str, name: str, request=None, session=None) -
 
 
 @app.post("/design_source")
-async def design_source_endpoint(req: dict, request: Request):
+async def design_source_endpoint(req: dict, request: Request = None):
     """The file the current design is built from, as text (AK#1428, the Files
     view's Source tab).
 
