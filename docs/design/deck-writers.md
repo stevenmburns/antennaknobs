@@ -25,7 +25,7 @@ against them:
 | `engines/nec5.py` | NEC-5 decks: `NEC5Engine.deck` (export, engine, corpus) |
 | `engines/nec2.py` | the `RP` card spliced into `export_nec`'s text for a pattern run (`NEC2Engine.deck`) |
 | `nec5_station.py` | the NEC-5 station deck, with networks spelled: `station_deck` |
-| `ez_import.py` | the `.ez` listing `EzImport.nec_text`, shown as Files › Source |
+| `ez_import.py` | the `.ez` reading's internal deck `EzImport.nec_text` (shown nowhere since stage 4) |
 | `maa_import.py` | the `.maa` reading's internal deck `MaaImport.nec_text` |
 | `simnec_export.py` | the NEC block inside a `.ssn`: `export_ssn` |
 | `simnec_import.py` | the `.ssn` reading's internal deck: `_deck_text` |
@@ -43,7 +43,8 @@ against them:
 | CLI `antennaknobs export --dialect nec2 / nec4` | `cli.py` `export` | `export_nec` | NEC-2 / NEC-4.2 | `_num` | refuses, as the app does | the same file as the download |
 | CLI `antennaknobs export --dialect nec5` | `cli.py` `export` | `export_nec5(networks=True)` → **`nec5_station.station_deck`** for a network | NEC-5 | `nec5_station._full` (`%.15g`, aims at ≤ 20 chars) for its own cards, `.6E` for the rest | **spelled**: `TL`, `NT` of Y at the deck's frequency, virtual nodes as knots of one phantom wire pinned by `LD 4 1e10`; refuses by name (`StationDeckRefusal`) what it cannot spell | a different file from the app's NEC-5 download of the same design |
 | Files › Deck (and the pattern run) | `/engine_io`, filled by `_remember_engine_io` / `_remember_pattern_io` from `eng.io_runs` | `NEC2Engine.deck` / `NEC42Engine.deck` → `export_nec`, or `export_nec_structure` on the reducer route; `NEC5Engine.deck` (`sources=` per port) | the engine's | as the export of that dialect; the pattern card `RP` uses `:g` (`engines/nec2.py:744`) | **sub-problem**: on the multiport-Y route each driven port gets its own structure deck and AK solves the network itself | exactly the text a binary ran. Shown only for the NEC-2 / NEC-4.2 / NEC-5 engines (`_ENGINE_IO_LABELS`) |
-| Files › Source, `.ez` | `/design_source` → `_source_text` → `ez_import.ez_source_view` | **`EzImport.nec_text`** | the reading's (`nec2` / `nec4` / `nec5`) | `ez_import._fmt` = `repr()`, up to 22 chars measured; `fit_card` shortens a field only when its card passes 80 columns | imitates EZNEC: a far virtual wire 100 λ out with `LD 4 1e+10` pins, a spare far wire (99 λ, unpinned) for one-port `NT`s (stubs, parallel loads), frequency-dependent elements as **placeholder cards** | the text `parse_nec` reads to build the design, but not the model: see below |
+| Files › Source, `.ez` (since stage 4) | `/design_source` → `_ez_source` → `_deck_writers` | the `/export_nec` writer of the file's dialect | `ez_import.export_dialect` | that writer's | that writer's: refuses TL / virtual drivers today | AK's export deck at the file's frequency and ground, with a `note` saying so, or the writer's refusal as `reason`. See "Stage 4" below |
+| Files › Source, `.ez` (stage 1 to 3, retired) | `/design_source` → `_source_text` → `ez_import.ez_source_view` | **`EzImport.nec_text`** | the reading's (`nec2` / `nec4` / `nec5`) | `ez_import._fmt` = `repr()`, up to 22 chars measured; `fit_card` shortens a field only when its card passes 80 columns | imitates EZNEC: a far virtual wire 100 λ out with `LD 4 1e+10` pins, a spare far wire (99 λ, unpinned) for one-port `NT`s (stubs, parallel loads), frequency-dependent elements as **placeholder cards** | the text `parse_nec` reads to build the design, but not the model: see below |
 | Files › Source, `.nec` / `.py` / `.ssn` / `.maa` | `/design_source` | none | — | — | — | the user's file, verbatim (`.maa` is missing from the AK#2403 table) |
 | Files › SimNEC | `/design_ssn` → `adapter.ssn_export` | `simnec_export.export_ssn` | `.ssn`, with NEC-2 cards inside its `NEC2 … NECEND` block | `GW`/`FR`/`EX` taken from `export_nec` (`_num`); its own `_fmt` (`%g`) and `repr` (conductivity) for directives | its own refusal list (one generator, single cascade) | not a NEC deck, but it carries `export_nec`'s cards |
 | Blocks › Download `.py` | none (browser) | `DesignBar.tsx` | Python | — | — | not a deck |
@@ -271,3 +272,52 @@ Not covered by the census, and why: the network designs' NEC-2 / NEC-4.2
 engine decks (the multiport-Y structure decks) need a binary to be built and
 are skipped when the stand-in binary refuses; they spell numbers through the
 same `field`.
+
+## Stage 4 (2026-12-04): Files › Source for an `.ez` is AK's export deck
+
+The **Files › Source, `.ez`** row above is the stage 1 record. Since stage 4,
+`/design_source` for an `.ez` (an opened deck or a designs-folder file)
+serves `server._ez_source`:
+
+- **Which deck.** The export deck of the file's dialect, written by the same
+  adapter writer `/export_nec` calls for it (`server._deck_writers`), so it
+  is byte for byte what the gear menu's download writes. It is written at the
+  **file's** settings: its frequency and the ground it seeds the app with
+  (`server._file_settings_request`), no knob moved. The tab is per design;
+  the download is the design as it is on screen.
+- **Which dialect.** `ez_import.export_dialect`: the reading the file was
+  opened in, else EZNEC's engine setting. The external NEC-5 is `nec5`,
+  NEC-4 is `nec4` (the NEC-4.2 writer), and anything else is `nec2`. The
+  builder class carries it as `file_ez_dialect`.
+- **Labelled.** The response carries a `note`, which the pane shows above
+  the text. It says whose deck this is, the dialect and why that dialect,
+  that it runs as-is in that engine, and that it is not EZNEC's export. The
+  file name is the download's (`m.nec5.nec`), so Copy and Download carry a
+  deck, not a file pretending to be the `.ez`.
+- **Refused.** Where the writer refuses, the response is `available: false`
+  with a `reason`: "AK's NEC-5 deck for m.ez (…) cannot be written:" and
+  the writer's own sentence. The pane shows that sentence and no text. A
+  network today gets the "TL/virtual-driver networks" refusal, so 5 of the
+  7 EZNEC-written fixtures refuse. Stage 3's network spelling lifts that
+  through the same writers, with no change here.
+
+What it fixes. A buried radial vertical is `GE -1` (NEC-5 `GE -1 0`), where
+the listing wrote `GE 1`. The listing's unpinned spare far wire, `repr`
+numbers, missing execute card, and `EX 6` under NEC-2 are no longer shown.
+
+**`EzImport.nec_text` stays, as the reader's internal form.** `read_ez`
+builds the model by parsing it (`parse_nec`) and then editing the parse.
+About a dozen reader tests pin the readings through it. No route or CLI
+command shows it, and `ez_source_view` is gone. So AK's answer for an `.ez`
+is unchanged by construction: the solve never read the listing route.
+Measured (2026-12-04, momwire dev tree `93673c88`): AK's bs2 impedance by
+`repr`, before (`e65cf037`) and after, for the seven fixtures and four
+invented models (the buried vertical under NEC-5 and NEC-4, the virtual
+feed, a NEC-5 dipole), each in its own reading and in the NEC-5 reading.
+All 22 are byte-identical.
+
+Gates: `tests/test_files_source_ez_2403.py` (labelled deck equal to the
+download, dialect per reading and engine, buried `GE -1` under NEC-5 and
+NEC-4.2, the NEC-2 buried refusal, the virtual-segment case, every
+fixture, a designs-folder `.ez`) and the frontend's `FilesPanel.test.tsx`
+("an EZNEC .ez").
