@@ -21,6 +21,15 @@ rather than PyNEC's: a user reading a download error has not chosen an engine
 port through :func:`export_nec_structure` and the reducer on the resulting Y
 (AK#1678).
 
+``networks=True`` lifts that refusal at ONE frequency (AK#2403): the export
+then carries the whole problem, written by the station writer
+(`nec5_station.station_deck`) in this dialect and spliced into this writer's
+deck of the antenna (`station_text`): each lossless line a ``TL``, each
+two-port an ``NT`` of its Y at that frequency, a virtual node a segment of one
+phantom wire pinned open by ``LD 4`` 1e10, and a lone shunt at a driven or
+virtual node a one-port ``NT``. The app's downloads and ``antennaknobs
+export`` ask for it; the engines and the catalog corpus do not.
+
 CURRENT SOURCES are the exception that used to be swept in with them
 (AK#1597). ``DrivenCurrent`` forces the reducer because NEC's ``EX`` drives
 VOLTS, so the refusal above caught it too — and that premise was false: a
@@ -161,6 +170,20 @@ def near_field_card(nf: NearField) -> str:
     return f"{'NH' if nf.magnetic else 'NE'} 0 {nx} {ny} {nz} {vals}"
 
 
+class StationCards(NamedTuple):
+    """A station deck's own cards (`nec5_station.station_deck`), spliced
+    into this writer's deck of the antenna: ``header`` CM lines after the
+    title, the phantom ``gw`` after the antenna's wires, the pins and fixed
+    loads ``ld`` after the design's loads, the ``net`` TL / NT cards, and
+    ``ex``, the station's sources, in place of the engine's."""
+
+    header: tuple[str, ...]
+    gw: tuple[str, ...]
+    ld: tuple[str, ...]
+    net: tuple[str, ...]
+    ex: tuple[str, ...]
+
+
 def _segment_centres(tups) -> np.ndarray:
     """Every segment centre of the uniform wires `tups`, ``(n, 3)``."""
     out = []
@@ -180,6 +203,11 @@ def _segment_centres(tups) -> np.ndarray:
 # column 80, read Z2 as 5 and the radius as 0, and stopped on GEOMETRY DATA
 # CARD ERROR. nec2c has no such limit, which is why every check here passed.
 CARD_COLUMNS = 80
+
+# The record per dialect (`fit_card`'s measured cut-offs). Every card this
+# writer spells for the antenna fits 80 (`_gw`); only a station deck's
+# network cards use NEC-4.2's wider record.
+DIALECT_COLUMNS = {"nec2": CARD_COLUMNS, "nec42": 120}
 
 
 def _gw(tag, n_seg, p0, p1, radius):
@@ -335,6 +363,8 @@ class _NEC42DeckEngine(PyNECEngine):
     accepts; the deck TEXT writes NEC-4.2's own flag (`_nec42_ge_flag`), -1.
     """
 
+    card_dialect = "NEC-4.2"
+
     def _ge_flag(self):
         if _has_buried_wire(self):
             return 0
@@ -399,6 +429,7 @@ def export_nec(
     dialect="nec2",
     sommerfeld=2,
     near_field=None,
+    networks=False,
 ):
     """Return a NEC2 card deck (str) for ``builder``.
 
@@ -424,6 +455,13 @@ def export_nec(
     near_field: a `NearField` grid, written as one ``NE`` (or ``NH``) card
                after ``FR``. Under ``GN 3`` a grid with a point near the
                zenith of any segment is refused (`refuse_gn3_near_field`).
+    networks : write a network on the reduction route (a line, a virtual
+               node, a two-port, a transformer, a tuner) as ONE station deck
+               at ``freq`` (`nec5_station.station_deck` in this dialect)
+               instead of refusing it: TL and NT cards, virtual nodes on a
+               pinned phantom wire. What it cannot spell is refused naming
+               the element and the dialect. The engines' multiport-Y route
+               keeps the refusal, since its decks are per port.
 
     The NEC-4.2 dialect is this writer's, not a patch over the NEC-2 deck
     (AK#1803): besides the ground cards above it expands a graded wire into
@@ -487,6 +525,22 @@ def export_nec(
         if gyrators
         else probe
     )
+    freq = builder.freq if freq is None else float(freq)
+    title = title or f"{type(builder).__module__}.{type(builder).__qualname__}"
+    if eng._use_reducer and networks:
+        return _station_export(
+            builder,
+            dialect=dialect,
+            title=title,
+            npoints=npoints,
+            freq=freq,
+            ground=ground,
+            wire_radius=wire_radius,
+            sommerfeld=sommerfeld,
+            include_rp=include_rp,
+            jacket_pair=jacket_pair,
+            near_field=near_field,
+        )
     if eng._use_reducer:
         # Worded for BOTH readers (AK#1678). This refuses a single DECK — the
         # download — and never a solve: the NEC-2 and NEC-5 engines (and PyNEC,
@@ -503,8 +557,6 @@ def export_nec(
             "NEC-5 engines still solve such a design, by a multiport-Y reduction "
             "over one deck per driven port."
         )
-    freq = builder.freq if freq is None else float(freq)
-    title = title or f"{type(builder).__module__}.{type(builder).__qualname__}"
     if near_field is not None and dialect == "nec42":
         refuse_gn3_near_field(
             eng.ground, sommerfeld, near_field.points(), _segment_centres(eng.tups)
@@ -556,6 +608,66 @@ def export_nec_structure(
     )
 
 
+def station_text(
+    eng,
+    *,
+    freq,
+    title,
+    include_rp,
+    jacket_pair,
+    dialect,
+    sommerfeld,
+    near_field,
+    cards: StationCards,
+):
+    """A station deck's text in `dialect` (`nec5_station.station_deck`):
+    `eng` is the resolving engine over the antenna alone, its real ports
+    driven only so that each resolves a segment, and `cards` the station's
+    own. One frequency, as every station deck is."""
+    _check_dialect(dialect, sommerfeld)
+    if near_field is not None and dialect == "nec42":
+        refuse_gn3_near_field(
+            eng.ground, sommerfeld, near_field.points(), _segment_centres(eng.tups)
+        )
+    return _deck_text(
+        eng,
+        freq=float(freq),
+        df=0.0,
+        npoints=1,
+        include_rp=include_rp,
+        title=title,
+        jacket_pair=jacket_pair,
+        dialect=dialect,
+        sommerfeld=sommerfeld,
+        near_field=near_field,
+        station=cards,
+    )
+
+
+def _station_export(builder, *, dialect, title, npoints, **kwargs) -> str:
+    """`export_nec`'s deck for a network on the reduction route
+    (``networks=True``): the station deck at ONE frequency. A refusal names
+    the design, the dialect and the element."""
+    from .nec5_station import (  # noqa: PLC0415 — the station writer, on use
+        StationDeckRefusal,
+        station_deck,
+    )
+
+    name = "NEC-4.2" if dialect == "nec42" else "NEC-2"
+    if npoints != 1:
+        raise NotImplementedError(
+            f"a {name} deck of {title} spells its network at ONE frequency "
+            f"(its NT values and lambda/4 lines hold only there), so it cannot "
+            f"be a {npoints}-point sweep: write one deck per frequency"
+        )
+    try:
+        return station_deck(builder, dialect=dialect, title=title, **kwargs).text
+    except StationDeckRefusal as exc:
+        raise NotImplementedError(
+            f"a {name} deck of {title} cannot carry its network: {exc}"
+        ) from None
+
+
 def _nec42_ge_flag(eng):
     """NEC-4.2's GE flag (AK#1603): -1 when a real ground is present and any
     wire goes below z=0 — the flag that admits buried wires, and leaves the
@@ -578,11 +690,14 @@ def _deck_text(
     dialect="nec2",
     sommerfeld=2,
     near_field=None,
+    station=None,
 ):
     """The card text for a resolved `PyNECEngine`. With `excitations` None,
     the engine's own feeds, loads and gyrators (`export_nec`); otherwise the
     bare structure driven by those ``(tag, seg, volts)`` sources
-    (`export_nec_structure`)."""
+    (`export_nec_structure`). With `station` (a `StationCards`), the
+    engine's wires and loads with the station's cards spliced in and its
+    sources in place of the engine's (`station_text`)."""
     structure_only = excitations is not None
     # Read only by the card text below; the PyNEC context the engine built is
     # never solved here.
@@ -594,6 +709,8 @@ def _deck_text(
         # `GN ... NOFILE` reads as NEC-5 on import, and a GN 3 came back as
         # 4nec2's MININEC-type ground.
         lines.append("CM NEC-4.2")
+    if station is not None:
+        lines.extend(station.header)
     if any(eng._gw_radius_for(t) != eng._radius_for(t) for t in eng.tups):
         lines.extend(JACKET_COMMENT_CARDS)
     lines.append("CE")
@@ -607,6 +724,10 @@ def _deck_text(
     # wire's absolute segment number moves and the NT addresses below stay put.
     if structure_only:
         gy_gw, gy_nt, gy_ex = [], [], []
+    elif station is not None:
+        # The station writer refuses a current source, so no gyrator; its
+        # phantom wire comes last for the same reason a gyrator's does.
+        gy_gw, gy_nt, gy_ex = list(station.gw), list(station.net), []
     elif dialect == "nec42":
         # NEC-4.2 has the current source NEC-2 lacks (AK#1803): one native
         # `EX 6` per forced current, on the real feed segment, and no phantom.
@@ -652,6 +773,8 @@ def _deck_text(
             lines.append(
                 f"LD {ldtyp} {tag} {seg} {seg} {field(r)} {field(l)} {field(c)}"
             )
+    if station is not None:
+        lines.extend(station.ld)
 
     # Wire material (issue #316): the same LD cards the engine emits —
     # conductor loss as LD 5 (spec conductivity from the design, else the
@@ -685,9 +808,12 @@ def _deck_text(
     # a network card, so every NT precedes every EX (AK#1597; the same hazard
     # `gyrator_reference` documents, where it silently lost a TL).
     lines.extend(gy_nt)
-    for tag, seg, v in excitations if structure_only else eng.excitation_pairs:
-        v = complex(v)
-        lines.append(f"EX 0 {tag} {seg} 0 {field(v.real)} {field(v.imag)}")
+    if station is not None:
+        lines.extend(station.ex)
+    else:
+        for tag, seg, v in excitations if structure_only else eng.excitation_pairs:
+            v = complex(v)
+            lines.append(f"EX 0 {tag} {seg} 0 {field(v.real)} {field(v.imag)}")
     lines.extend(gy_ex)
 
     lines.append(f"FR 0 {npoints} 0 0 {field(freq)} {field(df)}")
@@ -704,13 +830,16 @@ def _deck_text(
         # card NEC reads the geometry but never executes.
         lines.append("XQ 0")
     lines.append("EN")
-    # The tripwire for AK#1628: a card past column 80 is read silently
-    # truncated by NEC-2's Fortran builds, so it is refused here instead.
-    # Comments are exempt; a truncated CM line changes nothing.
-    long = [ln for ln in lines if not ln.startswith("CM") and len(ln) > CARD_COLUMNS]
+    # The tripwire for AK#1628: a card past its record is read silently
+    # truncated (NEC-2's Fortran builds at 80 columns, NEC-4.2 at 120), so it
+    # is refused here instead. Comments are exempt; a truncated CM line
+    # changes nothing.
+    columns = DIALECT_COLUMNS[dialect]
+    long = [ln for ln in lines if not ln.startswith("CM") and len(ln) > columns]
     if long:
+        name = "NEC-4.2" if dialect == "nec42" else "NEC-2"
         raise ValueError(
-            f"NEC-2 card past column {CARD_COLUMNS}, which NEC-2 would read "
+            f"{name} card past column {columns}, which {name} would read "
             f"truncated: {long[0]!r}"
         )
     return "\n".join(lines) + "\n"

@@ -263,6 +263,9 @@ class PyNECEngine(SimulationEngine):
     # The name this engine's own errors carry. A subclass driving another
     # binding of the same NEC-2 card API (`OpenNECEngine`) says its own.
     engine_label = "PyNEC"
+    # The card dialect a refusal names: NEC-2's, unless a deck writer
+    # resolves another dialect's deck through this class (`nec_export`).
+    card_dialect = "NEC-2"
     # nec2++'s pre-1.7.6 Sommerfeld defect (#448) is nec2++'s own; an engine
     # on another NEC-2 implementation turns the warning off.
     warns_somm_low_wires = True
@@ -383,8 +386,8 @@ class PyNECEngine(SimulationEngine):
         ):
             raise ValueError(
                 "this design uses PortAtEnd (a junction-node port), which "
-                "NEC-2 cannot represent — run it on the momwire engine "
-                "(issue #579)"
+                f"{self.card_dialect} cannot represent — run it on the momwire "
+                "engine (issue #579)"
             )
         # Vertex ports refuse by NAME for the same class of reason (issue
         # #898): NEC-2 has no segment-END source, so the true series apex
@@ -396,10 +399,10 @@ class PyNECEngine(SimulationEngine):
         ):
             raise ValueError(
                 "this design uses PortAtVertex (a series apex feed at a "
-                "junction knot), which NEC-2 cannot represent — run it on "
-                "the momwire or NEC-5 engine, or author the short-bridge "
-                "idiom explicitly if a NEC-2 approximation is wanted "
-                "(issue #898)"
+                f"junction knot), which {self.card_dialect} cannot represent "
+                "— run it on the momwire or NEC-5 engine, or author the "
+                f"short-bridge idiom explicitly if a {self.card_dialect} "
+                "approximation is wanted (issue #898)"
             )
         # Wire material (issue #316): radius + conductor loss from the
         # design's WireSpec. The spec's conductivity is emitted as a global
