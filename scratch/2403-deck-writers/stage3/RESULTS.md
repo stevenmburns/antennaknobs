@@ -153,6 +153,34 @@ sentence on the NEC-4.2 export and engine (20 cells), and
 `inv.stub_at_feed` on the NEC-5 network export, written where it was
 refused. No engine deck changed.
 
+## The download's solve is gated (review, 2026-12-04)
+
+Writing a network measures the antenna with one momwire bs2 solve. Measured
+locally through `/export_nec` (TestClient), the whole download takes 0.05 to
+0.16 s on the catalog's network designs (`broadband.lpda` 0.16 s,
+`wire.doublet_remote_tuner` 0.06 s, `arrays.bowtie1x2_bl` 0.05 s). The
+"up to 13 s" in the first report was the NEC-5 catalog test's launcher runs,
+not the measurement.
+
+The solve now goes through `server._gated_deck_write` (admission, the lane,
+the deck slot and budget for an opened deck or block program, the turn's
+CancelToken). Hosted, over the size cap: 413, nothing solved. Hosted, a
+writer called without the token: refused by name before any solve.
+`tests/test_deck_export_gate_2403.py` holds both.
+
+## Follow-ups
+
+- AK: a self-tuning tuner in a download is tuned on momwire bs2 (the
+  measuring engine), not on the user's engine slot; its parts can differ
+  slightly from that slot's own answer. An adapter change, out of scope.
+- AK: `wire.edz` at 1.7e-4 on nec2c, likely the route's five-figure Y.
+- AK stage 4: Files › Source for an `.ez` calls the writer directly; on the
+  hosted server that is refused by name (no gate token) until it goes
+  through `_gated_deck_write`.
+- momwire (filed by the coordinator): the NEC-2 / NEC-4.2 launchers' TL
+  phase at 299.792458; the NEC-2 launcher's printed Z against its currents
+  table; the NEC-4.2 launcher's refusal of the beverage station deck.
+
 ## Reproduce
 
 ```
