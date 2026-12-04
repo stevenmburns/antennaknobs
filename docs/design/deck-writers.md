@@ -373,12 +373,12 @@ serves `server._ez_source`:
   the writer's own sentence. The pane shows that sentence and no text.
   With stage 3 the writers spell a network, and its measuring solve takes
   the solve gate here as in the download (`_gated_deck_write`); a gate
-  refusal is the same `available: false` with the same prefix. Of the 7
-  EZNEC-written fixtures, 2 show a deck (`40m-Dipole`, one NT;
-  `Basic-NEC5-Dipole-40m`) and 5 refuse, each naming the dialect and "the
-  current source on 'rig'": EZNEC drives them with a current source on a
-  virtual segment behind the network, which the station writer does not
-  spell (a follow-up).
+  refusal is the same `available: false` with the same prefix. Since stage
+  3b all 7 EZNEC-written fixtures show a deck, in every reading. Five of
+  them (`20m-10m-GP-WA7ARK`, `20m-2-Dipoles-1-CF`, `K6STI-RX-Loop`,
+  `W6NBC_40m_Vert_2El_OVF`, `Basic-NEC5-DLoop-Vert-Inv`) drive a virtual
+  segment with a current source behind the network; stage 3 refused them
+  ("the current source on 'rig'"), and stage 3b writes that source (below).
 
 What it fixes. A buried radial vertical is `GE -1` (NEC-5 `GE -1 0`), where
 the listing wrote `GE 1`. The listing's unpinned spare far wire, `repr`
@@ -400,3 +400,76 @@ download, dialect per reading and engine, buried `GE -1` under NEC-5 and
 NEC-4.2, the NEC-2 buried refusal, the virtual-segment case, every
 fixture, a designs-folder `.ez`) and the frontend's `FilesPanel.test.tsx`
 ("an EZNEC .ez").
+
+## Stage 3b (2026-12-04): a current source behind the network
+
+The measurements are in `scratch/2403-deck-writers/stage3b/RESULTS.md`.
+
+**The spellings.** `station_deck` writes a `DrivenCurrent` with each
+dialect's own card, where stage 3 refused it:
+
+| dialect | a current source on a node (real, or a pinned phantom) |
+|---|---|
+| NEC-5 | `EX 4` on the node's knot |
+| NEC-4.2 | `EX 6` on the node's segment |
+| NEC-2 | the gyrator, `nec_export.gyrator_pair`: `NT` of Y12 = Y21 = j from a pinned phantom segment of its own, carrying `EX 0` of j·I |
+
+NEC-5 needs no gyrator: measured on the licensed binary, `EX 4` on a pinned
+phantom knot that a `TL` or `NT` also ends on drives the node, as EZNEC's own
+NEC-5 exports write it. NEC-4.2's `EX 6` on a pinned virtual segment is
+EZNEC's NEC-4.2 spelling too. NEC-2 has no current source, so the station
+writer uses the idiom `export_nec` already writes for a plain current source
+(AK#1597): `_gyrator_cards` now builds its cards through the same
+`gyrator_pair`, so the sign and scale contract that
+`nec_import._collapse_gyrator_drives` reads back is one function, and the
+plain-current-source exports are byte-identical.
+
+**The gyrator's readout.** The impedance NEC-2 prints at the gyrator's
+phantom segment is 1/Z of the node it drives (B = 1 S), and the deck says so
+in a `CM` line. Its pin fixes nothing the network sees (the source holds
+that segment's voltage, so the forced current is exact) and moves only that
+readout, by 1/(R·|Z|), which the writer records as the segment's effect in
+the tolerance.
+
+**Gates.** `tests/test_deck_current_source_2403.py`:
+
+- four invented shapes in every dialect (a current generator behind a
+  line, a current source on the real feed with a stub, the 12-02 shape,
+  a series RLC), on momwire's launchers against the reducer on that
+  launcher's antenna, to stage 3's derived bound, with the printout's
+  rounding taken on the number printed (1/Z for a gyrator): every cell
+  within it, 1.0e-7 to 2.0e-5 against 2.1e-5 to 5.0e-5;
+- two coupled current sources, where the drive and not only Z must be the
+  deck's (one source cannot tell current from voltage, Z = V/I either way):
+  every port within its bound on every binary (the worst 6.6e-5 against
+  1.7e-4), where the same numbers as volts miss by 1.06 to 1.33;
+- the five fixtures in every dialect (one per PR, four on main), all within
+  their bound;
+- Files › Source showing each fixture's deck in all three readings, equal
+  to the download;
+- the hosted download of a current-source network deck through
+  `_gated_deck_write`, its solve under the turn's token, and the 413 over
+  the cap;
+- nec2c, the licensed NEC-4.2 and NEC-5 (skip-guarded): the shipped deck
+  against the engine route on the same binary, for the invented shapes,
+  the pair and the five fixtures. All within their bounds.
+
+**A second comparator on momwire's NEC-2 and NEC-4.2 launchers.** A
+multi-port design has no single Z_ant, so the comparator there is the
+antenna's Y read off the ANTENNA INPUT PARAMETERS: one run per port, that
+port at 1 V and every other port at an explicit 0 V source, whose row
+prints the port's current. Those launchers' CURRENTS tables, which the
+engine route reads, sit 2.4e-3 to 8.6e-3 (NEC-2) and 3.4e-4 to 8.9e-4
+(NEC-4.2) from their AIP rows on the two-port fixtures, enough to fail the
+route comparator on 5 and 2 fixtures while the AIP one passes all of them.
+nec2c, the licensed binaries and momwire's NEC-5 launcher agree with the
+route. This is the likely cause of stage 3's unattributed
+`arrays.lumped_coupled_pair` 1.2e-3 on the NEC-4.2 launcher (not
+re-measured).
+
+**Refusals and bytes.** Stage 3 against 3b over stage 3's 123 shapes plus
+the five fixtures and the four invented current shapes: 9 lifted in each
+dialect (exactly those nine), none newly refused, and every remaining
+sentence still names its construct and dialect (NEC-2 12, NEC-4.2 8,
+NEC-5 5, stage 3's list). Stage 2's byte-identity harness: 1,965 of 1,965
+cells identical, `inv.current_source` (the plain gyrator) included.
