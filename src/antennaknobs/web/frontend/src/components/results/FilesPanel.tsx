@@ -6,7 +6,9 @@ import type { DesignSource, DesignSsn, EngineIo } from "../../lib/api";
 // given and the report it printed — plus the design as a SimNEC circuit
 // (AK#1539), which is the only route to the .ssn round trip for someone whose
 // whole interface is this window. Four tabs over one monospace pane, each with
-// Copy and Download.
+// Copy and Download. An .ez is binary, so its Source tab shows AK's export deck
+// for it, labelled as AK's (AK#2403 stage 4), never the importer's own card
+// text.
 //
 // The Deck and Output tabs show only texts a binary actually ran on. A solver
 // that runs none gets a sentence saying so, never the export writer's deck,
@@ -89,7 +91,12 @@ export function FilesPanel({
     if (tab === "source") {
       if (!data.source) return { message: "Loading the design's source…" };
       if (!data.source.available) {
-        return { message: "This design has no source file to show." };
+        // An .ez's export deck refused by its writer: the writer's own
+        // sentence, which names the construct and the dialect (AK#2403).
+        return {
+          message:
+            data.source.reason ?? "This design has no source file to show.",
+        };
       }
       return { text: data.source.text, filename: data.source.filename };
     }
@@ -186,6 +193,11 @@ export function FilesPanel({
           </div>
         )}
       </div>
+      {tab === "source" && data.source?.available && data.source.note && (
+        // What the text is when it is not the file itself: for an .ez, AK's
+        // export deck in the file's dialect (AK#2403 stage 4).
+        <div className="files-note">{data.source.note}</div>
+      )}
       {engineTab && run?.note && <div className="files-note">{run.note}</div>}
       {engineTab && run?.cached && (
         <div className="files-note">
