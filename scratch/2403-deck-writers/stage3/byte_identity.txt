@@ -1,0 +1,214 @@
+antennaknobs from /home/smburns/antennas/slots/ak-2/src/antennaknobs/__init__.py
+DIFF cat.arrays.bowtie1x2_bl|download|nec2 (>20-char fields before: 0)
+DIFF cat.arrays.bowtie1x2_bl|download|nec4 (>20-char fields before: 0)
+DIFF cat.arrays.bowtie1x2_bl|download|nec5 (>20-char fields before: 0)
+DIFF cat.arrays.delta_looparray_network|download|nec2 (>20-char fields before: 0)
+DIFF cat.arrays.delta_looparray_network|download|nec4 (>20-char fields before: 0)
+DIFF cat.arrays.delta_looparray_network|download|nec5 (>20-char fields before: 0)
+DIFF cat.arrays.lumped_coupled_pair|download|nec2 (>20-char fields before: 0)
+DIFF cat.arrays.lumped_coupled_pair|download|nec4 (>20-char fields before: 0)
+DIFF cat.arrays.lumped_coupled_pair|download|nec5 (>20-char fields before: 0)
+DIFF cat.beams.hb9cv|download|nec2 (>20-char fields before: 0)
+DIFF cat.beams.hb9cv|download|nec4 (>20-char fields before: 0)
+DIFF cat.beams.hb9cv|download|nec5 (>20-char fields before: 0)
+DIFF cat.beams.moxon_turnstile|download|nec2 (>20-char fields before: 0)
+DIFF cat.beams.moxon_turnstile|download|nec4 (>20-char fields before: 0)
+DIFF cat.beams.moxon_turnstile|download|nec5 (>20-char fields before: 0)
+DIFF cat.beams.phased_driver_yagi|download|nec2 (>20-char fields before: 0)
+DIFF cat.beams.phased_driver_yagi|download|nec4 (>20-char fields before: 0)
+DIFF cat.beams.phased_driver_yagi|download|nec5 (>20-char fields before: 0)
+DIFF cat.beams.yagi_endport|export|nec42 (>20-char fields before: 0)
+DIFF cat.beams.yagi_endport|engine|nec42|xq (>20-char fields before: 0)
+DIFF cat.beams.yagi_endport|engine|nec42|rp (>20-char fields before: 0)
+DIFF cat.beams.yagi_endport|engine|nec42|rpfrac (>20-char fields before: 0)
+DIFF cat.broadband.g5rv|download|nec2 (>20-char fields before: 0)
+DIFF cat.broadband.g5rv|download|nec4 (>20-char fields before: 0)
+DIFF cat.broadband.g5rv|download|nec5 (>20-char fields before: 0)
+DIFF cat.broadband.lpda|download|nec2 (>20-char fields before: 0)
+DIFF cat.broadband.lpda|download|nec4 (>20-char fields before: 0)
+DIFF cat.broadband.lpda|download|nec5 (>20-char fields before: 0)
+DIFF cat.dipoles.folded_invvee_balun|download|nec2 (>20-char fields before: 0)
+DIFF cat.dipoles.folded_invvee_balun|download|nec4 (>20-char fields before: 0)
+DIFF cat.dipoles.folded_invvee_balun|download|nec5 (>20-char fields before: 0)
+DIFF cat.dipoles.invvee_apex|export|nec42 (>20-char fields before: 0)
+DIFF cat.dipoles.invvee_apex|engine|nec42|xq (>20-char fields before: 0)
+DIFF cat.dipoles.invvee_apex|engine|nec42|rp (>20-char fields before: 0)
+DIFF cat.dipoles.invvee_apex|engine|nec42|rpfrac (>20-char fields before: 0)
+DIFF cat.dipoles.invvee_coax_station|download|nec2 (>20-char fields before: 0)
+DIFF cat.dipoles.invvee_coax_station|download|nec4 (>20-char fields before: 0)
+DIFF cat.dipoles.invvee_coax_station|download|nec5 (>20-char fields before: 0)
+DIFF cat.dipoles.invvee_endport|export|nec42 (>20-char fields before: 0)
+DIFF cat.dipoles.invvee_endport|engine|nec42|xq (>20-char fields before: 0)
+DIFF cat.dipoles.invvee_endport|engine|nec42|rp (>20-char fields before: 0)
+DIFF cat.dipoles.invvee_endport|engine|nec42|rpfrac (>20-char fields before: 0)
+DIFF cat.dipoles.two_wire_doublet|export|nec42 (>20-char fields before: 0)
+DIFF cat.dipoles.two_wire_doublet|engine|nec42|xq (>20-char fields before: 0)
+DIFF cat.dipoles.two_wire_doublet|engine|nec42|rp (>20-char fields before: 0)
+DIFF cat.dipoles.two_wire_doublet|engine|nec42|rpfrac (>20-char fields before: 0)
+DIFF cat.loops.skyloop_lmatch|download|nec2 (>20-char fields before: 0)
+DIFF cat.loops.skyloop_lmatch|download|nec4 (>20-char fields before: 0)
+DIFF cat.loops.skyloop_lmatch|download|nec5 (>20-char fields before: 0)
+DIFF cat.multiband.hexbeam_5band|download|nec2 (>20-char fields before: 0)
+DIFF cat.multiband.hexbeam_5band|download|nec4 (>20-char fields before: 0)
+DIFF cat.multiband.hexbeam_5band|download|nec5 (>20-char fields before: 0)
+DIFF cat.verticals.challenger|download|nec2 (>20-char fields before: 0)
+DIFF cat.verticals.challenger|download|nec4 (>20-char fields before: 0)
+DIFF cat.verticals.challenger|download|nec5 (>20-char fields before: 0)
+DIFF cat.verticals.dominator|download|nec2 (>20-char fields before: 0)
+DIFF cat.verticals.dominator|download|nec4 (>20-char fields before: 0)
+DIFF cat.verticals.dominator|download|nec5 (>20-char fields before: 0)
+DIFF cat.verticals.inverted_l_tmatch|download|nec2 (>20-char fields before: 0)
+DIFF cat.verticals.inverted_l_tmatch|download|nec4 (>20-char fields before: 0)
+DIFF cat.verticals.inverted_l_tmatch|download|nec5 (>20-char fields before: 0)
+DIFF cat.verticals.rectangle|download|nec2 (>20-char fields before: 0)
+DIFF cat.verticals.rectangle|download|nec4 (>20-char fields before: 0)
+DIFF cat.verticals.rectangle|download|nec5 (>20-char fields before: 0)
+DIFF cat.verticals.stub_matched_vertical|download|nec2 (>20-char fields before: 0)
+DIFF cat.verticals.stub_matched_vertical|download|nec4 (>20-char fields before: 0)
+DIFF cat.verticals.stub_matched_vertical|download|nec5 (>20-char fields before: 0)
+DIFF cat.verticals.tri_moxon|download|nec2 (>20-char fields before: 0)
+DIFF cat.verticals.tri_moxon|download|nec4 (>20-char fields before: 0)
+DIFF cat.verticals.tri_moxon|download|nec5 (>20-char fields before: 0)
+DIFF cat.wire.beverage|download|nec2 (>20-char fields before: 0)
+DIFF cat.wire.beverage|download|nec4 (>20-char fields before: 0)
+DIFF cat.wire.beverage|download|nec5 (>20-char fields before: 0)
+DIFF cat.wire.doublet_balanced_tuner|download|nec2 (>20-char fields before: 0)
+DIFF cat.wire.doublet_balanced_tuner|download|nec4 (>20-char fields before: 0)
+DIFF cat.wire.doublet_balanced_tuner|download|nec5 (>20-char fields before: 0)
+DIFF cat.wire.doublet_ladder_tuner|download|nec2 (>20-char fields before: 0)
+DIFF cat.wire.doublet_ladder_tuner|download|nec4 (>20-char fields before: 0)
+DIFF cat.wire.doublet_ladder_tuner|download|nec5 (>20-char fields before: 0)
+DIFF cat.wire.doublet_remote_tuner|download|nec2 (>20-char fields before: 0)
+DIFF cat.wire.doublet_remote_tuner|download|nec4 (>20-char fields before: 0)
+DIFF cat.wire.doublet_remote_tuner|download|nec5 (>20-char fields before: 0)
+DIFF cat.wire.edz|download|nec2 (>20-char fields before: 0)
+DIFF cat.wire.edz|download|nec4 (>20-char fields before: 0)
+DIFF cat.wire.edz|download|nec5 (>20-char fields before: 0)
+DIFF cat.wire.efhw_autotransformer|download|nec2 (>20-char fields before: 0)
+DIFF cat.wire.efhw_autotransformer|download|nec4 (>20-char fields before: 0)
+DIFF cat.wire.efhw_autotransformer|download|nec5 (>20-char fields before: 0)
+DIFF cat.wire.efhw_sloper|download|nec2 (>20-char fields before: 0)
+DIFF cat.wire.efhw_sloper|download|nec4 (>20-char fields before: 0)
+DIFF cat.wire.efhw_sloper|download|nec5 (>20-char fields before: 0)
+DIFF cat.wire.expanded_lazy_h|download|nec2 (>20-char fields before: 0)
+DIFF cat.wire.expanded_lazy_h|download|nec4 (>20-char fields before: 0)
+DIFF cat.wire.expanded_lazy_h|download|nec5 (>20-char fields before: 0)
+DIFF cat.wire.sterba_bl|export|nec42 (>20-char fields before: 0)
+DIFF cat.wire.sterba_bl|engine|nec42|xq (>20-char fields before: 0)
+DIFF cat.wire.sterba_bl|engine|nec42|rp (>20-char fields before: 0)
+DIFF cat.wire.sterba_bl|engine|nec42|rpfrac (>20-char fields before: 0)
+DIFF inv.stub_at_feed|export|nec5net (>20-char fields before: 0)
+surface            cells  wrote  identical
+download|nec2        111     76         85
+download|nec4        111     78         85
+download|nec5        111     80         85
+engine|nec2          369    243        369
+engine|nec42         369    255        354
+engine|nec5          369    354        369
+export|nec2          123     81        123
+export|nec42         123     85        118
+export|nec5          123     87        123
+export|nec5net       123    117        122
+ez|nec2               11     11         11
+ez|nec4               11     11         11
+ez|nec5               11     11         11
+TOTAL               1965   1489       1866
+UNEXPECTED (a changed line had no >20-char field before) cat.arrays.bowtie1x2_bl|download|nec2
+UNEXPECTED (a changed line had no >20-char field before) cat.arrays.bowtie1x2_bl|download|nec4
+UNEXPECTED (a changed line had no >20-char field before) cat.arrays.bowtie1x2_bl|download|nec5
+UNEXPECTED (a changed line had no >20-char field before) cat.arrays.delta_looparray_network|download|nec2
+UNEXPECTED (a changed line had no >20-char field before) cat.arrays.delta_looparray_network|download|nec4
+UNEXPECTED (a changed line had no >20-char field before) cat.arrays.delta_looparray_network|download|nec5
+UNEXPECTED (a changed line had no >20-char field before) cat.arrays.lumped_coupled_pair|download|nec2
+UNEXPECTED (a changed line had no >20-char field before) cat.arrays.lumped_coupled_pair|download|nec4
+UNEXPECTED (a changed line had no >20-char field before) cat.arrays.lumped_coupled_pair|download|nec5
+UNEXPECTED (a changed line had no >20-char field before) cat.beams.hb9cv|download|nec2
+UNEXPECTED (a changed line had no >20-char field before) cat.beams.hb9cv|download|nec4
+UNEXPECTED (a changed line had no >20-char field before) cat.beams.hb9cv|download|nec5
+UNEXPECTED (a changed line had no >20-char field before) cat.beams.moxon_turnstile|download|nec2
+UNEXPECTED (a changed line had no >20-char field before) cat.beams.moxon_turnstile|download|nec4
+UNEXPECTED (a changed line had no >20-char field before) cat.beams.moxon_turnstile|download|nec5
+UNEXPECTED (a changed line had no >20-char field before) cat.beams.phased_driver_yagi|download|nec2
+UNEXPECTED (a changed line had no >20-char field before) cat.beams.phased_driver_yagi|download|nec4
+UNEXPECTED (a changed line had no >20-char field before) cat.beams.phased_driver_yagi|download|nec5
+UNEXPECTED (a changed line had no >20-char field before) cat.beams.yagi_endport|export|nec42
+UNEXPECTED (a changed line had no >20-char field before) cat.beams.yagi_endport|engine|nec42|xq
+UNEXPECTED (a changed line had no >20-char field before) cat.beams.yagi_endport|engine|nec42|rp
+UNEXPECTED (a changed line had no >20-char field before) cat.beams.yagi_endport|engine|nec42|rpfrac
+UNEXPECTED (a changed line had no >20-char field before) cat.broadband.g5rv|download|nec2
+UNEXPECTED (a changed line had no >20-char field before) cat.broadband.g5rv|download|nec4
+UNEXPECTED (a changed line had no >20-char field before) cat.broadband.g5rv|download|nec5
+UNEXPECTED (a changed line had no >20-char field before) cat.broadband.lpda|download|nec2
+UNEXPECTED (a changed line had no >20-char field before) cat.broadband.lpda|download|nec4
+UNEXPECTED (a changed line had no >20-char field before) cat.broadband.lpda|download|nec5
+UNEXPECTED (a changed line had no >20-char field before) cat.dipoles.folded_invvee_balun|download|nec2
+UNEXPECTED (a changed line had no >20-char field before) cat.dipoles.folded_invvee_balun|download|nec4
+UNEXPECTED (a changed line had no >20-char field before) cat.dipoles.folded_invvee_balun|download|nec5
+UNEXPECTED (a changed line had no >20-char field before) cat.dipoles.invvee_apex|export|nec42
+UNEXPECTED (a changed line had no >20-char field before) cat.dipoles.invvee_apex|engine|nec42|xq
+UNEXPECTED (a changed line had no >20-char field before) cat.dipoles.invvee_apex|engine|nec42|rp
+UNEXPECTED (a changed line had no >20-char field before) cat.dipoles.invvee_apex|engine|nec42|rpfrac
+UNEXPECTED (a changed line had no >20-char field before) cat.dipoles.invvee_coax_station|download|nec2
+UNEXPECTED (a changed line had no >20-char field before) cat.dipoles.invvee_coax_station|download|nec4
+UNEXPECTED (a changed line had no >20-char field before) cat.dipoles.invvee_coax_station|download|nec5
+UNEXPECTED (a changed line had no >20-char field before) cat.dipoles.invvee_endport|export|nec42
+UNEXPECTED (a changed line had no >20-char field before) cat.dipoles.invvee_endport|engine|nec42|xq
+UNEXPECTED (a changed line had no >20-char field before) cat.dipoles.invvee_endport|engine|nec42|rp
+UNEXPECTED (a changed line had no >20-char field before) cat.dipoles.invvee_endport|engine|nec42|rpfrac
+UNEXPECTED (a changed line had no >20-char field before) cat.dipoles.two_wire_doublet|export|nec42
+UNEXPECTED (a changed line had no >20-char field before) cat.dipoles.two_wire_doublet|engine|nec42|xq
+UNEXPECTED (a changed line had no >20-char field before) cat.dipoles.two_wire_doublet|engine|nec42|rp
+UNEXPECTED (a changed line had no >20-char field before) cat.dipoles.two_wire_doublet|engine|nec42|rpfrac
+UNEXPECTED (a changed line had no >20-char field before) cat.loops.skyloop_lmatch|download|nec2
+UNEXPECTED (a changed line had no >20-char field before) cat.loops.skyloop_lmatch|download|nec4
+UNEXPECTED (a changed line had no >20-char field before) cat.loops.skyloop_lmatch|download|nec5
+UNEXPECTED (a changed line had no >20-char field before) cat.multiband.hexbeam_5band|download|nec2
+UNEXPECTED (a changed line had no >20-char field before) cat.multiband.hexbeam_5band|download|nec4
+UNEXPECTED (a changed line had no >20-char field before) cat.multiband.hexbeam_5band|download|nec5
+UNEXPECTED (a changed line had no >20-char field before) cat.verticals.challenger|download|nec2
+UNEXPECTED (a changed line had no >20-char field before) cat.verticals.challenger|download|nec4
+UNEXPECTED (a changed line had no >20-char field before) cat.verticals.challenger|download|nec5
+UNEXPECTED (a changed line had no >20-char field before) cat.verticals.dominator|download|nec2
+UNEXPECTED (a changed line had no >20-char field before) cat.verticals.dominator|download|nec4
+UNEXPECTED (a changed line had no >20-char field before) cat.verticals.dominator|download|nec5
+UNEXPECTED (a changed line had no >20-char field before) cat.verticals.inverted_l_tmatch|download|nec2
+UNEXPECTED (a changed line had no >20-char field before) cat.verticals.inverted_l_tmatch|download|nec4
+UNEXPECTED (a changed line had no >20-char field before) cat.verticals.inverted_l_tmatch|download|nec5
+UNEXPECTED (a changed line had no >20-char field before) cat.verticals.rectangle|download|nec2
+UNEXPECTED (a changed line had no >20-char field before) cat.verticals.rectangle|download|nec4
+UNEXPECTED (a changed line had no >20-char field before) cat.verticals.rectangle|download|nec5
+UNEXPECTED (a changed line had no >20-char field before) cat.verticals.stub_matched_vertical|download|nec2
+UNEXPECTED (a changed line had no >20-char field before) cat.verticals.stub_matched_vertical|download|nec4
+UNEXPECTED (a changed line had no >20-char field before) cat.verticals.stub_matched_vertical|download|nec5
+UNEXPECTED (a changed line had no >20-char field before) cat.verticals.tri_moxon|download|nec2
+UNEXPECTED (a changed line had no >20-char field before) cat.verticals.tri_moxon|download|nec4
+UNEXPECTED (a changed line had no >20-char field before) cat.verticals.tri_moxon|download|nec5
+UNEXPECTED (a changed line had no >20-char field before) cat.wire.beverage|download|nec2
+UNEXPECTED (a changed line had no >20-char field before) cat.wire.beverage|download|nec4
+UNEXPECTED (a changed line had no >20-char field before) cat.wire.beverage|download|nec5
+UNEXPECTED (a changed line had no >20-char field before) cat.wire.doublet_balanced_tuner|download|nec2
+UNEXPECTED (a changed line had no >20-char field before) cat.wire.doublet_balanced_tuner|download|nec4
+UNEXPECTED (a changed line had no >20-char field before) cat.wire.doublet_balanced_tuner|download|nec5
+UNEXPECTED (a changed line had no >20-char field before) cat.wire.doublet_ladder_tuner|download|nec2
+UNEXPECTED (a changed line had no >20-char field before) cat.wire.doublet_ladder_tuner|download|nec4
+UNEXPECTED (a changed line had no >20-char field before) cat.wire.doublet_ladder_tuner|download|nec5
+UNEXPECTED (a changed line had no >20-char field before) cat.wire.doublet_remote_tuner|download|nec2
+UNEXPECTED (a changed line had no >20-char field before) cat.wire.doublet_remote_tuner|download|nec4
+UNEXPECTED (a changed line had no >20-char field before) cat.wire.doublet_remote_tuner|download|nec5
+UNEXPECTED (a changed line had no >20-char field before) cat.wire.edz|download|nec2
+UNEXPECTED (a changed line had no >20-char field before) cat.wire.edz|download|nec4
+UNEXPECTED (a changed line had no >20-char field before) cat.wire.edz|download|nec5
+UNEXPECTED (a changed line had no >20-char field before) cat.wire.efhw_autotransformer|download|nec2
+UNEXPECTED (a changed line had no >20-char field before) cat.wire.efhw_autotransformer|download|nec4
+UNEXPECTED (a changed line had no >20-char field before) cat.wire.efhw_autotransformer|download|nec5
+UNEXPECTED (a changed line had no >20-char field before) cat.wire.efhw_sloper|download|nec2
+UNEXPECTED (a changed line had no >20-char field before) cat.wire.efhw_sloper|download|nec4
+UNEXPECTED (a changed line had no >20-char field before) cat.wire.efhw_sloper|download|nec5
+UNEXPECTED (a changed line had no >20-char field before) cat.wire.expanded_lazy_h|download|nec2
+UNEXPECTED (a changed line had no >20-char field before) cat.wire.expanded_lazy_h|download|nec4
+UNEXPECTED (a changed line had no >20-char field before) cat.wire.expanded_lazy_h|download|nec5
+UNEXPECTED (a changed line had no >20-char field before) cat.wire.sterba_bl|export|nec42
+UNEXPECTED (a changed line had no >20-char field before) cat.wire.sterba_bl|engine|nec42|xq
+UNEXPECTED (a changed line had no >20-char field before) cat.wire.sterba_bl|engine|nec42|rp
+UNEXPECTED (a changed line had no >20-char field before) cat.wire.sterba_bl|engine|nec42|rpfrac
+UNEXPECTED (a changed line had no >20-char field before) inv.stub_at_feed|export|nec5net

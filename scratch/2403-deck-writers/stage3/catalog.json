@@ -1,0 +1,1473 @@
+[
+ {
+  "design": "arrays.bowtie1x2_bl",
+  "dialect": "nec2",
+  "binary": "nec2c",
+  "z_deck": [
+   49.754,
+   -1.4182
+  ],
+  "z_route": [
+   49.75410616069429,
+   -1.4182100402925975
+  ],
+  "rel": 2.1423584681156972e-06,
+  "tuner": false,
+  "reduced": true,
+  "widest": 79,
+  "s": 0.9
+ },
+ {
+  "design": "arrays.bowtie1x2_bl",
+  "dialect": "nec42",
+  "binary": "licensed",
+  "z_deck": [
+   49.796,
+   -1.4016
+  ],
+  "z_route": [
+   49.796265861575606,
+   -1.4015710323588166
+  ],
+  "rel": 5.368458230236197e-06,
+  "tuner": false,
+  "reduced": true,
+  "widest": 112,
+  "s": 1.0
+ },
+ {
+  "design": "arrays.bowtie1x2_bl",
+  "dialect": "nec42",
+  "binary": "launcher",
+  "z_deck": [
+   49.8912,
+   -0.902745
+  ],
+  "z_route": [
+   49.88659604083314,
+   -0.9057970540215534
+  ],
+  "rel": 0.00011070727062648754,
+  "tuner": false,
+  "reduced": true,
+  "widest": 112,
+  "s": 2.1
+ },
+ {
+  "design": "arrays.delta_looparray_network",
+  "dialect": "nec2",
+  "binary": "nec2c",
+  "z_deck": [
+   53.353,
+   -4.355
+  ],
+  "z_route": [
+   53.35340434607191,
+   -4.355042672825709
+  ],
+  "rel": 7.59546254036747e-06,
+  "tuner": false,
+  "reduced": false,
+  "widest": 78,
+  "s": 0.4
+ },
+ {
+  "design": "arrays.delta_looparray_network",
+  "dialect": "nec42",
+  "binary": "licensed",
+  "z_deck": [
+   53.5613,
+   -4.50414
+  ],
+  "z_route": [
+   53.56125701809755,
+   -4.504130076830562
+  ],
+  "rel": 8.206931166866223e-07,
+  "tuner": false,
+  "reduced": false,
+  "widest": 88,
+  "s": 0.8
+ },
+ {
+  "design": "arrays.delta_looparray_network",
+  "dialect": "nec42",
+  "binary": "launcher",
+  "z_deck": [
+   53.5969,
+   -4.46032
+  ],
+  "z_route": [
+   53.595771526608814,
+   -4.458181008361166
+  ],
+  "rel": 4.496796449769548e-05,
+  "tuner": false,
+  "reduced": false,
+  "widest": 88,
+  "s": 0.8
+ },
+ {
+  "design": "arrays.lumped_coupled_pair",
+  "dialect": "nec2",
+  "binary": "nec2c",
+  "z_deck": [
+   64.912,
+   -12.587
+  ],
+  "z_route": [
+   64.91251913029875,
+   -12.586929115222064
+  ],
+  "rel": 7.923998250276506e-06,
+  "tuner": false,
+  "reduced": false,
+  "widest": 80,
+  "s": 0.1
+ },
+ {
+  "design": "arrays.lumped_coupled_pair",
+  "dialect": "nec42",
+  "binary": "licensed",
+  "z_deck": [
+   64.6966,
+   -13.0321
+  ],
+  "z_route": [
+   64.69932816244295,
+   -13.02675191913509
+  ],
+  "rel": 9.096882809222373e-05,
+  "tuner": false,
+  "reduced": false,
+  "widest": 120,
+  "s": 0.2
+ },
+ {
+  "design": "arrays.lumped_coupled_pair",
+  "dialect": "nec42",
+  "binary": "launcher",
+  "z_deck": [
+   64.6741,
+   -13.0465
+  ],
+  "z_route": [
+   64.62823443624788,
+   -13.111262434692954
+  ],
+  "rel": 0.0012034132908326778,
+  "tuner": false,
+  "reduced": false,
+  "widest": 120,
+  "s": 0.2
+ },
+ {
+  "design": "beams.hb9cv",
+  "dialect": "nec2",
+  "binary": "nec2c",
+  "z_deck": [
+   38.287,
+   58.167
+  ],
+  "z_route": [
+   38.288099349731965,
+   58.167801631166405
+  ],
+  "rel": 1.953787771389677e-05,
+  "tuner": false,
+  "reduced": false,
+  "widest": 68,
+  "s": 0.1
+ },
+ {
+  "design": "beams.hb9cv",
+  "dialect": "nec42",
+  "binary": "licensed",
+  "z_deck": [
+   38.3955,
+   58.0376
+  ],
+  "z_route": [
+   38.39357611516046,
+   58.0365855377111
+  ],
+  "rel": 3.1255439407146646e-05,
+  "tuner": false,
+  "reduced": false,
+  "widest": 68,
+  "s": 0.3
+ },
+ {
+  "design": "beams.hb9cv",
+  "dialect": "nec42",
+  "binary": "launcher",
+  "z_deck": [
+   40.1445,
+   59.5002
+  ],
+  "z_route": [
+   40.16382519755631,
+   59.50377767130038
+  ],
+  "rel": 0.00027376404187886953,
+  "tuner": false,
+  "reduced": false,
+  "widest": 68,
+  "s": 0.2
+ },
+ {
+  "design": "beams.moxon_turnstile",
+  "dialect": "nec2",
+  "binary": "nec2c",
+  "z_deck": [
+   50.078,
+   0.0084107
+  ],
+  "z_route": [
+   50.07862952461147,
+   0.00841261129307981
+  ],
+  "rel": 1.2570781388869175e-05,
+  "tuner": false,
+  "reduced": false,
+  "widest": 79,
+  "s": 0.3
+ },
+ {
+  "design": "beams.moxon_turnstile",
+  "dialect": "nec42",
+  "binary": "licensed",
+  "z_deck": [
+   50.0785,
+   0.00808112
+  ],
+  "z_route": [
+   50.07708294441596,
+   0.008087139125706693
+  ],
+  "rel": 2.8297741515348273e-05,
+  "tuner": false,
+  "reduced": false,
+  "widest": 89,
+  "s": 0.7
+ },
+ {
+  "design": "beams.moxon_turnstile",
+  "dialect": "nec42",
+  "binary": "launcher",
+  "z_deck": [
+   50.0782,
+   0.00628532
+  ],
+  "z_route": [
+   50.07818118799025,
+   0.007224242739859505
+  ],
+  "rel": 1.8752900867140145e-05,
+  "tuner": false,
+  "reduced": false,
+  "widest": 89,
+  "s": 1.0
+ },
+ {
+  "design": "beams.phased_driver_yagi",
+  "dialect": "nec2",
+  "binary": "nec2c",
+  "z_deck": [
+   52.906,
+   8.3043
+  ],
+  "z_route": [
+   52.906406978020044,
+   8.3059530297736
+  ],
+  "rel": 3.1788071879588844e-05,
+  "tuner": false,
+  "reduced": false,
+  "widest": 68,
+  "s": 0.3
+ },
+ {
+  "design": "beams.phased_driver_yagi",
+  "dialect": "nec42",
+  "binary": "licensed",
+  "z_deck": [
+   52.9054,
+   8.30369
+  ],
+  "z_route": [
+   52.90453502343449,
+   8.303799206874883
+  ],
+  "rel": 1.628023672471678e-05,
+  "tuner": false,
+  "reduced": false,
+  "widest": 68,
+  "s": 0.6
+ },
+ {
+  "design": "beams.phased_driver_yagi",
+  "dialect": "nec42",
+  "binary": "launcher",
+  "z_deck": [
+   50.5686,
+   11.347
+  ],
+  "z_route": [
+   50.56779484001845,
+   11.34673588322509
+  ],
+  "rel": 1.635059265784987e-05,
+  "tuner": false,
+  "reduced": false,
+  "widest": 68,
+  "s": 0.5
+ },
+ {
+  "design": "beams.yagi_endport",
+  "dialect": "nec2",
+  "binary": "nec2c",
+  "refused": "ValueError: this design uses PortAtEnd (a junction-node port), which NEC-2 cannot represent \u2014 run it on the momwire engine (issue #579)"
+ },
+ {
+  "design": "beams.yagi_endport",
+  "dialect": "nec42",
+  "binary": "licensed",
+  "refused": "ValueError: this design uses PortAtEnd (a junction-node port), which NEC-4.2 cannot represent \u2014 run it on the momwire engine (issue #579)"
+ },
+ {
+  "design": "beams.yagi_endport",
+  "dialect": "nec42",
+  "binary": "launcher",
+  "refused": "ValueError: this design uses PortAtEnd (a junction-node port), which NEC-4.2 cannot represent \u2014 run it on the momwire engine (issue #579)"
+ },
+ {
+  "design": "broadband.g5rv",
+  "dialect": "nec2",
+  "binary": "nec2c",
+  "z_deck": [
+   113.74,
+   -56.849
+  ],
+  "z_route": [
+   113.73620091034337,
+   -56.84937688773432
+  ],
+  "rel": 3.0024863288853702e-05,
+  "tuner": false,
+  "reduced": false,
+  "widest": 78,
+  "s": 0.2
+ },
+ {
+  "design": "broadband.g5rv",
+  "dialect": "nec42",
+  "binary": "licensed",
+  "z_deck": [
+   113.67,
+   -56.8456
+  ],
+  "z_route": [
+   113.6694078499558,
+   -56.8452580354244
+  ],
+  "rel": 5.380391776227435e-06,
+  "tuner": false,
+  "reduced": false,
+  "widest": 88,
+  "s": 0.4
+ },
+ {
+  "design": "broadband.g5rv",
+  "dialect": "nec42",
+  "binary": "launcher",
+  "z_deck": [
+   115.194,
+   -55.8442
+  ],
+  "z_route": [
+   115.19585498689418,
+   -55.87532772287931
+  ],
+  "rel": 0.00024355628931672612,
+  "tuner": false,
+  "reduced": false,
+  "widest": 88,
+  "s": 0.3
+ },
+ {
+  "design": "broadband.lpda",
+  "dialect": "nec2",
+  "binary": "nec2c",
+  "z_deck": [
+   52.209,
+   6.7797
+  ],
+  "z_route": [
+   52.209487257100946,
+   6.7800567895376505
+  ],
+  "rel": 1.1470908817600811e-05,
+  "tuner": false,
+  "reduced": false,
+  "widest": 68,
+  "s": 6.4
+ },
+ {
+  "design": "broadband.lpda",
+  "dialect": "nec42",
+  "binary": "licensed",
+  "z_deck": [
+   52.176,
+   6.67064
+  ],
+  "z_route": [
+   52.174741714925915,
+   6.669662561758206
+  ],
+  "rel": 3.029163789707956e-05,
+  "tuner": false,
+  "reduced": false,
+  "widest": 68,
+  "s": 8.8
+ },
+ {
+  "design": "broadband.lpda",
+  "dialect": "nec42",
+  "binary": "launcher",
+  "z_deck": [
+   52.082,
+   7.83099
+  ],
+  "z_route": [
+   52.09199330212677,
+   7.826999997913314
+  ],
+  "rel": 0.00020427236417535686,
+  "tuner": false,
+  "reduced": false,
+  "widest": 68,
+  "s": 13.2
+ },
+ {
+  "design": "dipoles.folded_invvee_balun",
+  "dialect": "nec2",
+  "binary": "nec2c",
+  "z_deck": [
+   48.02,
+   -0.22573
+  ],
+  "z_route": [
+   48.02015678364047,
+   -0.2258245428897632
+  ],
+  "rel": 3.8125906824058563e-06,
+  "tuner": false,
+  "reduced": false,
+  "widest": 80,
+  "s": 0.1
+ },
+ {
+  "design": "dipoles.folded_invvee_balun",
+  "dialect": "nec42",
+  "binary": "licensed",
+  "z_deck": [
+   47.7362,
+   -0.311457
+  ],
+  "z_route": [
+   47.73624102075907,
+   -0.3114038658218465
+  ],
+  "rel": 1.4061621890310604e-06,
+  "tuner": false,
+  "reduced": false,
+  "widest": 120,
+  "s": 0.2
+ },
+ {
+  "design": "dipoles.folded_invvee_balun",
+  "dialect": "nec42",
+  "binary": "launcher",
+  "z_deck": [
+   47.4514,
+   -0.558862
+  ],
+  "z_route": [
+   47.46179262467699,
+   -0.5591217088093674
+  ],
+  "rel": 0.00021902139238779423,
+  "tuner": false,
+  "reduced": false,
+  "widest": 120,
+  "s": 0.2
+ },
+ {
+  "design": "dipoles.invvee_coax_station",
+  "dialect": "nec2",
+  "binary": "nec2c",
+  "z_deck": [
+   43.298,
+   -6.2517
+  ],
+  "z_route": [
+   43.29845773637936,
+   -6.2513655365171665
+  ],
+  "rel": 1.2958739127079091e-05,
+  "tuner": false,
+  "reduced": false,
+  "widest": 80,
+  "s": 0.2
+ },
+ {
+  "design": "dipoles.invvee_coax_station",
+  "dialect": "nec42",
+  "binary": "licensed",
+  "z_deck": [
+   43.3962,
+   -6.27211
+  ],
+  "z_route": [
+   43.39606450711871,
+   -6.272278925475144
+  ],
+  "rel": 4.938776062287763e-06,
+  "tuner": false,
+  "reduced": false,
+  "widest": 120,
+  "s": 0.3
+ },
+ {
+  "design": "dipoles.invvee_coax_station",
+  "dialect": "nec42",
+  "binary": "launcher",
+  "z_deck": [
+   43.4619,
+   -6.43957
+  ],
+  "z_route": [
+   43.46209048325369,
+   -6.439158027549854
+  ],
+  "rel": 1.0330315792327807e-05,
+  "tuner": false,
+  "reduced": false,
+  "widest": 120,
+  "s": 0.2
+ },
+ {
+  "design": "dipoles.invvee_endport",
+  "dialect": "nec2",
+  "binary": "nec2c",
+  "refused": "ValueError: this design uses PortAtEnd (a junction-node port), which NEC-2 cannot represent \u2014 run it on the momwire engine (issue #579)"
+ },
+ {
+  "design": "dipoles.invvee_endport",
+  "dialect": "nec42",
+  "binary": "licensed",
+  "refused": "ValueError: this design uses PortAtEnd (a junction-node port), which NEC-4.2 cannot represent \u2014 run it on the momwire engine (issue #579)"
+ },
+ {
+  "design": "dipoles.invvee_endport",
+  "dialect": "nec42",
+  "binary": "launcher",
+  "refused": "ValueError: this design uses PortAtEnd (a junction-node port), which NEC-4.2 cannot represent \u2014 run it on the momwire engine (issue #579)"
+ },
+ {
+  "design": "loops.skyloop_lmatch",
+  "dialect": "nec2",
+  "binary": "nec2c",
+  "z_deck": [
+   49.571,
+   0.23717
+  ],
+  "z_route": [
+   49.570810176476556,
+   0.2377484238069738
+  ],
+  "rel": 1.228077680308471e-05,
+  "tuner": false,
+  "reduced": false,
+  "widest": 80,
+  "s": 0.2
+ },
+ {
+  "design": "loops.skyloop_lmatch",
+  "dialect": "nec42",
+  "binary": "licensed",
+  "z_deck": [
+   49.5197,
+   0.192683
+  ],
+  "z_route": [
+   49.51978157883907,
+   0.19255505948304613
+  ],
+  "rel": 3.0641306557869977e-06,
+  "tuner": false,
+  "reduced": false,
+  "widest": 120,
+  "s": 0.3
+ },
+ {
+  "design": "loops.skyloop_lmatch",
+  "dialect": "nec42",
+  "binary": "launcher",
+  "z_deck": [
+   47.1598,
+   -6.23006
+  ],
+  "z_route": [
+   47.15959541420487,
+   -6.230112675598542
+  ],
+  "rel": 4.441060349914781e-06,
+  "tuner": false,
+  "reduced": false,
+  "widest": 120,
+  "s": 0.3
+ },
+ {
+  "design": "multiband.hexbeam_5band",
+  "dialect": "nec2",
+  "binary": "nec2c",
+  "z_deck": [
+   89.069,
+   18.66
+  ],
+  "z_route": [
+   89.07030249014002,
+   18.661198973283536
+  ],
+  "rel": 1.9453126498774002e-05,
+  "tuner": false,
+  "reduced": false,
+  "widest": 68,
+  "s": 1.9
+ },
+ {
+  "design": "multiband.hexbeam_5band",
+  "dialect": "nec42",
+  "binary": "licensed",
+  "z_deck": [
+   89.0705,
+   18.6596
+  ],
+  "z_route": [
+   89.06844746409249,
+   18.65886388286924
+  ],
+  "rel": 2.3961527721521128e-05,
+  "tuner": false,
+  "reduced": false,
+  "widest": 68,
+  "s": 6.8
+ },
+ {
+  "design": "multiband.hexbeam_5band",
+  "dialect": "nec42",
+  "binary": "launcher",
+  "z_deck": [
+   98.0576,
+   16.7328
+  ],
+  "z_route": [
+   98.06114799709252,
+   16.72569793782602
+  ],
+  "rel": 7.980703853802808e-05,
+  "tuner": false,
+  "reduced": false,
+  "widest": 68,
+  "s": 3.8
+ },
+ {
+  "design": "verticals.challenger",
+  "dialect": "nec2",
+  "binary": "nec2c",
+  "z_deck": [
+   34.111,
+   12.615
+  ],
+  "z_route": [
+   34.110899499770426,
+   12.614823403886325
+  ],
+  "rel": 5.58695748018535e-06,
+  "tuner": false,
+  "reduced": false,
+  "widest": 80,
+  "s": 0.1
+ },
+ {
+  "design": "verticals.challenger",
+  "dialect": "nec42",
+  "binary": "licensed",
+  "z_deck": [
+   34.3783,
+   12.3963
+  ],
+  "z_route": [
+   34.37840548200158,
+   12.396414556260037
+  ],
+  "rel": 4.261110456915195e-06,
+  "tuner": false,
+  "reduced": false,
+  "widest": 89,
+  "s": 0.2
+ },
+ {
+  "design": "verticals.challenger",
+  "dialect": "nec42",
+  "binary": "launcher",
+  "z_deck": [
+   39.7658,
+   15.9181
+  ],
+  "z_route": [
+   39.75771090200995,
+   15.926403727852627
+  ],
+  "rel": 0.00027066855086747664,
+  "tuner": false,
+  "reduced": false,
+  "widest": 89,
+  "s": 0.7
+ },
+ {
+  "design": "verticals.dominator",
+  "dialect": "nec2",
+  "binary": "nec2c",
+  "z_deck": [
+   25.521,
+   1.9144
+  ],
+  "z_route": [
+   25.520469660529642,
+   1.914373232186507
+  ],
+  "rel": 2.0749102309953597e-05,
+  "tuner": false,
+  "reduced": false,
+  "widest": 80,
+  "s": 0.1
+ },
+ {
+  "design": "verticals.dominator",
+  "dialect": "nec42",
+  "binary": "licensed",
+  "z_deck": [
+   25.6417,
+   2.01834
+  ],
+  "z_route": [
+   25.641801591047752,
+   2.0183211786306114
+  ],
+  "rel": 4.016926567642378e-06,
+  "tuner": false,
+  "reduced": false,
+  "widest": 88,
+  "s": 0.2
+ },
+ {
+  "design": "verticals.dominator",
+  "dialect": "nec42",
+  "binary": "launcher",
+  "z_deck": [
+   28.6071,
+   4.23795
+  ],
+  "z_route": [
+   28.57850343055459,
+   4.33138939078546
+  ],
+  "rel": 0.003380653469198919,
+  "tuner": false,
+  "reduced": false,
+  "widest": 88,
+  "s": 0.1
+ },
+ {
+  "design": "verticals.inverted_l_tmatch",
+  "dialect": "nec2",
+  "binary": "nec2c",
+  "z_deck": [
+   41.855,
+   -12.778
+  ],
+  "z_route": [
+   41.854441660874514,
+   -12.78040983223321
+  ],
+  "rel": 5.652517868318421e-05,
+  "tuner": false,
+  "reduced": false,
+  "widest": 80,
+  "s": 0.2
+ },
+ {
+  "design": "verticals.inverted_l_tmatch",
+  "dialect": "nec42",
+  "binary": "licensed",
+  "z_deck": [
+   47.0004,
+   -1.16474
+  ],
+  "z_route": [
+   47.00116421800507,
+   -1.1631367921741054
+  ],
+  "rel": 3.777550236678835e-05,
+  "tuner": false,
+  "reduced": false,
+  "widest": 97,
+  "s": 0.3
+ },
+ {
+  "design": "verticals.inverted_l_tmatch",
+  "dialect": "nec42",
+  "binary": "launcher",
+  "z_deck": [
+   49.121,
+   2.30124
+  ],
+  "z_route": [
+   49.120748722103784,
+   2.3003153982842495
+  ],
+  "rel": 1.9484421354941838e-05,
+  "tuner": false,
+  "reduced": false,
+  "widest": 97,
+  "s": 1.0
+ },
+ {
+  "design": "verticals.rectangle",
+  "dialect": "nec2",
+  "binary": "nec2c",
+  "z_deck": [
+   48.292,
+   6.205
+  ],
+  "z_route": [
+   48.29249999999999,
+   6.205062500000004
+  ],
+  "rel": 1.0349069278865051e-05,
+  "tuner": false,
+  "reduced": false,
+  "widest": 78,
+  "s": 0.1
+ },
+ {
+  "design": "verticals.rectangle",
+  "dialect": "nec42",
+  "binary": "licensed",
+  "z_deck": [
+   48.2235,
+   6.20506
+  ],
+  "z_route": [
+   48.22375000000001,
+   6.205062500000006
+  ],
+  "rel": 5.142034278026327e-06,
+  "tuner": false,
+  "reduced": false,
+  "widest": 88,
+  "s": 0.2
+ },
+ {
+  "design": "verticals.rectangle",
+  "dialect": "nec42",
+  "binary": "launcher",
+  "z_deck": [
+   47.2141,
+   7.67093
+  ],
+  "z_route": [
+   47.21312499999999,
+   7.673125000000003
+  ],
+  "rel": 5.021266351371539e-05,
+  "tuner": false,
+  "reduced": false,
+  "widest": 88,
+  "s": 0.1
+ },
+ {
+  "design": "verticals.stub_matched_vertical",
+  "dialect": "nec2",
+  "binary": "nec2c",
+  "z_deck": [
+   43.402,
+   13.873
+  ],
+  "z_route": [
+   43.401932846382365,
+   13.872480180189369
+  ],
+  "rel": 1.150310523150325e-05,
+  "tuner": false,
+  "reduced": true,
+  "widest": 80,
+  "s": 0.1
+ },
+ {
+  "design": "verticals.stub_matched_vertical",
+  "dialect": "nec42",
+  "binary": "licensed",
+  "z_deck": [
+   43.4179,
+   13.0077
+  ],
+  "z_route": [
+   43.417781171828025,
+   13.007778543281715
+  ],
+  "rel": 3.142676618029892e-06,
+  "tuner": false,
+  "reduced": true,
+  "widest": 120,
+  "s": 0.2
+ },
+ {
+  "design": "verticals.stub_matched_vertical",
+  "dialect": "nec42",
+  "binary": "launcher",
+  "z_deck": [
+   42.7052,
+   13.2044
+  ],
+  "z_route": [
+   42.705268324472186,
+   13.20426143595486
+  ],
+  "rel": 3.4562273222048624e-06,
+  "tuner": false,
+  "reduced": true,
+  "widest": 120,
+  "s": 0.1
+ },
+ {
+  "design": "verticals.tri_moxon",
+  "dialect": "nec2",
+  "binary": "nec2c",
+  "z_deck": [
+   54.53,
+   1.7042
+  ],
+  "z_route": [
+   54.52833965567085,
+   1.704125005576875
+  ],
+  "rel": 3.046537074218336e-05,
+  "tuner": false,
+  "reduced": true,
+  "widest": 80,
+  "s": 0.6
+ },
+ {
+  "design": "verticals.tri_moxon",
+  "dialect": "nec42",
+  "binary": "licensed",
+  "z_deck": [
+   54.5535,
+   1.55179
+  ],
+  "z_route": [
+   54.554289336411216,
+   1.551838924459733
+  ],
+  "rel": 1.4490728596104663e-05,
+  "tuner": false,
+  "reduced": true,
+  "widest": 115,
+  "s": 1.1
+ },
+ {
+  "design": "verticals.tri_moxon",
+  "dialect": "nec42",
+  "binary": "launcher",
+  "z_deck": [
+   55.3837,
+   1.63665
+  ],
+  "z_route": [
+   55.38418204549882,
+   1.6368311645840552
+  ],
+  "rel": 9.293985456943423e-06,
+  "tuner": false,
+  "reduced": true,
+  "widest": 115,
+  "s": 1.4
+ },
+ {
+  "design": "wire.beverage",
+  "dialect": "nec2",
+  "binary": "nec2c",
+  "refused": "NotImplementedError: wire 1 dips below z=0: NEC-2 has no below-ground medium and solves a buried conductor as if it were in air \u2014 use the momwire engine, whose buried serve is certified, or NEC-5, whose Sommerfeld path serves it \u2014 download the NEC-5 deck instead, whose ground serves buried conductor"
+ },
+ {
+  "design": "wire.beverage",
+  "dialect": "nec42",
+  "binary": "licensed",
+  "z_deck": [
+   67.0314,
+   -12.231
+  ],
+  "z_route": [
+   67.03291615105681,
+   -12.230144335027354
+  ],
+  "rel": 2.5549672154691808e-05,
+  "tuner": false,
+  "reduced": false,
+  "widest": 88,
+  "s": 1.2
+ },
+ {
+  "design": "wire.beverage",
+  "dialect": "nec42",
+  "binary": "launcher",
+  "error": "NEC2Error: no ANTENNA INPUT PARAMETERS in NEC-2 printout; tail:                                \n                                                                                                       \n\n                      **********************************************************\n\n\n\n\n\n\n ***** NEC E",
+  "s": 0.1
+ },
+ {
+  "design": "wire.doublet_balanced_tuner",
+  "dialect": "nec2",
+  "binary": "nec2c",
+  "z_deck": [
+   53.789,
+   -9.2292
+  ],
+  "z_route": [
+   53.789155497814036,
+   -9.2301819314084
+  ],
+  "rel": 1.821641652327757e-05,
+  "tuner": false,
+  "reduced": true,
+  "widest": 80,
+  "s": 0.1
+ },
+ {
+  "design": "wire.doublet_balanced_tuner",
+  "dialect": "nec42",
+  "binary": "licensed",
+  "z_deck": [
+   54.2678,
+   -8.64708
+  ],
+  "z_route": [
+   54.267625708674885,
+   -8.647179504091017
+  ],
+  "rel": 3.6521734083259273e-06,
+  "tuner": false,
+  "reduced": true,
+  "widest": 120,
+  "s": 0.2
+ },
+ {
+  "design": "wire.doublet_balanced_tuner",
+  "dialect": "nec42",
+  "binary": "launcher",
+  "z_deck": [
+   53.4755,
+   -7.16081
+  ],
+  "z_route": [
+   53.47515439330468,
+   -7.160142585918248
+  ],
+  "rel": 1.3930592485993807e-05,
+  "tuner": false,
+  "reduced": true,
+  "widest": 120,
+  "s": 0.2
+ },
+ {
+  "design": "wire.doublet_ladder_tuner",
+  "dialect": "nec2",
+  "binary": "nec2c",
+  "z_deck": [
+   39.934,
+   -12.879
+  ],
+  "z_route": [
+   39.9356044419536,
+   -12.87730984072655
+  ],
+  "rel": 5.553859344775577e-05,
+  "tuner": false,
+  "reduced": false,
+  "widest": 80,
+  "s": 0.1
+ },
+ {
+  "design": "wire.doublet_ladder_tuner",
+  "dialect": "nec42",
+  "binary": "licensed",
+  "z_deck": [
+   39.9357,
+   -12.8774
+  ],
+  "z_route": [
+   39.9356044419536,
+   -12.87730984072655
+  ],
+  "rel": 3.1309844659222694e-06,
+  "tuner": false,
+  "reduced": false,
+  "widest": 120,
+  "s": 0.2
+ },
+ {
+  "design": "wire.doublet_ladder_tuner",
+  "dialect": "nec42",
+  "binary": "launcher",
+  "z_deck": [
+   50.6139,
+   0.440363
+  ],
+  "z_route": [
+   50.61549894793244,
+   0.4407810429518651
+  ],
+  "rel": 3.2650679053707965e-05,
+  "tuner": false,
+  "reduced": false,
+  "widest": 120,
+  "s": 1.3
+ },
+ {
+  "design": "wire.doublet_remote_tuner",
+  "dialect": "nec2",
+  "binary": "nec2c",
+  "z_deck": [
+   49.108,
+   -0.037273
+  ],
+  "z_route": [
+   49.108267573364614,
+   -0.03787133812936907
+  ],
+  "rel": 1.3346869893158744e-05,
+  "tuner": false,
+  "reduced": true,
+  "widest": 79,
+  "s": 0.9
+ },
+ {
+  "design": "wire.doublet_remote_tuner",
+  "dialect": "nec42",
+  "binary": "licensed",
+  "z_deck": [
+   49.1147,
+   -0.0357023
+  ],
+  "z_route": [
+   49.1148390071243,
+   -0.03719208704372804
+  ],
+  "rel": 3.0464473456466152e-05,
+  "tuner": false,
+  "reduced": true,
+  "widest": 120,
+  "s": 1.3
+ },
+ {
+  "design": "wire.doublet_remote_tuner",
+  "dialect": "nec42",
+  "binary": "launcher",
+  "z_deck": [
+   49.9954,
+   0.0502317
+  ],
+  "z_route": [
+   49.995602178914,
+   0.0496702133682212
+  ],
+  "rel": 1.1936596798757717e-05,
+  "tuner": false,
+  "reduced": true,
+  "widest": 120,
+  "s": 1.1
+ },
+ {
+  "design": "wire.edz",
+  "dialect": "nec2",
+  "binary": "nec2c",
+  "z_deck": [
+   55.014,
+   -4.0743
+  ],
+  "z_route": [
+   55.01410429491554,
+   -4.083603119693803
+  ],
+  "rel": 0.00016865091015655435,
+  "tuner": false,
+  "reduced": false,
+  "widest": 78,
+  "s": 0.2
+ },
+ {
+  "design": "wire.edz",
+  "dialect": "nec42",
+  "binary": "licensed",
+  "z_deck": [
+   55.2531,
+   -3.9347
+  ],
+  "z_route": [
+   55.25174340775345,
+   -3.9313441712384742
+  ],
+  "rel": 6.534690754010568e-05,
+  "tuner": false,
+  "reduced": false,
+  "widest": 88,
+  "s": 0.4
+ },
+ {
+  "design": "wire.edz",
+  "dialect": "nec42",
+  "binary": "launcher",
+  "z_deck": [
+   54.7065,
+   -5.35719
+  ],
+  "z_route": [
+   54.70799037142322,
+   -5.379856151345924
+  ],
+  "rel": 0.0004132130611256025,
+  "tuner": false,
+  "reduced": false,
+  "widest": 88,
+  "s": 0.4
+ },
+ {
+  "design": "wire.efhw_autotransformer",
+  "dialect": "nec2",
+  "binary": "nec2c",
+  "z_deck": [
+   67.51,
+   9.3771
+  ],
+  "z_route": [
+   67.50959010704761,
+   9.375714356076422
+  ],
+  "rel": 2.120086722099171e-05,
+  "tuner": false,
+  "reduced": true,
+  "widest": 80,
+  "s": 1.7
+ },
+ {
+  "design": "wire.efhw_autotransformer",
+  "dialect": "nec42",
+  "binary": "licensed",
+  "z_deck": [
+   67.2713,
+   7.83705
+  ],
+  "z_route": [
+   67.27124832449678,
+   7.835827823986868
+  ],
+  "rel": 1.8061994740716005e-05,
+  "tuner": false,
+  "reduced": true,
+  "widest": 120,
+  "s": 3.1
+ },
+ {
+  "design": "wire.efhw_autotransformer",
+  "dialect": "nec42",
+  "binary": "launcher",
+  "z_deck": [
+   67.2956,
+   0.74961
+  ],
+  "z_route": [
+   67.29862596241766,
+   0.7642451259045152
+  ],
+  "rel": 0.00022205079011917492,
+  "tuner": false,
+  "reduced": true,
+  "widest": 120,
+  "s": 3.0
+ },
+ {
+  "design": "wire.efhw_sloper",
+  "dialect": "nec2",
+  "binary": "nec2c",
+  "z_deck": [
+   52.694,
+   -12.248
+  ],
+  "z_route": [
+   52.694359401104904,
+   -12.247329493036586
+  ],
+  "rel": 1.4062303792613282e-05,
+  "tuner": false,
+  "reduced": false,
+  "widest": 80,
+  "s": 0.1
+ },
+ {
+  "design": "wire.efhw_sloper",
+  "dialect": "nec42",
+  "binary": "licensed",
+  "z_deck": [
+   52.8254,
+   -12.3272
+  ],
+  "z_route": [
+   52.82533739399294,
+   -12.327564068877956
+  ],
+  "rel": 6.810116686958829e-06,
+  "tuner": false,
+  "reduced": false,
+  "widest": 120,
+  "s": 0.2
+ },
+ {
+  "design": "wire.efhw_sloper",
+  "dialect": "nec42",
+  "binary": "launcher",
+  "z_deck": [
+   53.7563,
+   -5.8906
+  ],
+  "z_route": [
+   53.4936024374536,
+   -5.9031576485111446
+  ],
+  "rel": 0.004886764976125896,
+  "tuner": false,
+  "reduced": false,
+  "widest": 120,
+  "s": 0.1
+ },
+ {
+  "design": "wire.expanded_lazy_h",
+  "dialect": "nec2",
+  "binary": "nec2c",
+  "z_deck": [
+   29.428,
+   269.0
+  ],
+  "z_route": [
+   29.429329964502656,
+   269.0052004801337
+  ],
+  "rel": 1.98360909767058e-05,
+  "tuner": false,
+  "reduced": false,
+  "widest": 78,
+  "s": 0.6
+ },
+ {
+  "design": "wire.expanded_lazy_h",
+  "dialect": "nec42",
+  "binary": "licensed",
+  "z_deck": [
+   29.3875,
+   269.055
+  ],
+  "z_route": [
+   29.386862941311804,
+   269.0553955125606
+  ],
+  "rel": 2.770493565953118e-06,
+  "tuner": false,
+  "reduced": false,
+  "widest": 88,
+  "s": 1.9
+ },
+ {
+  "design": "wire.expanded_lazy_h",
+  "dialect": "nec42",
+  "binary": "launcher",
+  "z_deck": [
+   28.9662,
+   268.036
+  ],
+  "z_route": [
+   28.966034414399047,
+   268.0133988788171
+  ],
+  "rel": 8.38423461020104e-05,
+  "tuner": false,
+  "reduced": false,
+  "widest": 88,
+  "s": 1.2
+ },
+ {
+  "design": "wire.sterba_bl",
+  "dialect": "nec2",
+  "binary": "nec2c",
+  "refused": "ValueError: this design uses PortAtEnd (a junction-node port), which NEC-2 cannot represent \u2014 run it on the momwire engine (issue #579)"
+ },
+ {
+  "design": "wire.sterba_bl",
+  "dialect": "nec42",
+  "binary": "licensed",
+  "refused": "ValueError: this design uses PortAtEnd (a junction-node port), which NEC-4.2 cannot represent \u2014 run it on the momwire engine (issue #579)"
+ },
+ {
+  "design": "wire.sterba_bl",
+  "dialect": "nec42",
+  "binary": "launcher",
+  "refused": "ValueError: this design uses PortAtEnd (a junction-node port), which NEC-4.2 cannot represent \u2014 run it on the momwire engine (issue #579)"
+ },
+ {
+  "design": "wire.sterba_tl",
+  "dialect": "nec2",
+  "binary": "nec2c",
+  "refused": "NotImplementedError: a NEC-2 deck of antennaknobs.designs.wire.sterba_tl.Builder cannot carry its network: port 'feed' is distributed (a finite-gap port spanning its whole named wire), and a NEC-2 network card ends on ONE segment: no TL or NT spells a port spread over a wire"
+ },
+ {
+  "design": "wire.sterba_tl",
+  "dialect": "nec42",
+  "binary": "licensed",
+  "refused": "NotImplementedError: a NEC-4.2 deck of antennaknobs.designs.wire.sterba_tl.Builder cannot carry its network: port 'feed' is distributed (a finite-gap port spanning its whole named wire), and a NEC-4.2 network card ends on ONE segment: no TL or NT spells a port spread over a wire"
+ },
+ {
+  "design": "wire.sterba_tl",
+  "dialect": "nec42",
+  "binary": "launcher",
+  "refused": "NotImplementedError: a NEC-4.2 deck of antennaknobs.designs.wire.sterba_tl.Builder cannot carry its network: port 'feed' is distributed (a finite-gap port spanning its whole named wire), and a NEC-4.2 network card ends on ONE segment: no TL or NT spells a port spread over a wire"
+ },
+ {
+  "design": "wire.zepp",
+  "dialect": "nec2",
+  "binary": "nec2c",
+  "refused": "NotImplementedError: a NEC-2 deck of antennaknobs.designs.wire.zepp.Builder cannot carry its network: port 'ant' is distributed (a finite-gap port spanning its whole named wire), and a NEC-2 network card ends on ONE segment: no TL or NT spells a port spread over a wire"
+ },
+ {
+  "design": "wire.zepp",
+  "dialect": "nec42",
+  "binary": "licensed",
+  "refused": "NotImplementedError: a NEC-4.2 deck of antennaknobs.designs.wire.zepp.Builder cannot carry its network: port 'ant' is distributed (a finite-gap port spanning its whole named wire), and a NEC-4.2 network card ends on ONE segment: no TL or NT spells a port spread over a wire"
+ },
+ {
+  "design": "wire.zepp",
+  "dialect": "nec42",
+  "binary": "launcher",
+  "refused": "NotImplementedError: a NEC-4.2 deck of antennaknobs.designs.wire.zepp.Builder cannot carry its network: port 'ant' is distributed (a finite-gap port spanning its whole named wire), and a NEC-4.2 network card ends on ONE segment: no TL or NT spells a port spread over a wire"
+ }
+]

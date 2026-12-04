@@ -1,0 +1,56 @@
+nec2 before: 123 shapes, 42 refused
+     32  blanket TL / virtual-driver network refusal
+      3  PortAtEnd (free-end port)
+      3  buried wire (NEC-2)
+      2  PortAtVertex (vertex knot)
+      2  graded mesh (NEC-2)
+nec2 after (networks=True): 123 shapes, 12 refused
+      3  PortAtEnd (free-end port)
+      3  buried wire (NEC-2)
+      2  PortAtVertex (vertex knot)
+      2  graded mesh (NEC-2)
+      2  distributed (finite-gap) port
+  nec2: lifted 30, still refused 12, newly refused 0
+    still: cat.beams.yagi_endport: PortAtEnd (free-end port)
+    still: cat.dipoles.invvee_apex: PortAtVertex (vertex knot)
+    still: cat.dipoles.invvee_endport: PortAtEnd (free-end port)
+    still: cat.dipoles.two_wire_doublet: PortAtVertex (vertex knot)
+    still: cat.specialty.buried_dipole: buried wire (NEC-2)
+    still: cat.verticals.buried_radial_vertical: graded mesh (NEC-2)
+    still: cat.verticals.elevated_buried_counterpoise: graded mesh (NEC-2)
+    still: cat.wire.beverage: buried wire (NEC-2)
+    still: cat.wire.sterba_bl: PortAtEnd (free-end port)
+    still: cat.wire.sterba_tl: distributed (finite-gap) port
+    still: cat.wire.zepp: distributed (finite-gap) port
+    still: inv.buried_radial_vertical: buried wire (NEC-2)
+nec42 before: 123 shapes, 38 refused
+     33  blanket TL / virtual-driver network refusal
+      3  PortAtEnd (free-end port)
+      2  PortAtVertex (vertex knot)
+nec42 after (networks=True): 123 shapes, 8 refused
+      3  PortAtEnd (free-end port)
+      2  PortAtVertex (vertex knot)
+      2  distributed (finite-gap) port
+      1  MININEC-type ground (NEC-4.2)
+  nec42: lifted 30, still refused 8, newly refused 0
+    still: cat.beams.yagi_endport: PortAtEnd (free-end port)
+    still: cat.dipoles.invvee_apex: PortAtVertex (vertex knot)
+    still: cat.dipoles.invvee_endport: PortAtEnd (free-end port)
+    still: cat.dipoles.two_wire_doublet: PortAtVertex (vertex knot)
+    still: cat.wire.sterba_bl: PortAtEnd (free-end port)
+    still: cat.wire.sterba_tl: distributed (finite-gap) port
+    still: cat.wire.zepp: distributed (finite-gap) port
+    still: inv.virtual_feed_tl_stub: MININEC-type ground (NEC-4.2)
+nec5 before: 123 shapes, 36 refused
+     31  blanket TL / virtual-driver network refusal
+      3  distributed (finite-gap) port
+      2  PortAtEnd (free-end port)
+nec5 after (networks=True): 123 shapes, 5 refused
+      3  distributed (finite-gap) port
+      2  PortAtEnd (free-end port)
+  nec5: lifted 31, still refused 5, newly refused 0
+    still: cat.beams.yagi_endport: PortAtEnd (free-end port)
+    still: cat.dipoles.invvee_endport: PortAtEnd (free-end port)
+    still: cat.wire.sterba_bl: distributed (finite-gap) port
+    still: cat.wire.sterba_tl: distributed (finite-gap) port
+    still: cat.wire.zepp: distributed (finite-gap) port
