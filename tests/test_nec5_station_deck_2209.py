@@ -374,7 +374,10 @@ def test_a_sweep_is_refused_by_name():
         station_deck(_station(), freq=[7.0, 7.1])
 
 
-def test_a_current_source_is_refused_by_name():
+def test_a_current_source_is_written_as_ex_4_on_its_knot():
+    """Refused until AK#2403 stage 3b; NEC-5's own current source now drives
+    the generator's pinned phantom knot
+    (`tests/test_deck_current_source_2403.py` holds the answers)."""
     deck = parse_nec(DIPOLE, network=True)
     ant = deck.network()
     (feed,) = ant.ports
@@ -383,8 +386,10 @@ def test_a_current_source_is_refused_by_name():
         branches=[N.TwoPort("rig", feed, r=10.0)],
         sources=[N.DrivenCurrent(port="rig")],
     )
-    with pytest.raises(StationDeckRefusal, match="current source on 'rig'"):
-        station_deck(_builder(deck.wire_tuples(specs=True), net))
+    sd = station_deck(_builder(deck.wire_tuples(specs=True), net))
+    (ex,) = [ln for ln in sd.text.splitlines() if ln.startswith("EX ")]
+    assert ex.split()[1] == "4"
+    assert sd.z_cards == pytest.approx(sd.z_composite, rel=1e-9)
 
 
 # --- a design that reads its files from beside itself ---------------------------
