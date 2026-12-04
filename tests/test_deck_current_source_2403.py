@@ -547,7 +547,7 @@ def test_the_shipped_current_source_deck_on_nec2c_and_the_licensed_binaries(
 
 
 @pytest.mark.parametrize("dialect", DIALECTS)
-@pytest.mark.parametrize("name", [*CURRENT_FIXTURES, "pair"])
+@pytest.mark.parametrize("name", [*CURRENT_FIXTURES, "pair", *SHAPES])
 def test_the_shipped_deck_matches_the_engine_route_on_the_same_binary(name, dialect):
     """The deck against AK's engine route (`NEC2Engine` / `NEC42Engine` /
     `NEC5Engine`, one deck per port) on nec2c and the licensed binaries,
@@ -558,6 +558,9 @@ def test_the_shipped_deck_matches_the_engine_route_on_the_same_binary(name, dial
         pytest.skip(f"no nec2c / licensed {dialect} binary")
     if name == "pair":
         b, shipped_b, ground = _Pair(), _Pair(), SOMMERFELD
+    elif name in SHAPES:
+        b, shipped_b = _builder(SHAPES[name]()), _builder(SHAPES[name]())
+        ground = SOMMERFELD
     else:
         cls = _fixture(name)
         b, shipped_b, ground = cls(), cls(), cls.file_ground
