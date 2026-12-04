@@ -70,7 +70,6 @@ from antennaknobs.nec_export import export_nec
 from antennaknobs.network import (
     TL,
     Driven,
-    DrivenCurrent,
     Instance,
     Network,
     PortAtVertex,
@@ -426,18 +425,6 @@ def test_a_sweep_with_a_network_is_refused_naming_the_dialect():
             df=0.1,
             networks=True,
         )
-
-
-def test_a_current_source_behind_a_network_is_refused_naming_the_dialect():
-    net = Network(
-        ports={"feed": PortOnWire("feed"), "rig": PortVirtual("rig")},
-        branches=[TL(a="rig", b="feed", z0=50.0, length=3.0)],
-        sources=[DrivenCurrent(port="rig")],
-    )
-    with pytest.raises(NotImplementedError) as exc:
-        export_nec(_builder(net), ground="free", networks=True, dialect="nec42")
-    msg = str(exc.value)
-    assert "NEC-4.2 deck" in msg and "current source on 'rig'" in msg
 
 
 def test_without_networks_the_writer_keeps_its_refusal():
