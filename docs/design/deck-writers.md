@@ -327,6 +327,26 @@ before and after (123 shapes, Sommerfeld):
 
 Every remaining refusal names the construct and the dialect.
 
+**The measurement is a solve, and it takes the solve gate.** Writing a
+network measures the antenna with one momwire bs2 solve. `/export_nec`
+runs it through `server._gated_deck_write`: the cost model's admission
+(hosted, over the size cap the download is a 413 that says a solve was
+needed and why it was refused), the session's lane (kind `deck_export`), and
+for an opened deck or a block program the deck slot and its solve budget.
+The solve carries the turn's CancelToken, so the budget's watchdog and a
+disconnect stop it mid-solve. On the hosted server a writer called without
+that token refuses before solving (`require_gate`,
+`nec5_station.UNGATED_SOLVE_REFUSAL`), so a caller that writes a network
+deck elsewhere (Files › Source for an `.ez`, stage 4) must go through
+`_gated_deck_write` or it gets that refusal. Locally nothing is refused; the
+download takes the lane, and measured, the solve costs 0.05 to 0.16 s on the
+catalog's network designs at their default mesh.
+
+**Follow-up (out of scope).** A self-tuning tuner in a download is tuned on
+momwire bs2, the measuring engine, not on the engine slot the user is
+viewing, so its tuned parts can differ slightly from that slot's own answer.
+Passing the slot's engine to the writer is an adapter change.
+
 ## Stage 4 (2026-12-04): Files › Source for an `.ez` is AK's export deck
 
 The **Files › Source, `.ez`** row above is the stage 1 record. Since stage 4,
