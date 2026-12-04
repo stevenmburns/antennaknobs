@@ -31,7 +31,7 @@ WRITER_MODULES = {
     "engines/nec5.py": "NEC-5 deck (NEC5Engine.deck)",
     "engines/nec2.py": "the RP card spliced into export_nec's deck (pattern runs)",
     "nec5_station.py": "NEC-5 station deck, networks spelled (station_deck)",
-    "ez_import.py": "the .ez listing (EzImport.nec_text), shown as Files > Source",
+    "ez_import.py": "the .ez reading's internal deck (EzImport.nec_text); no surface",
     "maa_import.py": "the .maa reading's internal deck (MaaImport.nec_text)",
     "simnec_export.py": "the NEC block inside a .ssn (export_ssn)",
     "simnec_import.py": "the .ssn reading's internal deck (_deck_text)",
@@ -92,8 +92,7 @@ _WRITER_SYMBOLS = {
     "export_ssn",
     "station_deck",
     "nec_text",
-    "ez_source_view",
-    "_source_text",
+    "_ez_source",
 }
 
 
@@ -171,23 +170,41 @@ def test_export_nec_offers_exactly_three_dialects_through_the_adapter_writers():
     assert "networks=" not in adapter[start : end if end != -1 else None]
 
 
-# --- Files > Source for an .ez is the importer's listing, today -------------------
+# --- Files > Source for an .ez is AK's export deck (stage 4) ----------------------
 
 
-def test_files_source_for_an_ez_serves_the_importers_listing():
-    """Stage 4 swaps this for AK's labelled export deck; until then the
-    Source tab shows `EzImport.nec_text` verbatim."""
+def test_files_source_for_an_ez_is_the_export_deck_never_the_listing():
+    """Stage 4: the Source tab shows the export deck of the file's dialect
+    through the same adapter writers `/export_nec` calls, labelled as AK's,
+    and no route reaches the importer's internal text. The behaviour is
+    pinned in tests/test_files_source_ez_2403.py."""
     import antennaknobs.web.server as server
-    from antennaknobs.ez_import import read_ez
-    from tests.test_ez_import_1958 import DIPOLE, ez_file
+    from antennaknobs import ez_import
 
-    raw = ez_file(DIPOLE)
-    assert server._SOURCE_LANGUAGE[".ez"] == "nec"
-    shown = server._source_text("m.ez", raw.decode("latin-1"))
-    assert shown == read_ez(raw, name="m.ez").nec_text
-    # The other design files are their own text.
-    for name in ("m.nec", "m.py", "m.ssn", "m.maa"):
-        assert server._source_text(name, "CM x\nEN\n") == "CM x\nEN\n"
+    assert ".ez" not in server._SOURCE_LANGUAGE
+    assert not hasattr(ez_import, "ez_source_view")
+    assert not hasattr(server, "_source_text")
+    src = (SRC / "web" / "server.py").read_text(encoding="utf-8")
+    (fn,) = [
+        n
+        for n in ast.parse(src).body
+        if isinstance(n, ast.FunctionDef) and n.name == "_ez_source"
+    ]
+    # The names its code uses (its docstring may mention the listing).
+    used = {x.id for x in ast.walk(fn) if isinstance(x, ast.Name)} | {
+        x.attr for x in ast.walk(fn) if isinstance(x, ast.Attribute)
+    }
+    assert "_deck_writers" in used
+    assert not used & {"nec_text", "read_ez", "ez_import"}
+    assert (
+        set(server._DECK_WORDS)
+        == set(server._DECK_SUFFIX)
+        == {
+            "nec2",
+            "nec4",
+            "nec5",
+        }
+    )
 
 
 # --- the CLI -----------------------------------------------------------------------
@@ -252,7 +269,7 @@ def test_the_writer_entry_points_the_doc_lists_exist():
         (nec5, "_num"),  # one line: deck_numbers.field(style="E")
         (deck_numbers, "field"),
         (ez_import, "_fmt"),
-        (ez_import, "ez_source_view"),
+        (ez_import, "export_dialect"),
         (maa_import, "_fmt"),
         (simnec_export, "export_ssn"),
         (simnec_import, "_deck_text"),

@@ -1317,9 +1317,12 @@ def test_an_ez_opens_solves_and_shows_its_cards_through_the_routes(monkeypatch):
             out = json.loads(ws.receive_text())
         assert "error" not in out, out
         assert 60 < out["z_in_re"] < 90
+        # The Source tab shows AK's export deck in the file's dialect, labelled
+        # as AK's (AK#2403 stage 4; tests/test_files_source_ez_2403.py).
         src = client.post("/design_source", json={"geometry": key}).json()
-        assert src["language"] == "nec" and src["text"].startswith("CM hosted dipole")
-        # Opened in a chosen reading, the Source tab shows that reading's cards.
+        assert src["language"] == "nec" and src["filename"] == "dp.nec"
+        assert src["note"].startswith("AK's NEC-2 deck for dp.ez")
+        # Opened in a chosen reading, the Source tab shows that dialect's deck.
         raw5 = ez_file(
             DIPOLE,
             title="read as nec5",
@@ -1331,7 +1334,12 @@ def test_an_ez_opens_solves_and_shows_its_cards_through_the_routes(monkeypatch):
         )
         assert r5.status_code == 200, r5.text
         src5 = client.post("/design_source", json={"geometry": r5.json()["key"]}).json()
-        assert "LD 4 1 -1 0 " in src5["text"]
+        assert src5["filename"] == "dp5.nec5.nec" and "\nXQ 0\n" in src5["text"]
+        # The file's 5-ohm load, in the NEC-5 writer's spelling.
+        assert any(
+            ln.startswith("LD ") and " 5.000000E+00 " in ln
+            for ln in src5["text"].splitlines()
+        )
         bad = client.post(
             "/deck",
             json={

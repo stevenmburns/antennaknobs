@@ -4439,7 +4439,7 @@ async def export_nec_endpoint(req: dict):
     geometry = req.get("geometry", next(iter(EXAMPLES)))
     ex = example_for(geometry)
     dialect = req.get("dialect") or "nec2"
-    writers = {"nec2": ex.nec_export, "nec5": ex.nec5_export, "nec4": ex.nec4_export}
+    writers = _deck_writers(ex)
     if dialect not in writers:
         raise HTTPException(
             status_code=422,
@@ -4457,9 +4457,7 @@ async def export_nec_endpoint(req: dict):
         # ValueError: request validation (bad freq / radius / n_per_wire) —
         # a clean 422 rather than a 500 (issue #347).
         raise HTTPException(status_code=422, detail=str(e)) from e
-    # Distinct names so the downloads never overwrite each other in a
-    # browser's download folder.
-    suffix = {"nec2": ".nec", "nec5": ".nec5.nec", "nec4": ".nec4.nec"}[dialect]
+    suffix = _DECK_SUFFIX[dialect]
     filename = f"{ex.name.replace('.', '_')}{suffix}"
     return Response(
         content=deck,
@@ -4561,22 +4559,82 @@ _SOURCE_LANGUAGE = {
     ".nec": "nec",
     ".ssn": "ssn",
     ".maa": "maa",
-    # An .ez is binary; the view shows the NEC cards it was read into.
-    ".ez": "nec",
 }
 
+# The deck dialects `/export_nec` writes, as a label spells each, and the
+# suffix its download is saved under (distinct names, so the downloads never
+# overwrite each other in a browser's download folder).
+_DECK_WORDS = {"nec2": "NEC-2", "nec4": "NEC-4.2", "nec5": "NEC-5"}
+# The gear menu's item for each ("Download NEC-4 .nec").
+_DECK_MENU = {"nec2": "NEC-2", "nec4": "NEC-4", "nec5": "NEC-5"}
+_DECK_SUFFIX = {"nec2": ".nec", "nec5": ".nec5.nec", "nec4": ".nec4.nec"}
 
-def _source_text(name: str, text: str, reading: str | None = None) -> str:
-    """What the Source tab shows for a design file's text: the text, or for
-    a binary EZNEC .ez (AK#1958) the NEC cards it was read into, in the
-    reading it was opened with."""
-    if Path(name).suffix.lower() != ".ez":
-        return text
-    from antennaknobs.ez_import import ez_source_view
 
-    return ez_source_view(
-        text.encode("latin-1", errors="replace"), Path(name).name, reading
+def _deck_writers(ex) -> dict:
+    """The adapter's deck writer for each `/export_nec` dialect (None where
+    the design offers none)."""
+    writers = {"nec2": ex.nec_export, "nec5": ex.nec5_export, "nec4": ex.nec4_export}
+    return writers
+
+
+def _file_settings_request(ex, geometry: str) -> dict:
+    """A request at the design file's own settings: its frequency (the
+    builder's default) and the ground it seeds the app with (AK#1432), no
+    knob moved. What a deck written for the FILE, not for the screen, is
+    written from."""
+    req: dict = {"geometry": geometry}
+    seed = ex.ground_seed
+    if seed and seed != "free":
+        req["ground"] = True
+        req["ground_model"] = seed
+        if ex.ground_medium:
+            req["soil"] = dict(ex.ground_medium)
+    return req
+
+
+def _ez_source(ex, geometry: str, name: str) -> dict:
+    """Files › Source for an EZNEC ``.ez`` (AK#2403 stage 4): AK's export
+    deck in the file's dialect, at the file's frequency and ground, labelled
+    as AK's; or that writer's refusal, by name. The ``.ez`` is binary, and the
+    importer's internal card text is not a deck (`EzImport.nec_text`), so
+    neither is shown. The deck is the one the gear menu's download of that
+    dialect writes for these settings: one writer per dialect."""
+    cls = getattr(ex, "builder_cls", None)
+    dialect = getattr(cls, "file_ez_dialect", None) or "nec2"
+    reading = getattr(cls, "file_ez_reading", None)
+    word = _DECK_WORDS[dialect]
+    shown = Path(name).name
+    why = (
+        f"opened in the {word} reading"
+        if reading is not None
+        else "the file's engine setting"
     )
+    writer = _deck_writers(ex)[dialect]
+    try:
+        if writer is None:
+            raise NotImplementedError(f"{word} export unavailable for this design.")
+        text = writer(_file_settings_request(ex, geometry))
+    except (NotImplementedError, ValueError) as e:
+        return {
+            "available": False,
+            "geometry": geometry,
+            "dialect": dialect,
+            "reason": f"AK's {word} deck for {shown} ({why}) cannot be written: {e}",
+        }
+    return {
+        "available": True,
+        "geometry": geometry,
+        "filename": f"{Path(name).stem}{_DECK_SUFFIX[dialect]}",
+        "language": "nec",
+        "text": text,
+        "dialect": dialect,
+        "note": (
+            f"AK's {word} deck for {shown} ({why}), at the file's frequency "
+            f"and ground: what the gear menu's Download {_DECK_MENU[dialect]} "
+            f".nec writes at these settings, meant to run as-is in a {word} "
+            "engine. It is not EZNEC's own export; the .ez itself is binary."
+        ),
+    }
 
 
 @app.post("/design_source")
@@ -4590,6 +4648,10 @@ async def design_source_endpoint(req: dict):
     in the public package. Resolved through the registry only, never from a
     path the client sends, and read, never executed. ``available: false`` for
     a registered design with no file behind it.
+
+    An ``.ez`` is binary: its Source is AK's labelled export deck for it
+    (`_ez_source`, AK#2403 stage 4), with a ``note`` saying what it is, or
+    ``available: false`` with the writer's ``reason``.
     """
     geometry = req.get("geometry", next(iter(EXAMPLES)))
     ex = example_for(geometry)
@@ -4599,17 +4661,14 @@ async def design_source_endpoint(req: dict):
         if held is None:
             return {"available": False, "geometry": geometry}
         name, text = held
+        if Path(name).suffix.lower() == ".ez":
+            return await run_in_threadpool(_ez_source, ex, geometry, name)
         return {
             "available": True,
             "geometry": geometry,
             "filename": name,
             "language": _SOURCE_LANGUAGE.get(Path(name).suffix.lower(), "text"),
-            "text": await run_in_threadpool(
-                _source_text,
-                name,
-                text,
-                getattr(getattr(ex, "builder_cls", None), "file_ez_reading", None),
-            ),
+            "text": text,
         }
     path = None
     if _is_user_geometry({"geometry": geometry}):
@@ -4622,6 +4681,8 @@ async def design_source_endpoint(req: dict):
         path = Path(found) if found else None
     if path is None or not path.is_file():
         return {"available": False, "geometry": geometry}
+    if path.suffix.lower() == ".ez":
+        return await run_in_threadpool(_ez_source, ex, geometry, path.name)
     from antennaknobs.file_designs import read_design_text
 
     text = await run_in_threadpool(read_design_text, path)
@@ -4630,12 +4691,7 @@ async def design_source_endpoint(req: dict):
         "geometry": geometry,
         "filename": path.name,
         "language": _SOURCE_LANGUAGE.get(path.suffix.lower(), "text"),
-        "text": await run_in_threadpool(
-            _source_text,
-            path.name,
-            text,
-            getattr(getattr(ex, "builder_cls", None), "file_ez_reading", None),
-        ),
+        "text": text,
     }
 
 
