@@ -25,10 +25,12 @@ What this refuses, and it is a different list from the NEC-2 writer's:
   two-port as an ``NT`` of its Y at that frequency, virtual nodes as pinned
   phantom knots, and a network some part of which has no card of its own
   (an autotransformer, a floating balun or gap, a balanced line) reduced onto
-  its terminals as ``NT`` cards. ``antennaknobs export --dialect nec5`` asks
-  for it, since it writes one frequency anyway; the app's Download keeps the
-  refusal, since its file is the catalog's. What the station writer cannot
-  spell is refused by name (`StationDeckRefusal`), never by this sentence.
+  its terminals as ``NT`` cards. ``antennaknobs export --dialect nec5`` and
+  the app's Download ask for it (AK#2403: an export carries the whole
+  problem at its one frequency); the catalog corpus keeps the refusal and
+  writes its per-port decks, since its files hold at every frequency. What
+  the station writer cannot spell is refused by name (`StationDeckRefusal`),
+  never by this sentence.
 * **Buried, ground-contact and graded designs** — served here and refused by
   the NEC-2 writer. That asymmetry is the whole point of #1389: the user who
   most needs a deck for `verticals.buried_radial_vertical` was being handed
