@@ -164,11 +164,14 @@ def test_export_nec_offers_exactly_three_dialects_through_the_adapter_writers():
         '"nec4": ex.nec4_export}'
     ) in src
     adapter = (SRC / "web" / "adapter.py").read_text(encoding="utf-8")
-    # Stage 3: every download spells a network at its one frequency.
+    # Stage 3: every download spells a network at its one frequency, and
+    # hosted, its measuring solve runs only under the server's solve gate.
     for writer in ("nec_export", "nec4_export", "nec5_export"):
-        start = adapter.index(f"    def {writer}(req: dict)")
+        start = adapter.index(f"    def {writer}(req: dict, cancel=None)")
         end = adapter.find("\n    def ", start + 1)
-        assert "networks=True" in adapter[start : end if end != -1 else None]
+        body = adapter[start : end if end != -1 else None]
+        assert "networks=True" in body
+        assert "cancel=cancel" in body and "require_gate=_HOSTED" in body
 
 
 # --- Files > Source for an .ez is AK's export deck (stage 4) ----------------------

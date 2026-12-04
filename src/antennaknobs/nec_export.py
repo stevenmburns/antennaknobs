@@ -430,6 +430,8 @@ def export_nec(
     sommerfeld=2,
     near_field=None,
     networks=False,
+    cancel=None,
+    require_gate=False,
 ):
     """Return a NEC2 card deck (str) for ``builder``.
 
@@ -462,6 +464,9 @@ def export_nec(
                pinned phantom wire. What it cannot spell is refused naming
                the element and the dialect. The engines' multiport-Y route
                keeps the refusal, since its decks are per port.
+    cancel, require_gate: the station writer's (`station_deck`): the
+               measuring solve's CancelToken, and whether a solve without
+               one is refused (the hosted server's gate).
 
     The NEC-4.2 dialect is this writer's, not a patch over the NEC-2 deck
     (AK#1803): besides the ground cards above it expands a graded wire into
@@ -540,6 +545,8 @@ def export_nec(
             include_rp=include_rp,
             jacket_pair=jacket_pair,
             near_field=near_field,
+            cancel=cancel,
+            require_gate=require_gate,
         )
     if eng._use_reducer:
         # Worded for BOTH readers (AK#1678). This refuses a single DECK — the

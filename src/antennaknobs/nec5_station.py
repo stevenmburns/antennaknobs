@@ -744,6 +744,8 @@ def station_deck(
     include_rp=False,
     jacket_pair=True,
     near_field=None,
+    cancel=None,
+    require_gate=False,
 ) -> StationDeck:
     """The deck of ``builder``'s antenna and network at ONE frequency (MHz,
     default ``builder.freq``), in ``dialect``, with the per-knot
@@ -764,6 +766,13 @@ def station_deck(
                   (`nec_export`'s writer, with ``sommerfeld``,
                   ``include_rp``, ``jacket_pair`` and ``near_field`` as
                   `export_nec` takes them).
+    cancel      : the momwire CancelToken the default measuring solve runs
+                  under (a server's solve turn and its budget watchdog).
+    require_gate: refuse, before any solve, when the measurement would need
+                  the default solve and no ``cancel`` came with it. The
+                  hosted server sets it, so a caller that did not take the
+                  solve gate (`web/server._gated_deck_write`) never solves
+                  inline (AK#2403).
 
     Raises `StationDeckRefusal` for what no card spells (module docstring),
     by name, and for a phantom knot over `NODE_EFFECT_LIMIT`.
@@ -793,9 +802,7 @@ def station_deck(
         # own antenna Y, as that engine's solve does, and write the parts it
         # tuned to as fixed elements.
         if engine is None:
-            from .cli import make_engine_factory  # noqa: PLC0415 — on use
-
-            engine = make_engine_factory("momwire:bs2", ground)(builder)
+            engine = _measuring_engine(builder, ground, cancel, require_gate)
         red = getattr(engine, "_reducer", None)
         if not hasattr(red, "tuned_network"):
             raise StationDeckRefusal(
@@ -1012,9 +1019,7 @@ def station_deck(
 
     # --- the measurement: the cards as a circuit on the antenna's Y -------
     if engine is None:
-        from .cli import make_engine_factory  # noqa: PLC0415 — on use
-
-        engine = make_engine_factory("momwire:bs2", ground)(builder)
+        engine = _measuring_engine(builder, ground, cancel, require_gate)
     Y, y_names = _solver_y(engine, freq_mhz)
     if sorted(y_names) != sorted(real_nodes):
         missing = set(real_nodes) ^ set(y_names)
@@ -1259,6 +1264,26 @@ def station_deck(
         antenna_ports=tuple(y_names),
         written_effect=written_effect,
     )
+
+
+# Why a gated caller's measurement is refused when it came without its gate.
+UNGATED_SOLVE_REFUSAL = (
+    "writing its network measures the antenna with a momwire bs2 solve, and "
+    "on the hosted server that solve runs only through the solve gate (the "
+    "size cap, the session's lane and the solve budget), which this request "
+    "did not take"
+)
+
+
+def _measuring_engine(builder, ground, cancel, require_gate):
+    """The default measuring engine, momwire's ``bs2`` over ``ground``,
+    carrying ``cancel`` so a solve budget can stop it mid-solve."""
+    if require_gate and cancel is None:
+        raise StationDeckRefusal(UNGATED_SOLVE_REFUSAL)
+    from .cli import make_engine_factory  # noqa: PLC0415 — on use
+
+    factory = make_engine_factory("momwire:bs2", ground)
+    return factory(builder) if cancel is None else factory(builder, cancel=cancel)
 
 
 def _wrapped_comments(lines, columns):

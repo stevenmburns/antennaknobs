@@ -79,6 +79,8 @@ def export_nec5(
     sources=None,
     wire_radius=None,
     networks: bool = False,
+    cancel=None,
+    require_gate: bool = False,
 ) -> str:
     """Return a NEC-5 card deck (str) for ``builder``.
 
@@ -98,6 +100,9 @@ def export_nec5(
                    deck at ``freq`` (`nec5_station.station_deck`) instead of
                    refusing it; what that writer cannot spell still refuses,
                    naming the element and why.
+    cancel, require_gate: the station writer's (`station_deck`): the
+                   measuring solve's CancelToken, and whether a solve without
+                   one is refused (the hosted server's gate).
     """
     freq = float(builder.freq if freq is None else freq)
     eng = NEC5Engine(builder, ground=ground, require_exe=False, wire_radius=wire_radius)
@@ -113,6 +118,8 @@ def export_nec5(
                 header_freq=header_freq,
                 note=note,
                 wire_radius=wire_radius,
+                cancel=cancel,
+                require_gate=require_gate,
             )
         raise NotImplementedError(
             "NEC-5 export of TL/virtual-driver networks (and distributed "
@@ -132,7 +139,18 @@ def export_nec5(
 
 
 def _station_export(
-    builder, *, ground, freq, design, rung, ground_name, header_freq, note, wire_radius
+    builder,
+    *,
+    ground,
+    freq,
+    design,
+    rung,
+    ground_name,
+    header_freq,
+    note,
+    wire_radius,
+    cancel=None,
+    require_gate=False,
 ) -> str:
     """`export_nec5`'s deck for a network on the reduction route: the station
     deck at ``freq``, under the same catalog header. A refusal names the
@@ -149,6 +167,8 @@ def _station_export(
             ground=ground,
             title=design,
             wire_radius=wire_radius,
+            cancel=cancel,
+            require_gate=require_gate,
         )
     except StationDeckRefusal as exc:
         raise NotImplementedError(
