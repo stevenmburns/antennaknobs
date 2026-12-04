@@ -30,6 +30,11 @@ a shunt no other card reaches, on a        a ONE-PORT ``NT`` (Y12 = Y22 = 0)
 driven or virtual node (a shorted stub     to a pinned phantom knot of its own
 at the feed, reduced)
 the generator                              ``EX 0`` on its node's knot
+a current generator (`DrivenCurrent`)      NEC-5 ``EX 4`` on its knot;
+                                           NEC-4.2 ``EX 6`` on its segment;
+                                           NEC-2 a gyrator (`nec_export.
+                                           gyrator_pair`) from a pinned
+                                           phantom segment of its own
 =========================================  ==================================
 
 DIALECTS (AK#2403). One writer per dialect, and the station is spelled
@@ -43,6 +48,18 @@ cards must fit NEC-2's 80 columns and NEC-4.2's 120 (`nec_export.fit_card`),
 which can cost an ``NT`` its last figures: `StationDeck.written_effect`
 measures what that does to Z and adds it to the tolerance. All three
 binaries phase a ``TL`` card at c = 299.8 m·MHz (`NEC_C_LIGHT_MHZ_M`).
+
+CURRENT SOURCES (AK#2403 stage 3b). NEC-5 and NEC-4.2 have one, and EZNEC
+writes it on its pinned virtual segments too: ``EX 4`` / ``EX 6`` on the
+node's knot or segment, a pinned phantom one included. NEC-2 has none, so a
+current source is `export_nec`'s gyrator idiom, `nec_export.gyrator_pair`,
+from a pinned phantom segment of its own onto the node: ``NT`` Y12 = Y21 = j
+and ``EX 0`` of j*I. Its source fixes that segment's voltage, so the forced
+current is exact and the pin moves only the readout: what NEC-2 prints there
+is 1/Z of the node (B = 1 S), plus the pin's 1/R, which the writer records
+as that segment's effect, 1/(R·|Z|). Measured, all three spellings give AK's
+answer on nec2c, the licensed NEC-4.2 and NEC-5, and momwire's launchers
+(`scratch/2403-deck-writers/stage3b/RESULTS.md`).
 
 ONE FREQUENCY. ``NT`` and the λ/4 lines hold only at the frequency they
 were computed for, so the deck has one ``FR`` point and says so in its
@@ -177,7 +194,8 @@ _SELF_CHECK_RTOL = 1e-9
 
 
 class StationDeckRefusal(NotImplementedError):
-    """A station this writer cannot spell faithfully as one NEC-5 deck."""
+    """A station this writer cannot spell faithfully as one deck of its
+    dialect."""
 
 
 class _NoCardSpelling(StationDeckRefusal):
@@ -812,12 +830,6 @@ def station_deck(
             )
         tuned = red.tune()
         net = red.tuned_network()
-    for src in net.sources:
-        if isinstance(src, DrivenCurrent):
-            raise StationDeckRefusal(
-                f"the current source on {src.port!r} is not written into a "
-                "station deck; drive the station with a voltage source"
-            )
     _refuse_ports(net, dialect)
 
     c_light = float(builder.c_light_mhz_m)
@@ -911,6 +923,14 @@ def station_deck(
     touched |= {v for _u, v in cards.nt}
 
     phantoms = [n for n in order if n not in real_nodes] + dummies
+    # NEC-2 has no current-source card: each current source is a gyrator
+    # (`nec_export.gyrator_pair`) from a pinned segment of its own on the
+    # phantom wire, after every circuit node's (AK#2403 stage 3b).
+    gyros = {
+        node: f"{node}#gyrator"
+        for node, src in driven.items()
+        if dialect == "nec2" and isinstance(src, DrivenCurrent)
+    }
     loose = [
         n
         for n in real_nodes
@@ -936,7 +956,7 @@ def station_deck(
         for name in real_nodes:
             addr[name] = (*eng._network_port_loc[name], 0)
         ptag = len(eng.tups) + 1
-        for k, name in enumerate(phantoms, start=1):
+        for k, name in enumerate([*phantoms, *gyros.values()], start=1):
             addr[name] = (ptag, k, 0)
 
     def where(name):
@@ -1071,7 +1091,12 @@ def station_deck(
         return out
 
     branches = circuit(written=False)
-    sources = [Driven(port=n, voltage=s.voltage) for n, s in driven.items()]
+    sources = [
+        DrivenCurrent(port=n, current=s.current)
+        if isinstance(s, DrivenCurrent)
+        else Driven(port=n, voltage=s.voltage)
+        for n, s in driven.items()
+    ]
     z_cards = complex(
         _driven_z(
             _Network(ports=circuit_ports, branches=branches, sources=sources),
@@ -1139,6 +1164,27 @@ def station_deck(
     # residual moves no other node, and its effect is zero exactly.
     for name in dummies:
         knots.append(PhantomKnot(nodes=(name,), segment=addr[name][1], effect=0.0))
+    # A gyrator's phantom segment: its source fixes the voltage there, so the
+    # forced current, and with it every node, is untouched by the pin. What
+    # the pin moves is the READOUT, the admittance NEC-2 prints at the
+    # phantom, B²·Z + 1/R with B = 1 S: read back as Z, that is 1/(R·|Z|).
+    if gyros:
+        z_each = _driven_z(
+            _Network(ports=circuit_ports, branches=branches, sources=sources),
+            Y,
+            y_names,
+            wl,
+            cl_reducer,
+        )
+        z_at = dict(zip(driven, z_each, strict=True))
+        for node, name in gyros.items():
+            knots.append(
+                PhantomKnot(
+                    nodes=(name,),
+                    segment=addr[name][1],
+                    effect=PIN_RESIDUAL_S / abs(complex(z_at[node])),
+                )
+            )
 
     # --- the deck ------------------------------------------------------------
     lam = c_nec / freq_mhz
@@ -1158,11 +1204,11 @@ def station_deck(
         )
         # A NEC-2 port is a segment, so a knot per segment; more than one
         # segment, the importer's rule (`nec_export._gyrator_cards`).
-        nseg = max(2, len(phantoms))
-        pin_segments = range(1, len(phantoms) + 1)
+        nseg = max(2, len(phantoms) + len(gyros))
+        pin_segments = range(1, len(phantoms) + len(gyros) + 1)
     zbase = 10.0 * extent + _PHANTOM_PARK_LAMBDA * lam
     total = _PHANTOM_EXTENT_LAMBDA * lam
-    if not phantoms:
+    if not phantoms and not gyros:
         phantom_gw = []
     elif dialect == "nec5":
         phantom_gw = [
@@ -1185,8 +1231,28 @@ def station_deck(
     excite = []
     for node, src in driven.items():
         tag, seg, end = addr[node]
-        v = complex(src.voltage)
-        excite.append(f"EX 0 {tag} {seg} {end} {_full(v.real)} {_full(v.imag)}")
+        if not isinstance(src, DrivenCurrent):
+            v = complex(src.voltage)
+            excite.append(f"EX 0 {tag} {seg} {end} {_full(v.real)} {_full(v.imag)}")
+        elif dialect == "nec5":
+            # NEC-5's own current source, at the knot (EZNEC writes the same
+            # card on its pinned virtual knots).
+            i = complex(src.current)
+            excite.append(f"EX 4 {tag} {seg} {end} {_full(i.real)} {_full(i.imag)}")
+        elif dialect == "nec42":
+            # NEC-4.2's segment current source, at the segment centre
+            # (`nec_export._ex6_cards`; EZNEC writes it on a pinned virtual
+            # segment too).
+            i = complex(src.current)
+            excite.append(f"EX 6 {tag} {seg} 0 {_full(i.real)} {_full(i.imag)}")
+        else:
+            from .nec_export import gyrator_pair  # noqa: PLC0415 — on use
+
+            nt_card, ex_card = gyrator_pair(
+                addr[gyros[node]][:2], (tag, seg), src.current, num=_full
+            )
+            net_lines.append(nt_card)
+            excite.append(ex_card)
 
     name = title or f"{type(builder).__module__}.{type(builder).__qualname__}"
     header = [
@@ -1203,10 +1269,16 @@ def station_deck(
             f"CM the self-tuning tuner is written as the parts it tuned to on "
             f"{card_text(type(engine).__name__)}: {card_text(tuned.summary)}"
         )
-    if phantoms:
+    if phantoms or gyros:
         header.append(
             f"CM wire {ptag} is the phantom wire for virtual nodes, each knot "
             f"pinned open by LD 4 {PIN_OHMS:g} ohm"
+        )
+    for node, name in gyros.items():
+        header.append(
+            f"CM the current source on node {card_text(node)} is a gyrator: EX 0 "
+            f"on segment {ptag}/{addr[name][1]} through an NT of Y12 = j, so "
+            f"the impedance printed there is 1/Z of node {card_text(node)}"
         )
     for kn in knots:
         at = f"knot {ptag}/{kn.segment}" if kn.segment else "real knot"
