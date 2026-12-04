@@ -306,9 +306,10 @@ def test_what_nec5_cannot_carry_is_refused_by_name(spec, phrase):
     assert BLANKET not in str(exc.value)
 
 
-def test_the_download_keeps_its_refusal():
-    """The app's Download is the catalog's file (#1389), which holds at every
-    frequency, so without ``networks=True`` the refusal stands."""
+def test_the_writers_default_keeps_its_refusal():
+    """The catalog corpus writes per-port decks, which hold at every
+    frequency, so without ``networks=True`` the refusal stands. The app's
+    Download passes it (AK#2403)."""
     b = get_builder("broadband.lpda")()
     with pytest.raises(NotImplementedError, match=BLANKET):
         export_nec5(b, design="broadband.lpda", rung="default", ground_name="free")
