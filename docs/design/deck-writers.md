@@ -370,10 +370,15 @@ serves `server._ez_source`:
   deck, not a file pretending to be the `.ez`.
 - **Refused.** Where the writer refuses, the response is `available: false`
   with a `reason`: "AK's NEC-5 deck for m.ez (…) cannot be written:" and
-  the writer's own sentence. The pane shows that sentence and no text. A
-  network today gets the "TL/virtual-driver networks" refusal, so 5 of the
-  7 EZNEC-written fixtures refuse. Stage 3's network spelling lifts that
-  through the same writers, with no change here.
+  the writer's own sentence. The pane shows that sentence and no text.
+  With stage 3 the writers spell a network, and its measuring solve takes
+  the solve gate here as in the download (`_gated_deck_write`); a gate
+  refusal is the same `available: false` with the same prefix. Of the 7
+  EZNEC-written fixtures, 2 show a deck (`40m-Dipole`, one NT;
+  `Basic-NEC5-Dipole-40m`) and 5 refuse, each naming the dialect and "the
+  current source on 'rig'": EZNEC drives them with a current source on a
+  virtual segment behind the network, which the station writer does not
+  spell (a follow-up).
 
 What it fixes. A buried radial vertical is `GE -1` (NEC-5 `GE -1 0`), where
 the listing wrote `GE 1`. The listing's unpinned spare far wire, `repr`
