@@ -192,13 +192,15 @@ def test_files_source_for_an_ez_is_the_export_deck_never_the_listing():
     (fn,) = [
         n
         for n in ast.parse(src).body
-        if isinstance(n, ast.FunctionDef) and n.name == "_ez_source"
+        # Async since stage 3: its measuring solve awaits the solve gate.
+        if isinstance(n, (ast.FunctionDef, ast.AsyncFunctionDef))
+        and n.name == "_ez_source"
     ]
     # The names its code uses (its docstring may mention the listing).
     used = {x.id for x in ast.walk(fn) if isinstance(x, ast.Name)} | {
         x.attr for x in ast.walk(fn) if isinstance(x, ast.Attribute)
     }
-    assert "_deck_writers" in used
+    assert "_deck_writers" in used and "_gated_deck_write" in used
     assert not used & {"nec_text", "read_ez", "ez_import"}
     assert (
         set(server._DECK_WORDS)
