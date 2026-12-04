@@ -117,6 +117,49 @@ describe("a solve that ran no binary", () => {
   });
 });
 
+// AK#2403 stage 4: an .ez is binary, so the server serves AK's export deck in
+// the file's dialect with a note saying what it is, or the writer's refusal.
+describe("an EZNEC .ez", () => {
+  const DECK = {
+    available: true as const,
+    geometry: "deck.ez1",
+    filename: "vert.nec5.nec",
+    language: "nec",
+    text: "CM NEC-5\nCE\nGE -1 0\nXQ 0\nEN\n",
+    dialect: "nec5",
+    note: "AK's NEC-5 deck for vert.ez (the file's engine setting), meant to run as-is.",
+  };
+
+  it("shows the export deck under its own name, labelled, on the source tab only", () => {
+    const c = mount(data({ geometry: "deck.ez1", source: DECK }));
+    expect(text(c)).toBe(DECK.text);
+    expect(c.querySelector(".files-note")?.textContent).toBe(DECK.note);
+    const selected = c.querySelector('[role="tab"][aria-selected="true"]');
+    expect(selected?.textContent).toBe("vert.nec5.nec");
+    fireEvent.click([...c.querySelectorAll("button")].find((b) => b.textContent === "Download")!);
+    expect(saved).toEqual(["vert.nec5.nec"]);
+    // The label belongs to the source: the engine tabs do not carry it.
+    clickTab(c, /deck/);
+    expect(c.textContent).not.toContain(DECK.note);
+  });
+
+  it("a refused deck shows the writer's sentence, and no text to copy", () => {
+    const reason =
+      "AK's NEC-5 deck for vfeed.ez (the file's engine setting) cannot be written: " +
+      "NEC-5 export of TL/virtual-driver networks is not supported.";
+    const c = mount(
+      data({
+        geometry: "deck.ez2",
+        source: { available: false, geometry: "deck.ez2", dialect: "nec5", reason },
+      }),
+    );
+    expect(text(c)).toBeNull();
+    expect(c.querySelector(".files-empty")?.textContent).toBe(reason);
+    expect([...c.querySelectorAll("button")].some((b) => b.textContent === "Copy")).toBe(false);
+    expect(c.querySelector(".files-note")).toBeNull();
+  });
+});
+
 describe("runs", () => {
   it("offers a picker when a solve took several runs, with each run's note", () => {
     const second = { deck: "CM second\nEN\n", printout: "SECOND\n", cached: false, note: "re-run" };

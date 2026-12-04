@@ -333,17 +333,30 @@ export type SolveResponse = {
   error?: string;
 };
 
-/** POST /design_source (AK#1428): the file a design is built from. */
+/** POST /design_source (AK#1428): the file a design is built from. For a
+ *  binary EZNEC .ez (AK#2403 stage 4) it is AK's export deck in the file's
+ *  dialect instead, with a `note` saying so, or `available: false` with the
+ *  writer's `reason` (which names the construct and the dialect). */
 export type DesignSource =
   | {
       available: true;
       geometry: string;
       filename: string;
-      /** "python" | "nec" | "ssn" | "text" */
+      /** "python" | "nec" | "ssn" | "maa" | "text" */
       language: string;
       text: string;
+      /** What the text is, when it is not the file itself (an .ez). */
+      note?: string;
+      /** The deck dialect ("nec2" | "nec4" | "nec5"), for an .ez. */
+      dialect?: string;
     }
-  | { available: false; geometry: string };
+  | {
+      available: false;
+      geometry: string;
+      /** Why the deck shown for an .ez could not be written. */
+      reason?: string;
+      dialect?: string;
+    };
 
 /** POST /design_ssn (AK#1539): the design as a SimNEC circuit, built from the
  *  request the way a solve is. `reason` names the construct SimNEC's cascade
