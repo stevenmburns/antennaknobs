@@ -5931,11 +5931,13 @@ def _make_example(name: str, cls, *, defer_hints: bool = False) -> AntennaExampl
             # the flat finite ground the impedance solve uses.
             ground = ("finite",) + ground[1].crest_medium
         # QRZ #170: the slot's radius too, so the deck is the antenna solved.
+        # A network is spelled in the deck at this one frequency (AK#2403).
         return _export_nec(
             builder,
             ground=ground,
             freq=meas_freq,
             wire_radius=_slot_wire_radius(req),
+            networks=True,
         )
 
     def nec4_export(req: dict) -> str:
@@ -5957,6 +5959,7 @@ def _make_example(name: str, cls, *, defer_hints: bool = False) -> AntennaExampl
             wire_radius=_slot_wire_radius(req),
             dialect="nec42",
             sommerfeld=_nec42_sommerfeld(req),
+            networks=True,
         )
 
     def ssn_export(req: dict) -> str:
@@ -6026,6 +6029,7 @@ def _make_example(name: str, cls, *, defer_hints: bool = False) -> AntennaExampl
                 else f"wire radius {wire_radius:g} m (the solver slot's override)"
             ),
             wire_radius=wire_radius,
+            networks=True,
         )
 
     def schematic_svg(req: dict) -> str | None:

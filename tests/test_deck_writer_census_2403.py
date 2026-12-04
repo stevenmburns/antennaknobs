@@ -164,10 +164,11 @@ def test_export_nec_offers_exactly_three_dialects_through_the_adapter_writers():
         '"nec4": ex.nec4_export}'
     ) in src
     adapter = (SRC / "web" / "adapter.py").read_text(encoding="utf-8")
-    # The app's NEC-5 download keeps the reducer refusal: no networks=True.
-    start = adapter.index("    def nec5_export(req: dict)")
-    end = adapter.find("\n    def ", start + 1)
-    assert "networks=" not in adapter[start : end if end != -1 else None]
+    # Stage 3: every download spells a network at its one frequency.
+    for writer in ("nec_export", "nec4_export", "nec5_export"):
+        start = adapter.index(f"    def {writer}(req: dict)")
+        end = adapter.find("\n    def ", start + 1)
+        assert "networks=True" in adapter[start : end if end != -1 else None]
 
 
 # --- Files > Source for an .ez is AK's export deck (stage 4) ----------------------
@@ -218,9 +219,9 @@ def test_the_cli_export_command_has_three_dialects(capsys):
     out = capsys.readouterr().out
     assert "{nec2,nec4,nec5}" in out
     src = (SRC / "cli.py").read_text(encoding="utf-8")
-    # The CLI's NEC-5 export spells networks (one frequency); the app's
-    # download refuses them. Two behaviours behind one dialect name.
-    assert "networks=True," in src
+    # Every dialect of the CLI's export spells networks (one frequency), as
+    # the app's downloads do (stage 3).
+    assert src.count("networks=True") == 2
 
 
 # --- the frontend ------------------------------------------------------------------

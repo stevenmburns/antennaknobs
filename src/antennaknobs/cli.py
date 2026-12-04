@@ -3301,7 +3301,8 @@ def cli(arguments=None):
                     "antennaknobs export: --nec42-sommerfeld 3 applies to "
                     "--dialect nec4 only; a NEC-2 deck has only GN 2"
                 )
-            deck = export_nec(built, dialect=dialect, **kwargs)
+            # One frequency, as for nec5: a network is spelled, not refused.
+            deck = export_nec(built, dialect=dialect, networks=True, **kwargs)
             meshed = partial(
                 deck_engine_cls(dialect) if dialect == "nec42" else PyNECEngine,
                 **{k: kwargs[k] for k in ("ground",) if k in kwargs},
