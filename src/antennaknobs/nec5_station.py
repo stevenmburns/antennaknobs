@@ -1,5 +1,5 @@
-"""A stitched antenna + station network as ONE NEC-5 deck, at one frequency
-(AK#2209).
+"""A stitched antenna + station network as ONE deck, at one frequency
+(AK#2209), in NEC-5, NEC-2 or NEC-4.2 (AK#2403).
 
 `nec5_export.export_nec5` refuses any network with a line, a two-port or a
 virtual node: the app solves those outside the field solve, one deck per
@@ -24,8 +24,25 @@ also carries the network                   ``NT``, or a ``TL``'s end shunt
 an ideal transformer (no Y exists)         two λ/4 ``TL`` cards through a
                                            phantom knot (`quarter_wave_pair`)
 an ideal 1:1 through-connection            the two nodes become one knot
+a shunt no other card reaches, on an       an ``LD 4`` of 1/Y in that segment
+undriven real knot                         (the gap closed through it)
+a shunt no other card reaches, on a        a ONE-PORT ``NT`` (Y12 = Y22 = 0)
+driven or virtual node (a shorted stub     to a pinned phantom knot of its own
+at the feed, reduced)
 the generator                              ``EX 0`` on its node's knot
 =========================================  ==================================
+
+DIALECTS (AK#2403). One writer per dialect, and the station is spelled
+inside it: NEC-5's is `NEC5Engine.deck`, NEC-2's and NEC-4.2's is
+`nec_export`'s (`nec_export.station_text`). The circuit work above is
+the same for all three; what differs is the address of a card end and the
+record. NEC-5 names a KNOT (segment, end); NEC-2 and NEC-4.2 name a segment
+CENTRE, so a phantom node is a phantom SEGMENT, each pinned by an
+``LD 4 tag k k`` of `PIN_OHMS`, and a vertex port has no spelling. Their
+cards must fit NEC-2's 80 columns and NEC-4.2's 120 (`nec_export.fit_card`),
+which can cost an ``NT`` its last figures: `StationDeck.written_effect`
+measures what that does to Z and adds it to the tolerance. All three
+binaries phase a ``TL`` card at c = 299.8 m·MHz (`NEC_C_LIGHT_MHZ_M`).
 
 ONE FREQUENCY. ``NT`` and the λ/4 lines hold only at the frequency they
 were computed for, so the deck has one ``FR`` point and says so in its
@@ -100,6 +117,20 @@ from .network import Network as _Network
 # 4·Z_ant (308.46 + j142.34 against 4 x 77.114 + j35.586) when λ = 299.8/f,
 # and 308.40 + j142.38 when λ = 299.792458/f.
 NEC5_C_LIGHT_MHZ_M = 299.8
+
+# The same product in each dialect a station deck is written in. NEC-2 and
+# NEC-4.2 phase a TL card as NEC-5 does: measured, the λ/4 pair of a 1.5:1
+# transformer into a dipole read n²·Z_ant through each dialect's momwire
+# launcher and through the licensed NEC-4.2 at 299.8, not at 299.792458
+# (scratch/2403-deck-writers/stage3/RESULTS.md).
+NEC_C_LIGHT_MHZ_M = {"nec5": NEC5_C_LIGHT_MHZ_M, "nec2": 299.8, "nec42": 299.8}
+
+DIALECT_NAME = {"nec5": "NEC-5", "nec2": "NEC-2", "nec42": "NEC-4.2"}
+
+
+# A deck whose network cards' figures move Z by at least this says so in a
+# CM line: NEC-5's fifteen figures never do, an 80-column NT card can.
+_WRITTEN_NOTE = 1e-9
 
 # The open-circuit pin on every phantom knot, EZNEC's own value for its
 # virtual segments. Measured residual: 1/R per knot (module docstring).
@@ -186,13 +217,17 @@ class StationDeck:
     network: object = None
     antenna_y: np.ndarray | None = None
     antenna_ports: tuple[str, ...] = ()
+    # The relative move of Z when the cards' values are read as the deck
+    # spells them (a dialect's record limit costs figures) instead of exact.
+    written_effect: float = 0.0
 
     @property
     def tolerance(self) -> float:
         """The derived bound on how far the deck's answer can sit from the
         composite's, relative, from the circuit alone: the sum of every
-        pinned knot's measured effect (first order, so they add)."""
-        return float(sum(k.effect for k in self.knots))
+        pinned knot's measured effect and of the written figures' effect
+        (first order, so they add)."""
+        return float(sum(k.effect for k in self.knots) + self.written_effect)
 
 
 def _full(x: float) -> str:
@@ -259,26 +294,52 @@ def _as_knot_port(port):
     )
 
 
-def _refuse_ports(net):
+def _refuse_ports(net, dialect="nec5"):
     from .engines.nec5 import DISTRIBUTED_PORT_REFUSAL  # noqa: PLC0415 — on use
 
     for name, port in net.ports.items():
-        if _is_real(port) or isinstance(port, PortVirtual):
+        if isinstance(port, PortVirtual):
+            continue
+        if dialect != "nec5" and isinstance(port, PortAtVertex):
+            # NEC-2 and NEC-4.2 put a source and a network end at a segment
+            # CENTRE (`nec_export`), and a vertex knot is no segment's centre.
+            raise StationDeckRefusal(
+                f"port {name!r} (PortAtVertex) is the knot where two wires "
+                f"meet, and a {DIALECT_NAME[dialect]} deck puts a source or a "
+                "network end at a segment centre, never at a knot. The NEC-5 "
+                "deck addresses that knot"
+            )
+        if _is_real(port):
             continue
         if isinstance(port, PortOnWire) and port.distributed:
-            raise StationDeckRefusal(f"port {name!r} is {DISTRIBUTED_PORT_REFUSAL}")
-        if isinstance(port, PortAtEnd):
+            if dialect == "nec5":
+                raise StationDeckRefusal(f"port {name!r} is {DISTRIBUTED_PORT_REFUSAL}")
             raise StationDeckRefusal(
-                f"port {name!r} (PortAtEnd) feeds a free wire end, and a NEC-5 "
-                "deck cannot: NEC-5's current at a free end is zero by its end "
-                "condition, and the binary refuses a source at that knot "
-                "(measured), so the end-port feed has no NEC-5 spelling. Run "
-                "the design on momwire (bs2)"
+                f"port {name!r} is distributed (a finite-gap port spanning its "
+                f"whole named wire), and a {DIALECT_NAME[dialect]} network card "
+                "ends on ONE segment: no TL or NT spells a port spread over a "
+                "wire"
+            )
+        if isinstance(port, PortAtEnd):
+            if dialect == "nec5":
+                raise StationDeckRefusal(
+                    f"port {name!r} (PortAtEnd) feeds a free wire end, and a "
+                    "NEC-5 deck cannot: NEC-5's current at a free end is zero "
+                    "by its end condition, and the binary refuses a source at "
+                    "that knot (measured), so the end-port feed has no NEC-5 "
+                    "spelling. Run the design on momwire (bs2)"
+                )
+            raise StationDeckRefusal(
+                f"port {name!r} (PortAtEnd) feeds a free wire end, and a "
+                f"{DIALECT_NAME[dialect]} deck puts a source or a network end "
+                "at a segment centre, never at a wire's end. Run the design on "
+                "momwire (bs2)"
             )
         raise StationDeckRefusal(
-            f"port {name!r} ({type(port).__name__}) has no NEC-5 station-deck "
-            "spelling: only a centre or positioned gap (PortOnWire, floating or "
-            "not), a vertex knot (PortAtVertex) and virtual nodes are written"
+            f"port {name!r} ({type(port).__name__}) has no "
+            f"{DIALECT_NAME[dialect]} station-deck spelling: only a centre or "
+            "positioned gap (PortOnWire, floating or not), a vertex knot "
+            "(PortAtVertex, NEC-5 only) and virtual nodes are written"
         )
 
 
@@ -292,7 +353,7 @@ class _Cards:
     ld4: list  # (real node, complex Z) loads written as a fixed LD 4
 
 
-def _branch_cards(net, nodes: _Nodes, order, freq_mhz, wl, c_light, cl_reducer):
+def _branch_cards(net, nodes: _Nodes, order, freq_mhz, wl, c_light, cl_reducer, c_nec):
     """Every branch of ``net`` as card material on the merged ``nodes``."""
     omega = 2.0 * math.pi * freq_mhz * 1e6
     f_hz = freq_mhz * 1e6
@@ -377,13 +438,13 @@ def _branch_cards(net, nodes: _Nodes, order, freq_mhz, wl, c_light, cl_reducer):
             if lossless and br.length == 0:
                 continue  # merged into one node
             if lossless:
-                # NEC's phase is 2π·f·len/299.8 at velocity c; AK's is
+                # NEC's phase is 2π·f·len/c_nec at velocity c; AK's is
                 # 2π·length/(vf·λ) with λ = c_design/f. Equal at this length.
                 add_line(
                     br.a,
                     br.b,
                     br.z0,
-                    br.length * NEC5_C_LIGHT_MHZ_M / (br.vf * c_light),
+                    br.length * c_nec / (br.vf * c_light),
                     br.transposed,
                 )
             else:
@@ -425,7 +486,7 @@ def _branch_cards(net, nodes: _Nodes, order, freq_mhz, wl, c_light, cl_reducer):
             nodes.parent[mid] = mid
             rank[mid] = len(rank)
             order.append(mid)
-            quarter = NEC5_C_LIGHT_MHZ_M / freq_mhz / 4.0
+            quarter = c_nec / freq_mhz / 4.0
             add_line(br.a, mid, z1, quarter, t1)
             add_line(mid, br.b, z2, quarter, t2)
         else:
@@ -576,30 +637,19 @@ def _reduced_cards(net, terminals, wl, cl_reducer) -> _Cards:
                 cards.nt[(u, terminals[j])] = np.array(
                     [[0j, y[i, j]], [y[i, j], 0j]], dtype=complex
                 )
-    touched = {e for pair in cards.nt for e in pair}
+    # A terminal's diagonal is a shunt there. One that no NT reaches is
+    # placed by `station_deck` with every other lone shunt (`_lone_shunts`).
     for i, u in enumerate(terminals):
-        if abs(y[i, i]) <= zero:
-            continue
-        if u in touched:
+        if abs(y[i, i]) > zero:
             cards.shunt[u] = complex(y[i, i])
-        elif _is_real(net.ports[u]):
-            # Only the antenna there: the network is an impedance across the
-            # gap, which is NEC's own LD.
-            cards.ld4.append((u, 1.0 / complex(y[i, i])))
-        else:
-            raise StationDeckRefusal(
-                f"node {u!r} reduces to a shunt and nothing else, so no card "
-                "has an end there to carry it"
-            )
     return cards
 
 
-def _antenna_engine(builder, real, net, native, ground, wire_radius):
-    """The deck-writing `NEC5Engine` over the antenna alone: the real ports,
-    each driven (so the engine resolves its knot), and the loads it writes
-    as its own LD cards. Never solved."""
-    from .engines.nec5 import NEC5Engine  # noqa: PLC0415 — on use
-
+def _antenna_engine(builder, real, net, native, ground, wire_radius, dialect="nec5"):
+    """The deck-writing engine over the antenna alone: the real ports, each
+    driven (so the engine resolves its knot or segment), and the loads it
+    writes as its own LD cards. `NEC5Engine` for NEC-5, `nec_export`'s
+    resolving `PyNECEngine` for NEC-2 / NEC-4.2. Never solved."""
     inner = _Network(
         ports={n: _as_knot_port(net.ports[n]) for n in real},
         branches=list(native),
@@ -618,7 +668,15 @@ def _antenna_engine(builder, real, net, native, ground, wire_radius):
     )
     b = object.__new__(sub)
     b.__dict__.update(builder.__dict__)
-    return NEC5Engine(b, ground=ground, require_exe=False, wire_radius=wire_radius)
+    if dialect == "nec5":
+        from .engines.nec5 import NEC5Engine  # noqa: PLC0415 — on use
+
+        return NEC5Engine(b, ground=ground, require_exe=False, wire_radius=wire_radius)
+    from .nec_export import deck_engine_cls  # noqa: PLC0415 — on use
+
+    return deck_engine_cls(dialect)(
+        b, ground="free" if ground is None else ground, wire_radius=wire_radius
+    )
 
 
 def _solver_y(engine, freq_mhz):
@@ -681,27 +739,42 @@ def station_deck(
     title=None,
     wire_radius=None,
     engine=None,
+    dialect="nec5",
+    sommerfeld=2,
+    include_rp=False,
+    jacket_pair=True,
+    near_field=None,
 ) -> StationDeck:
-    """The NEC-5 deck of ``builder``'s antenna and network at ONE frequency
-    (MHz, default ``builder.freq``), with the per-knot measurement.
+    """The deck of ``builder``'s antenna and network at ONE frequency (MHz,
+    default ``builder.freq``), in ``dialect``, with the per-knot
+    measurement.
 
-    ground      : NEC5Engine's spec — None/"free", "pec", ("finite", eps_r,
-                  sigma), ("mininec", eps_r, sigma).
+    ground      : the engines' spec — None/"free", "pec", ("finite", eps_r,
+                  sigma), ("mininec", eps_r, sigma), and for NEC-2 / NEC-4.2
+                  ("finite-fast", eps_r, sigma).
     title       : the header's name for the design.
-    wire_radius : the web slot's radius field, as `export_nec5` takes it.
+    wire_radius : the web slot's radius field, as the exporters take it.
     engine      : an engine already built on ``builder`` that solves its
                   network by reduction (``_reducer`` and
                   ``_compute_y_matrix``), whose antenna Y the knots are
                   measured on. Default: momwire's ``bs2`` over
                   ``ground``. The measurement needs a node-voltage map, not
-                  NEC-5's own digits, so another basis serves.
+                  the target binary's own digits, so another basis serves.
+    dialect     : "nec5" (`NEC5Engine.deck`), "nec2" or "nec42"
+                  (`nec_export`'s writer, with ``sommerfeld``,
+                  ``include_rp``, ``jacket_pair`` and ``near_field`` as
+                  `export_nec` takes them).
 
     Raises `StationDeckRefusal` for what no card spells (module docstring),
     by name, and for a phantom knot over `NODE_EFFECT_LIMIT`.
     """
+    if dialect not in DIALECT_NAME:
+        raise ValueError(f"unknown station deck dialect {dialect!r}")
+    label = DIALECT_NAME[dialect]
+    c_nec = NEC_C_LIGHT_MHZ_M[dialect]
     if freq is not None and np.ndim(freq) != 0:
         raise StationDeckRefusal(
-            "a NEC-5 station deck holds ONE frequency: its NT cards and λ/4 "
+            f"a {label} station deck holds ONE frequency: its NT cards and λ/4 "
             "lines are computed at that frequency and are wrong at any other, "
             "so a sweep is one deck per frequency"
         )
@@ -738,7 +811,7 @@ def station_deck(
                 f"the current source on {src.port!r} is not written into a "
                 "station deck; drive the station with a voltage source"
             )
-    _refuse_ports(net)
+    _refuse_ports(net, dialect)
 
     c_light = float(builder.c_light_mhz_m)
     from .engines.momwire import C_LIGHT_MHZ_M  # noqa: PLC0415 — on use
@@ -773,7 +846,9 @@ def station_deck(
             for n in members:
                 nodes.parent[n] = rep
         order = [n for n in net.ports if nodes.find(n) == n]
-        cards = _branch_cards(net, nodes, order, freq_mhz, wl, c_light, cl_reducer)
+        cards = _branch_cards(
+            net, nodes, order, freq_mhz, wl, c_light, cl_reducer, c_nec
+        )
     except _NoCardSpelling as why:
         # Card by card fails; the network reduced onto its terminals does
         # not (`_reduced_cards`). Its terminals are the real ports and the
@@ -814,7 +889,7 @@ def station_deck(
         if node in driven:
             raise StationDeckRefusal(
                 f"the load on {br.port!r} sits behind a source that also "
-                "drives the network there; NEC-5 puts an LD in series with "
+                f"drives the network there; {label} puts an LD in series with "
                 "the antenna, not with the source"
             )
         z = load_impedance(br, omega)
@@ -825,14 +900,10 @@ def station_deck(
             )
         if np.isfinite(z):
             cards.shunt[node] = cards.shunt.get(node, 0j) + 1.0 / z
-    for node in cards.shunt:
-        if node not in touched:
-            raise StationDeckRefusal(
-                f"node {node!r} carries a shunt element and no line or "
-                "two-port, so no card has an end there to carry it"
-            )
+    dummies = _lone_shunts(cards, touched, real_nodes, driven, native, nodes, omega)
+    touched |= {v for _u, v in cards.nt}
 
-    phantoms = [n for n in order if n not in real_nodes]
+    phantoms = [n for n in order if n not in real_nodes] + dummies
     loose = [
         n
         for n in real_nodes
@@ -841,18 +912,54 @@ def station_deck(
         and not any(nodes.find(b.port) == n for b in native)
         and n not in {node for node, _z in cards.ld4}
     ]
-    eng = _antenna_engine(builder, real_nodes, net, native, ground, wire_radius)
+    eng = _antenna_engine(
+        builder, real_nodes, net, native, ground, wire_radius, dialect
+    )
     addr = {}
-    for name, (idx, _t, _v, knot) in zip(real_nodes, eng._sources, strict=True):
-        seg, end = eng._source_address(idx, knot)
-        addr[name] = (eng._tag_of(idx), seg, end)
-    ptag = len(eng._cards) + 1
-    for k, name in enumerate(phantoms, start=1):
-        addr[name] = (ptag, k, 2)
+    if dialect == "nec5":
+        for name, (idx, _t, _v, knot) in zip(real_nodes, eng._sources, strict=True):
+            seg, end = eng._source_address(idx, knot)
+            addr[name] = (eng._tag_of(idx), seg, end)
+        ptag = len(eng._cards) + 1
+        for k, name in enumerate(phantoms, start=1):
+            addr[name] = (ptag, k, 2)
+    else:
+        # A segment CENTRE, NEC-2's port (`PyNECEngine._network_port_loc`):
+        # the end field is unused, and the LD and EX cards name the segment.
+        for name in real_nodes:
+            addr[name] = (*eng._network_port_loc[name], 0)
+        ptag = len(eng.tups) + 1
+        for k, name in enumerate(phantoms, start=1):
+            addr[name] = (ptag, k, 0)
 
-    def field(name):
+    def where(name):
+        """The card's tag and segment for `name`: NEC-5 signs the segment
+        by the knot's end (positive end 2), NEC-2 names the segment."""
         tag, seg, end = addr[name]
-        return f"{tag} {seg if end == 2 else -seg}"
+        if dialect == "nec5":
+            return f"{tag} {seg if end == 2 else -seg}"
+        return f"{tag} {seg}"
+
+    def ld_where(name):
+        tag, seg, end = addr[name]
+        return f"{tag} {seg} {end if dialect == 'nec5' else seg}"
+
+    # NEC-5 has no record limit, only the 20-character token; NEC-2 and
+    # NEC-4.2 drop whatever passes their record without a word.
+    if dialect == "nec5":
+        columns = None
+    else:
+        from .nec_export import DIALECT_COLUMNS, fit_card  # noqa: PLC0415
+
+        columns = DIALECT_COLUMNS[dialect]
+
+    def spell(prefix, reals):
+        """``prefix`` and ``reals`` as one card inside the dialect's record
+        (NEC-2's 80 columns, NEC-4.2's 120), and the reals as written."""
+        card = prefix + " " + " ".join(_full(x) for x in reals)
+        if columns is not None:
+            card = fit_card(card, columns)
+        return card, [float(t) for t in card.split()[-len(reals) :]]
 
     # Shunts ride a card end at their node: an NT's diagonal, else a TL's
     # end admittance. Exact either way, since a shunt to datum is in
@@ -872,25 +979,36 @@ def station_deck(
     # Every TL before every NT: momwire's NEC-5 drop-in refuses an NT read
     # before a TL (its NETWORK DATA printout follows the order every captured
     # mixed deck writes), and the licensed binary reads either order.
-    net_lines = [
-        f"TL {field(u)} {field(v)} {_full(-z0 if transposed else z0)} "
-        f"{_full(length)} {_full(ya.real)} {_full(ya.imag)} "
-        f"{_full(yb.real)} {_full(yb.imag)}"
-        for (u, v, z0, length, transposed), (ya, yb) in zip(
-            cards.tl, tl_shunt, strict=True
-        )
-    ]
+    net_lines, tl_rows, nt_rows = [], [], []
+    for (u, v, z0, length, transposed), (ya, yb) in zip(
+        cards.tl, tl_shunt, strict=True
+    ):
+        exact = [
+            -z0 if transposed else z0,
+            length,
+            ya.real,
+            ya.imag,
+            yb.real,
+            yb.imag,
+        ]
+        card, back = spell(f"TL {where(u)} {where(v)}", exact)
+        net_lines.append(card)
+        tl_rows.append(((u, v), exact, back))
     for (u, v), y in cards.nt.items():
-        vals = (y[0, 0], y[0, 1], y[1, 1])
         if not np.allclose(y[0, 1], y[1, 0], rtol=1e-12, atol=0.0):
             raise StationDeckRefusal(
                 f"the two-port between {u!r} and {v!r} is not reciprocal "
                 "(Y12 ≠ Y21), and NT carries one transfer admittance"
             )
-        net_lines.append(
-            f"NT {field(u)} {field(v)} "
-            + " ".join(f"{_full(c.real)} {_full(c.imag)}" for c in vals)
-        )
+        exact = [c for z in (y[0, 0], y[0, 1], y[1, 1]) for c in (z.real, z.imag)]
+        card, back = spell(f"NT {where(u)} {where(v)}", exact)
+        net_lines.append(card)
+        nt_rows.append(((u, v), exact, back))
+    ld4_rows = []
+    for node, z in cards.ld4:
+        exact = [z.real, z.imag]
+        card, back = spell(f"LD 4 {ld_where(node)}", exact)
+        ld4_rows.append((node, card + " 0", back))
 
     # --- the measurement: the cards as a circuit on the antenna's Y -------
     if engine is None:
@@ -908,30 +1026,56 @@ def station_deck(
     # antenna at f either way.
     z_composite = complex(_driven_z(net, Y, y_names, wl, cl_reducer)[0])
     circuit_ports = {n: _as_knot_port(net.ports[n]) for n in real_nodes}
-    circuit_ports.update({n: PortVirtual(n) for n in phantoms})
-    branches = list(native)
-    branches += [Load(port=node, z=z) for node, z in cards.ld4]
-    for (u, v), y in cards.nt.items():
-        branches.append(Admittance(ports=(u, v), y=tuple(map(tuple, y))))
-    for (u, v, z0, length, transposed), (ya, yb) in zip(
-        cards.tl, tl_shunt, strict=True
-    ):
-        # The card's NEC phase 2π·f·len/299.8, at the design's wavelength.
-        branches.append(
-            TL(
-                a=u,
-                b=v,
-                z0=z0,
-                length=length * c_light / NEC5_C_LIGHT_MHZ_M,
-                transposed=transposed,
+    circuit_ports.update({n: PortVirtual(n) for n in phantoms if n not in dummies})
+
+    def circuit(written: bool):
+        """The cards as AK branches, from the exact values or from the values
+        as the deck spells them."""
+        pick = 2 if written else 1
+        out = list(native)
+        for node, z in cards.ld4:
+            if written:
+                row = next(r for r in ld4_rows if r[0] == node)
+                z = complex(*row[2])
+            out.append(Load(port=node, z=z))
+        for row in nt_rows:
+            (u, v), vals = row[0], row[pick]
+            y11, y12, y22 = (complex(vals[i], vals[i + 1]) for i in (0, 2, 4))
+            if v in dummies:
+                # A one-port NT: its far knot carries no transfer admittance,
+                # so to the circuit it is a shunt at `u` alone.
+                out.append(Admittance(ports=(u,), y=((y11,),)))
+            else:
+                out.append(Admittance(ports=(u, v), y=((y11, y12), (y12, y22))))
+        for row in tl_rows:
+            (u, v), vals = row[0], row[pick]
+            z0, length, ar, ai, br_, bi = vals
+            # The card's NEC phase 2π·f·len/c_nec, at the design's wavelength.
+            out.append(
+                TL(
+                    a=u,
+                    b=v,
+                    z0=abs(z0),
+                    length=length * c_light / c_nec,
+                    transposed=z0 < 0,
+                )
             )
-        )
-        for node, y in ((u, ya), (v, yb)):
-            if y:
-                branches.append(Admittance(ports=(node,), y=((y,),)))
+            for node, y in ((u, complex(ar, ai)), (v, complex(br_, bi))):
+                if y:
+                    out.append(Admittance(ports=(node,), y=((y,),)))
+        return out
+
+    branches = circuit(written=False)
     sources = [Driven(port=n, voltage=s.voltage) for n, s in driven.items()]
-    circuit = _Network(ports=circuit_ports, branches=branches, sources=sources)
-    z_cards = complex(_driven_z(circuit, Y, y_names, wl, cl_reducer)[0])
+    z_cards = complex(
+        _driven_z(
+            _Network(ports=circuit_ports, branches=branches, sources=sources),
+            Y,
+            y_names,
+            wl,
+            cl_reducer,
+        )[0]
+    )
     if abs(z_cards - z_composite) > _SELF_CHECK_RTOL * abs(z_composite):
         if reduced is not None:
             # Not a card spelled wrong: the reduction's own solve is what
@@ -945,7 +1089,22 @@ def station_deck(
             f"the station deck's cards solve to {z_cards} where the network "
             f"solves to {z_composite}: a card is wrong"
         )
-    pinned = phantoms + loose
+    # What the deck's own spelling of each value costs: the same circuit
+    # from the numbers as written. Rounding only, so it is first order and
+    # adds to the knots' effects.
+    z_written = complex(
+        _driven_z(
+            _Network(
+                ports=circuit_ports, branches=circuit(written=True), sources=sources
+            ),
+            Y,
+            y_names,
+            wl,
+            cl_reducer,
+        )[0]
+    )
+    written_effect = abs(z_written - z_cards) / abs(z_cards)
+    pinned = [n for n in phantoms if n not in dummies] + loose
     knots = []
     for name in pinned:
         probe = _Network(
@@ -960,9 +1119,9 @@ def station_deck(
             raise StationDeckRefusal(
                 f"node {name!r} is a high-impedance node: the open pin a "
                 f"phantom knot needs moves the impedance by {effect:.2g} "
-                f"relative, over the {NODE_EFFECT_LIMIT:g} below which a NEC-5 "
-                "printout cannot show it. Put that node on a real antenna "
-                "segment"
+                f"relative, over the {NODE_EFFECT_LIMIT:g} below which a "
+                f"{label} printout cannot show it. Put that node on a real "
+                "antenna segment"
             )
         knots.append(
             PhantomKnot(
@@ -971,33 +1130,53 @@ def station_deck(
                 effect=effect,
             )
         )
+    # A one-port NT's far knot: it couples to nothing (Y12 = 0), so its pin's
+    # residual moves no other node, and its effect is zero exactly.
+    for name in dummies:
+        knots.append(PhantomKnot(nodes=(name,), segment=addr[name][1], effect=0.0))
 
     # --- the deck ------------------------------------------------------------
-    lines = eng.deck([freq_mhz], sources=[]).splitlines()
-    assert lines[0] == "CM antennaknobs NEC5Engine deck", lines[0]
-    lam = NEC5_C_LIGHT_MHZ_M / freq_mhz
-    gws = [ln.split() for ln in lines if ln.startswith("GW ")]
-    extent = max((abs(float(c)) for g in gws for c in g[3:9]), default=0.0)
+    lam = c_nec / freq_mhz
+    if dialect == "nec5":
+        lines = eng.deck([freq_mhz], sources=[]).splitlines()
+        assert lines[0] == "CM antennaknobs NEC5Engine deck", lines[0]
+        gws = [ln.split() for ln in lines if ln.startswith("GW ")]
+        extent = max((abs(float(c)) for g in gws for c in g[3:9]), default=0.0)
+        # One segment more than knots: every knot interior, since NEC-5
+        # refuses a source at a free wire end's knot (`NEC5Engine._init_reducer`).
+        nseg = len(phantoms) + 1
+        pin_segments = range(1, nseg)
+    else:
+        extent = max(
+            (abs(float(c)) for t in eng.tups for p_ in t[:2] for c in p_),
+            default=0.0,
+        )
+        # A NEC-2 port is a segment, so a knot per segment; more than one
+        # segment, the importer's rule (`nec_export._gyrator_cards`).
+        nseg = max(2, len(phantoms))
+        pin_segments = range(1, len(phantoms) + 1)
     zbase = 10.0 * extent + _PHANTOM_PARK_LAMBDA * lam
-    # One segment more than knots: every knot interior, since NEC-5 refuses
-    # a source at a free wire end's knot (`NEC5Engine._init_reducer`).
-    nseg = len(phantoms) + 1
     total = _PHANTOM_EXTENT_LAMBDA * lam
-    phantom_gw = (
-        [
+    if not phantoms:
+        phantom_gw = []
+    elif dialect == "nec5":
+        phantom_gw = [
             f"GW {ptag} {nseg} 0 0 {_full(zbase)} {_full(total)} 0 "
             f"{_full(zbase)} {_full(total / nseg / 200.0)}"
         ]
-        if phantoms
-        else []
-    )
-    pins = [f"LD 4 {ptag} {k} 2 {_full(PIN_OHMS)} 0 0" for k in range(1, nseg)]
+    else:
+        from .nec_export import _gw  # noqa: PLC0415 — the dialect's GW, on use
+
+        phantom_gw = [
+            _gw(ptag, nseg, (0.0, 0.0, zbase), (total, 0.0, zbase), total / nseg / 200)
+        ]
+    pins = [
+        f"LD 4 {ptag} {k} {2 if dialect == 'nec5' else k} {_full(PIN_OHMS)} 0 0"
+        for k in pin_segments
+    ]
     for name in loose:
-        tag, seg, end = addr[name]
-        pins.append(f"LD 4 {tag} {seg} {end} {_full(PIN_OHMS)} 0 0")
-    for node, z in cards.ld4:
-        tag, seg, end = addr[node]
-        pins.append(f"LD 4 {tag} {seg} {end} {_full(z.real)} {_full(z.imag)} 0")
+        pins.append(f"LD 4 {ld_where(name)} {_full(PIN_OHMS)} 0 0")
+    pins += [card for _node, card, _back in ld4_rows]
     excite = []
     for node, src in driven.items():
         tag, seg, end = addr[node]
@@ -1006,7 +1185,6 @@ def station_deck(
 
     name = title or f"{type(builder).__module__}.{type(builder).__qualname__}"
     header = [
-        f"CM antennaknobs NEC-5 station deck: {card_text(name)}",
         f"CM NT/TL station cards valid at {freq_mhz:g} MHz only",
         "CM (NT values and the lambda/4 transformer lines are computed at it)",
     ]
@@ -1026,19 +1204,50 @@ def station_deck(
             f"pinned open by LD 4 {PIN_OHMS:g} ohm"
         )
     for kn in knots:
-        where = f"knot {ptag}/{kn.segment}" if kn.segment else "real knot"
+        at = f"knot {ptag}/{kn.segment}" if kn.segment else "real knot"
         header.append(
-            f"CM {where}: node {card_text(', '.join(kn.nodes))}, pin moves Z "
+            f"CM {at}: node {card_text(', '.join(kn.nodes))}, pin moves Z "
             f"{kn.effect:.1e}"
         )
-    out = header + lines[1:]
-    ge = next(i for i, ln in enumerate(out) if ln.startswith("GE "))
-    out[ge:ge] = phantom_gw
-    fr = next(i for i, ln in enumerate(out) if ln.startswith("FR "))
-    # NEC drops a voltage source read before a network card, so every NT/TL
-    # precedes every EX (`nec_export._deck_text`).
-    out[fr:fr] = pins + net_lines + excite
-    text = "\n".join(out) + "\n"
+    if written_effect >= _WRITTEN_NOTE:
+        header.append(
+            f"CM the network cards' figures (the {columns}-column record) move "
+            f"Z {written_effect:.1e}"
+        )
+    if dialect == "nec5":
+        out = [f"CM antennaknobs NEC-5 station deck: {card_text(name)}"]
+        out += header + lines[1:]
+        ge = next(i for i, ln in enumerate(out) if ln.startswith("GE "))
+        out[ge:ge] = phantom_gw
+        fr = next(i for i, ln in enumerate(out) if ln.startswith("FR "))
+        # NEC drops a voltage source read before a network card, so every
+        # NT/TL precedes every EX (`nec_export._deck_text`).
+        out[fr:fr] = pins + net_lines + excite
+        text = "\n".join(out) + "\n"
+    else:
+        from .nec_export import StationCards, station_text  # noqa: PLC0415
+
+        text = station_text(
+            eng,
+            freq=freq_mhz,
+            title=name,
+            include_rp=include_rp,
+            jacket_pair=jacket_pair,
+            dialect=dialect,
+            sommerfeld=sommerfeld,
+            near_field=near_field,
+            cards=StationCards(
+                header=tuple(
+                    _wrapped_comments(
+                        [f"CM antennaknobs {label} station deck", *header], columns
+                    )
+                ),
+                gw=tuple(phantom_gw),
+                ld=tuple(pins),
+                net=tuple(net_lines),
+                ex=tuple(excite),
+            ),
+        )
     return StationDeck(
         text=text,
         freq_mhz=freq_mhz,
@@ -1048,7 +1257,48 @@ def station_deck(
         network=net,
         antenna_y=Y,
         antenna_ports=tuple(y_names),
+        written_effect=written_effect,
     )
+
+
+def _wrapped_comments(lines, columns):
+    """``CM`` lines inside ``columns``, a long one split at spaces. nec2c
+    reads 133 characters of a line and takes the rest as the next card, so
+    a long comment stops the run ("INCORRECT LABEL FOR A COMMENT CARD",
+    measured); a Fortran reader cuts it at its record, which loses words."""
+    import textwrap  # noqa: PLC0415 — on use
+
+    out = []
+    for ln in lines:
+        body = ln[3:] if ln.startswith("CM ") else ln[2:]
+        out += [f"CM {part}" for part in textwrap.wrap(body, columns - 3)] or ["CM"]
+    return out
+
+
+def _lone_shunts(cards, touched, real_nodes, driven, native, nodes, omega):
+    """Place every shunt no card end reaches, and return the one-port knots
+    that needed one.
+
+    On an UNDRIVEN real knot a shunt is the gap closed through 1/Y, which is
+    NEC's own series LD in that segment (a Load already there is folded in:
+    two terminations across one gap are in parallel). Anywhere else (a
+    driven knot, where an LD would sit in series with the source, or a
+    phantom one) it is a ONE-PORT NT: Y11 the shunt, Y12 = Y22 = 0, its far
+    end on a pinned phantom knot of its own. A shorted stub at the feed is
+    this shunt after the reduction."""
+    dummies = []
+    for node in [n for n in cards.shunt if n not in touched]:
+        y = cards.shunt.pop(node)
+        if node in real_nodes and node not in driven:
+            for br in [b for b in native if nodes.find(b.port) == node]:
+                native.remove(br)
+                y += 1.0 / load_impedance(br, omega)
+            cards.ld4.append((node, 1.0 / y))
+            continue
+        dummy = f"{node}#shunt"
+        dummies.append(dummy)
+        cards.nt[(node, dummy)] = np.array([[y, 0j], [0j, 0j]], dtype=complex)
+    return dummies
 
 
 def export_nec5_station(builder, **kwargs) -> str:
