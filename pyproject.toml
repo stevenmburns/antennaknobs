@@ -77,6 +77,12 @@ antennaknobs = "antennaknobs.cli:cli"
 #     the test extra (which includes schemdraw) kept CI green.
 web = [
     "fastapi",
+    # FastAPI 0.165's built-in telemetry calls opentelemetry's
+    # `_logs.get_logger` with the pre-1.46 signature, so with
+    # opentelemetry-api 1.46.0 (2026-12-04) EVERY request raises TypeError
+    # (wheel-smoke, reproduced in a clean venv; 1.45.0 serves 200). Drop this
+    # exclusion once FastAPI or opentelemetry ships a compatible release.
+    "opentelemetry-api!=1.46.0",
     "uvicorn[standard]",
     "websockets",
     "psutil",
