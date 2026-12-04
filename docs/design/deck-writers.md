@@ -273,6 +273,60 @@ engine decks (the multiport-Y structure decks) need a binary to be built and
 are skipped when the stand-in binary refuses; they spell numbers through the
 same `field`.
 
+## Stage 3 (2026-12-04): the export spells the network
+
+The measurements are in `scratch/2403-deck-writers/stage3/RESULTS.md`.
+
+**One writer per dialect, the station inside it.** `nec5_station.station_deck`
+takes `dialect="nec5" | "nec2" | "nec42"`. The circuit work is shared: lines
+as `TL`, two-ports as `NT`, ideal throughs merged, a network with a part no
+card spells reduced onto its terminals, the pinned knots measured. The
+dialect's own writer spells the cards: `NEC5Engine.deck` for NEC-5, and
+`nec_export`'s writer for NEC-2 and NEC-4.2, with the station's cards spliced
+in (`nec_export.station_text`). In NEC-2 and NEC-4.2 a card end is a segment
+centre, so a virtual node is a SEGMENT of one far phantom wire, each pinned
+by `LD 4 tag k k 1e10`, and a vertex port is refused. Network cards fit the
+record (80 columns for NEC-2, 120 for NEC-4.2, `fit_card`), and
+`StationDeck.written_effect` measures what the lost figures do to Z (7e-8 on
+an 80-column NT, under 1e-13 elsewhere).
+
+**The exports carry the whole problem.** `export_nec(networks=True)` and
+`export_nec5(networks=True)` write the station deck at the deck's one
+frequency instead of the blanket refusal. The three downloads and
+`antennaknobs export` pass it; the engines' per-port decks and the catalog
+corpus keep the default. A sweep (`npoints > 1`) with a network is refused by
+name.
+
+**A lone shunt is placed, not refused.** On an undriven real gap it is an
+`LD 4` of 1/Y in that segment. On a driven or virtual node it is a one-port
+`NT` (Y12 = Y22 = 0) to a pinned phantom of its own. So a shorted stub across
+the driven feed, which the NEC-5 writer used to refuse, is written in all
+three dialects.
+
+**Line phase.** nec2c, the licensed NEC-4.2 and NEC-5 phase a `TL` card at
+c = 299.8 m·MHz (measured on a λ/4 pair), and so does the writer. momwire's
+NEC-2 and NEC-4.2 launchers phase it at 299.792458, about 1e-4 on a λ/4 pair.
+The CI gate writes at the launcher's c and pins that difference.
+
+**Comments.** nec2c reads 133 characters of a line and stops on a longer
+comment ("INCORRECT LABEL FOR A COMMENT CARD"). The station's `CM` lines are
+wrapped inside the record.
+
+**Gates.** `tests/test_deck_networks_2403.py`: every claimed shape (line,
+shorted and open stub, parallel load, the 12-02 virtual feed, series RLC, L
+and T tuner, transformer) in every dialect, run through momwire's launcher,
+against AK's reducer on that launcher's own antenna Z, to a derived bound.
+The licensed binaries and nec2c run the shipped deck, skip-guarded. Refusals
+before and after (123 shapes, Sommerfeld):
+
+| writer | refused before | refused after |
+|---|---|---|
+| NEC-2 | 42 (32 blanket) | 12: PortAtEnd 3, PortAtVertex 2, distributed 2, buried 3, graded 2 |
+| NEC-4.2 | 38 (33 blanket) | 8: PortAtEnd 3, PortAtVertex 2, distributed 2, MININEC ground 1 |
+| NEC-5 | 36 (31 blanket) | 5: distributed 3, PortAtEnd 2 |
+
+Every remaining refusal names the construct and the dialect.
+
 ## Stage 4 (2026-12-04): Files › Source for an `.ez` is AK's export deck
 
 The **Files › Source, `.ez`** row above is the stage 1 record. Since stage 4,
