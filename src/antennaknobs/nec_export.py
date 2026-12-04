@@ -27,7 +27,9 @@ then carries the whole problem, written by the station writer
 deck of the antenna (`station_text`): each lossless line a ``TL``, each
 two-port an ``NT`` of its Y at that frequency, a virtual node a segment of one
 phantom wire pinned open by ``LD 4`` 1e10, and a lone shunt at a driven or
-virtual node a one-port ``NT``. The app's downloads and ``antennaknobs
+virtual node a one-port ``NT``. A current source behind the network is
+NEC-4.2's ``EX 6``, or under NEC-2 the gyrator below (`gyrator_pair`) from a
+pinned phantom segment of its own. The app's downloads and ``antennaknobs
 export`` ask for it; the engines and the catalog corpus do not.
 
 CURRENT SOURCES are the exception that used to be swept in with them
@@ -124,10 +126,32 @@ def _gyrator_cards(eng, tups, freq_mhz):
     for j, (tag, seg, current) in enumerate(eng.current_sources, start=1):
         # Port 2 addressed as tag 0 + ABSOLUTE segment number, NEC's tag-0
         # convention — no within-tag rank to recompute.
-        nt.append(f"NT {ptag} {j} 0 {seg_base[tag - 1] + seg} 0. 0. 0. 1. 0. 0.")
-        v = 1j * complex(current)
-        ex.append(f"EX 0 {ptag} {j} 0 {field(v.real)} {field(v.imag)}")
+        card_nt, card_ex = gyrator_pair(
+            (ptag, j), (0, seg_base[tag - 1] + seg), current
+        )
+        nt.append(card_nt)
+        ex.append(card_ex)
     return gw, nt, ex
+
+
+def gyrator_pair(phantom, target, current, num=field):
+    """``(nt, ex)``: the two cards of ONE NEC-2 gyrator current source
+    (AK#1597), forcing ``current`` amps into the segment ``target``
+    (``(tag, segment)``) from the phantom segment ``phantom``.
+
+    The sign and scale contract, shared by `_gyrator_cards` and the station
+    deck (`nec5_station.station_deck`, AK#2403): the ``NT`` is Y11 = Y22 = 0,
+    Y12 = Y21 = +j, and the ``EX 0`` on the phantom is V = j*I, so the current
+    delivered at the target is -Y21*V = I. `nec_import._collapse_gyrator_drives`
+    reads exactly that back. The impedance NEC-2 prints at the phantom is the
+    gyrator's inversion, 1/Z of the target node. ``num`` spells the EX reals."""
+    ptag, pseg = phantom
+    ttag, tseg = target
+    v = 1j * complex(current)
+    return (
+        f"NT {ptag} {pseg} {ttag} {tseg} 0. 0. 0. 1. 0. 0.",
+        f"EX 0 {ptag} {pseg} 0 {num(v.real)} {num(v.imag)}",
+    )
 
 
 def _ex6_cards(eng):
@@ -732,8 +756,10 @@ def _deck_text(
     if structure_only:
         gy_gw, gy_nt, gy_ex = [], [], []
     elif station is not None:
-        # The station writer refuses a current source, so no gyrator; its
-        # phantom wire comes last for the same reason a gyrator's does.
+        # The station writer spells its own current sources (a gyrator on its
+        # phantom wire under NEC-2, `EX 6` under NEC-4.2, in `station.net` and
+        # `station.ex`); its phantom wire comes last for the same reason a
+        # gyrator's does.
         gy_gw, gy_nt, gy_ex = list(station.gw), list(station.net), []
     elif dialect == "nec42":
         # NEC-4.2 has the current source NEC-2 lacks (AK#1803): one native
