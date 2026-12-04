@@ -174,9 +174,11 @@ writer called without the token: refused by name before any solve.
   measuring engine), not on the user's engine slot; its parts can differ
   slightly from that slot's own answer. An adapter change, out of scope.
 - AK: `wire.edz` at 1.7e-4 on nec2c, likely the route's five-figure Y.
-- AK stage 4: Files › Source for an `.ez` calls the writer directly; on the
-  hosted server that is refused by name (no gate token) until it goes
-  through `_gated_deck_write`.
+- AK: a current source on a virtual node behind a network (EZNEC's
+  current-source virtual segment) is refused by the station writer. 5 of
+  the 7 EZNEC-written `.ez` fixtures meet it in Files › Source. NEC-4.2's
+  `EX 6` on a phantom segment and NEC-2's gyrator idiom are the candidate
+  spellings; NEC-5 needs its own.
 - momwire (filed by the coordinator): the NEC-2 / NEC-4.2 launchers' TL
   phase at 299.792458; the NEC-2 launcher's printed Z against its currents
   table; the NEC-4.2 launcher's refusal of the beverage station deck.
