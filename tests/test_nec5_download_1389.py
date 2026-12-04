@@ -107,15 +107,22 @@ def test_an_unknown_dialect_is_a_422_that_names_the_known_ones(client):
     assert "nec2, nec4 or nec5" in r.json()["detail"]
 
 
-def test_a_tl_network_refuses_in_both_dialects(client):
-    """Neither dialect has a single-deck spelling: the app solves those by a
-    multiport-Y reduction over one deck per driven port."""
+def test_a_tl_network_is_spelled_in_both_dialects(client):
+    """AK#2403 stage 3: each download carries the network at its one
+    frequency, as TL / NT cards, instead of refusing it."""
     for dialect in ("nec2", "nec5"):
         r = _post(client, "broadband.lpda", dialect)
+        assert r.status_code == 200, (dialect, r.text)
+        assert "\nTL " in r.text, dialect
+
+
+def test_what_a_dialect_cannot_carry_refuses_naming_it(client):
+    for dialect, name in (("nec2", "NEC-2"), ("nec5", "NEC-5")):
+        r = _post(client, "wire.zepp", dialect)
         assert r.status_code == 422, (dialect, r.status_code)
         detail = r.json()["detail"]
-        assert "TL/virtual-driver networks" in detail, (dialect, detail)
-        assert "PyNEC" not in detail, (dialect, detail)
+        assert name in detail and "distributed" in detail, (dialect, detail)
+        assert "TL/virtual-driver networks" not in detail, (dialect, detail)
 
 
 # --------------------------------------------------------------------------
