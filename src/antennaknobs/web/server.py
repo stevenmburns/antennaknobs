@@ -4659,13 +4659,19 @@ def _file_settings_request(ex, geometry: str) -> dict:
     return req
 
 
-def _ez_source(ex, geometry: str, name: str) -> dict:
+async def _ez_source(ex, geometry: str, name: str, request=None, session=None) -> dict:
     """Files › Source for an EZNEC ``.ez`` (AK#2403 stage 4): AK's export
     deck in the file's dialect, at the file's frequency and ground, labelled
     as AK's; or that writer's refusal, by name. The ``.ez`` is binary, and the
     importer's internal card text is not a deck (`EzImport.nec_text`), so
     neither is shown. The deck is the one the gear menu's download of that
-    dialect writes for these settings: one writer per dialect."""
+    dialect writes for these settings: one writer per dialect.
+
+    A network on the reduction route is measured with a solve, which takes
+    the solve gate as the download does (`_gated_deck_write`, AK#2403 stage
+    3). A gate refusal (over the hosted size cap, a stopped solve, a busy or
+    over-budget deck slot) is this tab's ``available: false`` with the same
+    reason prefix, never a 500."""
     cls = getattr(ex, "builder_cls", None)
     dialect = getattr(cls, "file_ez_dialect", None) or "nec2"
     reading = getattr(cls, "file_ez_reading", None)
@@ -4677,16 +4683,25 @@ def _ez_source(ex, geometry: str, name: str) -> dict:
         else "the file's engine setting"
     )
     writer = _deck_writers(ex)[dialect]
+    req = _file_settings_request(ex, geometry)
+    # The tab's session, so a measuring solve takes that session's lane.
+    if session is not None:
+        req["_session"] = session
     try:
         if writer is None:
             raise NotImplementedError(f"{word} export unavailable for this design.")
-        text = writer(_file_settings_request(ex, geometry))
-    except (NotImplementedError, ValueError) as e:
+        if await run_in_threadpool(_deck_write_solves, ex, req):
+            text = await _gated_deck_write(req, writer, request)
+        else:
+            text = await run_in_threadpool(writer, req)
+    except (NotImplementedError, ValueError, HTTPException, _decks.DeckError) as e:
+        detail = getattr(e, "detail", None) or getattr(e, "message", None) or e
         return {
             "available": False,
             "geometry": geometry,
             "dialect": dialect,
-            "reason": f"AK's {word} deck for {shown} ({why}) cannot be written: {e}",
+            "reason": f"AK's {word} deck for {shown} ({why}) cannot be written: "
+            f"{detail}",
         }
     return {
         "available": True,
@@ -4705,7 +4720,7 @@ def _ez_source(ex, geometry: str, name: str) -> dict:
 
 
 @app.post("/design_source")
-async def design_source_endpoint(req: dict):
+async def design_source_endpoint(req: dict, request: Request):
     """The file the current design is built from, as text (AK#1428, the Files
     view's Source tab).
 
@@ -4729,7 +4744,7 @@ async def design_source_endpoint(req: dict):
             return {"available": False, "geometry": geometry}
         name, text = held
         if Path(name).suffix.lower() == ".ez":
-            return await run_in_threadpool(_ez_source, ex, geometry, name)
+            return await _ez_source(ex, geometry, name, request, req.get("_session"))
         return {
             "available": True,
             "geometry": geometry,
@@ -4749,7 +4764,7 @@ async def design_source_endpoint(req: dict):
     if path is None or not path.is_file():
         return {"available": False, "geometry": geometry}
     if path.suffix.lower() == ".ez":
-        return await run_in_threadpool(_ez_source, ex, geometry, path.name)
+        return await _ez_source(ex, geometry, path.name, request, req.get("_session"))
     from antennaknobs.file_designs import read_design_text
 
     text = await run_in_threadpool(read_design_text, path)

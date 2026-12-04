@@ -22,6 +22,9 @@ import pytest
 from fastapi.testclient import TestClient
 
 import antennaknobs.web.server as server
+import antennaknobs.nec5_station as station
+import antennaknobs.web.adapter as adapter
+import antennaknobs.web.cost as cost
 from antennaknobs.ez_import import export_dialect, read_ez
 from antennaknobs.web import decks
 from antennaknobs.web.examples import REGISTRY
@@ -187,30 +190,69 @@ def test_a_buried_wire_in_a_nec2_file_is_refused_by_name(client):
 # --- a virtual segment: the far wire and its 1E10 pin, or the refusal ----------------
 
 
-def test_a_virtual_segment_ez_shows_its_pinned_far_wire_or_the_named_refusal(client):
-    """Today the export writers refuse a TL / virtual-driver network (AK#2403
-    stage 3 spells it). Whichever the writer does, the Source tab says it:
-    the deck with the far wire pinned by a 1E10-ohm load, or the writer's
-    sentence naming the construct and the dialect — never the importer's text
-    with an unpinned far wire."""
+def test_a_virtual_segment_ez_shows_its_pinned_far_wire(client):
+    """The export writers spell the network (AK#2403 stage 3): the Source
+    tab shows the deck, its line a TL card and the virtual node a far
+    phantom knot pinned by a 1E10-ohm load, the download's text exactly."""
     key = _open(client, virtual_feed(), "vfeed.ez")
     src = _source(client, key)
     assert src["dialect"] == "nec5"
-    if src["available"]:
-        text = src["text"]
-        assert text == _download(client, key, "nec5")
-        pins = [
-            ln.split()
-            for ln in text.splitlines()
-            if ln.startswith("LD 4 ") or ln.startswith("LD 0 ")
-        ]
-        assert any(float(f) >= 1e10 for p in pins for f in p[5:6]), text
-        assert "TL " in text
-    else:
-        reason = src["reason"]
-        assert reason.startswith("AK's NEC-5 deck for vfeed.ez")
-        assert "NEC-5" in reason and "virtual-driver" in reason
-        assert "text" not in src
+    assert src["available"] is True, src.get("reason")
+    text = src["text"]
+    assert text == _download(client, key, "nec5")
+    pins = [ln.split() for ln in text.splitlines() if ln.startswith("LD 4 ")]
+    assert any(float(p[5]) >= 1e10 for p in pins), text
+    assert any(ln.startswith("TL ") for ln in text.splitlines()), text
+
+
+# --- the measuring solve takes the solve gate (AK#2403 stage 3) ----------------------
+
+
+@pytest.fixture
+def solves(monkeypatch):
+    """Every measuring solve a writer starts, with the token it carried."""
+    seen = []
+    real = station._measuring_engine
+
+    def spy(builder, ground, cancel, require_gate):
+        engine = real(builder, ground, cancel, require_gate)  # refuses first
+        seen.append(cancel)
+        return engine
+
+    monkeypatch.setattr(station, "_measuring_engine", spy)
+    return seen
+
+
+def _hosted(monkeypatch):
+    monkeypatch.setattr(server, "_HOSTED", True)
+    monkeypatch.setattr(adapter, "_HOSTED", True)
+
+
+def test_a_hosted_virtual_segment_ez_solves_once_through_the_gate(
+    client, monkeypatch, solves
+):
+    _hosted(monkeypatch)
+    key = _open(client, virtual_feed(), "vfeed.ez")
+    src = _source(client, key)
+    assert src["available"] is True, src.get("reason")
+    assert any(ln.startswith("TL ") for ln in src["text"].splitlines())
+    assert len(solves) == 1 and solves[0] is not None
+
+
+def test_a_hosted_virtual_segment_ez_over_the_cap_shows_the_refusal(
+    client, monkeypatch, solves
+):
+    _hosted(monkeypatch)
+    monkeypatch.setattr(cost, "MAX_BASIS", 5)
+    key = _open(client, virtual_feed(), "vfeed.ez")
+    src = _source(client, key)
+    assert src["available"] is False
+    reason = src["reason"]
+    assert reason.startswith("AK's NEC-5 deck for vfeed.ez"), reason
+    assert "cannot be written: " + server.DECK_SOLVE_REFUSAL in reason, reason
+    assert "over the live momwire limit of 5" in reason, reason
+    assert "text" not in src
+    assert solves == []
 
 
 # --- the EZNEC-written fixtures ------------------------------------------------------
