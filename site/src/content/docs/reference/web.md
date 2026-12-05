@@ -1051,7 +1051,10 @@ finer than the densest grid the hosted app will solve.
 
 **The Files view** shows the text behind a solve, each tab with Copy and
 Download. **Source** is the file the design is built from: a catalog or user
-`.py`, or a bare `.nec`/`.ssn` as written. **SimNEC** is the design as a
+`.py`, or a bare `.nec`/`.ssn` as written. For an EZNEC `.ez` it is the
+deck antennaknobs exports for it, in the dialect the file is read as and at
+the file's own frequency and ground, labelled as an export; the same deck the
+gear menu's download writes. **SimNEC** is the design as a
 [`.ssn` circuit](/reference/simnec/) — the antenna on screen at its frequency
 and ground, written for every design and needing no engine, which is how the
 round trip to SimNEC runs without a terminal. When the slot's solve ran through
@@ -2119,8 +2122,10 @@ and **wire weight** rows.
 ## Design with blocks
 
 **Design with blocks**, under **All views**, builds a design from blocks
-instead of Python. It is a preview and runs on a local install; the hosted
-app shows a note instead. The blocks and their file format
+instead of Python. It is a preview. It runs on a local install and, since
+v0.127.1, on the hosted app, where a share link and a download take the place
+of **Save**, and a block design is held to the same size and time budgets as
+an opened deck. The blocks and their file format
 ([block-json-v1.md](https://github.com/stevenmburns/antennaknobs/blob/main/docs/design/block-json-v1.md))
 may still change.
 
@@ -2703,9 +2708,12 @@ What varies is the **design**, not the engines. A NEC-2 deck cannot carry a buri
 wire, a wire lying in the ground plane, or a graded mesh (a card deck numbers
 wires by tag and a graded expansion would shift every `EX`/`LD`/`NT` reference),
 so those designs refuse the NEC-2 download with a sentence pointing at the NEC-5
-and NEC-4 ones — which do carry them. A design whose network is a transmission line or a
-virtual driver refuses both: the app solves those by a multiport-Y reduction over
-one deck per driven port, and no single deck says that in either dialect.
+and NEC-4 ones — which do carry them. A design with a network (a transmission line,
+a transformer, a virtual driver) is written as one station deck at the deck's one
+frequency, in all three dialects ([the station as one deck](/reference/simnec/#the-station-as-one-nec-5-deck));
+the app itself still solves it by a multiport-Y reduction over one deck per driven
+port. Writing that deck solves the design once, to measure the pinned phantom
+nodes, so on the hosted app it waits its turn like any solve.
 
 The reverse — bringing a `.nec` deck someone published *into* the workbench — is
 [Loading NEC decks](/reference/nec-import/).

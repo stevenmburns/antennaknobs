@@ -631,6 +631,14 @@ open("station-7.1MHz.nec", "w").write(deck.text)
 `ground` is the deck's ground, as in the plain NEC-5 download, and it
 defaults to free space whatever the `.nec` says, so name it.
 
+`station_deck(..., dialect="nec2")` and `dialect="nec42"` write the same
+station for NEC-2 and NEC-4.2. There a card attaches at a segment centre, so
+each virtual node is a segment of one far phantom wire, pinned the same way,
+and a feed at a wire junction is refused. The app's three **Download .nec**
+entries and `antennaknobs export` now write the station deck for a design
+with a network, at the deck's one frequency, instead of refusing it; a sweep
+with a network is still refused.
+
 | part of the station | NEC-5 card |
 | --- | --- |
 | antenna wires, ground, wire material, loads on wires | `GW` / `GE` / `GN` / `LD`, as the plain NEC-5 download writes them |
@@ -674,9 +682,12 @@ printout's digits at both ends of its HF range.
 
 An antenna fed at a knot where two wires meet (`PortAtVertex`) is written:
 NEC-5 attaches `NT` and `TL` cards to a segment end exactly as it attaches
-`EX`. Refused by name: a self-tuning tuner (tune it, then write its parts),
-a current source, a floating or distributed port, a load behind a source
-that also drives the network.
+`EX`. A current source behind the network is written in every dialect: `EX 4`
+on the knot for NEC-5, `EX 6` for NEC-4.2, and for NEC-2, which has no
+current source, a gyrator (an `NT` from a phantom segment driven by `EX 0`).
+Refused by name: a self-tuning tuner (tune it, then write its parts), a
+floating or distributed port, a load behind a source that also drives the
+network.
 
 ## The round-trip guarantee
 

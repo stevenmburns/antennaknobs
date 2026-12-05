@@ -109,8 +109,11 @@ and expanding a graded wire into several cards would shift every `EX` / `LD` /
 ## Networks: one deck per port
 
 A **transmission line, transformer, virtual driver or self-tuning tuner** has
-no NEC-2 card, so no single deck says it, and the download button refuses such
-a design. The `nec2` engine solves it anyway, the way `pynec` and `nec5` do:
+no NEC-2 card of its own. The download writes such a design as one station
+deck at the deck's one frequency ([the station as one deck](/reference/simnec/#the-station-as-one-nec-5-deck)):
+lines as `TL`, two-ports as `NT`, virtual nodes as pinned segments of a far
+phantom wire; a self-tuning tuner is refused (tune it, then write its parts),
+and so is a sweep. The `nec2` engine solves it anyway, the way `pynec` and `nec5` do:
 it runs one deck per real port — that port's segment centre driven at 1 V, the
 others shorted — reads the currents into the antenna's multiport admittance,
 and reduces the network on it. The currents, the power budget and the pattern
