@@ -29,34 +29,25 @@ import { Card, CardGrid, LinkCard } from "@astrojs/starlight/components";
 {/* What's-new box: refresh as part of the release ritual (bump the version,
     swap the highlights) — a stale "new" box is worse than none. */}
 
-<Card title="New in v0.127.0" icon="star">
-  **Design with blocks (preview, local installs).** A new view under **All
-  views** builds an antenna from blocks instead of Python: parameters
-  (real or integer, each one a knob), points, wires, and moves, rotations,
-  mirrors and repeats nested around them. The program being built is the
-  session's design, so every edit re-solves live. Beside the outline, a
-  3-D view draws the program as it is built, over the ground; click a wire
-  to select the block that made it. Or switch to the Python view, the
-  house-style code the program writes. **Save** writes that `.py` to your
-  designs folder, and the editor's **Open…** menu opens it again as blocks. **Focus** gives the editor the whole stage. It is a preview:
-  the blocks and their file format may still change.
+<Card title="New in v0.127.1" icon="star">
+  **Design with blocks on the hosted app.** The blocks view and the station
+  rail now run on the hosted simulator too, under the same size and time
+  budgets as an opened deck. A share link and a download take the place of
+  **Save**. Mirror blocks take lists of points and planes, and a block
+  program saves its station chain with it.
 
-  **On momwire 0.100.0.** `bs2` now eliminates junction constraints before
-  the factor by default (**eliminate junction constraints (faster)** in
-  the gear menu; `nec42-bs2` too), which speeds up designs with many
-  junctions: coils, cages and grids. Results change only in the last digits.
-  `MOMWIRE_X_PAIR_REUSE` is the only spelling of the reuse switch now.
+  **Downloads carry the network.** **Download .nec** (NEC-2, NEC-4 and
+  NEC-5) and `antennaknobs export` write a design with a transmission line,
+  transformer or virtual driver as one deck at its frequency, instead of
+  refusing it, current sources included.
 
-  **EZNEC files.** `.ez` files from the EZNEC 7.0.4 beta open, and a newer
-  version antennaknobs has not seen opens with the 7.0 layout and a note.
-  A model read for the NEC-5 engine is solved at NEC's speed of light, so
-  it agrees with the same model's `.nec` export.
+  **EZNEC files.** For an `.ez`, **Files › Source** shows the deck
+  antennaknobs exports for it, labelled, in the dialect the file is read as.
 
-  **From v0.126.0: on momwire 0.99.0,** with the Station view and block
-  programs (`--blocks FILE.json`).
+  **From v0.127.0:** Design with blocks (preview), on momwire 0.100.0.
 
-  Full notes: [v0.127.0](https://github.com/stevenmburns/antennaknobs/releases/tag/v0.127.0),
-  [v0.126.0](https://github.com/stevenmburns/antennaknobs/releases/tag/v0.126.0).
+  Full notes: [v0.127.1](https://github.com/stevenmburns/antennaknobs/releases/tag/v0.127.1),
+  [v0.127.0](https://github.com/stevenmburns/antennaknobs/releases/tag/v0.127.0).
 </Card>
 
 ## The whole pitch, in one line
