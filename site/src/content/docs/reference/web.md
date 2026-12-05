@@ -2123,7 +2123,7 @@ and **wire weight** rows.
 
 **Design with blocks**, under **All views**, builds a design from blocks
 instead of Python. It is a preview. It runs on a local install and, since
-v0.127.1, on the hosted app, where a share link and a download take the place
+v0.128.0, on the hosted app, where a share link and a download take the place
 of **Save**, and a block design is held to the same size and time budgets as
 an opened deck. The blocks and their file format
 ([block-json-v1.md](https://github.com/stevenmburns/antennaknobs/blob/main/docs/design/block-json-v1.md))
