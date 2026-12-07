@@ -124,18 +124,32 @@ def test_the_network_terminates_the_far_end_and_steps_the_feed_down():
     assert src.port == "rig"
 
 
-def test_the_deck_is_one_radius_unless_the_rods_are_given_their_own():
-    """momwire refuses a TWO-RADIUS crossing deck with more than one crossing
-    node (plan U5 x U9, never measured together), so by default the rods are
-    the wire's own #14. `rod_radius_m` gives them a real rod's radius, which
-    NEC-5 takes and momwire refuses by name."""
+# NEC-5 with `rod_radius_m=0.008`, at the feed (the design docstring's
+# figures), seen through the 9:1 transformer at the rig.
+NEC5_ROD_FEED_Z = {"average": 637.0 - 72.9j, "poor": 687.8 - 202.6j}
+
+
+@pytest.mark.parametrize(
+    ("ground", "soil"), [(AVERAGE, "average"), (POOR, "poor")], ids=["average", "poor"]
+)
+def test_the_deck_is_one_radius_unless_the_rods_are_given_their_own(ground, soil):
+    """By default the rods are the wire's own #14. `rod_radius_m` gives them a
+    real rod's radius: a TWO-RADIUS crossing deck with two crossing nodes.
+
+    momwire refused that by name until momwire#2209 (5386fc24, 0.101.0)
+    served several crossing nodes at two radii when every node's above member
+    has one radius, which both rods do. razor2p now solves it, and lands on
+    NEC-5's own figures for the same deck to well under 0.1 %."""
     assert all(w.spec is None for w in _wires(Builder()))
     b = Builder()
     b.rod_radius_m = 0.008
     rods = [w for w in _wires(b) if min(w.p0[2], w.p1[2]) < 0.0]
     assert [r.spec.radius for r in rods] == [0.008, 0.008]
-    with pytest.raises(NotImplementedError, match="TWO-RADIUS crossing deck"):
-        _razor_solver(b)
+    assert _razor_solver(b, ground).buried_serve_refusal() is None
+    with warnings.catch_warnings():
+        warnings.simplefilter("ignore")
+        (z,) = MomwireEngine(b, ground=ground, **RAZOR_2P).impedance()
+    assert z == pytest.approx(NEC5_ROD_FEED_Z[soil] / 9.0, rel=1e-3)
 
 
 # ---------------------------------------------------------------------------

@@ -117,14 +117,14 @@ and it reads 978.7 - 358.8j ohm at the feed where the other three read
 
 MODELLING CONVENTIONS, and why:
 
-  * ONE WIRE RADIUS, so the rods are #14 too by default. momwire refuses a
-    crossing deck with two radii AND more than one crossing node (plans U5 and
-    U9 were each measured alone). A thin rod reads more ground resistance
+  * ONE WIRE RADIUS, so the rods are #14 too by default, which is what every
+    number above was measured on. A thin rod reads more ground resistance
     than a real 16 mm one: NEC-5 with `rod_radius_m=0.008` reads 637.0 -
     72.9j ohm (average) against 677.0 - 97.6j, with F/B 19.0 against 19.2 dB
     and RDF 11.98 against 11.95 dB; over poor soil 687.8 - 202.6j against
-    751.0 - 270.0j. `rod_radius_m` is there for NEC-5 comparisons; momwire
-    refuses it by name.
+    751.0 - 270.0j. momwire refused the two-radius rods until momwire 0.101
+    (momwire#2209 serves several crossing nodes at two radii); razor2p now
+    reads NEC-5's figures for it to under 0.1 %, and bs2 is within 0.5 %.
   * THE RODS ARE MESHED AT THE DESIGN DENSITY, not graded into the node the
     way `buried_radial_vertical` grades its rise: every number above was
     measured on this mesh. A rod graded to a 12.5 mm node segment passes the
