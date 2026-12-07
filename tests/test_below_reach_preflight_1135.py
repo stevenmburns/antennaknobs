@@ -84,14 +84,23 @@ def test_a_shallow_deck_the_935_floor_just_made_servable_passes(monkeypatch):
     depth under that outright, and no BRV deck shallower than ~12.6 mm can be
     BUILT whatever the floor says. Worth knowing before someone reaches for a
     millimetre-class depth to test this bound.
+
+    momwire#2209 G1 (0.101.0, d6aab718 / b7f0e45d) serves a CROSSING deck's
+    sub-floor below/below pairs at the floor instead of refusing them, and
+    the BRV is a crossing deck, so with that clamp on no floor refuses it.
+    The floor's own pins in momwire turn the clamp off
+    (`_below_interface.GRAZING_CLAMP`) to ask the floor itself, and so does
+    this one; the pre-flight still asks momwire either way.
     """
-    from momwire import _sommerfeld_below
+    from momwire import _below_interface, _sommerfeld_below
 
     knobs = dict(depth=0.0126, radial_factor=0.9)
     ok, why = _constructs(SOIL_A, **knobs)
     assert ok, why
     # and it really is BETWEEN the two floors: put the old one back and it
     # must refuse, or this deck is not testing the floor at all.
+    monkeypatch.setattr(_below_interface, "GRAZING_CLAMP", False)
+    assert _constructs(SOIL_A, **knobs)[0], "served at today's floor, clamp off"
     monkeypatch.setattr(_sommerfeld_below, "_SOMM_BELOW_TH_MIN_DEG", 0.1)
     ok_old, why_old = _constructs(SOIL_A, **knobs)
     assert not ok_old, (
