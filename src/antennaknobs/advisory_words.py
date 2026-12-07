@@ -31,8 +31,16 @@ from collections.abc import Callable
 
 _NUM = r"([0-9]+(?:\.[0-9]+)?)"
 
+# How the crossing advisory names the wire. momwire 0.101 (momwire#2111)
+# names a solver wire as "wire index 0" for a caller that hands it no deck
+# labels, which is how AK builds every solver; earlier releases said
+# "wire 0". Both are the 0-based solver index `locate` reads. Handed labels,
+# momwire would say "wire 99" (a GW tag) or "wires 1 and 2 (chained into
+# one)"; AK passes none, and the chained form carries no index to locate, so
+# it reads as a joint with no position rather than going unsummarised.
 _CROSSING = re.compile(
-    r"crossing node: wire (\d+)'s (start|end) is the (above|below) member, and the "
+    r"crossing node: (?:wire (?:index )?(\d+)|wires [0-9, and]+ \(chained into one\))"
+    r"'s (start|end) is the (above|below) member, and the "
     rf"finest mesh within {_NUM} mm of the node is {_NUM} mm"
 )
 _CROSSING_FLOOR = re.compile(rf"from L_min = {_NUM} mm at the node")
@@ -55,8 +63,9 @@ def _coarse_crossing(text: str, locate) -> str | None:
     m = _CROSSING.search(text)
     if m is None:
         return None
-    wire, end, side, h = int(m.group(1)), m.group(2), m.group(3), float(m.group(5))
-    point = locate(wire, end) if locate is not None else None
+    wire = None if m.group(1) is None else int(m.group(1))
+    end, side, h = m.group(2), m.group(3), float(m.group(5))
+    point = locate(wire, end) if locate is not None and wire is not None else None
     where = (
         f"at x = {point[0]:.3g} m, y = {point[1]:.3g} m"
         if point is not None

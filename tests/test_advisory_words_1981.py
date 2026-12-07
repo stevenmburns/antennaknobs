@@ -21,7 +21,14 @@ from antennaknobs import advisory_words
 from antennaknobs.cli import _GROUND_UNSET, make_engine_factory, resolve_ground
 from antennaknobs.file_designs import builder_from_text
 
-JARGON = ("n_qp_pair", "n_per_edge_per_wire", "momwire#", "wire 0", "VERTICES")
+JARGON = (
+    "n_qp_pair",
+    "n_per_edge_per_wire",
+    "momwire#",
+    "wire 0",
+    "wire index",
+    "VERTICES",
+)
 
 # Jeff's deck as posted, SY symbols and all.
 G8HUL = """\
@@ -137,6 +144,24 @@ def test_the_extended_kernel_above_ground_summary(flags, lead):
     assert "momwire" not in got and "reduced" not in got
 
 
+@pytest.mark.parametrize(
+    ("named", "where"),
+    [
+        ("wire index 0", "at x = 1 m"),  # momwire 0.101+, no labels (momwire#2111)
+        ("wire 0", "at x = 1 m"),  # momwire before 0.101
+        ("wires 1 and 2 (chained into one)", "at a joint"),  # labels: no index
+    ],
+)
+def test_the_crossing_summary_reads_each_way_momwire_names_the_wire(named, where):
+    text = _crossing_text(LEVEL)
+    assert text.startswith("crossing node: wire index 0's start")
+    text = text.replace("wire index 0", named, 1)
+    got = advisory_words.summary(
+        "CoarseCrossingNode", text, lambda w, e: (1.0, 0.0, 0.0)
+    )
+    assert got.startswith(f"A wire meets the ground {where}")
+
+
 def test_unknown_and_unreadable_advisories_get_no_summary():
     assert advisory_words.summary("SomethingNew", "anything") is None
     assert advisory_words.summary("CoarseCrossingNode", "reworded text") is None
@@ -151,7 +176,9 @@ def test_jeffs_deck_serves_the_summary_beside_momwires_text():
     eng = _jeff_engine("momwire:bs2")
     eng.impedance()
     (adv,) = [a for a in eng.advisories if a["category"] == "CoarseCrossingNode"]
-    assert adv["text"].startswith("crossing node: wire 0's start")
+    # momwire#2111 (0.101): a solver built with no deck labels, as AK builds
+    # every one, names its wire "wire index 0".
+    assert adv["text"].startswith("crossing node: wire index 0's start")
     assert adv["summary"].startswith(
         "A wire meets the ground at x = 0 m, y = 0 m, and the segments of the "
         "wire above the ground next to that joint are 0.50 m long"
