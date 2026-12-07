@@ -115,6 +115,9 @@ FAT_CONDUCTOR_HEADROOM = {
     # the 18 AWG radiator). Every wire carries its segs_for count, so the
     # shield reaches the floor first at the same density as the rest.
     "wire.efhw_autotransformer": 485,  # measured 525 — coax-shield wires
+    # A real 16 mm ground rod (AK#1707's default since the rod took its own
+    # radius), meshed at the in-medium density, where segments are short.
+    "wire.beverage": 330,  # measured 359 — 16 mm rods in the soil
 }
 
 
