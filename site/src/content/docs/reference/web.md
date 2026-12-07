@@ -2627,6 +2627,14 @@ when they are shown. So a weaker antenna sits inside the rim by its gain
 difference, read straight off the rings. Two *separate* charts each put their
 own peak on the rim, so compare their rim labels rather than their sizes.
 
+To compare separate charts (or screenshots) by lobe size, tick **pattern chart
+› fix the outer ring** and enter a gain, from −30 to +40 dBi. The outer ring of
+every polar chart is then that dBi, on every scale: the ARRL and EZNEC rings
+stay their usual dB below it, and the linear scale's adaptive top is replaced.
+A lobe above the fixed ring is drawn on the ring, and the chart says so
+("peak 12.3 dBi above the fixed 10 dBi rim"). The choice is remembered in this
+browser, is off by default, and the entered value is kept while it is unpinned.
+
 The default comes from `settings.toml`:
 
 ```toml

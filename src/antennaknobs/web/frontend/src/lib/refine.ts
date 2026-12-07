@@ -576,11 +576,17 @@ export function cutRings(
  *  strongest lobe touches the rim and every ring reads dB down from it, as on
  *  an ARRL or EZNEC plot. Over several traces (pins, both cuts, analysis
  *  cells) it is the highest of them, so they compare on one reference. With
- *  no finite peak it is 0 dBi. */
+ *  no finite peak it is 0 dBi.
+ *  fixedRim: given (the gear menu's pinned rim), the top on either scale. */
 export function cutDbiTop(
   peaks: readonly number[],
   scale: PatternScale = "linear",
+  fixedRim: number | null = null,
 ): number {
+  // The fixed outer ring (AK#2141): the user's dBi replaces whichever top the
+  // scale would choose, so every chart agrees. A lobe above it clamps on the
+  // rim (cutDbiToFrac, cutProjection's clamped mark).
+  if (fixedRim !== null && Number.isFinite(fixedRim)) return fixedRim;
   const finite = peaks.filter(Number.isFinite);
   if (isLogScale(scale))
     return finite.length ? finite.reduce((a, b) => Math.max(a, b)) : 0;

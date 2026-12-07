@@ -1,6 +1,6 @@
 import { useContext, useEffect, useRef } from "react";
 import type { SolveResponse } from "../../lib/api";
-import { usePatternScale } from "../../lib/patternScale";
+import { rimClampNote, rimOf, useFixedRim, usePatternScale } from "../../lib/patternScale";
 import { cutDbiToFrac, cutRings } from "../../lib/refine";
 import type { CombinedFill } from "../../lib/view";
 import { ThemeContext } from "../hooks";
@@ -67,6 +67,8 @@ export function CombinedPatternChart({
 }) {
   const theme = useContext(ThemeContext);
   const [scale] = usePatternScale(); // ARRL or linear radius
+  const [rimRec] = useFixedRim(); // the pinned outer ring (AK#2141)
+  const fixedRim = rimOf(rimRec);
   const k = useChartScale(); // the chart scale (./chartScale)
   const canvasRef = useRef<HTMLCanvasElement>(null);
 
@@ -116,7 +118,7 @@ export function CombinedPatternChart({
     const R = sz / 2 - 14;
 
     const traces = combinedTraces(cutTraces, enabledPins);
-    const dbiTop = combinedDbiTop(traces, scale);
+    const dbiTop = combinedDbiTop(traces, scale, fixedRim);
     const geom: PolarGeom = {
       cx,
       cy,
@@ -125,6 +127,19 @@ export function CombinedPatternChart({
       rings: cutRings(dbiTop, scale),
     };
     drawDbiRings(ctx, geom, PC);
+    // The stage shows its peaks as overlay readouts (SlicePeak); a chart that
+    // prints its own says here when a lobe is clamped on the pinned rim.
+    const rimNote = stage
+      ? null
+      : rimClampNote(
+          traces.map((t) => t.peakDbi),
+          fixedRim,
+        );
+    if (rimNote) {
+      ctx.fillStyle = PC.labelStrong;
+      ctx.font = CHART_FONT.label;
+      ctx.fillText(rimNote, 6, sz - 6);
+    }
 
     // Faint 30° spokes: with two cuts on one plot the angle is read off the
     // plot far more than on a single cut, where the peak caption says it.
@@ -219,6 +234,7 @@ export function CombinedPatternChart({
     litKey,
     theme,
     scale,
+    fixedRim,
     cutTracesKey,
     stage,
   ]);
