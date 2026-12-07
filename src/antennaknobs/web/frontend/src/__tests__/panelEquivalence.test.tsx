@@ -166,7 +166,13 @@ describe.each(BSPLINE_FAMILY)("%s — the panel the schema draws", (name) => {
     // `n_qp_source` is gated on the smoothing factor (null by default); the
     // enrichment sub-form is gated on the flag (false).
     expect(has("n_qp_source")).toBe(false);
-    expect(c.selects).toHaveLength(0);
+    // The one select drawn by default is the exact ring kernel (momwire#1408,
+    // AK#1999), on bs2 alone; the enrichment variant select is gated away.
+    expect(c.selects).toEqual(
+      name === "bs2"
+        ? [{ kind: "select", value: "auto", options: ["auto", "on", "off"] }]
+        : [],
+    );
     expect(has("n_qp_sing")).toBe(false);
     expect(has("tikhonov_lambda")).toBe(false);
     expect(c.boxes.map((x) => x.label)).toEqual([
@@ -332,6 +338,8 @@ describe.each(BSPLINE_FAMILY)("%s — the panel the schema draws", (name) => {
       ...(name === "bs2"
         ? [
             "rotational symmetry (radial screens)",
+            // ADDED with momwire 0.76.0 (#1408, AK#1999): a select, in spec order.
+            "exact ring kernelautoonoff",
             // ADDED with momwire 0.87.0 (#1809), bs2 alone, in spec order.
             "reuse repeated geometry (faster fill)",
             // ADDED with momwire 0.88.0 (#1847), bs2 alone, in spec order.
@@ -391,6 +399,15 @@ describe("the backends that never had a bespoke panel", () => {
     expect(c.numbers.map((n) => n.label?.replace(/[\d.]+$/, ""))).toEqual([
       "segments per λ/4 (N)",
       "wire radius (m)",
+    ]);
+  });
+
+  it("razor2p draws the exact ring kernel select, served \"auto\" (AK#1999)", () => {
+    // Offered on razor2p since momwire 0.77.0 (#1408) and the one select the
+    // panel draws; before the fixture carried it no frontend test saw it.
+    mount(entry("razor2p"), defaultOptsFor(entry("razor2p"), SERVED_OPTION_SPECS));
+    expect(controls().selects).toEqual([
+      { kind: "select", value: "auto", options: ["auto", "on", "off"] },
     ]);
   });
 

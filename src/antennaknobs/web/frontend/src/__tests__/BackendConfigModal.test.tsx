@@ -573,6 +573,13 @@ describe("BSplineFields — degree and feed smoothing", () => {
 });
 
 describe("BSplineFields — singular enrichment", () => {
+  // The panel also draws the exact-kernel select (momwire#1408, AK#1999), so
+  // "the combobox" is no longer unique: pick the enrichment variant's by its
+  // options.
+  const variantSelect = () =>
+    screen
+      .queryAllByRole("combobox")
+      .find((s) => within(s).queryByRole("option", { name: "tikhonov" }) !== null);
   it("hides every enrichment sub-field while enrichment is off", () => {
     renderModal({
       backend: "bs2",
@@ -583,7 +590,11 @@ describe("BSplineFields — singular enrichment", () => {
     ).toHaveProperty("checked", false);
     expect(screen.queryByText(N_QP_SING)).toBeNull();
     expect(screen.queryByText(ENRICHMENT_MIN_K)).toBeNull();
-    expect(screen.queryByRole("combobox")).toBeNull();
+    expect(variantSelect()).toBeUndefined();
+    // What remains is the exact-kernel select, at its served default.
+    const boxes = screen.getAllByRole("combobox");
+    expect(boxes).toHaveLength(1);
+    expect(boxes[0]).toHaveProperty("value", "auto");
   });
 
   it("reveals the enrichment sub-fields when it is on", () => {
@@ -593,7 +604,7 @@ describe("BSplineFields — singular enrichment", () => {
     });
     expect(screen.queryByText(N_QP_SING)).not.toBeNull();
     expect(screen.queryByText(ENRICHMENT_MIN_K)).not.toBeNull();
-    expect(screen.getByRole("combobox")).toHaveProperty("value", "raw");
+    expect(variantSelect()).toHaveProperty("value", "raw");
   });
 
   it("patches useSingularEnrichment on toggle", async () => {
@@ -612,7 +623,7 @@ describe("BSplineFields — singular enrichment", () => {
       backend: "bs2",
       opts: bsplineOpts("bs2", { use_singular_enrichment: true }),
     });
-    await user.selectOptions(screen.getByRole("combobox"), "auto");
+    await user.selectOptions(variantSelect()!, "auto");
     expect(onPatch.mock.calls[0][0].model.enrichment_variant).toBe("auto");
   });
 
