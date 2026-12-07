@@ -90,8 +90,11 @@ def _served_engine(model):
 
 @needs_report
 @pytest.mark.parametrize("model", ["razor2p", "sinusoidal", "bs2"])
-def test_the_payload_agrees_with_the_solver(model):
-    """The served numbers are the solver's own, through each engine."""
+def test_the_payload_agrees_with_the_solver(model, reuse_cost_rule_off):
+    """The served numbers are the solver's own, through each engine. A
+    served fill is what is compared, so the sinusoidal and razor2p cost rule
+    (momwire#2047, momwire 0.102.0), which declines this Yagi as too cheap to
+    repay its plan, is turned off (`conftest`)."""
     engine = _served_engine(model)
     raw = engine._solved_cache[1][0].fill_report()
     served = engine.fill_report()

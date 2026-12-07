@@ -95,10 +95,14 @@ def test_bspline_with_its_census_takes_true(monkeypatch, builder):
 
 
 @needs_sin_reuse
-def test_z_agrees_with_the_switch_off_and_the_reuse_path_ran(monkeypatch):
+def test_z_agrees_with_the_switch_off_and_the_reuse_path_ran(
+    monkeypatch, reuse_cost_rule_off
+):
     # Since momwire 0.94.0 (momwire#1969) the sinusoidal reuse declines a deck
     # under SMALL_DECK_SEGS_FREE segments as too small to repay the plan; this
     # Yagi is far under it, so the floor is lowered to make the path run.
+    # Since momwire 0.102.0 (momwire#2047) its cost rule declines a plan that
+    # would not repay as well, so that is turned off too (`conftest`).
     small = importlib.import_module("momwire._sin_pair_reuse")
     if hasattr(small, "SMALL_DECK_SEGS_FREE"):
         monkeypatch.setattr(small, "SMALL_DECK_SEGS_FREE", 0)
