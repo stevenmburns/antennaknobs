@@ -481,6 +481,56 @@ def case_nec_card_subset(ns):
     )
 
 
+# --- ports that repeat a node (momwire#1887, AK#2266) -----------------------
+#
+# A multiport whose ports share a node SUMS its entries there. momwire sums
+# since 0.90.0, AK since 0.116.0; both stamp with `np.add.at` in
+# (y11, y12, y21, y22) order onto the antenna's own entry, so the two agree
+# bit for bit (measured on AK#2266: max |dz| = 0 and max |dA| = 0 on every
+# case below, dense and forced sparse, at every frequency here).
+
+_Y2_REP = ((0.01 + 0.005j, 0.002j), (0.002j, 0.003 + 0j))
+_Y3_REP = (
+    (0.012 + 0.004j, -0.003 + 0.001j, 0.002 - 0.0005j),
+    (-0.003 + 0.001j, 0.009 - 0.002j, 0.0015j),
+    (0.002 - 0.0005j, 0.0015j, 0.006 + 0.003j),
+)
+
+
+class _Fixed2:
+    """A fixed 2-port `AdmittanceData` (duck-typed), the same Y at every f."""
+
+    nports = 2
+
+    def y_at(self, f_hz):
+        return np.array(_Y2_REP, dtype=np.complex128)
+
+
+def case_repeated_two_port_on_one_node(ns):
+    return (
+        {"ant": ns.PortOnWire("ant")},
+        [ns.Admittance(ports=("ant", "ant"), y=_Y2_REP)],
+        [ns.Driven("ant")],
+    )
+
+
+def case_repeated_three_port_pair(ns):
+    # Ports (ant, v, ant): terminals 1 and 3 share the antenna node.
+    return (
+        {"ant": ns.PortOnWire("ant"), "v": ns.PortVirtual("v")},
+        [ns.Admittance(ports=("ant", "v", "ant"), y=_Y3_REP), ns.Shunt("v", r=75.0)],
+        [ns.Driven("ant")],
+    )
+
+
+def case_repeated_touchstone_two_port(ns):
+    return (
+        {"ant": ns.PortOnWire("ant")},
+        [ns.TouchstoneTwoPort("ant", "ant", data=_Fixed2())],
+        [ns.Driven("ant")],
+    )
+
+
 CASES = {
     name[len("case_") :]: fn
     for name, fn in sorted(globals().items())
@@ -683,6 +733,64 @@ def test_the_copy_reduces_bit_for_bit_as_momwire_does(name, f_mhz, c_light_mhz_m
     # Every case is written to answer on every path at every frequency, so
     # a pass here is a comparison of two answers, never of two refusals.
     assert _ab(CASES[name], f_mhz, c_light_mhz_m) == ("ok",) * 6
+
+
+# --- the repeated-port cases on the sparse path (AK#2266) -----------------------
+#
+# momwire has no sparse path, so the sparse arm is AK forced sparse against
+# momwire's dense answer. Bit-identical on these cases as measured; that is a
+# property of these tiny systems' summation order, not a guarantee for a
+# large sparse system, which is why only these cases are held to bytes.
+
+_REPEATED = sorted(n for n in CASES if n.startswith("repeated_"))
+
+
+def _repeated_closed_form(name, y_ant):
+    if name == "repeated_three_port_pair":
+        y3 = np.array(_Y3_REP)
+        yaa = y3[0, 0] + y3[0, 2] + y3[2, 0] + y3[2, 2]
+        yav, yva = y3[0, 1] + y3[2, 1], y3[1, 0] + y3[1, 2]
+        ysum = yaa - yav * yva / (y3[1, 1] + 1.0 / 75.0)
+    else:
+        ysum = np.sum(_Y2_REP)
+    return 1.0 / (y_ant + ysum)
+
+
+@pytest.mark.parametrize("f_mhz", F_MHZ)
+@pytest.mark.parametrize("name", _REPEATED)
+def test_repeated_ports_sum_the_same_on_the_sparse_path(name, f_mhz):
+    from antennaknobs.mw.networks import _reduce
+
+    net_a, idx_a, n_real = _build(ak, CASES[name])
+    net_b, idx_b, _n = _build(core, CASES[name])
+    y = _antenna_y(n_real, seed=n_real * 7 + len(idx_a))
+    wl = _wl(f_mhz)
+    red_a = ak.NetworkReducer(net_a, idx_a, len(idx_a))
+    red_b = core.NetworkReducer(net_b, idx_b, len(idx_b))
+    old = _reduce.SPARSE_MIN_UNKNOWNS
+    _reduce.SPARSE_MIN_UNKNOWNS = 0
+    try:
+        sys_a = red_a.apply_branches(y, wl)
+        z_a = red_a.driven_impedance(y, wl)
+    finally:
+        _reduce.SPARSE_MIN_UNKNOWNS = old
+    assert sys_a.sparse  # the forced path ran, not the dense one
+    z_b = red_b.driven_impedance(y, wl)
+    sys_b = red_b.apply_branches(y, wl)
+    _same(sys_a.A.toarray(), sys_b.A, f"{name}: A (sparse vs momwire dense)")
+    _same(z_a, z_b, f"{name}: driven_impedance (sparse vs momwire dense)")
+    want = _repeated_closed_form(name, y[0, 0])
+    assert abs(complex(np.ravel(z_a)[0]) - want) <= 1e-12 * abs(want)
+
+
+@pytest.mark.parametrize("name", _REPEATED)
+def test_repeated_ports_match_the_closed_form_dense(name):
+    net_a, idx_a, n_real = _build(ak, CASES[name])
+    y = _antenna_y(n_real, seed=n_real * 7 + len(idx_a))
+    red = ak.NetworkReducer(net_a, idx_a, len(idx_a))
+    z = complex(np.ravel(red.driven_impedance(y, _wl(14.2)))[0])
+    want = _repeated_closed_form(name, y[0, 0])
+    assert abs(z - want) <= 1e-12 * abs(want)
 
 
 # --- refusals ------------------------------------------------------------------
