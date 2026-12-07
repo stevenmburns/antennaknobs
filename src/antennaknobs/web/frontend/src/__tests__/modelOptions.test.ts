@@ -66,7 +66,7 @@ describe("modelOptionsForRequest", () => {
     expect(result).not.toHaveProperty("feed_model");
   });
 
-  it("bs2 sends the twenty b-spline kwargs, feed_model among them", () => {
+  it("bs2 sends the twenty-one b-spline kwargs, feed_model among them", () => {
     const model = {
       degree: 1,
       n_qp_pair: 5,
@@ -90,6 +90,9 @@ describe("modelOptionsForRequest", () => {
         "degree",
         "enrichment_min_k",
         "enrichment_variant",
+        // ADDED with momwire 0.76.0 (#1408, AK#1999): the exact ring kernel; an
+        // enum, served "auto" by default.
+        "exact_kernel",
         // ADDED DELIBERATELY (momwire#891). The row declared this axis
         // single-valued while the constructor defaulted to the OTHER value,
         // so the family had a feed model nobody could ask about. The key is
@@ -144,6 +147,7 @@ describe("modelOptionsForRequest", () => {
       n_qp_sing: 40,
       enrichment_min_k: 4,
       rotational_symmetry: false,
+      exact_kernel: "auto",
       pair_reuse: false,
       transmitted_anchors: false,
       // momwire 0.94.0 (#1951): on by default wherever certified, so the
@@ -249,7 +253,7 @@ describe("modelOptionsForRequest", () => {
     // the accelerators' stock payload is exactly the family's, unchanged.
     expect(stock("bs2")).toBe(
       BSPLINE_JSON.slice(0, -1) +
-        ',"rotational_symmetry":false,"pair_reuse":false,"transmitted_anchors":false' +
+        ',"rotational_symmetry":false,"exact_kernel":"auto","pair_reuse":false,"transmitted_anchors":false' +
         ',"factored_columns":true,"height_sheet_recal":true,"crossing_table":false' +
         ',"crossing_above_rule":false,"kcl_nullspace":true,"mixed_lu":false}',
     );
