@@ -15,9 +15,9 @@ Sommerfeld ground, where a solve takes about a second.
 HEAVY (`heavy_mesh`, run manually). The same questions asked of the rod
 design itself on razor2p, plus the rods-versus-contact difference, the
 RDF, and bs2's feed impedance (bs2 and sinusoidal-Galerkin serve the
-deck since momwire#1187). A razor2p lane's first solve builds the
-below-ground tables (~90 s, ~350 MB); the rest reuse them, and the lane
-takes about two minutes.
+deck since momwire#1187). On momwire 0.102.0 a razor2p solve at the
+defaults takes a few seconds and ~140 MB, so the lane is quick on this
+pin; it stays behind the marker with the other benchmark-sized solves.
 """
 
 from __future__ import annotations
@@ -40,7 +40,7 @@ from momwire import BSplineSolver, RazorSolver, SinusoidalGalerkinSolver
 C_LIGHT = 299792458.0
 AVERAGE = ("finite", 13.0, 0.005)
 POOR = ("finite", 13.0, 0.002)
-BSPLINE_RIG_Z = 75.022 - 10.943j
+BSPLINE_RIG_Z = 70.585 - 8.204j
 RAZOR_2P = {"solver": RazorSolver, "solver_kwargs": {"nec5_quadrature": True}}
 
 
@@ -124,27 +124,27 @@ def test_the_network_terminates_the_far_end_and_steps_the_feed_down():
     assert src.port == "rig"
 
 
-# NEC-5 with `rod_radius_m=0.008`, at the feed (the design docstring's
-# figures), seen through the 9:1 transformer at the rig.
-NEC5_ROD_FEED_Z = {"average": 637.0 - 72.9j, "poor": 687.8 - 202.6j}
+# NEC-5 at the defaults (16 mm rods), at the feed, from the design
+# docstring; the rig sees them through the 9:1 transformer.
+NEC5_ROD_FEED_Z = {"average": 637.043 - 72.904j, "poor": 687.757 - 202.580j}
 
 
 @pytest.mark.parametrize(
     ("ground", "soil"), [(AVERAGE, "average"), (POOR, "poor")], ids=["average", "poor"]
 )
-def test_the_deck_is_one_radius_unless_the_rods_are_given_their_own(ground, soil):
-    """By default the rods are the wire's own #14. `rod_radius_m` gives them a
-    real rod's radius: a TWO-RADIUS crossing deck with two crossing nodes.
-
-    momwire refused that by name until momwire#2209 (5386fc24, 0.101.0)
-    served several crossing nodes at two radii when every node's above member
-    has one radius, which both rods do. razor2p now solves it, and lands on
-    NEC-5's own figures for the same deck to well under 0.1 %."""
-    assert all(w.spec is None for w in _wires(Builder()))
+def test_the_rods_are_real_rods_unless_given_the_wires_radius(ground, soil):
+    """By default each rod is a real 16 mm rod (`rod_radius_m` 0.008): a
+    TWO-RADIUS crossing deck with two crossing nodes, which momwire serves
+    since momwire#2209 (0.101.0) because both nodes' above members share one
+    radius. razor2p lands on NEC-5's own figures for it to well under 0.1 %.
+    `rod_radius_m=None` keeps the earlier default, rods at the wire's #14."""
     b = Builder()
-    b.rod_radius_m = 0.008
+    assert b.rod_radius_m == 0.008
     rods = [w for w in _wires(b) if min(w.p0[2], w.p1[2]) < 0.0]
     assert [r.spec.radius for r in rods] == [0.008, 0.008]
+    thin = Builder()
+    thin.rod_radius_m = None
+    assert all(w.spec is None for w in _wires(thin))
     assert _razor_solver(b, ground).buried_serve_refusal() is None
     with warnings.catch_warnings():
         warnings.simplefilter("ignore")
@@ -326,14 +326,14 @@ def test_heavy_rods_beverage_on_razor_2p():
     termination value (its 9:1 step-down putting the rig side near 75 ohm)."""
     eng, z, m = _razor(Builder())
     assert m["azimuth_deg"] == pytest.approx(0.0, abs=1.0)
-    assert m["front_to_back_db"] == pytest.approx(19.1, abs=0.5)
-    assert m["rdf_db"] == pytest.approx(11.95, abs=0.1)
-    assert m["peak_gain_dbi"] == pytest.approx(-9.10, abs=0.1)
+    assert m["front_to_back_db"] == pytest.approx(19.9, abs=0.5)
+    assert m["rdf_db"] == pytest.approx(11.98, abs=0.1)
+    assert m["peak_gain_dbi"] == pytest.approx(-8.88, abs=0.1)
     budget = dict(eng._excited_power_budget)
     (term_row,) = [w for label, w in budget.items() if "term" in label.lower()]
-    assert term_row / eng._excited_p_in == pytest.approx(0.329, abs=0.01), budget
-    # Rig side; NEC-5 at the same mesh reads 75.222 - 10.849j.
-    assert abs(z - (75.221 - 10.841j)) < 0.1, z
+    assert term_row / eng._excited_p_in == pytest.approx(0.372, abs=0.01), budget
+    # Rig side; NEC-5 at the same mesh reads 70.783 - 8.100j.
+    assert abs(z - (70.781 - 8.095j)) < 0.1, z
 
 
 @pytest.mark.heavy_mesh
@@ -343,8 +343,8 @@ def test_heavy_rods_beverage_on_razor_2p():
 )
 def test_heavy_rods_beverage_on_bspline():
     """The app's default lane on the rod design, average soil. bs2 sits
-    about 0.3 % from NEC-5 here (675.196 - 98.488j ohm at the feed against
-    NEC-5's 677.002 - 97.638j, the known bs2-vs-NEC-5 buried formulation
+    about 0.3 % from NEC-5 here (635.269 - 73.835j ohm at the feed against
+    NEC-5's 637.043 - 72.904j, the known bs2-vs-NEC-5 buried formulation
     difference the module docstring states), so the pin is bs2's own
     number, and the gap is held under 0.5 % so a regression toward or away
     from NEC-5 is seen."""
@@ -355,7 +355,7 @@ def test_heavy_rods_beverage_on_bspline():
         z = complex(eng.impedance()[0])
     # Rig side, 1/9 of the feed.
     assert abs(z - BSPLINE_RIG_Z) < 0.1, z
-    nec5_rig = (677.002 - 97.638j) / 9.0
+    nec5_rig = NEC5_ROD_FEED_Z["average"] / 9.0
     assert abs(z - nec5_rig) / abs(nec5_rig) < 0.005, z
 
 

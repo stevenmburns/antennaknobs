@@ -70,9 +70,9 @@ def test_the_uniform_control_actually_has_junctions():
 
 def test_exactly_one_catalog_design_is_stepped():
     """Scope, pinned. The whole design-dependent surface of this feature is
-    four decks — this one plus the three buried — and that is worth failing on
-    if it silently grows, because a fifth would mean a design was added that
-    nobody checked against the extended kernel."""
+    a handful of decks — these plus the buried ones — and that is worth
+    failing on if it silently grows, because one more would mean a design was
+    added that nobody checked against the extended kernel."""
     from antennaknobs.cli import list_builtin_designs
 
     stepped = [
@@ -85,7 +85,13 @@ def test_exactly_one_catalog_design_is_stepped():
     # against the extended kernel there, Sommerfeld average ground: stock Z
     # moves 0.007 ohm on 40 m (66.387+1.421j off, 66.382+1.425j on) and
     # 0.028 ohm on 10 m (48.639+9.760j, 48.666+9.767j).
-    assert stepped == [STEPPED, "wire.efhw_autotransformer"], stepped
+    # Three since `wire.beverage` took a real 16 mm ground rod by default
+    # (AK#1707): each rod meets its #14 down-lead edge at the crossing node.
+    # Checked against the extended kernel there, average soil: SG refuses it
+    # by momwire#398's sentence, exactly what the panel's note says, and bs2
+    # and razor2p serve it (the kernel above the ground only) with the rig Z
+    # unmoved to 0.001 ohm (70.585-8.204j and 70.781-8.095j).
+    assert stepped == [STEPPED, "wire.beverage", "wire.efhw_autotransformer"], stepped
 
 
 def test_the_field_reaches_the_registry():

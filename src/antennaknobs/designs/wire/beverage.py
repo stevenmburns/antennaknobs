@@ -38,7 +38,8 @@ Geometry, (x, y, z), planar in y = 0:
   * far end (x = L): the down-lead comes down to the termination edge
     ("term", a `term_r` resistor), which stands on the second rod.
   * rods: vertical, `rod_depth` into the soil (1.8 m default; the knob runs
-    0.6-3 m, and an 8 ft rod driven full length is 2.4 m).
+    0.6-3 m, and an 8 ft rod driven full length is 2.4 m), 16 mm (5/8 in)
+    copper-clad by default (`rod_radius_m` 0.008).
 
 TERMINATION. The run's characteristic impedance over ground is the textbook
 Z0 = 138 log10(4h/d) = 523 ohm for #14 at 2.5 m; `term_r` defaults to
@@ -48,44 +49,55 @@ soil), a matched line.
 
 THE RODS ARE NOT A PERFECT GROUND, and that is the point of modelling them.
 They put the soil's resistance in series with both the feed and the
-termination: the feed moves from 532.2 - 0.3j (contact) to 677.0 - 97.6j
+termination: the feed moves from 532.2 - 0.3j (contact) to 637.0 - 72.9j
 ohm (rods), the terminator's share of the input power falls from 51.7 % to
-32.9 %, and F/B from 20.4 to 19.1 dB (all razor2p, average soil).
+37.2 %, and F/B from 20.4 to 19.9 dB (all razor2p, average soil).
 
 MODELLED NUMBERS, at the defaults (1.5 wl, 2.5 m, 500 ohm, 9:1, 1.8 m rods
-at the wire's own radius), 1.83 MHz. Soils are the app's presets (ARRL
-Table 3.1): average eps_r 13 / sigma 0.005, poor eps_r 13 / sigma 0.002.
+of 16 mm), 1.83 MHz, on momwire 0.102.0 (measured 2026-12-07). Soils are
+the app's presets (ARRL Table 3.1): average eps_r 13 / sigma 0.005, poor
+eps_r 13 / sigma 0.002.
 "Feed" is the antenna side of the transformer; RDF is `far_field.rdf_db`
 (full-sphere average gain; see there); "term" is the terminator's share of
 the input power (momwire's power budget; NEC-5 has no such row here):
 
                      feed Z (ohm)    peak dBi takeoff F/B dB RDF dB  term
-  razor2p,  average  677.0 -  97.6j   -9.10    29.1   19.1   11.95  32.9 %
-  NEC-5,    average  677.0 -  97.6j   -9.10    29     19.2   11.95
-  razor2p,  poor     750.9 - 269.8j   -8.14    29.7   19.5   12.22  18.4 %
-  NEC-5,    poor     751.0 - 270.0j   -8.14    30     19.3   12.22
-  bs2,      average  675.2 -  98.5j
-  SG,       average  675.2 -  98.5j
-  bs2,      poor     748.9 - 269.4j
-  SG,       poor     748.9 - 269.5j
+  razor2p,  average  637.0 -  72.9j   -8.88    29.0   19.9   11.98  37.2 %
+  NEC-5,    average  637.0 -  72.9j   -8.88    30     19.0   11.98
+  razor2p,  poor     687.7 - 202.5j   -7.75    29.5   22.0   12.27  22.9 %
+  NEC-5,    poor     687.8 - 202.6j   -7.75    30     21.6   12.27
+  bs2,      average  635.3 -  73.8j   -8.89    28.9   20.0   11.99  37.2 %
+  SG,       average  635.3 -  73.8j
+  bs2,      poor     685.5 - 202.2j   -7.76    29.5   22.2   12.27  22.9 %
+  SG,       poor     685.5 - 202.2j
   razor2p, average, contact variant
                      532.2 -   0.3j   -8.26    28.4   20.4   12.09  51.7 %
   razor2p, average, termination removed
-                     540.2 - 619.8j   -7.15    34.6    3.1    9.92
+                     502.4 - 612.8j   -6.83    34.6    3.1    9.92
 
-ROD DEPTH is worth its knob (razor2p, average): 1.2 m reads 732.4 - 143.3j
-ohm, F/B 17.9 dB and 27.7 % in the terminator; 2.4 m reads 649.1 - 70.5j,
-19.5 dB and 36.2 %. Deeper rods are a better ground, and the antenna moves
+With the wire's own #14 rods instead (`rod_radius_m=None`, the default
+until the real rod) razor2p reads 677.0 - 97.6j average / 750.9 - 269.8j
+poor, F/B 19.1 / 19.5 dB, RDF 11.95 / 12.22 dB, 32.9 % / 18.4 % in the
+terminator, and NEC-5 677.0 - 97.6j / 751.0 - 270.0j: the thin rod puts
+40-63 ohm more resistance in series at the feed.
+
+ROD DEPTH is worth its knob (razor2p, average): 1.2 m reads 674.5 - 105.3j
+ohm, F/B 19.3 dB and 32.9 % in the terminator; 2.4 m reads 617.9 - 53.5j,
+19.9 dB and 39.8 %. Deeper rods are a better ground, and the antenna moves
 toward the contact variant.
 
 NEC-5 is the licensed binary (`--engine nec5`) at the same mesh; its F/B
 and takeoff come off the 1-degree grid, momwire's off the refined peak
-(#1669), so those two can differ by a few tenths. On the impedance the two
-engines agree to 0.02 ohm on the rig side (NEC-5 reads 75.222 - 10.849j
-against razor2p's 75.221 - 10.841j over average soil). Doubling the mesh
-(`nominal_nsegs` 42) moves the rig-side impedance 0.22 ohm (0.3 %) on both.
+(#1669). Here the peak is flat across 29-30 degrees and F/B falls about
+0.9 dB per degree of elevation, so the two read 0.4-0.9 dB apart in the
+table; on the same 1-degree grid at the same elevation razor2p and NEC-5
+agree to 0.01 dB (19.83 / 19.83 at 29 degrees, average soil). On the
+impedance the two engines agree to 0.01 ohm on the rig side (NEC-5 reads
+70.783 - 8.100j against razor2p's 70.781 - 8.095j over average soil).
+Doubling the mesh (`nominal_nsegs` 42) moves the rig-side impedance
+0.21 ohm (0.3 %) on both.
 
-The absolute gain is -8 to -9 dBi and that is not a defect: a Beverage
+The absolute gain is -7.8 to -8.9 dBi and that is not a defect: a Beverage
 radiates well under 1 % of what it is given (average gain -21 dB here). On
 receive it is judged by RDF, not gain, because gain and average gain carry
 the same loss.
@@ -94,18 +106,27 @@ ENGINES:
 
   * momwire razor2p, B-spline (the app's default) and sinusoidal-Galerkin
     all SERVE the rod design over both soils.
+  * The 16 mm rods make it a TWO-RADIUS crossing deck with two crossing
+    nodes, which momwire serves since 0.101 (momwire#2209: every node's
+    above member has one radius). Before that it refused the real rod by
+    name, which is why the rods used to be #14.
   * razor2p and NEC-5 agree to 0.1 ohm at the feed. B-spline and
-    sinusoidal-Galerkin agree with each other to 0.1 ohm, and both read
-    about 0.3 % from NEC-5: 2.0-2.2 ohm at the feed, 0.22-0.24 ohm on the
-    rig side (feed Z to 0.001 ohm at the same mesh: NEC-5 677.002 - 97.638j
-    average, 750.987 - 269.961j poor; razor2p 676.993 - 97.566j,
-    750.919 - 269.838j; B-spline 675.196 - 98.488j, 748.945 - 269.428j;
-    SG 675.172 - 98.538j, 748.853 - 269.494j). That gap is the known
+    sinusoidal-Galerkin agree with each other to 0.01 ohm, and both read
+    about 0.3 % from NEC-5: 2.0-2.3 ohm at the feed, 0.22-0.25 ohm on the
+    rig side (feed Z to 0.001 ohm at the same mesh: NEC-5 637.043 - 72.904j
+    average, 687.757 - 202.580j poor; razor2p 637.027 - 72.858j,
+    687.726 - 202.494j; B-spline 635.269 - 73.835j, 685.514 - 202.198j;
+    SG 635.265 - 73.844j, 685.512 - 202.205j). That gap is the known
     difference between momwire's B-spline buried formulation and NEC-5's,
     not a defect of this deck; razor2p is NEC-5's formulation.
+  * The extended kernel: bs2 and razor2p serve it on the wires above the
+    ground (the rig Z moves about 0.001 ohm); sinusoidal-Galerkin refuses
+    it by name, because each rod meets its #14 edge in a radius step
+    (momwire#398).
   * NEC-5 (licensed, local) serves it, above.
   * PyNEC and NEC-2 are REFUSED by name in the app: neither has a medium
-    below the ground, and both solve a buried wire as if it were in air.
+    below the ground, and both solve a buried wire as if it were in air
+    (PyNEC itself stops with "SEGMENT EXTENDS BELOW GROUND").
 
 The `contact` variant is the comparison case for the NEC-2 family (AK#1707's
 decision). momwire (B-spline and razor2p) and NEC-5 agree on it to 0.4 ohm
@@ -117,29 +138,27 @@ and it reads 978.7 - 358.8j ohm at the feed where the other three read
 
 MODELLING CONVENTIONS, and why:
 
-  * ONE WIRE RADIUS, so the rods are #14 too by default, which is what every
-    number above was measured on. A thin rod reads more ground resistance
-    than a real 16 mm one: NEC-5 with `rod_radius_m=0.008` reads 637.0 -
-    72.9j ohm (average) against 677.0 - 97.6j, with F/B 19.0 against 19.2 dB
-    and RDF 11.98 against 11.95 dB; over poor soil 687.8 - 202.6j against
-    751.0 - 270.0j. momwire refused the two-radius rods until momwire 0.101
-    (momwire#2209 serves several crossing nodes at two radii); razor2p now
-    reads NEC-5's figures for it to under 0.1 %, and bs2 is within 0.5 %.
+  * A REAL ROD: 16 mm (`rod_radius_m` 0.008), the common 5/8 in ground
+    rod, under the #14 run and down-leads. A thin rod reads more ground
+    resistance than a real one, so the rod's own radius is part of what the
+    model is for. `rod_radius_m=None` gives the rods the wire's #14 radius,
+    the earlier default; its figures are kept above as the comparison.
   * THE RODS ARE MESHED AT THE DESIGN DENSITY, not graded into the node the
     way `buried_radial_vertical` grades its rise: every number above was
-    measured on this mesh. A rod graded to a 12.5 mm node segment passes the
-    buried pre-flight on B-spline and razor2p as well, but it has not been
-    measured. The in-medium density comes from `design_eps_r` /
-    `design_sigma` (average soil) and never tracks the solve's ground, so a
-    soil sweep never remeshes.
+    measured on this mesh. A #14 rod graded to a 12.5 mm node segment
+    passed the buried pre-flight on B-spline and razor2p as well, but it has
+    not been measured, and the graded 16 mm rod has not been tried. The
+    in-medium density comes from `design_eps_r` / `design_sigma` (average
+    soil) and never tracks the solve's ground, so a soil sweep never
+    remeshes.
   * Every segment is horizontal or vertical, and each crossing node has one
     wire above it (the feed or termination edge): the crossing serve's
     measured shape.
 
 REQUIRES A FINITE (Sommerfeld) GROUND: `--ground finite:13,0.005`. The web
-app selects it on load. A razor2p solve at the defaults peaks at ~350 MB;
-the first one in a process takes 1-2.5 minutes, most of it building the
-below-ground tables, and re-solves in the same process take 5-10 s.
+app selects it on load. A razor2p solve at the defaults, in a fresh process
+with momwire's Sommerfeld disk cache off, takes about 3 s and peaks at
+140 MB resident (momwire 0.102.0, laptop).
 """
 
 from types import MappingProxyType
@@ -188,10 +207,10 @@ class Builder(AntennaBuilder):
             "xfmr_ratio": 9.0,
             # Rod length into the soil, metres.
             "rod_depth": 1.8,
-            # Rod radius, metres. None = the wire's own radius, the only
-            # value momwire serves (see the module docstring); a real 16 mm
-            # rod is 0.008, for NEC-5.
-            "rod_radius_m": None,
+            # Rod radius, metres: a real 16 mm (5/8 in) ground rod. None (or
+            # 0) gives the rods the wire's own #14 radius, the earlier
+            # default (see MODELLING CONVENTIONS in the module docstring).
+            "rod_radius_m": 0.008,
             # Rods (True) or a contact on the plane (the `contact` variant).
             "rods": True,
             "ui_params": MappingProxyType(
