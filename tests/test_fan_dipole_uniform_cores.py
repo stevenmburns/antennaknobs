@@ -71,7 +71,10 @@ def test_one_band_ignores_it():
 
 @needs_report
 @pytest.mark.parametrize("model", ["bs2", "sinusoidal", "razor2p"])
-def test_reuse_shares_the_cores_and_the_answer_holds(model):
+def test_reuse_shares_the_cores_and_the_answer_holds(model, reuse_cost_rule_off):
+    # The compression measured is the plan's own, so the plan must serve:
+    # since momwire 0.102.0 (momwire#2047) the sinusoidal and razor2p cost
+    # rule declines it on this deck, which would not repay (`conftest`).
     import numpy as np
 
     import antennaknobs.web.server  # noqa: F401 — registers the designs

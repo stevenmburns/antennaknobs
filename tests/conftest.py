@@ -387,3 +387,27 @@ def _fresh_z_cache():
 
     clear_z_cache()
     yield
+
+
+@pytest.fixture
+def reuse_cost_rule_off():
+    """Serve the sinusoidal and razor2p ``pair_reuse`` plans their cost rule
+    would decline (momwire#2047/#2061, momwire 0.102.0).
+
+    Since that rule a plan that would not repay its census in free space
+    declines, and a decline is the reuse-off fill (Z byte-identical), so a
+    gate on a deck too cheap to repay it would prove nothing about the reuse
+    path. momwire's own mechanics tests turn the rule off with these hooks
+    (`tests/test_fill_report_2016.py`, `test_sin_pair_reuse_canonical_1969.py`)
+    and so do ours; the rule's own gates live in momwire
+    (`tests/test_reuse_cost_rule_2047.py`). The hooks are process-wide C++
+    state with no getter, so this restores the default, on."""
+    from momwire._accel import acc as hooks
+
+    hooks.sin_pair_reuse_set_cost_rule(False)
+    hooks.razor_reuse_set_cost_rule(False)
+    try:
+        yield
+    finally:
+        hooks.sin_pair_reuse_set_cost_rule(True)
+        hooks.razor_reuse_set_cost_rule(True)
