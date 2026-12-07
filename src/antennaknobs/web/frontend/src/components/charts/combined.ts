@@ -45,10 +45,12 @@ export function combinedTraces(
 export function combinedDbiTop(
   traces: readonly CombinedTrace[],
   scale: PatternScale = "linear",
+  fixedRim: number | null = null,
 ): number {
   return cutDbiTop(
     traces.map((t) => t.peakDbi),
     scale,
+    fixedRim,
   );
 }
 

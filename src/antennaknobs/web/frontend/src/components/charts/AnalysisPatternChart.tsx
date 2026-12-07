@@ -1,6 +1,6 @@
 import { useContext, useEffect, useRef } from "react";
 import type { SolveResponse } from "../../lib/api";
-import { usePatternScale } from "../../lib/patternScale";
+import { rimClampNote, rimOf, useFixedRim, usePatternScale } from "../../lib/patternScale";
 import { cutDbiTop, cutDbiToFrac, cutRings } from "../../lib/refine";
 import { ThemeContext } from "../hooks";
 import { CHART_FONT, fitChartCanvas, useChartScale } from "./chartScale";
@@ -43,6 +43,8 @@ export function AnalysisPatternChart({
 }) {
   const theme = useContext(ThemeContext); // repaint on theme toggle
   const [scale] = usePatternScale(); // ARRL or linear radius
+  const [rimRec] = useFixedRim(); // the pinned outer ring (AK#2141)
+  const fixedRim = rimOf(rimRec);
   const k = useChartScale();
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const traces = useCutTraces(
@@ -72,7 +74,7 @@ export function AnalysisPatternChart({
     // The radial scale fits the highest lobe of every cell, as the
     // far-field charts fit the live lobe and the pinned ghosts together.
     const peaks = drawn.flatMap((d) => (d.trace ? [d.trace.peakDbi] : []));
-    const dbiTop = cutDbiTop(peaks, scale);
+    const dbiTop = cutDbiTop(peaks, scale, fixedRim);
     const geom: PolarGeom = {
       cx: sz / 2,
       cy: sz / 2,
@@ -88,6 +90,11 @@ export function AnalysisPatternChart({
       6,
       14,
     );
+    const rimNote = rimClampNote(peaks, fixedRim);
+    if (rimNote) {
+      ctx.fillStyle = PC.labelStrong;
+      ctx.fillText(rimNote, 6, sz - 6);
+    }
     for (const { cell, trace } of drawn) {
       if (!trace) continue;
       strokeTrace(ctx, geom, trace.dbi, {
@@ -99,7 +106,7 @@ export function AnalysisPatternChart({
     }
     // drawKey and tracesKey stand in for the cells and their traces.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [drawKey, tracesKey, cut, azElevDeg, elevAzDeg, size, k, theme, scale]);
+  }, [drawKey, tracesKey, cut, azElevDeg, elevAzDeg, size, k, theme, scale, fixedRim]);
 
   return (
     <canvas

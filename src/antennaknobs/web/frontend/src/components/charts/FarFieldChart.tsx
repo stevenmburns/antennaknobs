@@ -1,6 +1,6 @@
 import { useContext, useEffect, useRef } from "react";
 import type { SolveResponse } from "../../lib/api";
-import { usePatternScale } from "../../lib/patternScale";
+import { rimClampNote, rimOf, useFixedRim, usePatternScale } from "../../lib/patternScale";
 import { cutDbiTop, cutDbiToFrac, cutRings } from "../../lib/refine";
 import { ThemeContext } from "../hooks";
 import {
@@ -58,6 +58,8 @@ export function FarFieldChart({
 }) {
   const theme = useContext(ThemeContext); // repaint on theme toggle (dep below)
   const [scale] = usePatternScale(); // ARRL or linear radius (dep below)
+  const [rimRec] = useFixedRim(); // the pinned outer ring (AK#2141)
+  const fixedRim = rimOf(rimRec);
   const k = useChartScale(); // the chart scale (./chartScale)
   const canvasRef = useRef<HTMLCanvasElement>(null);
 
@@ -164,7 +166,7 @@ export function FarFieldChart({
       : null;
     if (necSamples)
       for (const smp of necSamples) if (smp !== null) peaks.push(smp.dbi);
-    const dbiTop = cutDbiTop(peaks, scale);
+    const dbiTop = cutDbiTop(peaks, scale, fixedRim);
     const dbiToFrac = cutDbiToFrac(dbiTop, scale);
     const geom: PolarGeom = {
       cx,
@@ -361,6 +363,12 @@ export function FarFieldChart({
     const peakText = `peak ${peakDbi >= 0 ? "+" : ""}${peakDbi.toFixed(1)} dBi`;
     const tw = ctx.measureText(peakText).width;
     ctx.fillText(peakText, sz - tw - 6, 14);
+    const rimNote = rimClampNote(peaks, fixedRim);
+    if (rimNote) {
+      ctx.fillStyle = PC.label;
+      ctx.font = CHART_FONT.label;
+      ctx.fillText(rimNote, 6, sz - 6);
+    }
     // Which FIELD this trace is, over a faceted terrain (issue #1373). Always
     // shown when there are two to choose between, never when there is one: a
     // label that appears only while the two "differ" would be a label the user
@@ -410,6 +418,7 @@ export function FarFieldChart({
     scale,
     cutTracesKey,
     drawCaptions,
+    fixedRim,
   ]);
 
   return <canvas ref={canvasRef} className="farfield" />;

@@ -1,6 +1,7 @@
 
 import { formatPeakAngles, maxAzimuthsDeg } from "../../lib/peakLobes";
 import { useEffect, useRef, useState } from "react";
+import { rimClampNote, rimOf, useFixedRim } from "../../lib/patternScale";
 import { NO_LEDGER_MININEC } from "../../lib/api";
 import type { NormCheckData, SolveResponse } from "../../lib/api";
 import {
@@ -236,17 +237,29 @@ function signed(x: number, digits: number): string {
 // far-field solve, so it is shown when the pattern metrics are already in hand
 // and fetched on a click otherwise. Clicking it aims both cut knobs there.
 function SlicePeak({ captions }: { captions: FarFieldCaptions }) {
+  const [rim] = useFixedRim(); // AK#2141: says when the lobe is clamped on it
   if (captions.peakDbi == null || captions.peakAngleDeg == null) return null;
   const axis = captions.cut === "xy" ? "az" : "el";
   // Every lobe within 0.01 dB of the max (AK#2094), as the 3-D max lists them.
   const where = formatPeakAngles(captions.peakAnglesDeg ?? [captions.peakAngleDeg], axis);
+  const note = rimClampNote([captions.peakDbi], rimOf(rim));
   return (
-    <span
-      className="overlay-readout overlay-peak"
-      title={`The maximum of this ${captions.cut === "xy" ? "azimuth" : "elevation"} cut and where it is on the cut (EZNEC's "Slice Max Gain"). Over the far side of the zenith an elevation reads past 90°.`}
-    >
-      peak {signed(captions.peakDbi, 1)} dBi @ {where}
-    </span>
+    <>
+      <span
+        className="overlay-readout overlay-peak"
+        title={`The maximum of this ${captions.cut === "xy" ? "azimuth" : "elevation"} cut and where it is on the cut (EZNEC's "Slice Max Gain"). Over the far side of the zenith an elevation reads past 90°.`}
+      >
+        peak {signed(captions.peakDbi, 1)} dBi @ {where}
+      </span>
+      {note && (
+        <span
+          className="overlay-readout overlay-rim-note"
+          title="This lobe is above the pinned outer ring, so it is drawn on the ring (gear menu, pattern chart, fix the outer ring)."
+        >
+          {note}
+        </span>
+      )}
+    </>
   );
 }
 

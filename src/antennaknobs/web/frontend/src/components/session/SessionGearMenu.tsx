@@ -1,3 +1,4 @@
+import { useState } from "react";
 import type { MeasuredData } from "../../lib/api";
 import type { useFullscreen } from "../hooks";
 import type { Theme } from "../hooks";
@@ -6,6 +7,10 @@ import {
   PATTERN_SCALE_LABELS,
   PATTERN_SCALES,
   type PatternScale,
+  FIXED_RIM_MAX_DBI,
+  FIXED_RIM_MIN_DBI,
+  parseRimDbi,
+  useFixedRim,
   usePatternScale,
 } from "../../lib/patternScale";
 import { ORIENTATIONS, type Orientation, type RunOnPickKind } from "../../lib/settings";
@@ -131,6 +136,11 @@ export function SessionGearMenu({
 }) {
   // Per browser, not per design (lib/patternScale.ts): read here directly.
   const [patternScale, setPatternScale] = usePatternScale();
+  const [fixedRim, setFixedRim] = useFixedRim();
+  // The rim field's text, kept apart from the stored value so a half-typed or
+  // refused entry never reaches a chart (AK#2141).
+  const [rimText, setRimText] = useState(String(fixedRim.dbi));
+  const rimValid = parseRimDbi(rimText) !== null;
   return (
     <>
       <TabStrip />
@@ -330,6 +340,39 @@ export function SessionGearMenu({
                         </option>
                       ))}
                     </select>
+                  </label>
+                  <label
+                    className="gear-menu-check"
+                    title="Pin the polar charts' outer ring to a dBi you enter, on every chart and on every scale, until you unpin it. Off: each chart's ring is the highest peak it draws (the linear scale's top adapts to it), so two separate charts do not compare by lobe size. On, the ARRL and EZNEC rings stay their dB below the pinned ring, and the linear scale's adaptive top is replaced. A lobe above the ring is drawn on it, and the chart says so. Remembered in this browser."
+                  >
+                    <input
+                      type="checkbox"
+                      checked={fixedRim.enabled}
+                      onChange={(e) => setFixedRim({ enabled: e.target.checked })}
+                      aria-label="fix the outer ring"
+                    />
+                    fix the outer ring
+                    <input
+                      type="number"
+                      className="gear-menu-select"
+                      style={{ width: "4.5em" }}
+                      step="any"
+                      min={FIXED_RIM_MIN_DBI}
+                      max={FIXED_RIM_MAX_DBI}
+                      value={rimText}
+                      aria-label="fixed outer ring dBi"
+                      aria-invalid={!rimValid}
+                      onChange={(e) => {
+                        setRimText(e.target.value);
+                        const v = parseRimDbi(e.target.value);
+                        if (v !== null) setFixedRim({ dbi: v });
+                      }}
+                      onBlur={() => {
+                        // A refused entry snaps back to the value in force.
+                        if (!rimValid) setRimText(String(fixedRim.dbi));
+                      }}
+                    />
+                    dBi
                   </label>
                   {/* The freq-sweep and param-sweep switches that stood here
                       are each analysis chart's own dwell switch now (AK#1757

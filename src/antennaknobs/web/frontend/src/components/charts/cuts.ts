@@ -1,7 +1,7 @@
 import { lobeCentresDeg } from "../../lib/peakLobes";
 import { useEffect, useState } from "react";
 import type { PatternCuts, SolveResponse } from "../../lib/api";
-import { getPatternScale } from "../../lib/patternScale";
+import { getFixedRim, getPatternScale } from "../../lib/patternScale";
 import { cutDbiTop, refineCutAngles } from "../../lib/refine";
 import { tunedInt } from "../../lib/tuning";
 import type { FarFieldCaptions, FarFieldCut } from "./types";
@@ -476,7 +476,7 @@ function refineCuts(
         ? refineCutAngles(
             cur.azimuth,
             cur.az_angles_deg,
-            cutDbiTop([peakOf(cur.azimuth)], getPatternScale()),
+            cutDbiTop([peakOf(cur.azimuth)], getPatternScale(), getFixedRim()),
             budget,
             getPatternScale(),
           )
@@ -485,7 +485,7 @@ function refineCuts(
         ? refineCutAngles(
             cur.elevation,
             cur.elev_angles_deg,
-            cutDbiTop([peakOf(cur.elevation)], getPatternScale()),
+            cutDbiTop([peakOf(cur.elevation)], getPatternScale(), getFixedRim()),
             budget,
             getPatternScale(),
           )

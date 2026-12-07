@@ -110,3 +110,116 @@ export function usePatternScale(): [PatternScale, (s: PatternScale) => void] {
   const set = useCallback((s: PatternScale) => setPatternScale(s), []);
   return [scale, set];
 }
+
+// The fixed outer ring (AK#2141). Off, each chart's rim is the highest peak it
+// draws (ARRL) or an adaptive top (linear), so two separate charts do not
+// compare by lobe size. On, the rim of every polar chart is a dBi the user
+// enters, on both scales, until unpinned. Per browser, like the scale, and
+// stored as one JSON record so the entered value survives an unpin.
+
+export type FixedRim = { enabled: boolean; dbi: number };
+
+export const FIXED_RIM_MIN_DBI = -30;
+export const FIXED_RIM_MAX_DBI = 40;
+export const DEFAULT_FIXED_RIM_DBI = 10;
+export const FIXED_RIM_KEY = "akb.patternFixedRim.v1";
+
+const OFF_RIM: FixedRim = { enabled: false, dbi: DEFAULT_FIXED_RIM_DBI };
+
+/** A rim value typed by the user: a finite number inside the allowed range,
+ *  else null. Blank, "abc", "1e9" and NaN are all refused. */
+export function parseRimDbi(text: string): number | null {
+  const t = text.trim();
+  if (t === "") return null;
+  const n = Number(t);
+  if (!Number.isFinite(n) || n < FIXED_RIM_MIN_DBI || n > FIXED_RIM_MAX_DBI)
+    return null;
+  return n;
+}
+
+/** What storage holds, read fresh (exported for the tests). */
+export function loadRim(): FixedRim {
+  try {
+    const raw = localStorage.getItem(FIXED_RIM_KEY);
+    if (raw === null) return OFF_RIM;
+    const v: unknown = JSON.parse(raw);
+    if (typeof v !== "object" || v === null) return OFF_RIM;
+    const { enabled, dbi } = v as { enabled?: unknown; dbi?: unknown };
+    const ok = typeof dbi === "number" && parseRimDbi(String(dbi)) !== null;
+    return {
+      enabled: enabled === true && ok,
+      dbi: ok ? (dbi as number) : DEFAULT_FIXED_RIM_DBI,
+    };
+  } catch {
+    return OFF_RIM;
+  }
+}
+
+let cachedRim: FixedRim | null = null;
+const rimListeners = new Set<() => void>();
+
+/** The pinned rim record now (also read outside React, by the planner). */
+export function getFixedRimState(): FixedRim {
+  if (cachedRim === null) cachedRim = loadRim();
+  return cachedRim;
+}
+
+/** The rim in dBi, or null when the pin is off: what cutDbiTop takes. */
+export function getFixedRim(): number | null {
+  const r = getFixedRimState();
+  return r.enabled ? r.dbi : null;
+}
+
+function subscribeRim(onChange: () => void): () => void {
+  rimListeners.add(onChange);
+  return () => {
+    rimListeners.delete(onChange);
+    if (rimListeners.size === 0) cachedRim = null;
+  };
+}
+
+/** Pin or unpin, and/or change the value. An out-of-range or non-finite dBi
+ *  is ignored, so the chart can never be handed a bad rim. */
+export function setFixedRim(next: Partial<FixedRim>): void {
+  const cur = getFixedRimState();
+  const dbi = next.dbi ?? cur.dbi;
+  if (parseRimDbi(String(dbi)) === null) return;
+  const rec: FixedRim = { enabled: next.enabled ?? cur.enabled, dbi };
+  if (rec.enabled === cur.enabled && rec.dbi === cur.dbi) return;
+  cachedRim = rec;
+  try {
+    if (!rec.enabled && rec.dbi === DEFAULT_FIXED_RIM_DBI)
+      localStorage.removeItem(FIXED_RIM_KEY);
+    else localStorage.setItem(FIXED_RIM_KEY, JSON.stringify(rec));
+  } catch {
+    /* storage disabled: the pin still holds for this page's life */
+  }
+  for (const l of rimListeners) l();
+}
+
+/** The fixed-rim record, and its setter. Components read `rim.enabled ?
+ *  rim.dbi : null` for cutDbiTop. */
+export function useFixedRim(): [FixedRim, (n: Partial<FixedRim>) => void] {
+  const rim = useSyncExternalStore(subscribeRim, getFixedRimState, getFixedRimState);
+  const set = useCallback((n: Partial<FixedRim>) => setFixedRim(n), []);
+  return [rim, set];
+}
+
+/** The rim value for cutDbiTop from a record. */
+export function rimOf(rim: FixedRim): number | null {
+  return rim.enabled ? rim.dbi : null;
+}
+
+/** The chart's note when a lobe is above the pinned rim and so drawn clamped
+ *  on it, else null. Names the highest such peak. */
+export function rimClampNote(
+  peaks: readonly number[],
+  fixedRim: number | null,
+): string | null {
+  if (fixedRim === null) return null;
+  const finite = peaks.filter(Number.isFinite);
+  if (!finite.length) return null;
+  const top = finite.reduce((a, b) => Math.max(a, b));
+  if (top <= fixedRim) return null;
+  return `peak ${top.toFixed(1)} dBi above the fixed ${fixedRim} dBi rim`;
+}
