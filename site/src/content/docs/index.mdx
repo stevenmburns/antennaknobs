@@ -29,28 +29,26 @@ import { Card, CardGrid, LinkCard } from "@astrojs/starlight/components";
 {/* What's-new box: refresh as part of the release ritual (bump the version,
     swap the highlights) — a stale "new" box is worse than none. */}
 
-<Card title="New in v0.129.0" icon="star">
-  **Hold the pattern's outer ring.** The polar charts can fix their outer
-  ring at a dBi you choose (the gear menu), so cuts from different designs
-  or frequencies read on one scale. A peak above the ring is clamped and
-  says so.
+<Card title="New in v0.130.0" icon="star">
+  **Large buried-radial fields solve several times faster.** On large decks
+  the entries across the ground now come from one precomputed table, on bs2
+  and razor2p alike. A 16-radial buried field runs 8.5x faster on bs2, and
+  the 40 large decks in our test set drop from 220 s to 50 s in total (bs2,
+  AVX2, 4 threads). Answers move by at most 1e-8; small decks are unchanged.
 
-  **More buried decks solve.** Every corner of the buried-radial vertical
-  now solves, and the Beverage's `rod_radius_m` (real-diameter ground rods)
-  is served on bs2 and razor2p instead of refused.
+  **More accurate radial fields on bs2.** bs2 now converges the
+  above-ground part at a crossing. The older fixed-order rule was 0.5-5 %
+  off on radial fields.
 
-  **Crossing summaries are back.** The plain-words summary beside a coarse
-  crossing-node advisory shows again.
+  **Sommerfeld ground is more accurate.** Impedance over lossy ground moves
+  by up to about 4e-5, and by up to about 1e-3 on razor2p ground screens,
+  toward the converged answer.
 
-  **On momwire 0.102.0.** The solver moves up from 0.100.0, bringing two
-  releases of bs2 fill work and buried-radial reuse, and refusals that name
-  the deck's GW tags (a wire listed twice, zero length or zero radius).
+  **The Beverage's ground rods are real 16 mm by default.**
 
-  **From v0.128.0:** blocks on the hosted app, downloads that carry the
-  network, and the EZNEC source view.
+  **On momwire 0.103.0.**
 
-  Full notes: [v0.129.0](https://github.com/stevenmburns/antennaknobs/releases/tag/v0.129.0),
-  [v0.128.0](https://github.com/stevenmburns/antennaknobs/releases/tag/v0.128.0).
+  Full notes: [v0.130.0](https://github.com/stevenmburns/antennaknobs/releases/tag/v0.130.0).
 </Card>
 
 ## The whole pitch, in one line
