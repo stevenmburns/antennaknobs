@@ -1881,19 +1881,21 @@ went from 22.9 to 6.5 s with the vectorised fill. On a 30-point sweep over 24
 radials, nec5-bs2 went from 63.8 to 40.4 s with shared tables, each point
 a fresh process.
 
-## Faster wires near and through the ground (opt-in)
+## Faster wires near and through the ground
 
-momwire 0.89.0 adds four more switches for the shape an end-fed half-wave
+momwire 0.89.0 added four switches for the shape an end-fed half-wave
 usually has: a counterpoise just above the ground, and a rod or vertical
-crossing it. The first two are off by default; since momwire 0.103.0 the
-last two are on by default.
+crossing it. momwire 0.94.0 turned the first two on by default, and 0.103.0
+turns the third on and adds a fifth, on by default on large decks. The
+fourth stays opt-in.
 
 | option | tab | env | what it does |
 |---|---|---|---|
 | **factored rod columns** | B-spline, razor2p | `ANTENNAKNOBS_FACTORED_COLUMNS=1` | fills a buried rod's column of entries under a vertical from shared factors (momwire#1860) |
 | **shared near-ground tables** | B-spline, razor2p | `ANTENNAKNOBS_HEIGHT_SHEET_RECAL=1` | builds one table for a wire just above the ground and reads it from both parts of the fill |
 | **converged above-ground rule at a crossing** *(more accurate)* | B-spline | on by default | converges the above-ground part of a crossing; the older fixed-order rule was 0.5-5 % off on radial fields (momwire#2298, on by default since momwire 0.103.0) |
-| **table for the entries across the ground** | B-spline, razor2p | on by default on large decks | reads the crossing entries from one table per frequency; input impedance moves by at most 1e-8 relative, and decks under its size threshold take the direct fill (momwire#1173, on by default since momwire 0.103.0) |
+| **table for wires crossing the ground** *(approximate)* | B-spline, razor2p | — | reads the crossing entries from one table per frequency; input impedance moves by about 0.1 Ω on an EFHW |
+| **table for the entries across the ground** | B-spline, razor2p | on by default on large decks | reads the entries between wires above and below the ground from one table per frequency and adds them up directly; input impedance moves by at most 1e-8 relative, and decks under its size threshold take the direct fill (momwire#1173, momwire 0.103.0) |
 
 On an EFHW deck with a 3 m buried rod and a 4 m counterpoise 1 cm above
 Sommerfeld ground, an 11-point sweep through the app on an 8-core laptop went
