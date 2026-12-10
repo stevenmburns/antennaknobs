@@ -750,7 +750,11 @@ def _map_vs_recorded(monkeypatch, capsys, tmp_path, name):
 # the session's plain `momwire` runs at the design's own 21 anyway, while
 # `momwire:bs2` at its roster density (15) moves cells by about 0.15 Ω,
 # which is the mesh, not the map.
-EX2_TOL_OHM = 1e-6
+# momwire 0.103.0 moves it to 1.1e-5 Ω (about 1e-7 relative): the Sommerfeld
+# eps ladder's rungs at 2 % instead of 10 % (momwire 502d85f8, #2298), bisected
+# 2026-12-10 (e24dc4c2 passes at 1e-6, 502d85f8 and the 0.103.0 bump both
+# read 1.0995e-5). The grid stays as recorded; the bar admits that move.
+EX2_TOL_OHM = 3e-5
 
 
 def test_a_map_agrees_with_e2s_recorded_grid(monkeypatch, capsys, tmp_path):
