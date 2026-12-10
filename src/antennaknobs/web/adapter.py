@@ -6536,9 +6536,11 @@ def _seeded_default(key: str, default):
     or ``on`` ticks it, any other value unticks it, so a seed can turn off
     a feature momwire runs by default), else ``default``."""
     env = _SEED_ENVS.get(key) or FEATURE_SWITCHES.get(key)
-    if key in FEATURE_SWITCHES and not feature_seedable(key):
-        return default
     seeded = None if env is None else seed_value(env)
+    # A seed never turns ON a feature over the drift line, but may always
+    # turn one off: a default-on correction (momwire's `corrects`) included.
+    if seeded and key in FEATURE_SWITCHES and not feature_seedable(key):
+        return default
     return default if seeded is None else seeded
 
 

@@ -1637,8 +1637,11 @@ class MomwireEngine(SimulationEngine):
             asked = self._solver_kwargs.pop(name, None)
             if (features or {}).get(name) is not None:
                 asked = features[name]
-            if asked is None and feature_seedable(name):
-                asked = seed_value(env)
+            if asked is None:
+                seeded = seed_value(env)
+                # a seed may always turn a feature off; only a seedable one on
+                if seeded is False or (seeded and feature_seedable(name)):
+                    asked = seeded
             if asked is None:
                 asked = feature_default(name)
             if feature_served(self._solver, name):
