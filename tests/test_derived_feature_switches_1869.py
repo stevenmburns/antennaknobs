@@ -270,3 +270,34 @@ def test_a_seed_never_turns_on_a_feature_that_changes_the_answer(
         monkeypatch.setenv("ANTENNAKNOBS_" + name.upper(), "1")
         assert not mw_engine.feature_seedable(name)
         assert adapter._seeded_default(name, False) is False
+
+
+@dataclass(frozen=True)
+class _Correcting(_Promoted):
+    """A momwire#2298-shaped entry: it corrects an unconverged default route,
+    and its drift is that route's measured error."""
+
+    corrects: int = 0
+
+
+def test_a_correcting_feature_is_labelled_more_accurate_not_approximate(monkeypatch):
+    reg = _reg(
+        _Correcting("b1", "b1", True, "converged rule", "Converges.", 6e-2, True, 2298),
+        _Correcting("coarse_b", "coarse_b", True, "crossing table", "Table.", 2e-3),
+    )
+    info = _derive_features(reg)
+    assert info["b1"].corrects == 2298
+    assert info["coarse_b"].corrects == 0
+    monkeypatch.setattr(adapter, "FEATURE_INFO", info)
+    specs = adapter._feature_specs()
+    assert specs["b1"].label == "converged rule (more accurate)"
+    assert "approximate" not in specs["b1"].label
+    assert "6e-02 relative" in specs["b1"].description
+    assert specs["b1"].default is True
+    # an uncorrecting feature over the line keeps its approximate label
+    assert specs["coarse_b"].label == "crossing table (faster, approximate)"
+
+
+def test_a_registry_without_corrects_reads_zero():
+    info = _derive_features(FAKE)
+    assert all(i.corrects == 0 for i in info.values())

@@ -1641,6 +1641,14 @@ def _feature_specs() -> dict[str, _OptionSpec]:
     for name, info in FEATURE_INFO.items():
         if _last_digits(name):
             tag, note = " (faster)", "Results change only in the last digits."
+        elif info.corrects:
+            # momwire measured the route it replaces as unconverged: off is
+            # the less accurate answer, so the box must not read "approximate"
+            tag = " (more accurate)"
+            note = (
+                f"The older route this replaces is off by up to {info.drift:.0e} "
+                "relative; leave it on unless you are comparing with that route."
+            )
         elif info.drift >= CHANGES_ANSWER_DRIFT:
             marked = "changes the answer" in info.label.lower()
             tag = "" if marked else " (changes the answer)"
