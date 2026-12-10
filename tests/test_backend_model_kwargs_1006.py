@@ -86,6 +86,7 @@ SAMPLE = {
     "crossing_table": False,
     "crossing_above_rule": False,
     "kcl_nullspace": False,
+    "crossing_cheb": False,
     "nec2_far_approx": False,
     "mixed_lu": False,
 }
