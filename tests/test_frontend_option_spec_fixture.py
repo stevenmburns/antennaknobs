@@ -124,6 +124,9 @@ def test_the_kwarg_tuples_match_what_the_server_measured():
         # momwire#1898 (0.91.0): KCL elimination before the factor, a
         # registry pass-through feature (AK#2233).
         "kcl_nullspace",
+        # momwire#1173 (0.103.0): the crossing table, a registry pass-through
+        # feature, on by default above its size scope.
+        "crossing_cheb",
         # momwire 0.98.0: the mixed-precision factor, a registry pass-through
         # feature on the bs2, Sinusoidal and razor2p tabs.
         "mixed_lu",

@@ -314,14 +314,14 @@ export const SERVED_OPTION_SPECS: ModelOptionSpecs =
   },
   "crossing_above_rule": {
     "kind": "bool",
-    "label": "lighter above-ground rule at a crossing (faster)",
-    "default": false,
+    "label": "converged above-ground rule at a crossing (more accurate)",
+    "default": true,
     "auto_when_null": false,
     "shown_when": null,
     "gate_label": null,
     "gate_on_value": null,
     "shown_when_value": null,
-    "description": "On a deck where a wire crosses the ground, fill the above-ground pairs with the rule used when nothing crosses, keeping the finer rule next to the crossing. Helps nec5-bs2 and nec42-bs2 when most of the antenna is above ground. Measured to move the input impedance by at most 3e-8 relative. Results change only in the last digits."
+    "description": "On a deck where a wire crosses the ground, fill the above-ground pairs with the per-pair rule used when nothing crosses, raising the order where wires come close to the ground, instead of one fixed order. On by default in bs2: over a buried radial field the fixed order left the input impedance up to a few percent off the converged answer. Turning it off gives that older answer. The older route this replaces is off by up to 6e-02 relative; leave it on unless you are comparing with that route."
   },
   "kcl_nullspace": {
     "kind": "bool",
@@ -333,6 +333,17 @@ export const SERVED_OPTION_SPECS: ModelOptionSpecs =
     "gate_on_value": null,
     "shown_when_value": null,
     "description": "Solve nec5-bs2's and nec42-bs2's junction conservation by eliminating one wire end per junction before the factor, instead of carrying the constraints through the solve. Fewer unknowns and no extra solves on junction-dense designs (coils, cages, grids). Results change only in the last digits."
+  },
+  "crossing_cheb": {
+    "kind": "bool",
+    "label": "table for the entries across the ground (faster)",
+    "default": true,
+    "auto_when_null": false,
+    "shown_when": null,
+    "gate_label": null,
+    "gate_on_value": null,
+    "shown_when_value": null,
+    "description": "On a deck with wires both above and below the ground (a vertical over buried radials), read the entries between them from one table per frequency and add them up directly, instead of computing each. On by default where the deck is large enough for the table to pay; much faster on large radial fields; the input impedance moves by about one part in a billion. Results change only in the last digits."
   },
   "nec2_end_cap": {
     "kind": "bool",
