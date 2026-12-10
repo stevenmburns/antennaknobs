@@ -100,6 +100,7 @@ def test_every_other_served_spec_keeps_its_description_field_and_it_is_usually_n
             "crossing_table",
             "crossing_above_rule",
             "kcl_nullspace",
+            "crossing_cheb",
             "nec2_end_cap",
             "nec2_far_approx",
             "mixed_lu",
