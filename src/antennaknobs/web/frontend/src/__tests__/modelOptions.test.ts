@@ -66,7 +66,7 @@ describe("modelOptionsForRequest", () => {
     expect(result).not.toHaveProperty("feed_model");
   });
 
-  it("bs2 sends the twenty-one b-spline kwargs, feed_model among them", () => {
+  it("bs2 sends the twenty-two b-spline kwargs, feed_model among them", () => {
     const model = {
       degree: 1,
       n_qp_pair: 5,
@@ -131,6 +131,9 @@ describe("modelOptionsForRequest", () => {
         "height_sheet_recal",
         "crossing_table",
         "crossing_above_rule",
+        // ADDED with momwire 0.103.0 (#1173): the crossing table, on by
+        // default above its size scope, served ticked.
+        "crossing_cheb",
         "use_singular_enrichment",
       ].sort(),
     );
@@ -155,9 +158,13 @@ describe("modelOptionsForRequest", () => {
       factored_columns: true,
       height_sheet_recal: true,
       crossing_table: false,
-      crossing_above_rule: false,
+      // momwire 0.103.0 (#2298): B1 corrects the fixed-order rule, on by
+      // default and served ticked.
+      crossing_above_rule: true,
       // momwire 0.100.0 (#2190): on by default, served ticked.
       kcl_nullspace: true,
+      // momwire 0.103.0 (#1173): on by default, served ticked.
+      crossing_cheb: true,
       mixed_lu: false,
     });
     // Not set in the model literal above, so it carries the SERVED default —
@@ -249,13 +256,14 @@ describe("modelOptionsForRequest", () => {
     // (#1847, momwire 0.88.0), the four EFHW levers (#1860, 0.89.0) and
     // `kcl_nullspace` (#1898, 0.91.0); the first two EFHW levers on by
     // default since momwire 0.94.0 (#1951, sent explicitly per AK#2317),
-    // and `kcl_nullspace` on by default since momwire 0.100.0 (#2190);
+    // `kcl_nullspace` on by default since momwire 0.100.0 (#2190), and
+    // `crossing_above_rule` and `crossing_cheb` since momwire 0.103.0;
     // the accelerators' stock payload is exactly the family's, unchanged.
     expect(stock("bs2")).toBe(
       BSPLINE_JSON.slice(0, -1) +
         ',"rotational_symmetry":false,"exact_kernel":"auto","pair_reuse":false,"transmitted_anchors":false' +
         ',"factored_columns":true,"height_sheet_recal":true,"crossing_table":false' +
-        ',"crossing_above_rule":false,"kcl_nullspace":true,"mixed_lu":false}',
+        ',"crossing_above_rule":true,"kcl_nullspace":true,"crossing_cheb":true,"mixed_lu":false}',
     );
     expect(stock("hmatrix")).toBe(BSPLINE_JSON);
     expect(stock("arrayblock")).toBe(BSPLINE_JSON);

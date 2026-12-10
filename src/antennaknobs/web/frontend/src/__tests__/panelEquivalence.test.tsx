@@ -195,9 +195,13 @@ describe.each(BSPLINE_FAMILY)("%s — the panel the schema draws", (name) => {
             "factored rod columns (faster)",
             "shared near-ground tables (faster)",
             "table for wires crossing the ground (faster, approximate)",
-            "lighter above-ground rule at a crossing (faster)",
+            // RELABELLED with momwire 0.103.0 (#2298): it corrects the
+            // fixed-order rule, so it reads more accurate, not faster.
+            "converged above-ground rule at a crossing (more accurate)",
             // ADDED with momwire 0.91.0 (#1898), from its registry.
             "eliminate junction constraints (faster)",
+            // ADDED with momwire 0.103.0 (#1173), from its registry.
+            "table for the entries across the ground (faster)",
             // ADDED with momwire 0.98.0, from its registry.
             "mixed-precision solve (faster)",
           ]
@@ -348,9 +352,13 @@ describe.each(BSPLINE_FAMILY)("%s — the panel the schema draws", (name) => {
             "factored rod columns (faster)",
             "shared near-ground tables (faster)",
             "table for wires crossing the ground (faster, approximate)",
-            "lighter above-ground rule at a crossing (faster)",
+            // RELABELLED with momwire 0.103.0 (#2298): it corrects the
+            // fixed-order rule, so it reads more accurate, not faster.
+            "converged above-ground rule at a crossing (more accurate)",
             // ADDED with momwire 0.91.0 (#1898), from its registry.
             "eliminate junction constraints (faster)",
+            // ADDED with momwire 0.103.0 (#1173), from its registry.
+            "table for the entries across the ground (faster)",
             // ADDED with momwire 0.98.0, from its registry.
             "mixed-precision solve (faster)",
           ]
@@ -423,6 +431,8 @@ describe("the backends that never had a bespoke panel", () => {
       "factored rod columns (faster)",
       "shared near-ground tables (faster)",
       "table for wires crossing the ground (faster, approximate)",
+      // ADDED with momwire 0.103.0 (#1173), from its registry.
+      "table for the entries across the ground (faster)",
       // ADDED with momwire 0.98.0, from its registry.
       "mixed-precision solve (faster)",
     ]);
