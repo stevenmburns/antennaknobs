@@ -40,6 +40,7 @@ TABS = {
     "crossing_table": ("bs2", "razor2p"),
     "crossing_above_rule": ("bs2",),
     "kcl_nullspace": ("bs2",),
+    "crossing_cheb": ("bs2", "razor2p"),
     "nec2_end_cap": ("sinusoidal",),
     "mixed_lu": ("bs2", "sinusoidal", "razor2p"),
 }
