@@ -891,13 +891,17 @@ class FeatureInfo(NamedTuple):
     author measured with it on (an upper bound, not a run-time reading), and
     ``default``, whether momwire runs it when nothing asks either way
     (momwire#1951's ``Feature.default``: on wherever it is certified; a
-    momwire predating the field has every feature off)."""
+    momwire predating the field has every feature off), and ``corrects``,
+    the momwire issue whose measurement shows the OFF route unconverged (0:
+    none). For such a feature ``drift`` is the off route's error, which the
+    feature removes, so it is a correction rather than an approximation."""
 
     kwarg: str
     label: str
     summary: str
     drift: float
     default: bool = False
+    corrects: int = 0
 
 
 # The line between a feature that changes only the last digits and one that
@@ -949,6 +953,7 @@ def _derive_features(registry) -> dict[str, FeatureInfo] | None:
             summary.strip(),
             drift,
             bool(getattr(f, "default", False)),
+            int(getattr(f, "corrects", 0) or 0),
         )
     return out
 
