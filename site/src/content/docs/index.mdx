@@ -29,26 +29,20 @@ import { Card, CardGrid, LinkCard } from "@astrojs/starlight/components";
 {/* What's-new box: refresh as part of the release ritual (bump the version,
     swap the highlights) — a stale "new" box is worse than none. */}
 
-<Card title="New in v0.130.0" icon="star">
-  **Large buried-radial fields solve several times faster.** On large decks
-  the entries across the ground now come from one precomputed table, on bs2
-  and razor2p alike. A 16-radial buried field runs 8.5x faster on bs2, and
-  the 40 large decks in our test set drop from 220 s to 50 s in total (bs2,
-  AVX2, 4 threads). Answers move by at most 1e-8; small decks are unchanged.
+<Card title="New in v0.131.0" icon="star">
+  **razor2p takes the rotational-symmetry option.** It used to run on bs2
+  only. On razor2p it also serves radial fields joined at a central hub,
+  and decks with a point on the symmetry axis. It stays off unless you
+  tick it.
 
-  **More accurate radial fields on bs2.** bs2 now converges the
-  above-ground part at a crossing. The older fixed-order rule was 0.5-5 %
-  off on radial fields.
+  **Large radial fields solve about twice as fast on razor2p.** With
+  rotational symmetry on, an 8 m vertical over 64 buried radials solves in
+  0.58 s, against 1.37 s in the last release (razor2p, AVX2, 8 threads,
+  first solve). Answers are unchanged.
 
-  **Sommerfeld ground is more accurate.** Impedance over lossy ground moves
-  by up to about 4e-5, and by up to about 1e-3 on razor2p ground screens,
-  toward the converged answer.
+  **On momwire 0.104.0.**
 
-  **The Beverage's ground rods are real 16 mm by default.**
-
-  **On momwire 0.103.0.**
-
-  Full notes: [v0.130.0](https://github.com/stevenmburns/antennaknobs/releases/tag/v0.130.0).
+  Full notes: [v0.131.0](https://github.com/stevenmburns/antennaknobs/releases/tag/v0.131.0).
 </Card>
 
 ## The whole pitch, in one line
