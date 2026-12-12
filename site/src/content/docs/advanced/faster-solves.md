@@ -43,8 +43,8 @@ Both are boxes in a momwire slot's gear menu, unticked by default.
   that tab, which is all three on the hosted app and on Linux, Windows and
   macOS installs. PyNEC's tab has its own box of the same name, which is
   PyNEC's fill reuse and is not covered here.
-- **rotational symmetry (radial screens)** is on the `bs2` and Sinusoidal tabs
-  only.
+- **rotational symmetry (radial screens)** is on the `bs2`, Sinusoidal and
+  razor2p tabs.
 
 Neither is meant to change the answer. Reuse copies an entry instead of
 computing it again; the sector route is another route through the same

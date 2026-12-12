@@ -253,7 +253,8 @@ export const SERVED_AXES: Record<string, Record<string, string[]> | null> =
       "nec5"
     ],
     "solve_strategy": [
-      "dense"
+      "dense",
+      "sector"
     ],
     "feed_model": [
       "node-port"

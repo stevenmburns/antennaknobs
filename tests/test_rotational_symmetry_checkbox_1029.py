@@ -49,12 +49,12 @@ from antennaknobs.web.adapter import (
 # pointer AND under a momwire that has landed #1029 — unlike bs2 itself,
 # whose answer depends on which momwire is on the path. The point-matched
 # sinusoidal class left this list at momwire 0.91.0, which gave it the
-# sector route too (momwire#1912).
+# sector route too (momwire#1912), and RazorSolver at momwire 0.104.0
+# (momwire#2323).
 NEVER_OFFERS = (
     "hmatrix",
     "arrayblock",
     "sg",
-    "razor2p",
     "pulse",
 )
 

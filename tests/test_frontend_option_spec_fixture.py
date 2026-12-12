@@ -131,6 +131,8 @@ def test_the_kwarg_tuples_match_what_the_server_measured():
         # feature on the bs2, Sinusoidal and razor2p tabs.
         "mixed_lu",
     ]
+    # momwire#2323 (0.104.0): razor2p takes the sector route too.
+    assert "rotational_symmetry" in _ts_tuple(src, "RAZOR_KWARGS")
     assert _ts_tuple(src, "RAZOR_KWARGS") == live["razor2p"]
     # The NEC-4.2 row exists only where $NEC42_EXE resolves, so it is asked for.
     nec42 = next(

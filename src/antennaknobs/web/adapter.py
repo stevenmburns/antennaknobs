@@ -871,7 +871,8 @@ def _backend_axes(spec):
 
 def _offers_rotational_symmetry(spec) -> bool:
     """Whether `spec`'s momwire class exposes the sector (block-circulant)
-    route (momwire#1029) — the checkbox on the bs2 and Sinusoidal panels.
+    route (momwire#1029) — the checkbox on the bs2, Sinusoidal and razor2p
+    panels.
 
     Probed exactly the way `_backend_axes` probes every other composition
     fact: through `axes_for`, never a hand-kept backend-name list. A momwire

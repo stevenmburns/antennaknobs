@@ -424,6 +424,8 @@ describe("the backends that never had a bespoke panel", () => {
     const c = controls();
     expect(c.boxes.map((x) => x.label)).toEqual([
       "extended kernel (EK)",
+      // ADDED with momwire 0.104.0 (#2323): the sector route, by capability.
+      "rotational symmetry (radial screens)",
       // ADDED with momwire 0.94.0 (#1982): the one pair-reuse switch, offered
       // where razor_pair_reuse is certified (the hosted app among them).
       "reuse repeated geometry (faster fill)",
