@@ -218,7 +218,8 @@ describe("axisControls over the SERVED roster — the per-tab lists, pinned", ()
     pulse: [],
     hmatrix: ["basis", "feed_model", "kernel"],
     arrayblock: ["basis", "feed_model", "kernel"],
-    "razor2p": ["kernel"],
+    // razor2p joined the sector route at momwire 0.104.0 (#2323).
+    "razor2p": ["kernel", "solve_strategy"],
     pynec: [],
   };
 

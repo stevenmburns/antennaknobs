@@ -82,17 +82,17 @@ def _engine(design, *, rotational_symmetry, backend="bs2", **overrides):
         return _make_momwire_engine(req, builder)
 
 
-def test_the_roster_offers_it_on_bspline_and_sinusoidal_only():
+def test_the_roster_offers_it_on_bspline_sinusoidal_and_razor_only():
     # The sinusoidal class gained the sector route at momwire 0.91.0
-    # (momwire#1912); the roster follows from the probe, so on an older
-    # momwire it is bs2 alone.
+    # (momwire#1912) and razor2p at 0.104.0 (momwire#2323); the roster
+    # follows from the probe, so on an older momwire it is fewer.
     rows = {r["name"]: r for r in backend_roster(have_pynec=True, have_nec5=True)}
-    assert "rotational_symmetry" in rows["bs2"]["model_kwargs"]
+    for name in ("bs2", "sinusoidal", "razor2p"):
+        assert "rotational_symmetry" in rows[name]["model_kwargs"], name
     for name in (
         "hmatrix",
         "arrayblock",
         "sg",
-        "razor2p",
         "pulse",
     ):
         assert "rotational_symmetry" not in rows[name]["model_kwargs"], name
