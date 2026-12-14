@@ -189,8 +189,8 @@ describe.each(BSPLINE_FAMILY)("%s — the panel the schema draws", (name) => {
             "rotational symmetry (radial screens)",
             // ADDED with momwire 0.87.0 (#1809), bs2 alone, unticked.
             "reuse repeated geometry (faster fill)",
-            // ADDED with momwire 0.88.0 (#1847), bs2 alone, unticked.
-            "share buried tables across a sweep (faster)",
+            // (momwire 0.88.0's "share buried tables across a sweep",
+            // #1847, left bs2 at 0.106.0: #2354.)
             // ADDED with momwire 0.89.0 (#1860), from its registry (AK#2233).
             "factored rod columns (faster)",
             "shared near-ground tables (faster)",
@@ -346,8 +346,8 @@ describe.each(BSPLINE_FAMILY)("%s — the panel the schema draws", (name) => {
             "exact ring kernelautoonoff",
             // ADDED with momwire 0.87.0 (#1809), bs2 alone, in spec order.
             "reuse repeated geometry (faster fill)",
-            // ADDED with momwire 0.88.0 (#1847), bs2 alone, in spec order.
-            "share buried tables across a sweep (faster)",
+            // (momwire 0.88.0's "share buried tables across a sweep",
+            // #1847, left bs2 at 0.106.0: #2354.)
             // ADDED with momwire 0.89.0 (#1860), from its registry (AK#2233).
             "factored rod columns (faster)",
             "shared near-ground tables (faster)",

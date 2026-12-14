@@ -576,4 +576,6 @@ def test_the_nec5_writer_feeds_the_same_model_half_a_segment_higher():
     # recorded in the README, not asserted: the two feeds are not in the same
     # place, so their agreement would not mean anything and their
     # disagreement does not either.
-    assert _bspline_z(nec5) == pytest.approx(complex(85.1086, 45.8302), rel=1e-5)
+    # 85.1086 + 45.8302j until momwire 0.106.0: bs2's graded close-pair rule
+    # (momwire#2296) takes the touching pairs at the feed knot (6.1e-4).
+    assert _bspline_z(nec5) == pytest.approx(complex(85.11205, 45.88184), rel=1e-5)

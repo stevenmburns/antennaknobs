@@ -324,9 +324,14 @@ def test_every_plane_curve_equals_the_workbench_solve_at_that_plane(
 # against SimNEC's own trace on a station with named cables, not on this
 # deck. The feed sits beyond the line and does not move.
 E5_BEST = {
-    "rig": (1.14, 14.450, 44.85 - 3.67j),
-    "T1": (1.39, 14.250, 37.32 - 6.30j),
-    "feed": (1.45, 14.250, 72.51 - 1.90j),
+    # momwire 0.106.0 (#2296, bs2's graded close-pair rule on the deck's
+    # kinks and junctions): rig 44.85 - 3.67j -> 44.815 - 3.643j (SWR still
+    # 1.14 at the band edge); feed 72.51 - 1.90j -> 72.519 - 1.815j; T1
+    # 37.32 - 6.30j at 14.250 -> 37.123 - 5.792j at 14.225, its minimum flat
+    # to 1e-4 in SWR across the two (1.3858 against 1.3859).
+    "rig": (1.14, 14.450, 44.815 - 3.643j),
+    "T1": (1.39, 14.225, 37.123 - 5.792j),
+    "feed": (1.45, 14.250, 72.519 - 1.815j),
 }
 
 
@@ -499,9 +504,12 @@ def test_nec2_x_apex_is_a_named_refused_cell(monkeypatch, capsys, tmp_path):
 # E7's Z∞ table (docs/design/sweep-framework-examples.md, momwire main, free
 # space, the app's 7-rung ladder): the momwire rows.
 E7_ZINF = {
-    "dipoles.invvee, momwire:bs2": 55.144 - 9.674j,
+    # momwire 0.106.0 (#2296, bs2's graded close-pair rule on the V's apex
+    # pair): bs2 invvee 55.144 - 9.674j -> 55.144 - 9.682j, apex 54.512 -
+    # 11.830j -> 54.514 - 11.818j; razor2p unchanged.
+    "dipoles.invvee, momwire:bs2": 55.1435 - 9.6824j,
     "dipoles.invvee, momwire:razor2p": 55.097 - 10.072j,
-    "dipoles.invvee_apex, momwire:bs2": 54.512 - 11.830j,
+    "dipoles.invvee_apex, momwire:bs2": 54.514 - 11.818j,
     "dipoles.invvee_apex, momwire:razor2p": 54.464 - 12.271j,
 }
 
@@ -754,6 +762,10 @@ def _map_vs_recorded(monkeypatch, capsys, tmp_path, name):
 # eps ladder's rungs at 2 % instead of 10 % (momwire 502d85f8, #2298), bisected
 # 2026-12-10 (e24dc4c2 passes at 1e-6, 502d85f8 and the 0.103.0 bump both
 # read 1.0995e-5). The grid stays as recorded; the bar admits that move.
+# momwire 0.106.0 moves every cell, up to 0.062 Ω: bs2's graded close-pair
+# rule (momwire#2296) takes the V's apex pair, which the product rule left
+# off its q-converged value. Too large for a sanity bar, so the grid was
+# re-recorded on 0.106.0 (its "about" says so; 0.66.0's is in git history).
 EX2_TOL_OHM = 3e-5
 
 

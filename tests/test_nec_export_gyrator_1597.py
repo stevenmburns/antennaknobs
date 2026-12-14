@@ -56,8 +56,11 @@ NEC4 = FIXTURES / "Cardioidmodnec4.nec"
 # The identity these pin — the NEC-2 gyrator deck against the NEC-4.2 native
 # `EX 6` deck — is BIT-IDENTICAL across that change, which is the reason to
 # re-record rather than to doubt the change.
+# Re-recorded for momwire 0.106.0 with test_nec_import_gyrator_1595's
+# ORACLE_Z (bs2's graded close-pair rule, momwire#2296); was
+# 36.43350555306979 - 19.004373849634746j, 67.76101624023624 + 19.980489794638522j.
 ORACLE = np.array(
-    [36.43350555306979 - 19.004373849634746j, 67.76101624023624 + 19.980489794638522j]
+    [36.43333553778615 - 18.939619606546746j, 67.76101493114354 + 20.04507860092683j]
 )
 # What the two EX 6 cards ask for, and so what the gyrators must deliver.
 EX6_CURRENTS = (complex(1.414214, 0.0), complex(0.0, -1.414214))

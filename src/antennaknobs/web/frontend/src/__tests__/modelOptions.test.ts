@@ -120,10 +120,9 @@ describe("modelOptionsForRequest", () => {
         // default and moves no number when off (pinned in tests/test_rotational_symmetry_*_1029.py).
         "rotational_symmetry",
         "tikhonov_lambda",
-        // ADDED with momwire 0.88.0 (#1847): buried transmitted tables shared
-        // across a sweep; `false` by default, and on it moves Z only in the
-        // last digits.
-        "transmitted_anchors",
+        // (`transmitted_anchors`, momwire 0.88.0 #1847, left bs2 at momwire
+        // 0.106.0: #2354 moved its detached buried decks onto the crossing
+        // serve, so bs2 no longer reads the transmitted grid.)
         // ADDED with momwire 0.89.0 (#1860): the EFHW levers, derived from
         // momwire's registry (AK#2233); each `false` by default until
         // momwire 0.94.0 (#1951) promoted the first two to on by default.
@@ -152,7 +151,6 @@ describe("modelOptionsForRequest", () => {
       rotational_symmetry: false,
       exact_kernel: "auto",
       pair_reuse: false,
-      transmitted_anchors: false,
       // momwire 0.94.0 (#1951): on by default wherever certified, so the
       // served default is ticked and the request says so (AK#2317).
       factored_columns: true,
@@ -252,8 +250,8 @@ describe("modelOptionsForRequest", () => {
       '{"n_qp_const":8,"feed_model":"point"}',
     );
     // bs2 alone carries `rotational_symmetry` (#1029, momwire 0.60.0),
-    // `pair_reuse` (#1809, momwire 0.87.0), `transmitted_anchors`
-    // (#1847, momwire 0.88.0), the four EFHW levers (#1860, 0.89.0) and
+    // `pair_reuse` (#1809, momwire 0.87.0; `transmitted_anchors`, #1847,
+    // from 0.88.0 until 0.106.0, #2354), the four EFHW levers (#1860, 0.89.0) and
     // `kcl_nullspace` (#1898, 0.91.0); the first two EFHW levers on by
     // default since momwire 0.94.0 (#1951, sent explicitly per AK#2317),
     // `kcl_nullspace` on by default since momwire 0.100.0 (#2190), and
@@ -261,7 +259,7 @@ describe("modelOptionsForRequest", () => {
     // the accelerators' stock payload is exactly the family's, unchanged.
     expect(stock("bs2")).toBe(
       BSPLINE_JSON.slice(0, -1) +
-        ',"rotational_symmetry":false,"exact_kernel":"auto","pair_reuse":false,"transmitted_anchors":false' +
+        ',"rotational_symmetry":false,"exact_kernel":"auto","pair_reuse":false' +
         ',"factored_columns":true,"height_sheet_recal":true,"crossing_table":false' +
         ',"crossing_above_rule":true,"kcl_nullspace":true,"crossing_cheb":true,"mixed_lu":false}',
     );

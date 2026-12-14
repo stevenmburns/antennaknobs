@@ -1,7 +1,7 @@
 """momwire's pass-through features on the solver pane (momwire#1847, #1849,
 #1860).
 
-`transmitted_anchors` (the B-spline and sinusoidal tabs) and
+`transmitted_anchors` (the sinusoidal tab; bs2's until momwire 0.106.0) and
 `point_cplx_staged` (the sinusoidal tab) are each one solver keyword, wired
 like `pair_reuse` (AK#2165): offered by a live probe of the installed
 momwire's constructor, and in addition only where momwire certifies the
@@ -32,7 +32,9 @@ from test_pair_reuse_hint_2165 import fed_yagi
 
 # Where each feature is wired, when the installed momwire takes it.
 TABS = {
-    "transmitted_anchors": ("bs2", "sinusoidal"),
+    # bs2 dropped it at momwire 0.106.0 (momwire#2354: its detached buried
+    # decks take the crossing serve, not the transmitted grid).
+    "transmitted_anchors": ("sinusoidal",),
     "point_cplx_staged": ("sinusoidal",),
     "nec2_far_approx": ("sinusoidal",),
     "factored_columns": ("bs2", "razor2p"),
