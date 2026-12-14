@@ -399,7 +399,7 @@ NEC2_EXE=$(command -v nec2c) python -m antennaknobs analyze --study "feed spelli
 ```
 
 ```text
-dipoles.invvee, momwire:bs2  Z∞ = 55.144-9.674j  (rough: not yet asymptotic, first order assumed)
+dipoles.invvee, momwire:bs2  Z∞ = 55.144-9.682j  (rough: not yet asymptotic, first order assumed)
 ...
 dipoles.invvee_apex, momwire:razor2p  Z∞ = 54.464-12.271j  (p = 1.08, asymptotic)
 dipoles.invvee_apex, nec2: refused: this design uses PortAtVertex (a series apex feed at a junction knot), which NEC-2 cannot represent ...
@@ -412,9 +412,9 @@ A plane cross on Dan's rig, over 13.9–14.45 MHz in free space, reads:
 
 | plane | minimum SWR | at | Z there |
 |---|---|---|---|
-| `rig` | 1.14 | 14.450 MHz (the sweep's edge) | 44.85 − j3.67 |
-| `T1` | 1.39 | 14.250 MHz | 37.32 − j6.30 |
-| `feed` | 1.45 | 14.250 MHz | 72.51 − j1.90 |
+| `rig` | 1.14 | 14.450 MHz (the sweep's edge) | 44.82 − j3.64 |
+| `T1` | 1.39 | 14.225 MHz | 37.12 − j5.79 |
+| `feed` | 1.45 | 14.250 MHz | 72.52 − j1.81 |
 
 ```python
 def build_analyses(self):
@@ -1873,7 +1873,7 @@ in the last digits.
 
 | option | tab | env | what it does |
 |---|---|---|---|
-| **share buried tables across a sweep** | B-spline, sinusoidal | `ANTENNAKNOBS_TRANSMITTED_ANCHORS=1` | builds the table that carries fields up through the ground once per band and blends it at each frequency (momwire#1847) |
+| **share buried tables across a sweep** | sinusoidal (B-spline until momwire 0.106.0) | `ANTENNAKNOBS_TRANSMITTED_ANCHORS=1` | builds the table that carries fields up through the ground once per band and blends it at each frequency (momwire#1847) |
 | **vectorised buried fill** | sinusoidal | `ANTENNAKNOBS_POINT_CPLX_STAGED=1` | fills the entries between buried wires with the Galerkin solver's vectorised kernel (momwire#1849) |
 
 On a vertical over 48 buried radials, one thread, a nec42-sinusoidal solve

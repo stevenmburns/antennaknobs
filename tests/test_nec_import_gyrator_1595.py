@@ -55,9 +55,14 @@ EX6_CURRENTS = (complex(1.414214, 0.0), complex(0.0, -1.414214))
 # Re-recorded 2026-09-20 for AK#1607 — an imported deck is now solved at NEC's
 # 299.8 MHz*m rather than the SI c, which is 2.5e-5 of relative frequency and
 # moved these 3.9e-4. Both dialects moved together and still agree bitwise.
+#
+# Re-recorded 2026-12-14 for momwire 0.106.0: bs2's graded close-pair rule
+# (momwire#2296) moved them 1.6e-3 (X -19.0044 -> -18.9396, +19.9805 ->
+# +20.0451), the two verticals' feed and base pairs now at their q-converged
+# values. Both dialects moved together and still agree bitwise.
 ORACLE_Z = (
-    complex(36.433505553069786, -19.004373849634746),
-    complex(67.76101624023624, 19.980489794638522),
+    complex(36.43333553778615, -18.939619606546746),
+    complex(67.76101493114354, 20.04507860092683),
 )
 # ... and its azimuth ring one degree above the horizon (the deck's own RP cut
 # is the horizon itself; `far_field`'s grid stops one step short of it).
@@ -244,7 +249,10 @@ def test_a_mixed_voltage_and_gyrator_deck_agrees_with_nec4(tmp_path):
     # is, so a drift in the fixture cannot pass as agreement. Re-recorded for
     # AK#1607 with ORACLE_Z, and for the same reason.
     assert z2[1] == pytest.approx(
-        complex(-1.147720151352307, -0.9753739365962907), rel=1e-5
+        # re-recorded with ORACLE_Z for momwire 0.106.0 (was
+        # -1.147720151352307 - 0.9753739365962907j)
+        complex(-1.1465166529837008, -0.9768142027543638),
+        rel=1e-5,
     )
 
 

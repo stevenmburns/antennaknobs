@@ -147,8 +147,10 @@ def test_the_fixtures_best_node_is_best_cell_lines(fx):
     xs, ys, z = _grid(fx)
     line = ar.best_cell_line("momwire", xs, ys, z, "length_factor", "angle_deg", 50.0)
     assert line == f"momwire: {fx['best']['line']}"
+    # Re-pinned at momwire 0.106.0 (#2365's graded close-pair rule on bs2):
+    # the same best cell, |Γ| 0.0235 -> 0.023.
     assert fx["best"]["line"].startswith(
-        "least |Γ| 0.0235 (SWR 1.05) at length_factor 0.975"
+        "least |Γ| 0.023 (SWR 1.05) at length_factor 0.975"
     )
 
 

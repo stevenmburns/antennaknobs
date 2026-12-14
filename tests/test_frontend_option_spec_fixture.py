@@ -112,9 +112,9 @@ def test_the_kwarg_tuples_match_what_the_server_measured():
         # momwire#1809 (0.87.0): the repeated-pair fill hint, offered where
         # the solver takes it, which is the plain B-spline backend only.
         "pair_reuse",
-        # momwire#1847 (0.88.0): buried transmitted tables shared across a
-        # sweep, a pass-through feature offered where momwire certifies it.
-        "transmitted_anchors",
+        # (momwire#1847's `transmitted_anchors` sat here from 0.88.0 until
+        # momwire#2354, 0.106.0: bs2's detached buried decks take the
+        # crossing serve, so bs2 no longer reads the transmitted grid.)
         # momwire#1860 (0.89.0): the EFHW levers, derived from momwire's
         # registry (AK#2233), offered where the solver takes each.
         "factored_columns",

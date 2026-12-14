@@ -361,7 +361,9 @@ def test_free_space_far_field_is_untouched():
     # pin is to the last digit a different BLAS/CPU can still agree on —
     # CI's runner reads 1.9237984864486997 against 1.923798486448699 here,
     # which is the cross-machine bit-equality trap, not a change.
-    assert ff.max_gain == pytest.approx(1.923798486448699, rel=1e-12)
+    # 1.923798486448699 until momwire 0.106.0's graded close-pair rule on the
+    # V's apex pair (momwire#2296), 1.8e-7 dB.
+    assert ff.max_gain == pytest.approx(1.9237983016446552, rel=1e-12)
 
 
 def test_an_above_ground_response_carries_no_in_medium_fraction():
@@ -424,7 +426,9 @@ def test_buried_radial_vertical_moves_less_than_the_retired_note_allowed():
     # -2.8959469776174935 until momwire 0.79's coarser below table (momwire#1510).
     # -2.895907670982645 until momwire 0.103's 2 % eps rungs (502d85f8, #2298),
     # 1.0e-4 dB.
-    assert ff.max_gain == pytest.approx(-2.8960119407438563, abs=1e-6)
+    # -2.8960119407438563 until momwire 0.106.0's graded close-pair and
+    # touching-image rules (momwire#2296, #2367), 1.1e-5 dB.
+    assert ff.max_gain == pytest.approx(-2.8960012595810674, abs=1e-6)
     assert abs(ff.max_gain - imaged_peak_dbi) < 0.46
 
 
@@ -440,7 +444,9 @@ def test_elevated_buried_counterpoise_is_served():
     assert 0.02 < ff.in_medium_moment_fraction < 0.05
     # -0.26095977200725007 until momwire 0.103's 2 % eps rungs (502d85f8,
     # #2298), 7.5e-5 dB.
-    assert ff.max_gain == pytest.approx(-0.2610342719399562, abs=1e-6)
+    # -0.2610342719399562 until momwire 0.106.0 (momwire#2296 close pairs,
+    # #2354 the crossing serve on this detached screen), 4.3e-6 dB.
+    assert ff.max_gain == pytest.approx(-0.2610299547343755, abs=1e-6)
 
 
 @pytest.mark.antenna_computation_check
