@@ -29,20 +29,16 @@ import { Card, CardGrid, LinkCard } from "@astrojs/starlight/components";
 {/* What's-new box: refresh as part of the release ritual (bump the version,
     swap the highlights) — a stale "new" box is worse than none. */}
 
-<Card title="New in v0.131.0" icon="star">
-  **razor2p takes the rotational-symmetry option.** It used to run on bs2
-  only. On razor2p it also serves radial fields joined at a central hub,
-  and decks with a point on the symmetry axis. It stays off unless you
-  tick it.
+<Card title="New in v0.132.0" icon="star">
+  **Buried radial fields solve faster on razor2p.** An 8 m vertical over 32
+  buried radials solves in 0.78 s, against 0.97 s in the last release, and
+  in 0.58 s with rotational symmetry on (razor2p, AVX2, 8 threads). On a
+  2-core SSE2 machine the same deck drops from 3.05 s to 2.23 s. Answers
+  are unchanged.
 
-  **Large radial fields solve about twice as fast on razor2p.** With
-  rotational symmetry on, an 8 m vertical over 64 buried radials solves in
-  0.58 s, against 1.37 s in the last release (razor2p, AVX2, 8 threads,
-  first solve). Answers are unchanged.
+  **On momwire 0.105.0.**
 
-  **On momwire 0.104.0.**
-
-  Full notes: [v0.131.0](https://github.com/stevenmburns/antennaknobs/releases/tag/v0.131.0).
+  Full notes: [v0.132.0](https://github.com/stevenmburns/antennaknobs/releases/tag/v0.132.0).
 </Card>
 
 ## The whole pitch, in one line
