@@ -29,16 +29,21 @@ import { Card, CardGrid, LinkCard } from "@astrojs/starlight/components";
 {/* What's-new box: refresh as part of the release ritual (bump the version,
     swap the highlights) — a stale "new" box is worse than none. */}
 
-<Card title="New in v0.132.0" icon="star">
-  **Buried radial fields solve faster on razor2p.** An 8 m vertical over 32
-  buried radials solves in 0.78 s, against 0.97 s in the last release, and
-  in 0.58 s with rotational symmetry on (razor2p, AVX2, 8 threads). On a
-  2-core SSE2 machine the same deck drops from 3.05 s to 2.23 s. Answers
-  are unchanged.
+<Card title="New in v0.133.0" icon="star">
+  **More accurate answers on bs2.** Where two wires meet at an angle, run
+  close together, or end on the ground, bs2 now integrates their interaction
+  on a graded rule instead of a fixed one. Its answers move toward their
+  fully converged values: a fan dipole's feed impedance moves 2 % in free
+  space, an inverted V's 0.1 %, and a ground-mounted monopole's reactance
+  0.02 Ω. Each now agrees with the high-order answer to 7 digits. razor2p is
+  unchanged.
 
-  **On momwire 0.105.0.**
+  **Buried radial fields solve a little faster on bs2**, 4-17 % in the
+  buried fill, with no loss of accuracy.
 
-  Full notes: [v0.132.0](https://github.com/stevenmburns/antennaknobs/releases/tag/v0.132.0).
+  **On momwire 0.106.0.**
+
+  Full notes: [v0.133.0](https://github.com/stevenmburns/antennaknobs/releases/tag/v0.133.0).
 </Card>
 
 ## The whole pitch, in one line
