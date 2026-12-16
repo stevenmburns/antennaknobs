@@ -94,17 +94,6 @@ class AntennaBuilder:
     # else should, and a design that declares nothing keeps SI.
     c_light_mhz_m = C_LIGHT_MHZ_M
 
-    # Whether wires that cross (or touch) away from a shared end are MEANT to
-    # pass through each other unjoined: the zero-spacing limit of an insulated
-    # crossover, a legitimate idealization and far easier to draw than a split
-    # (Steve, 12-15). False, the default, refuses such a design by name before
-    # any solve (`SimulationEngine._refuse_or_note_crossings`), because a drawn
-    # X usually means a joint and no engine joins wires there. A design sets
-    # it True as a class attribute; an imported deck sets it from its
-    # `wire_catalog.UNJOINED_CROSSINGS_CARD` comment card. Either way it is
-    # part of the design's source, so it travels with the file.
-    unjoined_crossings = False
-
     # Framework-level params live alongside per-design default_params but
     # don't surface in the UI param panel (adapter._auto_paramspec walks
     # default_params, not this). Convergence drives nominal_nsegs from

@@ -98,7 +98,7 @@ from itertools import pairwise
 
 from . import network as _net
 from .design_data import read_data
-from .wire_catalog import degenerate_wire_refusal
+from .wire_catalog import PASSES_THROUGH_CARD, degenerate_wire_refusal
 
 __all__ = [
     "NEC_C_LIGHT_MHZ_M",
@@ -757,6 +757,11 @@ class NecDeck:
     # that wire's GW radius in wire_tuples(specs=True) specs — every other
     # wire's WireSpec radius is still its GW radius unchanged.
     wire_conductor_radius: tuple[tuple[int, float], ...] = ()
+    # The wires the deck's `PASSES_THROUGH_CARD` cards name by GW tag (wire
+    # indices): each may pass through other wires without joining them.
+    # Baked into wire_tuples(specs=True) specs as `WireSpec.passes_through`,
+    # so a wire the importer cuts carries it on every piece.
+    wire_passes_through: frozenset[int] = frozenset()
     # (mnemonic, reason) per card instance that network mode still could not
     # translate — skipped_note() prefers these over the generic descriptions.
     ignored_detail: tuple[tuple[str, str], ...] = ()
@@ -2312,6 +2317,7 @@ class NecDeck:
                 insulation_radius=ins[0] if ins else None,
                 insulation_eps_r=ins[1] if ins else None,
                 insulation_loss_tangent=tand_by_wire.get(i) if ins else None,
+                passes_through=i in self.wire_passes_through,
             )
 
         tups = []
@@ -3960,6 +3966,48 @@ def _gc(card, wires, *, nec45=False):
         nxt = [at[k] + unit[k] * length for k in range(3)]
         wires.append([tag, 1, list(at), nxt, radius])
         at = nxt
+
+
+def passes_through_wires(comments, tags) -> frozenset[int]:
+    """The indices of the wires a deck's `PASSES_THROUGH_CARD` cards name.
+
+    ``comments`` are the deck's CM texts, ``tags`` each wire's GW tag in deck
+    order. A card is ``CM antennaknobs: passes_through <tag> [<tag> ...]``
+    (the words before the tags in any case, tags split on spaces or commas);
+    repeated cards add to the list, and every wire carrying a named tag is
+    marked (a GW repeated by GM or a GH run shares its tag). A card with no
+    tag, a tag that is not a whole number, or one no GW card carries is
+    refused by name, since each would otherwise drop silently and the deck
+    would be refused for the crossing it meant to allow."""
+    head = [w.lower() for w in PASSES_THROUGH_CARD[2:].split()]
+    named: list[int] = []
+    for text in comments:
+        words = str(text).replace(",", " ").split()
+        if [w.lower() for w in words[: len(head)]] != head:
+            continue
+        rest = words[len(head) :]
+        if not rest:
+            raise ValueError(
+                f"`{PASSES_THROUGH_CARD}` names no wire: list the GW tags of the "
+                "wires that may pass through others"
+            )
+        for word in rest:
+            try:
+                named.append(int(word))
+            except ValueError:
+                raise ValueError(
+                    f"`{PASSES_THROUGH_CARD}`: {word!r} is not a GW tag (a whole "
+                    "number)"
+                ) from None
+    have = set(tags)
+    for tag in named:
+        if tag not in have:
+            raise ValueError(
+                f"`{PASSES_THROUGH_CARD}` names GW tag {tag}, which no GW card in "
+                "the deck carries"
+            )
+    wanted = set(named)
+    return frozenset(i for i, tag in enumerate(tags) if tag in wanted)
 
 
 def _snap_nec_connections(wires):
@@ -7206,6 +7254,7 @@ def parse_nec(
         wire_conductivity=wire_conductivity,
         wire_insulation=wire_insulation,
         wire_conductor_radius=wire_conductor_radius,
+        wire_passes_through=passes_through_wires(comments, [w[0] for w in wires]),
         ignored_detail=tuple(detail),
         network_mode=network,
         extended_kernel=extended_kernel,

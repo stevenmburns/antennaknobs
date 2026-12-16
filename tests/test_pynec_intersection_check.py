@@ -10,8 +10,8 @@ that permissiveness.
 
 Since AK refuses wires that touch away from a shared end on every engine
 (`SimulationEngine._refuse_or_note_crossings`), a crossing reaches nec2++ only
-from a design that declares it unjoined (`AntennaBuilder.unjoined_crossings`),
-and PyNEC then turns its own validator off for it.
+from a design whose wire passes through (`WireSpec.passes_through`), and PyNEC
+then turns its own validator off for it.
 """
 
 from types import MappingProxyType
@@ -29,13 +29,14 @@ def _crossing_builder(declared=False):
     """A driven half-wave dipole along x with a parasitic wire crossing it at
     right angles in the same z-plane, offset off-centre so the two wires
     genuinely intersect (distance 0 < radius-sum) without sharing a node —
-    exactly what trips nec2++'s 'WIRE INTERSECTS WIRE' check."""
+    exactly what trips nec2++'s 'WIRE INTERSECTS WIRE' check. ``declared``: the
+    parasitic passes through (`WireSpec.passes_through`)."""
 
     spec = WireSpec(radius=0.005)
+    through = WireSpec(radius=0.005, passes_through=declared)
 
     class _X(AntennaBuilder):
         default_params = MappingProxyType({"freq": FREQ})
-        unjoined_crossings = declared
 
         def build_wires(self):
             return [
@@ -43,7 +44,7 @@ def _crossing_builder(declared=False):
                 Wire((-0.25, 0.0, 0.0), (0.0, 0.0, 0.0), 11, None, None, spec),
                 Wire((0.0, 0.0, 0.0), (0.25, 0.0, 0.0), 11, 1 + 0j, None, spec),
                 # parasitic crossing the +x arm at (0.1, 0, 0)
-                Wire((0.1, -0.25, 0.0), (0.1, 0.25, 0.0), 21, None, None, spec),
+                Wire((0.1, -0.25, 0.0), (0.1, 0.25, 0.0), 21, None, None, through),
             ]
 
     return _X()

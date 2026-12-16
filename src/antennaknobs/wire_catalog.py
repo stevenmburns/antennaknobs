@@ -96,6 +96,15 @@ class WireSpec:
     # None or 0 is a lossless jacket. Needs insulation_radius.
     insulation_loss_tangent: float | None = None
     weight_g_per_m: float = 0.0  # conductor + jacket
+    # This wire may pass through (or touch) other wires without joining them
+    # (Steve, 12-16): every engine joins wires only where their ends meet, so
+    # a contact anywhere else is refused by name unless one of the two wires
+    # says so here (`crossing_wire_contacts`). Such a contact solves as two
+    # idealized wires passing through each other, the zero-spacing limit of
+    # an insulated crossover, and every result names it. A NEC deck spells it
+    # `PASSES_THROUGH_CARD`. Not a material property: it is the geometry's,
+    # carried on the spec because the spec is a wire's one attribute record.
+    passes_through: bool = False
 
 
 # Nominal catalog values: bare-copper AWG diameters, copper at 5.8e7 S/m,
@@ -699,27 +708,24 @@ def refuse_degenerate_segments(tups, labels=None) -> None:
 # applies before it joins wire ends.
 JUNCTION_NODE_M = 1e-6
 
-#: How a design says its crossings are MEANT to be unjoined: two idealized
-#: wires passing through each other, the zero-spacing limit of an insulated
-#: crossover (Steve, 12-15). A Python design sets the class attribute
-#: ``unjoined_crossings = True`` (`AntennaBuilder.unjoined_crossings`); a NEC
-#: deck carries this comment card, which the importer reads and the NEC export
-#: writes back.
-UNJOINED_CROSSINGS_CARD = "CM antennaknobs: unjoined_crossings"
+#: How a NEC deck marks wires that may pass through others without joining
+#: them (`WireSpec.passes_through`): this comment card followed by GW tags,
+#: ``CM antennaknobs: passes_through 3 4``. Repeated cards add to the list;
+#: the importer reads it (`nec_import.passes_through_wires`) and the NEC
+#: export writes it back with the exported tags.
+PASSES_THROUGH_CARD = "CM antennaknobs: passes_through"
 
-#: The override clause of the refusal, by where the design came from.
-OVERRIDE_FOR_DESIGN = "set `unjoined_crossings = True` on the design"
-OVERRIDE_FOR_DECK = f"add the card `{UNJOINED_CROSSINGS_CARD}` to the deck"
+#: The refusal's clause naming how to declare a crossing intended.
+PASSES_THROUGH_WAY_OUT = (
+    "mark one of them as passing through: `passes_through=True` on its "
+    f"`WireSpec` in a design, or `{PASSES_THROUGH_CARD} <tag>` in a NEC deck"
+)
 
 
-def deck_asks_unjoined_crossings(comments) -> bool:
-    """Whether a deck's CM texts carry `UNJOINED_CROSSINGS_CARD` (the text
-    after ``CM``, case and spacing ignored)."""
-    want = UNJOINED_CROSSINGS_CARD[2:].split()
-    return any(
-        [w.lower() for w in str(c).split()] == [w.lower() for w in want]
-        for c in comments
-    )
+def passes_through(t) -> bool:
+    """Whether a ``build_wires()`` entry carries `WireSpec.passes_through`."""
+    spec = as_wire(t).spec
+    return bool(getattr(spec, "passes_through", False))
 
 
 def _fmt_point(p) -> str:
@@ -741,7 +747,7 @@ class WireContact(NamedTuple):
     sentence: str
 
 
-def crossing_wire_contacts(tups, labels, default_radius, override=None):
+def crossing_wire_contacts(tups, labels, default_radius):
     """Every pair of ``build_wires()`` entries that touch where no engine
     joins them, in wire order, as `WireContact`.
 
@@ -771,16 +777,16 @@ def crossing_wire_contacts(tups, labels, default_radius, override=None):
     partial overlaps real decks carry (a radial screen's coincident rises,
     momwire#524) are served by every engine today.
 
+    Every pair is yielded, flagged or not; `passes_through` on either wire
+    is what lets one stand (`split_crossings`).
+
     ``labels`` names each entry (indexed only for a pair found). A wire's
-    radius is its spec's, else ``default_radius``. ``override`` is the
-    refusal's clause saying how to declare the crossings intended
-    (`OVERRIDE_FOR_DESIGN` when None)."""
+    radius is its spec's, else ``default_radius``."""
     import numpy as np
 
     n = len(tups)
     if n < 2:
         return
-    override = OVERRIDE_FOR_DESIGN if override is None else override
     wires = [as_wire(t) for t in tups]
     p0 = np.array([[float(c) for c in w.p0] for w in wires])
     p1 = np.array([[float(c) for c in w.p1] for w in wires])
@@ -839,12 +845,11 @@ def crossing_wire_contacts(tups, labels, default_radius, override=None):
                 pi[k],
                 pj[k],
                 radius[i] + radius[jj],
-                override,
             )
             yield WireContact(i, jj, where, sentence)
 
 
-def _contact_words(label_i, label_j, along_i, along_j, pi, pj, reach, override):
+def _contact_words(label_i, label_j, along_i, along_j, pi, pj, reach):
     """``(where, sentence)`` for one touching pair. ``along_*`` is the
     closest point's distance from each end of its wire, which says whether it
     is an end."""
@@ -861,7 +866,7 @@ def _contact_words(label_i, label_j, along_i, along_j, pi, pj, reach, override):
     tail = (
         f"; if not, move one off the other so their axes are at least "
         f"{_fmt_length(reach)} apart (the sum of their radii), or, to solve them "
-        f"as idealized wires passing through each other, {override}"
+        f"as idealized wires passing through each other, {PASSES_THROUGH_WAY_OUT}"
     )
     if end_i is None and end_j is None:
         where = f"{label_i} and {label_j} cross at {_fmt_point(pi)}"
@@ -893,17 +898,29 @@ def _contact_words(label_i, label_j, along_i, along_j, pi, pj, reach, override):
     )
 
 
-def crossing_wires_refusal(tups, labels, default_radius, override=None) -> str | None:
-    """The first `crossing_wire_contacts` pair's refusal, or None."""
-    for contact in crossing_wire_contacts(tups, labels, default_radius, override):
-        return contact.sentence
-    return None
+def split_crossings(tups, labels, default_radius):
+    """``(allowed, refused)``: the `crossing_wire_contacts` pairs where one
+    wire passes through (`passes_through`), and the first pair where neither
+    does (None when there is none; the search stops there)."""
+    flags = [passes_through(t) for t in tups]
+    allowed = []
+    for contact in crossing_wire_contacts(tups, labels, default_radius):
+        if flags[contact.i] or flags[contact.j]:
+            allowed.append(contact)
+        else:
+            return allowed, contact
+    return allowed, None
+
+
+def crossing_wires_refusal(tups, labels, default_radius) -> str | None:
+    """The first refused pair's sentence (`split_crossings`), or None."""
+    _allowed, refused = split_crossings(tups, labels, default_radius)
+    return None if refused is None else refused.sentence
 
 
 def unjoined_crossings_note(contacts) -> dict | None:
-    """The advisory a design that declares its crossings unjoined gets on
-    every result (`UNJOINED_CROSSINGS_CARD`), naming each pair; None when it
-    has none."""
+    """The advisory every result of a design with passing-through wires
+    carries, naming each pair they pass through; None when there is none."""
     contacts = list(contacts)
     if not contacts:
         return None
@@ -915,7 +932,7 @@ def unjoined_crossings_note(contacts) -> dict | None:
         "category": "UnjoinedCrossing",
         "text": (
             f"Solved as {'an idealized crossing' if one else 'idealized crossings'}"
-            f" with no junction, as the design declares (unjoined_crossings): "
+            f" with no junction, as the wires declare (passes_through): "
             f"{listed}. {'The wires pass' if one else 'Each pair passes'} through "
             "each other unjoined, the zero-spacing limit of an insulated "
             "crossover, not a joint."
@@ -923,7 +940,7 @@ def unjoined_crossings_note(contacts) -> dict | None:
     }
 
 
-def refuse_crossing_wires(tups, labels=None, default_radius=0.0005, override=None):
+def refuse_crossing_wires(tups, labels=None, default_radius=0.0005):
     """Raise `crossing_wires_refusal`'s sentence as a ValueError, if any.
     ``labels`` defaults to ``wire <i>``, with the wire's own name if it has
     one."""
@@ -932,7 +949,7 @@ def refuse_crossing_wires(tups, labels=None, default_radius=0.0005, override=Non
             f"wire {i + 1}" + (f" {as_wire(t).name!r}" if as_wire(t).name else "")
             for i, t in enumerate(tups)
         ]
-    message = crossing_wires_refusal(tups, labels, default_radius, override)
+    message = crossing_wires_refusal(tups, labels, default_radius)
     if message is not None:
         raise ValueError(message)
 

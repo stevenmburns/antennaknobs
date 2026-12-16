@@ -371,14 +371,15 @@ class PyNECEngine(SimulationEngine):
         if fill_reuse is None:
             fill_reuse = os.environ.get(FILL_REUSE_ENV, "") in ("1", "on")
         self._fill_reuse = bool(fill_reuse)
-        # A design that declares its crossings unjoined is solved as drawn
-        # on every engine, so nec2++'s own crossing validator steps aside for
-        # it as momwire's refusal does (`AntennaBuilder.unjoined_crossings`).
-        self._check_intersections = check_intersections and not getattr(
-            builder, "unjoined_crossings", False
-        )
+        self._check_intersections = check_intersections
         self._extended_thin_wire_kernel = extended_thin_wire_kernel
         self.tups = self._coerce_wire_tuples(builder.build_wires())
+        if getattr(self, "_crossing_notes", None):
+            # A wire that passes through another (`WireSpec.passes_through`)
+            # is solved as drawn on every engine, so nec2++'s own crossing
+            # validator steps aside for a design that has such a pair, as
+            # AK's refusal does; a design with none keeps it.
+            self._check_intersections = False
         refuse_graded_wires(self.tups, self.engine_label)
         self._network = self._network_as_meshed(builder.build_network())
         # End ports are momwire-only (issue #579): NEC-2 has no junction-node
