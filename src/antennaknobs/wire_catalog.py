@@ -681,16 +681,260 @@ def refuse_degenerate_segments(tups, labels=None) -> None:
     wire's own name if it has one."""
     for i, t in enumerate(tups):
         w = as_wire(t)
-        if labels is not None:
-            label = labels[i]
-        else:
-            label = f"wire {i + 1}" + (f" {w.name!r}" if w.name else "")
+        label = f"wire {i + 1}" + (f" {w.name!r}" if w.name else "")
         radii = ()
         if w.spec is not None:
             radii = (w.spec.radius, w.spec.insulation_radius)
         message = degenerate_wire_refusal(label, w.p0, w.p1, w.n_seg, radii)
         if message is not None:
+            if labels is not None:
+                # Named only now: a label can cost a lookup (an opened deck's
+                # cut wires, `SimulationEngine._wire_labels`).
+                message = degenerate_wire_refusal(labels[i], w.p0, w.p1, w.n_seg, radii)
             raise ValueError(message)
+
+
+# Two wire ends this close are one junction node: `geometry.flat_wires_to_
+# polylines`' default grid, the coarsest "same point" any engine path here
+# applies before it joins wire ends.
+JUNCTION_NODE_M = 1e-6
+
+#: How a design says its crossings are MEANT to be unjoined: two idealized
+#: wires passing through each other, the zero-spacing limit of an insulated
+#: crossover (Steve, 12-15). A Python design sets the class attribute
+#: ``unjoined_crossings = True`` (`AntennaBuilder.unjoined_crossings`); a NEC
+#: deck carries this comment card, which the importer reads and the NEC export
+#: writes back.
+UNJOINED_CROSSINGS_CARD = "CM antennaknobs: unjoined_crossings"
+
+#: The override clause of the refusal, by where the design came from.
+OVERRIDE_FOR_DESIGN = "set `unjoined_crossings = True` on the design"
+OVERRIDE_FOR_DECK = f"add the card `{UNJOINED_CROSSINGS_CARD}` to the deck"
+
+
+def deck_asks_unjoined_crossings(comments) -> bool:
+    """Whether a deck's CM texts carry `UNJOINED_CROSSINGS_CARD` (the text
+    after ``CM``, case and spacing ignored)."""
+    want = UNJOINED_CROSSINGS_CARD[2:].split()
+    return any(
+        [w.lower() for w in str(c).split()] == [w.lower() for w in want]
+        for c in comments
+    )
+
+
+def _fmt_point(p) -> str:
+    return "(" + ", ".join(f"{float(c) + 0.0:.6g}" for c in p) + ") m"
+
+
+def _fmt_length(m: float) -> str:
+    return f"{m * 1e3:.3g} mm" if m < 1.0 else f"{m:.6g} m"
+
+
+class WireContact(NamedTuple):
+    """Two wires that touch where no engine joins them
+    (`crossing_wire_contacts`): ``where`` names the contact in a few words,
+    ``sentence`` is the whole refusal."""
+
+    i: int
+    j: int
+    where: str
+    sentence: str
+
+
+def crossing_wire_contacts(tups, labels, default_radius, override=None):
+    """Every pair of ``build_wires()`` entries that touch where no engine
+    joins them, in wire order, as `WireContact`.
+
+    Every engine here joins wires at wire ENDS that meet (`JUNCTION_NODE_M`)
+    and nowhere else, so two wires whose conductors touch anywhere else solve
+    as two wires passing through each other: an X drawn as two whole wires
+    solves as the unjoined crossover, not the joint the drawing shows. NEC-5
+    and momwire solve such a model without a word; EZNEC, NEC-4.2 and PyNEC
+    refuse it.
+
+    The rule, per pair of wires (straight lines ``p0``-``p1``):
+
+    * the closest approach of the two wire AXES is under the sum of the two
+      conductor radii, i.e. the two conductors touch or pass through each
+      other. That is nec2++'s own test (`nec_wire::intersect`), so the
+      SimNEC export, whose deck PyNEC reads, and every solve agree; and
+    * the wires do not share an end. Two straight wires that share an end
+      come closest there (a non-parallel pair meets once), so a shared end
+      is the junction and is legal; any other contact counts: a crossing
+      between both wires' ends, one wire's end touching the other between
+      its ends (a T whose bar was not split), or two ends that touch without
+      meeting.
+
+    PARALLEL pairs are left alone, as nec2++ leaves them. Collinear pieces of
+    one wire (a split, a graded run) meet end to end; an exact duplicate is
+    momwire's to serve or refuse (`DuplicateWire`, momwire#1042); and the
+    partial overlaps real decks carry (a radial screen's coincident rises,
+    momwire#524) are served by every engine today.
+
+    ``labels`` names each entry (indexed only for a pair found). A wire's
+    radius is its spec's, else ``default_radius``. ``override`` is the
+    refusal's clause saying how to declare the crossings intended
+    (`OVERRIDE_FOR_DESIGN` when None)."""
+    import numpy as np
+
+    n = len(tups)
+    if n < 2:
+        return
+    override = OVERRIDE_FOR_DESIGN if override is None else override
+    wires = [as_wire(t) for t in tups]
+    p0 = np.array([[float(c) for c in w.p0] for w in wires])
+    p1 = np.array([[float(c) for c in w.p1] for w in wires])
+    radius = np.array(
+        [
+            float(w.spec.radius) if w.spec is not None else float(default_radius)
+            for w in wires
+        ]
+    )
+    u = p1 - p0
+    uu = np.einsum("ij,ij->i", u, u)
+    length = np.sqrt(uu)
+    lo = np.minimum(p0, p1) - radius[:, None]
+    hi = np.maximum(p0, p1) + radius[:, None]
+    for i in range(n - 1):
+        j = np.arange(i + 1, n)
+        # Axis-aligned boxes grown by each radius first: most pairs are far.
+        near = np.all((lo[j] <= hi[i]) & (hi[j] >= lo[i]), axis=1)
+        j = j[near]
+        if j.size == 0:
+            continue
+        a = uu[i]
+        b = u[j] @ u[i]
+        c = uu[j]
+        w0 = p0[i] - p0[j]
+        d = w0 @ u[i]
+        e = np.einsum("ij,ij->i", u[j], w0)
+        den = a * c - b * b
+        keep = den > 1e-12 * a * c  # parallel pairs are not judged
+        if not keep.any():
+            continue
+        j, b, c, d, e, den = j[keep], b[keep], c[keep], d[keep], e[keep], den[keep]
+        # Closest points of two segments, clamped to both (Eberly's rule).
+        s = np.clip((b * e - c * d) / den, 0.0, 1.0)
+        t = (b * s + e) / c
+        s = np.where(t < 0.0, np.clip(-d / a, 0.0, 1.0), s)
+        s = np.where(t > 1.0, np.clip((b - d) / a, 0.0, 1.0), s)
+        t = np.clip(t, 0.0, 1.0)
+        pi = p0[i] + s[:, None] * u[i]
+        pj = p0[j] + t[:, None] * u[j]
+        gap = np.sqrt(np.sum((pi - pj) ** 2, axis=1))
+        touch = gap < radius[i] + radius[j]
+        for k in np.flatnonzero(touch):
+            jj = int(j[k])
+            if any(
+                np.sqrt(np.sum((x - y) ** 2)) <= JUNCTION_NODE_M
+                for x in (p0[i], p1[i])
+                for y in (p0[jj], p1[jj])
+            ):
+                continue  # a shared end: the junction itself
+            where, sentence = _contact_words(
+                labels[i],
+                labels[jj],
+                (s[k] * length[i], (1.0 - s[k]) * length[i]),
+                (t[k] * length[jj], (1.0 - t[k]) * length[jj]),
+                pi[k],
+                pj[k],
+                radius[i] + radius[jj],
+                override,
+            )
+            yield WireContact(i, jj, where, sentence)
+
+
+def _contact_words(label_i, label_j, along_i, along_j, pi, pj, reach, override):
+    """``(where, sentence)`` for one touching pair. ``along_*`` is the
+    closest point's distance from each end of its wire, which says whether it
+    is an end."""
+    import numpy as np
+
+    def end_of(along):
+        if along[0] <= JUNCTION_NODE_M:
+            return "p0"
+        if along[1] <= JUNCTION_NODE_M:
+            return "p1"
+        return None
+
+    end_i, end_j = end_of(along_i), end_of(along_j)
+    tail = (
+        f"; if not, move one off the other so their axes are at least "
+        f"{_fmt_length(reach)} apart (the sum of their radii), or, to solve them "
+        f"as idealized wires passing through each other, {override}"
+    )
+    if end_i is None and end_j is None:
+        where = f"{label_i} and {label_j} cross at {_fmt_point(pi)}"
+        return where, (
+            f"{where}, between the ends of both, and no engine joins wires there: "
+            "they would solve as two wires passing through each other. If they "
+            "are meant to be joined, put a junction at the crossing (split both "
+            f"wires there so four ends meet){tail}"
+        )
+    if end_i is None or end_j is None:
+        stem, stem_end, bar, at = (
+            (label_j, end_j, label_i, pi)
+            if end_i is None
+            else (label_i, end_i, label_j, pj)
+        )
+        where = f"{stem}'s end {stem_end} touches {bar} at {_fmt_point(at)}"
+        return where, (
+            f"{where}, between {bar}'s ends, and no engine joins wires there: they "
+            "would solve as two wires that touch without meeting. If they are "
+            f"meant to be joined, put a junction there (split {bar} at that point "
+            f"so the ends meet){tail}"
+        )
+    gap = float(np.sqrt(np.sum((np.asarray(pi) - np.asarray(pj)) ** 2)))
+    where = f"{label_i}'s end {end_i} and {label_j}'s end {end_j} are {_fmt_length(gap)} apart"
+    return where, (
+        f"{where}: their conductors touch, but the ends are not the same point, "
+        "and no engine joins wires there. If they are meant to be joined, make "
+        f"the two ends the same point{tail}"
+    )
+
+
+def crossing_wires_refusal(tups, labels, default_radius, override=None) -> str | None:
+    """The first `crossing_wire_contacts` pair's refusal, or None."""
+    for contact in crossing_wire_contacts(tups, labels, default_radius, override):
+        return contact.sentence
+    return None
+
+
+def unjoined_crossings_note(contacts) -> dict | None:
+    """The advisory a design that declares its crossings unjoined gets on
+    every result (`UNJOINED_CROSSINGS_CARD`), naming each pair; None when it
+    has none."""
+    contacts = list(contacts)
+    if not contacts:
+        return None
+    shown = [c.where for c in contacts[:6]]
+    more = len(contacts) - len(shown)
+    listed = "; ".join(shown) + (f"; and {more} more" if more > 0 else "")
+    one = len(contacts) == 1
+    return {
+        "category": "UnjoinedCrossing",
+        "text": (
+            f"Solved as {'an idealized crossing' if one else 'idealized crossings'}"
+            f" with no junction, as the design declares (unjoined_crossings): "
+            f"{listed}. {'The wires pass' if one else 'Each pair passes'} through "
+            "each other unjoined, the zero-spacing limit of an insulated "
+            "crossover, not a joint."
+        ),
+    }
+
+
+def refuse_crossing_wires(tups, labels=None, default_radius=0.0005, override=None):
+    """Raise `crossing_wires_refusal`'s sentence as a ValueError, if any.
+    ``labels`` defaults to ``wire <i>``, with the wire's own name if it has
+    one."""
+    if labels is None:
+        labels = [
+            f"wire {i + 1}" + (f" {as_wire(t).name!r}" if as_wire(t).name else "")
+            for i, t in enumerate(tups)
+        ]
+    message = crossing_wires_refusal(tups, labels, default_radius, override)
+    if message is not None:
+        raise ValueError(message)
 
 
 def port_wire(port) -> str:

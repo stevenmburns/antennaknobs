@@ -10,11 +10,14 @@ import numpy as np
 
 from .network import GradedSegments, PortAtVertex, PortOnWire, Wire, as_wire
 from .wire_catalog import (
+    OVERRIDE_FOR_DECK,
+    crossing_wire_contacts,
     on_site,
     port_at,
     port_wire,
     refuse_coincident_ports,
     refuse_degenerate_segments,
+    unjoined_crossings_note,
 )
 
 _logger = logging.getLogger(__name__)
@@ -592,6 +595,46 @@ def vertex_only_names(network):
     return frozenset(vertex - other)
 
 
+class _PieceLabels:
+    """``_wire_labels`` for an opened deck whose wires were cut: each entry is
+    named on first use (a refusal names two wires; the lookup is a pass over
+    the deck, which no solve that passes its checks should pay)."""
+
+    def __init__(self, tups, deck_wires):
+        self._tups = tups
+        self._q0 = np.array([[float(c) for c in dw.p1] for dw in deck_wires])
+        self._q1 = np.array([[float(c) for c in dw.p2] for dw in deck_wires])
+        self._tags = [dw.tag for dw in deck_wires]
+        self._cache = {}
+
+    def __len__(self):
+        return len(self._tups)
+
+    def __getitem__(self, i):
+        if i not in self._cache:
+            w = as_wire(self._tups[i])
+            tag = self._tag_of(w.p0, w.p1)
+            label = f"wire {i + 1}" if tag is None else f"wire tag {tag}"
+            if w.name:
+                label += f" {w.name!r}"
+            self._cache[i] = label
+        return self._cache[i]
+
+    def _tag_of(self, p0, p1):
+        """The tag of the one deck wire whose axis holds both ends, or None."""
+        v = self._q1 - self._q0
+        vv = np.einsum("ij,ij->i", v, v)
+        scale = np.maximum(1.0, np.max(np.abs(np.hstack([self._q0, self._q1])), axis=1))
+        on = vv > 0.0
+        for p in (np.asarray(p0, dtype=float), np.asarray(p1, dtype=float)):
+            with np.errstate(divide="ignore", invalid="ignore"):
+                s = np.einsum("ij,ij->i", p - self._q0, v) / vv
+            off = np.linalg.norm(self._q0 + s[:, None] * v - p, axis=1)
+            on &= (s >= -1e-9) & (s <= 1 + 1e-9) & (off <= 1e-9 * scale)
+        tags = {self._tags[k] for k in np.flatnonzero(on)}
+        return tags.pop() if len(tags) == 1 else None
+
+
 class SimulationEngine(ABC):
     supports_far_field: ClassVar[bool] = False
     # Engines that demand a specific basis parity override this. The
@@ -650,12 +693,13 @@ class SimulationEngine(ABC):
         ports all sit at a wire's middle or on sites of the wire's own count.
 
         A splitting engine never places a port on a nearest site, so there is
-        no offset note here."""
+        no offset note here. A design that declares its crossings unjoined gets
+        one more note, naming them (`_refuse_or_note_crossings`)."""
         site = {"odd": "segment centre", "even": "knot"}.get(self.segment_parity)
         return [
             split_note(wire, split.ports, site, split.n_seg)
             for wire, split in (getattr(self, "_split_wires", None) or {}).items()
-        ]
+        ] + list(getattr(self, "_crossing_notes", None) or [])
 
     def _network_as_meshed(self, net):
         """`net` as this engine meshes it (AK#1510, AK#1511), so every reader
@@ -876,8 +920,18 @@ class SimulationEngine(ABC):
         sees it (`refuse_degenerate_segments`): a coordinate or radius that is
         not finite, or a segment under the floor. OpenNEC aborts the process
         on one and PyNEC hangs, so the check runs on every engine, whatever
-        its parity, and again on the pieces a split cuts."""
-        refuse_degenerate_segments(tups, self._wire_labels(tups))
+        its parity, and again on the pieces a split cuts.
+
+        Two wires whose conductors touch anywhere but at a shared end are
+        refused here too (`crossing_wire_contacts`), on the wires as authored:
+        no engine joins them there, so a drawn X would solve as an unjoined
+        crossover on the engines that do not refuse it themselves. A design
+        that declares its crossings unjoined (`AntennaBuilder.
+        unjoined_crossings`, or the deck card) is solved as drawn instead, and
+        every result carries a note naming the pairs (`advisories`)."""
+        labels = self._wire_labels(tups)
+        refuse_degenerate_segments(tups, labels)
+        self._refuse_or_note_crossings(tups, labels)
         parity = self.segment_parity
         if parity == "any":
             return tups
@@ -967,7 +1021,13 @@ class SimulationEngine(ABC):
     def _wire_labels(self, tups):
         """How a refusal names each ``build_wires()`` entry: ``wire <i>``, the
         GW tag too when the design is an opened deck whose wires are these one
-        for one, and the wire's own name when it has one."""
+        for one, and the wire's own name when it has one.
+
+        An opened deck whose wires were cut where another wire touches them
+        (`NecDeck._junction_cuts`) or around a fed segment no longer lines up
+        one for one; there each entry is named ``wire tag <t>`` for the deck
+        wire it is a piece of, since its position in the cut list is a number
+        the user never sees."""
         deck = getattr(getattr(self, "builder", None), "file_deck_parsed", None)
         deck_wires = getattr(deck, "wires", None)
         tags = (
@@ -975,6 +1035,8 @@ class SimulationEngine(ABC):
             if deck_wires is not None and len(deck_wires) == len(tups)
             else None
         )
+        if deck_wires is not None and tags is None:
+            return _PieceLabels(tups, deck_wires)
         labels = []
         for i, t in enumerate(tups):
             name = as_wire(t).name
@@ -985,6 +1047,38 @@ class SimulationEngine(ABC):
                 label += f" {name!r}"
             labels.append(label)
         return labels
+
+    def _refuse_or_note_crossings(self, tups, labels):
+        """Refuse the first pair of wires that touch where no engine joins
+        them, or, for a design that declares its crossings unjoined, keep the
+        note `advisories` serves naming every such pair."""
+        builder = getattr(self, "builder", None)
+        from_deck = getattr(builder, "file_deck_parsed", None) is not None
+        contacts = crossing_wire_contacts(
+            tups,
+            labels,
+            self._default_wire_radius(),
+            OVERRIDE_FOR_DECK if from_deck else None,
+        )
+        if getattr(builder, "unjoined_crossings", False):
+            note = unjoined_crossings_note(contacts)
+            self._crossing_notes = [] if note is None else [note]
+            return
+        for contact in contacts:
+            raise ValueError(contact.sentence)
+        self._crossing_notes = []
+
+    def _default_wire_radius(self):
+        """The radius a spec-less ``build_wires()`` entry gets from the design:
+        its ``build_wire_material()`` radius, else the house 0.5 mm. The slot's
+        wire-radius field is an engine option and is not read here, so the
+        geometry checks judge one design the same way on every engine."""
+        from .engines._nec_wire import AUTO_WIRE_RADIUS
+
+        material = getattr(getattr(self, "builder", None), "build_wire_material", None)
+        spec = material() if callable(material) else None
+        radius = getattr(spec, "radius", None)
+        return AUTO_WIRE_RADIUS if radius is None else float(radius)
 
     @abstractmethod
     def impedance(self): ...

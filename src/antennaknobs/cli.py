@@ -1010,7 +1010,8 @@ def deck_extended_kernel_flag(builder_cls):
 
 # The advisory categories a command echoes to stderr: where a port landed
 # (AK#1510), and a deck's default kernel the engine fell back from (AK#1891).
-_ECHOED = ("FeedPlacement", "ExtendedKernel")
+# A design solved with its crossings unjoined says so too.
+_ECHOED = ("FeedPlacement", "ExtendedKernel", "UnjoinedCrossing")
 # momwire's deck-specific advisories echo their plain-words summary (AK#1981):
 # before it, the engine captured them and a command printed nothing at all.
 # RazorFarMeshClass is left out because it fires on every razor2p solve.
