@@ -711,8 +711,8 @@ JUNCTION_NODE_M = 1e-6
 #: How a NEC deck marks wires that may pass through others without joining
 #: them (`WireSpec.passes_through`): this comment card followed by GW tags,
 #: ``CM antennaknobs: passes_through 3 4``. Repeated cards add to the list;
-#: the importer reads it (`nec_import.passes_through_wires`) and the NEC
-#: export writes it back with the exported tags.
+#: the importer reads it (`nec_import.passes_through_wires`) and every deck
+#: writer AK offers for download writes it back (`passes_through_cards`).
 PASSES_THROUGH_CARD = "CM antennaknobs: passes_through"
 
 #: The refusal's clause naming how to declare a crossing intended.
@@ -726,6 +726,26 @@ def passes_through(t) -> bool:
     """Whether a ``build_wires()`` entry carries `WireSpec.passes_through`."""
     spec = as_wire(t).spec
     return bool(getattr(spec, "passes_through", False))
+
+
+def passes_through_cards(tups, tags_of=None) -> list[str]:
+    """The `PASSES_THROUGH_CARD` cards naming the flagged wires of ``tups`` by
+    the GW tags a deck writes for them, so the deck reopens as it was solved.
+
+    ``tags_of[i]`` is the tags wire ``i`` is written as, when a writer cuts a
+    wire into several cards (`NEC5Engine`'s graded wires); without it wire
+    ``i`` is tag ``i + 1``, the NEC-2 writers' numbering. Twelve tags a card
+    keeps each card short, and repeated cards add up."""
+    through = [
+        tag
+        for i, t in enumerate(tups)
+        if passes_through(t)
+        for tag in (tags_of[i] if tags_of is not None else (i + 1,))
+    ]
+    return [
+        f"{PASSES_THROUGH_CARD} {' '.join(map(str, through[k : k + 12]))}"
+        for k in range(0, len(through), 12)
+    ]
 
 
 def _fmt_point(p) -> str:

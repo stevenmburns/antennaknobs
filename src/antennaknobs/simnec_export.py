@@ -161,7 +161,7 @@ from .engines.pynec import DEFAULT_GROUND, WIRE_CONDUCTIVITY, PyNECEngine
 from .deck_numbers import field
 from .nec_export import _gw, export_nec
 from .simnec_import import _RESISTIVITY_OHM_M
-from .wire_catalog import gap_segment, port_at, port_wire
+from .wire_catalog import gap_segment, passes_through_cards, port_at, port_wire
 from .network import (
     TL,
     Admittance,
@@ -609,6 +609,7 @@ def _portal_wrap(
     loads=(),
     insulation=(),
     after=(),
+    through=(),
 ) -> str:
     """The NEC-portal daemon script (the ``<equ>`` body): comment header,
     ports/units/ground/conductivity/mesh directives, then ``cards`` between
@@ -632,6 +633,10 @@ def _portal_wrap(
     if seg_per_wl is not None:
         lines.append(f"NECOptions.segmentsPerWavelength = {int(seg_per_wl)};")
     lines.append("NEC2")
+    # `passes_through_cards`: SimNEC's NEC2 reader ignores a CM card, and
+    # AK's `.ssn` reader hands the block's comments to `parse_nec`, so the
+    # file reopens with the wires that pass through others still marked.
+    lines.extend(through)
     lines.extend(cards)
     lines.append("NECEND")
     if seg_per_wl is None:
@@ -784,6 +789,7 @@ def _antenna_portal(
         loads=statements,
         insulation=before,
         after=after,
+        through=passes_through_cards(eng.tups),
     )
     return script, feed_elements
 
@@ -1574,6 +1580,7 @@ def export_ssn(
             loads=statements,
             insulation=before,
             after=after,
+            through=passes_through_cards(eng.tups),
         )
         # A load on the fed segment is the antenna-most element (AK#1683).
         walk_elements = walk_elements + feed_elements
