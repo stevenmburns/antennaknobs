@@ -109,16 +109,19 @@ def _wires_digest(name):
     return hashlib.sha256("\n".join(rows).encode()).hexdigest()
 
 
+# Re-pinned when `WireSpec` gained ``passes_through``: the spec's repr grew
+# ", passes_through=False", and with that text removed the digests are the
+# old ones (a4b0dc23..., d527f1df...), so no wire moved.
 @pytest.mark.parametrize(
     ("name", "digest"),
     [
         (
             "verticals.elt_whip",
-            "a4b0dc231c6c07425a5b2478dcc3c9da5a415d85361bfbc8109988cdbb29b1d9",
+            "888e9ae4cef8cadd3abd217df08375d8e0eacbf1e8b251f4821a9be46c829483",
         ),
         (
             "verticals.elt_whip:sym4",
-            "d527f1df43afac79b74311caac04aaa66ca94531647805f442a00e726710daf8",
+            "74733424c5e6edd6019606fa31163465857fe71a3fa40629db277ecabe4ac0dd",
         ),
     ],
 )
