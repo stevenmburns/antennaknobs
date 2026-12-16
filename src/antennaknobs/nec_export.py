@@ -61,7 +61,7 @@ from .engines.nec42 import refuse_gn3_near_field, refuse_nec42_geometry
 from .engines._nec_wire import JACKET_COMMENT_CARDS
 from .engines.pynec import DEFAULT_GROUND, PyNECEngine
 from .network import GradedSegments, Load, as_wire
-from .wire_catalog import PASSES_THROUGH_CARD, passes_through
+from .wire_catalog import passes_through_cards
 
 
 def _gyrator_cards(eng, tups, freq_mhz):
@@ -735,12 +735,9 @@ def _deck_text(
     # never solved here.
     eng._jacket_pair = jacket_pair
     lines = [f"CM {card_text(title)}", "CM exported by antennaknobs.nec_export"]
-    through = [tag for tag, t in enumerate(eng.tups, start=1) if passes_through(t)]
-    # The wires that pass through others, by the tags written below, so the
-    # deck reopens as it was solved (`WireSpec.passes_through`); twelve tags
-    # a card keeps each card short, and repeated cards add up.
-    for k in range(0, len(through), 12):
-        lines.append(f"{PASSES_THROUGH_CARD} {' '.join(map(str, through[k : k + 12]))}")
+    # The wires that pass through others, by the tags written below (one GW
+    # per tuple, from 1), so the deck reopens as it was solved.
+    lines.extend(passes_through_cards(eng.tups))
     if dialect == "nec42":
         # The declaration `nec_import` reads as NEC-4 (a whole-comment
         # phrase, as `CM NEC-5` is NEC-5's). Without it this deck's

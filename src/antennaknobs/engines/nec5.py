@@ -55,7 +55,7 @@ from ._nec_wire import (
     has_buried_jacketed_wire,
     nec_wire_material,
 )
-from ..wire_catalog import gap_knot, port_at, port_wire
+from ..wire_catalog import gap_knot, passes_through_cards, port_at, port_wire
 from ..network import (
     Driven,
     DrivenCurrent,
@@ -1207,6 +1207,11 @@ class NEC5Engine(SimulationEngine):
         # I4 = 1 or a bare NOFILE does not say on its own. The exporters keep
         # it when they swap the first line for their header.
         lines = ["CM antennaknobs NEC5Engine deck", "CM NEC-5"]
+        # The wires that pass through others, by every tag a graded wire is
+        # cut into (`_tags_of`), so the exported deck reopens as it was
+        # solved (`WireSpec.passes_through`); `export_nec5` and the NEC-5
+        # station deck both keep this deck's comment cards.
+        lines.extend(passes_through_cards(self.tups, self._tags_of))
         if self._gw_radii != self._radii:
             lines.extend(JACKET_COMMENT_CARDS)
         # AK#1677: `_has_buried_wires` is only ever True over a real

@@ -589,6 +589,70 @@ def test_the_nec_export_writes_the_card_back():
     )
 
 
+def _nec5_export(builder):
+    from antennaknobs.nec5_export import export_nec5
+
+    return export_nec5(
+        builder, ground=None, design="crossed", rung="native", ground_name="free"
+    )
+
+
+def test_a_flagged_design_exported_as_nec5_reopens_allowed():
+    from antennaknobs.engines.momwire import MomwireEngine
+
+    text = _nec5_export(_Through())
+    assert "CM antennaknobs: passes_through 2" in text.splitlines()
+    again = builder_from_text("again.nec", text)()
+    assert _flags(again) == [False, True]
+    eng = MomwireEngine(again, ground=None)
+    assert complex(eng.impedance()[0]).real > 0.0
+    assert len(_notes(eng)) == 1
+    assert "passes_through" not in _nec5_export(
+        _Crossed(params={"freq": 146.0, "lift": 0.3})
+    )
+
+
+class _GradedThrough(_Crossed):
+    """The flagged parasitic is graded, so the NEC-5 deck writes it as
+    several chained GW cards: the card must name every one of their tags."""
+
+    def build_wires(self):
+        from antennaknobs.network import as_wire
+        from antennaknobs.wire_catalog import graded_wire
+
+        dipole, parasitic = super().build_wires()
+        w = as_wire(parasitic)
+        return [dipole, graded_wire(w.p0, w.p1, toward="p0", spec=THROUGH)]
+
+
+def test_the_nec5_export_names_every_card_of_a_graded_flagged_wire():
+    from antennaknobs.engines.momwire import MomwireEngine
+
+    text = _nec5_export(_GradedThrough())
+    gw_tags = [int(ln.split()[1]) for ln in text.splitlines() if ln.startswith("GW ")]
+    assert len(gw_tags) > 2
+    (card,) = [ln for ln in text.splitlines() if "passes_through" in ln]
+    assert card == "CM antennaknobs: passes_through " + " ".join(map(str, gw_tags[1:]))
+    again = builder_from_text("again.nec", text)()
+    flags = _flags(again)
+    assert flags[0] is False and all(flags[1:]), flags
+    MomwireEngine(again, ground=None)  # still allowed after the round trip
+
+
+def test_a_flagged_design_exported_as_ssn_reopens_allowed():
+    from antennaknobs.engines.momwire import MomwireEngine
+    from antennaknobs.simnec_export import export_ssn
+
+    text = export_ssn(_Through(), freq_mhz=146.0, ground=None)
+    assert "CM antennaknobs: passes_through 2\n" in text
+    again = builder_from_text("again.ssn", text)()
+    assert _flags(again) == [False, True]
+    MomwireEngine(again, ground=None)  # still allowed after the round trip
+    assert "passes_through" not in export_ssn(
+        _Crossed(params={"freq": 146.0, "lift": 0.3}), freq_mhz=146.0, ground=None
+    )
+
+
 def test_the_hosted_design_snapshot_carries_the_flag():
     """A design .py run in the sandbox crosses back as data
     (`design_snapshot`): the flag must survive the trip."""
