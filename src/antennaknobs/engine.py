@@ -10,13 +10,12 @@ import numpy as np
 
 from .network import GradedSegments, PortAtVertex, PortOnWire, Wire, as_wire
 from .wire_catalog import (
-    OVERRIDE_FOR_DECK,
-    crossing_wire_contacts,
     on_site,
     port_at,
     port_wire,
     refuse_coincident_ports,
     refuse_degenerate_segments,
+    split_crossings,
     unjoined_crossings_note,
 )
 
@@ -693,8 +692,9 @@ class SimulationEngine(ABC):
         ports all sit at a wire's middle or on sites of the wire's own count.
 
         A splitting engine never places a port on a nearest site, so there is
-        no offset note here. A design that declares its crossings unjoined gets
-        one more note, naming them (`_refuse_or_note_crossings`)."""
+        no offset note here. A design whose wires pass through others
+        (`WireSpec.passes_through`) gets one more note, naming each pair
+        (`_refuse_or_note_crossings`)."""
         site = {"odd": "segment centre", "even": "knot"}.get(self.segment_parity)
         return [
             split_note(wire, split.ports, site, split.n_seg)
@@ -925,10 +925,10 @@ class SimulationEngine(ABC):
         Two wires whose conductors touch anywhere but at a shared end are
         refused here too (`crossing_wire_contacts`), on the wires as authored:
         no engine joins them there, so a drawn X would solve as an unjoined
-        crossover on the engines that do not refuse it themselves. A design
-        that declares its crossings unjoined (`AntennaBuilder.
-        unjoined_crossings`, or the deck card) is solved as drawn instead, and
-        every result carries a note naming the pairs (`advisories`)."""
+        crossover on the engines that do not refuse it themselves. A pair in
+        which one wire passes through (`WireSpec.passes_through`, or the deck
+        card) is solved as drawn instead, and every result carries a note
+        naming such pairs (`advisories`)."""
         labels = self._wire_labels(tups)
         refuse_degenerate_segments(tups, labels)
         self._refuse_or_note_crossings(tups, labels)
@@ -1050,23 +1050,13 @@ class SimulationEngine(ABC):
 
     def _refuse_or_note_crossings(self, tups, labels):
         """Refuse the first pair of wires that touch where no engine joins
-        them, or, for a design that declares its crossings unjoined, keep the
-        note `advisories` serves naming every such pair."""
-        builder = getattr(self, "builder", None)
-        from_deck = getattr(builder, "file_deck_parsed", None) is not None
-        contacts = crossing_wire_contacts(
-            tups,
-            labels,
-            self._default_wire_radius(),
-            OVERRIDE_FOR_DECK if from_deck else None,
-        )
-        if getattr(builder, "unjoined_crossings", False):
-            note = unjoined_crossings_note(contacts)
-            self._crossing_notes = [] if note is None else [note]
-            return
-        for contact in contacts:
-            raise ValueError(contact.sentence)
-        self._crossing_notes = []
+        them and neither passes through; keep the note `advisories` serves
+        naming every pair one of them does pass through."""
+        allowed, refused = split_crossings(tups, labels, self._default_wire_radius())
+        if refused is not None:
+            raise ValueError(refused.sentence)
+        note = unjoined_crossings_note(allowed)
+        self._crossing_notes = [] if note is None else [note]
 
     def _default_wire_radius(self):
         """The radius a spec-less ``build_wires()`` entry gets from the design:

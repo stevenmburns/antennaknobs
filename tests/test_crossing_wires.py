@@ -32,6 +32,7 @@ from antennaknobs.wire_catalog import (
     WireSpec,
     crossing_wires_refusal,
     refuse_crossing_wires,
+    split_crossings,
 )
 
 R = 0.001  # every wire's radius below, unless a test says otherwise
@@ -67,7 +68,9 @@ def test_a_crossing_between_both_wires_ends_is_refused():
         "the crossing (split both wires there so four ends meet); if not, move "
         "one off the other so their axes are at least 2 mm apart (the sum of "
         "their radii), or, to solve them as idealized wires passing through "
-        "each other, set `unjoined_crossings = True` on the design"
+        "each other, mark one of them as passing through: `passes_through=True` "
+        "on its `WireSpec` in a design, or `CM antennaknobs: passes_through "
+        "<tag>` in a NEC deck"
     )
 
 
@@ -135,7 +138,9 @@ def test_a_t_whose_bar_is_not_split_is_refused():
         "junction there (split wire 1 at that point so the ends meet); if not, "
         "move one off the other so their axes are at least 2 mm apart (the sum "
         "of their radii), or, to solve them as idealized wires passing through "
-        "each other, set `unjoined_crossings = True` on the design"
+        "each other, mark one of them as passing through: `passes_through=True` "
+        "on its `WireSpec` in a design, or `CM antennaknobs: passes_through "
+        "<tag>` in a NEC deck"
     )
 
 
@@ -291,9 +296,9 @@ def test_an_opened_deck_is_refused_by_its_gw_tags():
         match=r"^wire 1 \(tag 1\) 'feed' and wire 2 \(tag 2\) cross at \(0, 0\.013",
     ) as raised:
         MomwireEngine(builder, ground=None)
-    # A deck is told the card that declares the crossing intended.
+    # The way out names the wire flag and the deck card.
     assert str(raised.value).endswith(
-        "add the card `CM antennaknobs: unjoined_crossings` to the deck"
+        "`CM antennaknobs: passes_through <tag>` in a NEC deck"
     )
 
 
@@ -406,41 +411,82 @@ def test_the_simnec_tab_says_the_same_as_the_solve(opened):
 
 
 # --------------------------------------------------------------------------
-# the override: a design that declares its crossings unjoined
+# the override: a wire that passes through others (WireSpec.passes_through)
 # --------------------------------------------------------------------------
 
+THROUGH = WireSpec(radius=R, passes_through=True)
 
-class _Declared(_Crossed):
-    unjoined_crossings = True
+
+class _Through(_Crossed):
+    """The parasitic passes through the dipole: the flag on ONE wire only."""
+
+    def build_wires(self):
+        dipole, parasitic = super().build_wires()
+        return [dipole, Wire(*parasitic, spec=THROUGH)]
 
 
 def _notes(eng):
     return [a for a in eng.advisories if a.get("category") == "UnjoinedCrossing"]
 
 
+def test_a_flag_on_either_wire_of_the_pair_allows_it():
+    dipole = ((0, -HALF, 2.0), (0, HALF, 2.0), 21, None)
+    parasitic = ((-0.4, 0.013, 2.0), (0.4, 0.013, 2.0), 20, None)
+    for flagged in (0, 1):
+        tups = [dipole, parasitic]
+        tups[flagged] = Wire(*tups[flagged], spec=THROUGH)
+        assert _refusal(tups) is None, flagged
+        allowed, refused = split_crossings(tups, _labels(tups), R)
+        assert refused is None and [(c.i, c.j) for c in allowed] == [(0, 1)]
+
+
+def test_a_flagged_wire_allows_every_crossing_it_makes_and_no_other():
+    """A boom flagged to pass through two elements; a third element crossed
+    by an unflagged wire still refuses."""
+    boom = Wire((0, -1.0, 2.0), (0, 1.0, 2.0), 41, spec=THROUGH)
+    a = ((-0.4, -0.5013, 2.0), (0.4, -0.5013, 2.0), 20, None)
+    b = ((-0.4, 0.5013, 2.0), (0.4, 0.5013, 2.0), 20, None)
+    assert _refusal([boom, a, b]) is None
+    allowed, _ = split_crossings([boom, a, b], _labels([boom, a, b]), R)
+    assert [(c.i, c.j) for c in allowed] == [(0, 1), (0, 2)]
+    # An unflagged strut through element b refuses, flagged boom or not.
+    strut = ((0.2013, 0.3, 2.0), (0.2013, 0.7, 2.0), 9, None)
+    assert _refusal([boom, a, b, strut]).startswith(
+        "wire 3 and wire 4 cross at (0.2013, 0.5013, 2) m"
+    )
+
+
 @pytest.mark.parametrize("engine", ["momwire-bs2", "momwire-razor2p", "pynec"])
-def test_a_declared_crossing_solves_and_says_so(engine, monkeypatch):
+def test_a_passing_wire_solves_and_says_so(engine, monkeypatch):
     if engine == "pynec" and "pynec" not in _engines():
         pytest.skip("PyNEC is not installed")
-    eng = _build(engine, _Declared(), monkeypatch)
+    eng = _build(engine, _Through(), monkeypatch)
     z = complex(eng.impedance()[0])
     assert z.real > 0.0
     (note,) = _notes(eng)
     assert note["text"].startswith(
-        "Solved as an idealized crossing with no junction, as the design declares "
-        "(unjoined_crossings): wire 1 and wire 2 cross at (0, 0.013, 2) m. The "
+        "Solved as an idealized crossing with no junction, as the wires declare "
+        "(passes_through): wire 1 and wire 2 cross at (0, 0.013, 2) m. The "
         "wires pass through each other unjoined"
     ), note
 
 
-def test_the_declared_crossing_is_the_limit_of_an_insulated_one(monkeypatch):
+def test_pynec_keeps_its_validator_without_an_allowed_pair(monkeypatch):
+    """The nec2++ check steps aside only for a design that has an allowed
+    pair: a flagged wire touching nothing leaves it on."""
+    eng = _build("pynec", _Through(params={"freq": 146.0, "lift": 0.3}), monkeypatch)
+    assert eng._check_intersections is True
+    assert _build("pynec", _Through(), monkeypatch)._check_intersections is False
+
+
+def test_a_passing_crossing_is_the_limit_of_an_insulated_one(monkeypatch):
     """Zero spacing against 2 mm of clearance: the same answer to a few
     tenths of an ohm (Steve measured 71+j6.3 against 71+j5.8 on bs2)."""
-    crossed = complex(_build("momwire-bs2", _Declared(), monkeypatch).impedance()[0])
+    crossed = complex(_build("momwire-bs2", _Through(), monkeypatch).impedance()[0])
     clear = complex(
         _build(
             "momwire-bs2",
-            _Declared(params={"freq": 146.0, "lift": 0.0021}),
+            _Through(params={"freq": 146.0, "lift": 0.0021}),
             monkeypatch,
         ).impedance()[0]
     )
@@ -448,25 +494,29 @@ def test_the_declared_crossing_is_the_limit_of_an_insulated_one(monkeypatch):
 
 
 @pytest.mark.parametrize("engine", ["momwire-bs2", "momwire-razor2p"])
-def test_the_declaration_changes_nothing_without_a_crossing(engine, monkeypatch):
+def test_the_flag_changes_nothing_without_a_crossing(engine, monkeypatch):
     plain = _build(engine, _Crossed(params={"freq": 146.0, "lift": 0.3}), monkeypatch)
-    declared = _build(
-        engine, _Declared(params={"freq": 146.0, "lift": 0.3}), monkeypatch
-    )
-    assert complex(declared.impedance()[0]) == complex(plain.impedance()[0])
-    assert _notes(declared) == [] and _notes(plain) == []
+    flagged = _build(engine, _Through(params={"freq": 146.0, "lift": 0.3}), monkeypatch)
+    assert complex(flagged.impedance()[0]) == complex(plain.impedance()[0])
+    assert _notes(flagged) == [] and _notes(plain) == []
 
 
-DECLARED_DECK = CROSSED_DECK.replace(
-    "CE\n", "CM antennaknobs: unjoined_crossings\nCE\n", 1
+THROUGH_DECK = CROSSED_DECK.replace(
+    "CE\n", "CM antennaknobs: passes_through 2\nCE\n", 1
 )
 
 
-def test_a_deck_declares_its_crossings_with_the_card():
+def _flags(builder):
+    from antennaknobs.wire_catalog import passes_through
+
+    return [passes_through(t) for t in builder.build_wires()]
+
+
+def test_a_deck_marks_its_wires_with_the_card():
     from antennaknobs.engines.momwire import MomwireEngine
 
-    builder = builder_from_text("declared.nec", DECLARED_DECK)()
-    assert builder.unjoined_crossings is True
+    builder = builder_from_text("through.nec", THROUGH_DECK)()
+    assert _flags(builder) == [False, True]
     eng = MomwireEngine(builder, ground=None)
     assert complex(eng.impedance()[0]).real > 0.0
     (note,) = _notes(eng)
@@ -474,26 +524,86 @@ def test_a_deck_declares_its_crossings_with_the_card():
         "wire 1 (tag 1) 'feed' and wire 2 (tag 2) cross at (0, 0.013, 2) m"
         in note["text"]
     )
-    # Case and spacing in the card are not the deck's business.
-    loose = CROSSED_DECK.replace("CE\n", "CM  AntennaKnobs:   Unjoined_Crossings\nCE\n")
-    assert builder_from_text("loose.nec", loose)().unjoined_crossings is True
-    assert builder_from_text("plain.nec", CROSSED_DECK)().unjoined_crossings is False
+    # Case, spacing and commas are not the deck's business; cards add up.
+    loose = CROSSED_DECK.replace(
+        "CE\n",
+        "CM  AntennaKnobs:   Passes_Through 1,\nCM antennaknobs: passes_through 2\nCE\n",
+    )
+    assert _flags(builder_from_text("loose.nec", loose)()) == [True, True]
+    assert _flags(builder_from_text("plain.nec", CROSSED_DECK)()) == [False, False]
+
+
+@pytest.mark.parametrize(
+    ("card", "words"),
+    [
+        ("passes_through 7", r"names GW tag 7, which no GW card in the deck carries"),
+        ("passes_through two", r"'two' is not a GW tag"),
+        ("passes_through", r"names no wire"),
+    ],
+)
+def test_a_card_that_names_no_wire_is_refused_by_name(card, words):
+    text = CROSSED_DECK.replace("CE\n", f"CM antennaknobs: {card}\nCE\n", 1)
+    with pytest.raises(ValueError, match=words):
+        builder_from_text("bad.nec", text)
+
+
+def test_every_piece_of_a_cut_wire_inherits_the_flag():
+    """CUT_DECK's tag 1 is cut at the joined X (and around its feed): every
+    piece passes through, so tag 3's crossing stands, and the export writes
+    each piece's new tag back."""
+    from antennaknobs.engines.momwire import MomwireEngine
+    from antennaknobs.nec_export import export_nec
+
+    text = CUT_DECK.replace("CE\n", "CM antennaknobs: passes_through 1\nCE\n", 1)
+    builder = builder_from_text("cut.nec", text)()
+    wires = builder.build_wires()
+    assert len(wires) > 3
+    flags = _flags(builder)
+    from antennaknobs.network import as_wire
+
+    on_tag1 = [
+        abs(as_wire(w).p0[0]) < 1e-12 and abs(as_wire(w).p1[0]) < 1e-12 for w in wires
+    ]
+    assert flags == on_tag1 and sum(flags) > 1
+    eng = MomwireEngine(builder, ground=None)
+    (note,) = _notes(eng)
+    assert "wire tag 1" in note["text"] and "wire tag 3" in note["text"]
+
+    exported = export_nec(builder, ground=None)
+    cards = [ln for ln in exported.splitlines() if "passes_through" in ln]
+    assert cards, exported
+    again = builder_from_text("again.nec", exported)()
+    assert sum(_flags(again)) == sum(flags)
+    MomwireEngine(again, ground=None)  # still allowed after the round trip
 
 
 def test_the_nec_export_writes_the_card_back():
     from antennaknobs.nec_export import export_nec
 
-    text = export_nec(_Declared(), ground=None)
-    assert "CM antennaknobs: unjoined_crossings" in text.splitlines()
+    text = export_nec(_Through(), ground=None)
+    assert "CM antennaknobs: passes_through 2" in text.splitlines()
     again = builder_from_text("again.nec", text)()
-    assert again.unjoined_crossings is True
-    assert "CM antennaknobs: unjoined_crossings" not in export_nec(
+    assert _flags(again) == [False, True]
+    assert "passes_through" not in export_nec(
         _Crossed(params={"freq": 146.0, "lift": 0.3}), ground=None
     )
 
 
-def test_the_live_solve_of_a_declared_deck_carries_the_note(monkeypatch, _deck_store):
-    client, key = _open(monkeypatch, DECLARED_DECK, "declared.nec")
+def test_the_hosted_design_snapshot_carries_the_flag():
+    """A design .py run in the sandbox crosses back as data
+    (`design_snapshot`): the flag must survive the trip."""
+    from antennaknobs import design_snapshot
+
+    wires = _Through().build_wires()
+    back = design_snapshot.decode(design_snapshot.encode(wires))
+    from antennaknobs.wire_catalog import passes_through
+
+    assert [passes_through(t) for t in back] == [False, True]
+    assert back == wires
+
+
+def test_the_live_solve_of_a_marked_deck_carries_the_note(monkeypatch, _deck_store):
+    client, key = _open(monkeypatch, THROUGH_DECK, "through.nec")
     with client.websocket_connect("/ws") as ws:
         ws.send_text(json.dumps({"geometry": key, "_session": "s1", "_seq": 1}))
         out = json.loads(ws.receive_text())
