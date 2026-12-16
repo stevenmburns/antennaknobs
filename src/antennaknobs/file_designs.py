@@ -67,6 +67,7 @@ from .frequency_range import DEFAULT_AMATEUR_BANDS
 from .maa_import import decode_maa, read_maa
 from .nec_import import _NEC_SMIN, NEC_C_LIGHT_MHZ_M, SySymbol, classify_sy, parse_nec
 from .simnec_import import classify_dcl, parse_ssn
+from .wire_catalog import deck_asks_unjoined_crossings
 
 __all__ = ["builder_from_file"]
 
@@ -261,6 +262,11 @@ def _make_builder(
         # The parsed deck the design was built from (U2): the `ladder`
         # command reads its segment counts and fed segments for the report.
         file_deck_parsed = file_deck
+        # The deck's own declaration that its crossings are unjoined (its
+        # `UNJOINED_CROSSINGS_CARD`), read here so every engine sees it.
+        unjoined_crossings = deck_asks_unjoined_crossings(
+            getattr(file_deck, "comments", ())
+        )
 
         # The file's knobs -- a deck's SY constants (AK#1705), a circuit's
         # dcl constants (AK#1714) and element parameters (AK#1716) -- None

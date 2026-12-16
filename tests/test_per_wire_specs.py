@@ -159,6 +159,7 @@ def test_coerce_preserves_shape_and_spec():
         coerce_n_seg = staticmethod(_S.coerce_n_seg)
         _coerce_wire_tuples = _S._coerce_wire_tuples
         _wire_labels = _S._wire_labels
+        _default_wire_radius = _S._default_wire_radius
         _parity_exempt_names = _S._parity_exempt_names
 
     eng = _Stub()

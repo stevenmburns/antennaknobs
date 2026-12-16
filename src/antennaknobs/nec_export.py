@@ -61,6 +61,7 @@ from .engines.nec42 import refuse_gn3_near_field, refuse_nec42_geometry
 from .engines._nec_wire import JACKET_COMMENT_CARDS
 from .engines.pynec import DEFAULT_GROUND, PyNECEngine
 from .network import GradedSegments, Load, as_wire
+from .wire_catalog import UNJOINED_CROSSINGS_CARD
 
 
 def _gyrator_cards(eng, tups, freq_mhz):
@@ -734,6 +735,9 @@ def _deck_text(
     # never solved here.
     eng._jacket_pair = jacket_pair
     lines = [f"CM {card_text(title)}", "CM exported by antennaknobs.nec_export"]
+    if getattr(eng.builder, "unjoined_crossings", False):
+        # The design's own declaration, so the deck reopens as it was solved.
+        lines.append(UNJOINED_CROSSINGS_CARD)
     if dialect == "nec42":
         # The declaration `nec_import` reads as NEC-4 (a whole-comment
         # phrase, as `CM NEC-5` is NEC-5's). Without it this deck's
