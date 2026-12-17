@@ -103,6 +103,15 @@ def export_nec5(
     cancel, require_gate: the station writer's (`station_deck`): the
                    measuring solve's CancelToken, and whether a solve without
                    one is refused (the hosted server's gate).
+
+    The deck keeps the design's dimensions, and a NEC engine reads its ``FR``
+    with c = 299.8 m·MHz where antennaknobs solves at the SI 299.792458
+    (`builder.C_LIGHT_MHZ_M`). So a NEC solve of the deck models an antenna
+    2.5e-5 shorter electrically than the design, which moves Z by about 2e-4
+    (AK#2359, kept on purpose: the deck states the design's numbers). A ``TL``
+    card is the exception: its length is written for NEC's c, so a line keeps
+    the design's phase. Solved at the design's c, the deck gives the design's
+    Z to card precision (`tests/test_export_gives_the_designs_answer_2360.py`).
     """
     freq = float(builder.freq if freq is None else freq)
     eng = NEC5Engine(builder, ground=ground, require_exe=False, wire_radius=wire_radius)

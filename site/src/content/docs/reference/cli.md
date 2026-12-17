@@ -1942,6 +1942,14 @@ and the same flag picks the NEC-4.2 engine's ground on `sweep`, `analyze` and th
 other engine commands. The reverse direction — loading an existing `.nec` deck as a design —
 is [`parse_nec` / `read_nec`](/reference/nec-import/).
 
+An exported deck keeps the design's dimensions, and a NEC engine reads its
+`FR` with c = 299.8 m·MHz, where antennaknobs solves at the SI
+299.792458 m·MHz. So a NEC solve of the deck models an antenna about 2.5e-5
+shorter electrically than the design, and its impedance differs by about
+2e-4 (0.02 %): far inside any modelling error, but visible in the last
+printed digits. A `TL` card is the exception: its length is written for
+NEC's c, so a transmission line keeps the design's phase.
+
 ## Allowing user designs to run
 
 A design file in `~/.antennaknobs/designs/` is a full Python program that runs
