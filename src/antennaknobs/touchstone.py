@@ -23,6 +23,7 @@ from __future__ import annotations
 
 import logging
 from dataclasses import dataclass
+from functools import cached_property
 
 import numpy as np
 
@@ -60,6 +61,72 @@ def _reciprocal_condition(m: np.ndarray, scale: float) -> float:
     return 0.0 if denom == 0.0 else float(s[-1]) / denom
 
 
+# Transmission sign flips (AK#2412). Many published .s2p files negate S12 and
+# S21 together from one row to the next: a port-2 polarity convention, not
+# physics. The thresholds below decide when a step between adjacent rows is
+# such a flip rather than a real change of the transmission term.
+_FLIP_MAX_ALIGNED_STEP_DEG = 45.0  # after negating, the step must be this small
+_FLIP_MAX_MAG_RATIO = 2.0  # |t| on either side of the step within this ratio
+_FLIP_DIP_FRACTION = 0.5  # both rows under this × every outer neighbour = a null
+
+
+def _flip_steps(t: np.ndarray) -> np.ndarray:
+    """Which steps ``k → k+1`` of one transmission column look like a pure
+    sign flip (``True``) rather than real behaviour of the part.
+
+    A step is a flip when all three hold:
+
+    * negating row ``k+1`` turns the step into a small one: the raw phase step
+      is within ``180° ± _FLIP_MAX_ALIGNED_STEP_DEG``. A smooth file rotates a
+      few degrees per row; a genuinely fast rotation (an under-sampled long
+      line at 120°/row, say) stays outside the window and is left alone.
+    * the magnitude is nearly the same on both sides (a flip keeps |t|);
+    * the pair is not a sharp local minimum of |t|: a real transmission null
+      changes sign by passing *through* zero, and a coarse grid sees that as
+      two small rows of opposite sign with larger neighbours on both sides.
+      Interpolating through zero there is the right answer.
+    """
+    n = t.size
+    flips = np.zeros(max(n - 1, 0), dtype=bool)
+    mag = np.abs(t)
+    cos_max = np.cos(np.deg2rad(_FLIP_MAX_ALIGNED_STEP_DEG))
+    for k in range(n - 1):
+        a, b = t[k], t[k + 1]
+        ma, mb = mag[k], mag[k + 1]
+        if ma == 0.0 or mb == 0.0:
+            continue
+        if max(ma, mb) > _FLIP_MAX_MAG_RATIO * min(ma, mb):
+            continue
+        # cosine of the step after negating b: Re(−b·ā)/(|a||b|)
+        if (-(b * np.conj(a))).real < cos_max * ma * mb:
+            continue
+        outer = [mag[j] for j in (k - 1, k + 2) if 0 <= j < n]
+        if outer and max(ma, mb) < _FLIP_DIP_FRACTION * min(outer):
+            continue
+        flips[k] = True
+    return flips
+
+
+def _transmission_signs(params: np.ndarray) -> np.ndarray | None:
+    """Per-row sign that makes a 2-port's off-diagonal pair continuous.
+
+    Reversing port 2's polarity is ``P → D·P·D`` with ``D = diag(1, −1)`` for
+    every parameter type (S, Y and Z alike): the two off-diagonal entries are
+    negated together and the diagonal is untouched, so ``P11``, ``P22`` and
+    ``P12·P21`` — everything a load on port 2 sees — are invariant. A step
+    counts as such a reversal only when BOTH off-diagonal columns read it as a
+    flip (:func:`_flip_steps`); one term changing sign alone is not a polarity
+    convention. Returns ``None`` when nothing flips (the common case), else
+    an array of ±1 with ``+1`` on the first row.
+    """
+    if params.shape[1] != 2 or params.shape[0] < 2:
+        return None
+    both = _flip_steps(params[:, 1, 0]) & _flip_steps(params[:, 0, 1])
+    if not both.any():
+        return None
+    return np.concatenate(([1.0], np.cumprod(np.where(both, -1.0, 1.0))))
+
+
 @dataclass(frozen=True, eq=False)
 class Touchstone:
     """Parsed Touchstone data: complex network parameters on a frequency grid.
@@ -80,6 +147,17 @@ class Touchstone:
     @property
     def nports(self) -> int:
         return self.params.shape[1]
+
+    @cached_property
+    def _tx_signs(self) -> np.ndarray | None:
+        """Row signs aligning the off-diagonal pair (``None``: no flips)."""
+        return _transmission_signs(self.params)
+
+    @property
+    def transmission_sign_flips(self) -> int:
+        """How many adjacent-row steps read as a port-2 polarity flip (AK#2412)."""
+        sg = self._tx_signs
+        return 0 if sg is None else int(np.count_nonzero(sg[1:] != sg[:-1]))
 
     def _inv(self, m: np.ndarray, f_hz: float, scale: float, what: str, cause: str):
         """``m⁻¹``, refusing when ``m`` is too close to rank-deficient.
@@ -125,6 +203,11 @@ class Touchstone:
     def _interp(self, f_hz: float) -> np.ndarray:
         """Linear-interpolate the parameter matrix onto ``f_hz`` (Hz).
 
+        A 2-port whose off-diagonal pair flips sign between rows (a port-2
+        polarity convention, AK#2412) is interpolated in a sign-aligned frame,
+        so a frequency between two flipped rows no longer sees the
+        transmission collapse through zero; see :func:`_transmission_signs`.
+
         Raises ``ValueError`` when ``f_hz`` falls outside the data's frequency
         span — measured data must not be silently extrapolated.
         """
@@ -137,13 +220,25 @@ class Touchstone:
                 "is not extrapolated; widen the sweep or the measurement"
             )
         n = self.nports
+        sg = self._tx_signs
         m = np.empty((n, n), dtype=np.complex128)
         for i in range(n):
             for j in range(n):
                 col = self.params[:, i, j]
+                if sg is not None and i != j:
+                    col = col * sg  # aligned: sign-continuous across rows
                 m[i, j] = np.interp(f_hz, self.freqs, col.real) + 1j * np.interp(
                     f_hz, self.freqs, col.imag
                 )
+        if sg is not None:
+            # Hand the off-diagonal pair back in the NEAREST row's own sign,
+            # so a listed frequency returns exactly what the file says (the
+            # negation is exact) and P12·P21 is continuous everywhere.
+            k = int(np.searchsorted(self.freqs, f_hz))
+            k = min(max(k, 1), self.freqs.size - 1)
+            near = k if f_hz - self.freqs[k - 1] > self.freqs[k] - f_hz else k - 1
+            m[0, 1] *= sg[near]
+            m[1, 0] *= sg[near]
         return m
 
     def s_at(self, f_hz: float) -> np.ndarray:
@@ -334,13 +429,26 @@ def parse_touchstone(
         params[:, 1, 1] = comp[:, 3]
 
     order = np.argsort(freqs)
-    return Touchstone(
+    ts = Touchstone(
         freqs=freqs[order],
         params=params[order],
         ptype=ptype,
         z0=float(z0),
         name=name,
     )
+    flips = ts.transmission_sign_flips
+    if flips:
+        _logger.warning(
+            "%s: %s12/%s21 change sign together between %d adjacent row "
+            "pair(s) — a port-2 polarity convention, not the part. Listed "
+            "rows are used as written; between rows the transmission is "
+            "interpolated sign-continuously (AK#2412).",
+            name or "Touchstone data",
+            ptype,
+            ptype,
+            flips,
+        )
+    return ts
 
 
 def format_s1p(
