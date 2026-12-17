@@ -29,21 +29,28 @@ import { Card, CardGrid, LinkCard } from "@astrojs/starlight/components";
 {/* What's-new box: refresh as part of the release ritual (bump the version,
     swap the highlights) — a stale "new" box is worse than none. */}
 
-<Card title="New in v0.133.0" icon="star">
-  **More accurate answers on bs2.** Where two wires meet at an angle, run
-  close together, or end on the ground, bs2 now integrates their interaction
-  on a graded rule instead of a fixed one. Its answers move toward their
-  fully converged values: a fan dipole's feed impedance moves 2 % in free
-  space, an inverted V's 0.1 %, and a ground-mounted monopole's reactance
-  0.02 Ω. Each now agrees with the high-order answer to 7 digits. razor2p is
-  unchanged.
+<Card title="New in v0.134.0" icon="star">
+  **Wires that cross without a junction are now refused.** Two wires that
+  touch somewhere other than a shared end are not connected in a NEC model:
+  one passes straight through the other. That is rarely what was meant, and
+  the answer can be far from the joined one. antennaknobs now stops before
+  solving and names the two wires. To join them, split both wires at the
+  crossing so the pieces share an end. If a crossing without a joint is what
+  you want, mark one of the two wires as passing through: `passes_through=True`
+  on its `WireSpec`, or one comment line in a deck,
+  `CM antennaknobs: passes_through 3`. The result then notes which wires cross.
 
-  **Buried radial fields solve a little faster on bs2**, 4-17 % in the
-  buried fill, with no loss of accuracy.
+  **Two deck mistakes are refused by name.** A parallel `LD 1` with R, L and C
+  all zero used to be read as a short; it is now refused, since NEC prints
+  no answer for it. And a deck run in the NEC-4.2 dialect is refused when its
+  segments intersect, as NEC-4.2 itself does.
 
-  **On momwire 0.106.0.**
+  **Faster fills on razor2p and bs2** for wires that cross the ground, such as
+  buried radials, with identical answers.
 
-  Full notes: [v0.133.0](https://github.com/stevenmburns/antennaknobs/releases/tag/v0.133.0).
+  **On momwire 0.107.0.**
+
+  Full notes: [v0.134.0](https://github.com/stevenmburns/antennaknobs/releases/tag/v0.134.0).
 </Card>
 
 ## The whole pitch, in one line
