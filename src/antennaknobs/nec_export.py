@@ -499,6 +499,15 @@ def export_nec(
     with NEC-4's native ``EX 6`` instead of NEC-2's gyrator, and serves buried
     wires under ``GE -1`` (`refuse_nec42_geometry` holds what it refuses).
     Feeds stay on segment centres, the NEC-2/4 convention.
+
+    The deck keeps the design's dimensions, and a NEC engine reads its ``FR``
+    with c = 299.8 m·MHz where antennaknobs solves at the SI 299.792458
+    (`builder.C_LIGHT_MHZ_M`). So a NEC solve of the deck models an antenna
+    2.5e-5 shorter electrically than the design, which moves Z by about 2e-4
+    (AK#2359, kept on purpose: the deck states the design's numbers). A ``TL``
+    card is the exception: its length is written for NEC's c, so a line keeps
+    the design's phase. Solved at the design's c, the deck gives the design's
+    Z to card precision (`tests/test_export_gives_the_designs_answer_2360.py`).
     """
     _check_dialect(dialect, sommerfeld)
     # Refused HERE rather than inside PyNECEngine, for two reasons the QRZ
