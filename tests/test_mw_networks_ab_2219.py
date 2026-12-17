@@ -28,6 +28,7 @@ purpose, and the PR says which.
 
 from __future__ import annotations
 
+import dataclasses
 import math
 import struct
 
@@ -81,9 +82,24 @@ class _Core:
         return complex(3.0 * f_mhz, 120.0 * math.sqrt(f_mhz))
 
 
+class _Mix:
+    """A synthetic ferrite material (`Autotransformer.core`, AK#2090): one
+    Debye relaxation, so μ′ falls and μ″ rises across HF the way a real mix
+    does."""
+
+    def at(self, f_mhz):
+        x = f_mhz / 4.4
+        return complex(800.0 / (1.0 + x * x), -800.0 * x / (1.0 + x * x))
+
+
 _MEASURED_1 = _Measured(1, seed=11)
 _MEASURED_2 = _Measured(2, seed=12)
 _CORE = _Core()
+_MIX = _Mix()
+
+# Whether the installed momwire's Autotransformer takes a core (momwire#1736,
+# shipped in 0.106.0), probed live, never by version.
+_MW_AUTO_CORE = "core" in {f.name for f in dataclasses.fields(core.Autotransformer)}
 
 
 # --- the cases: one description, built from either namespace ----------------
@@ -250,6 +266,25 @@ def case_autotransformer(ns):
         [
             ns.Autotransformer(
                 "rig", "ant", l_lower=2e-6, l_upper=6e-6, k=0.97, ql=120.0
+            )
+        ],
+        [ns.Driven("rig")],
+    )
+
+
+def case_autotransformer_core(ns):
+    # Both sections on one ferrite (AK#2090): the L/M matrix times μ(f)/mu_ref.
+    return (
+        _feed(ns),
+        [
+            ns.Autotransformer(
+                "rig",
+                "ant",
+                l_lower=2e-6,
+                l_upper=6e-6,
+                k=0.97,
+                core=_MIX,
+                mu_ref=750.0,
             )
         ],
         [ns.Driven("rig")],
@@ -730,6 +765,8 @@ def _ab(case, f_mhz, c_light_mhz_m):
 @pytest.mark.parametrize("f_mhz", F_MHZ)
 @pytest.mark.parametrize("name", sorted(CASES))
 def test_the_copy_reduces_bit_for_bit_as_momwire_does(name, f_mhz, c_light_mhz_m):
+    if name in _NEEDS_AUTO_CORE and not _MW_AUTO_CORE:
+        pytest.skip("the installed momwire's Autotransformer takes no core")
     # Every case is written to answer on every path at every frequency, so
     # a pass here is a comparison of two answers, never of two refusals.
     assert _ab(CASES[name], f_mhz, c_light_mhz_m) == ("ok",) * 6
@@ -854,15 +891,40 @@ def refusal_open_driven_stub(ns):
     )
 
 
+def refusal_autotransformer_core_without_mu_ref(ns):
+    return (
+        _feed(ns),
+        [ns.Autotransformer("rig", "ant", l_lower=2e-6, l_upper=6e-6, core=_MIX)],
+        [ns.Driven("rig")],
+    )
+
+
+def refusal_autotransformer_mu_ref_without_core(ns):
+    return (
+        _feed(ns),
+        [ns.Autotransformer("rig", "ant", l_lower=2e-6, l_upper=6e-6, mu_ref=800.0)],
+        [ns.Driven("rig")],
+    )
+
+
 REFUSALS = {
     name[len("refusal_") :]: fn
     for name, fn in sorted(globals().items())
     if name.startswith("refusal_") and callable(fn)
 }
 
+# The cases that need a cored Autotransformer on momwire's side too.
+_NEEDS_AUTO_CORE = {
+    "autotransformer_core",
+    "autotransformer_core_without_mu_ref",
+    "autotransformer_mu_ref_without_core",
+}
+
 
 @pytest.mark.parametrize("name", sorted(REFUSALS))
 def test_the_copy_refuses_what_momwire_refuses(name):
+    if name in _NEEDS_AUTO_CORE and not _MW_AUTO_CORE:
+        pytest.skip("the installed momwire's Autotransformer takes no core")
     """Each of these is refused somewhere (at construction, at the solve, or
     on one path only); `_ab` asserts both reducers refuse at the same point,
     with the same class name and the same message, and agree bit for bit
@@ -895,6 +957,8 @@ def test_the_refusals_are_refusals():
     assert refused(refusal_drives_a_floating_gap) == "construction"
     assert refused(refusal_no_sources) == "construction"
     assert refused(refusal_open_driven_stub) == "solve"
+    assert refused(refusal_autotransformer_core_without_mu_ref) == "construction"
+    assert refused(refusal_autotransformer_mu_ref_without_core) == "construction"
 
 
 def test_every_branch_type_is_covered():
