@@ -183,13 +183,34 @@ def test_a_worker_whose_design_forked_is_replaced_and_its_children_are_gone(pool
 
 def test_a_worker_is_retired_at_half_its_cpu_allowance_and_the_turn_still_answers(pool):
     """RLIMIT_CPU counts the worker's whole life, so it is replaced before a
-    later turn could inherit a spent allowance."""
-    burn = "t = __import__('time').process_time()\nwhile __import__('time').process_time() - t < 1.2:\n    pass\n"
+    later turn could inherit a spent allowance.
+
+    The burn is measured on the worker's WHOLE-LIFE clock, not from the start
+    of the turn (AK#2419). ``time.process_time()`` is the process's CPU since
+    it started, the same count RLIMIT_CPU and the retirement check read, so
+    "burn until 3/4 of the allowance" lands mid-window however long the
+    interpreter and its imports took (0.65-0.88 s on the laptop, more on a
+    loaded runner). A fixed 1.2 s burn on top of that start-up crossed a 2 s
+    allowance when the box was busy and the worker was killed instead of
+    retired. The window stays the one the rule is about: over half, under
+    the whole.
+    """
+    cpu_s = 4
+    burn = (
+        "if mode == 1:\n"
+        "    while __import__('time').process_time() < "
+        f"{0.75 * cpu_s!r}:\n"
+        "        pass\n"
+    )
     src = design(burn + PID)
-    lim = sb.Limits(cpu_s=2, wall_s=20)
-    first = pid_of(ask(pool, src, limits=lim))  # 1.2 s of 2: over half
-    second = pid_of(ask(pool, src, limits=lim))
-    assert second != first
+    lim = sb.Limits(cpu_s=cpu_s, wall_s=30)
+    first = pid_of(ask(pool, src, mode=1, limits=lim))  # 3 s of 4: over half
+    second = pid_of(ask(pool, src, mode=0, limits=lim))
+    assert second != first  # retired, and the turn after it still answers
+    # ...and it was the CPU that retired it: a worker that has only started
+    # up (well under half of 4 s) keeps serving.
+    third = pid_of(ask(pool, src, mode=0, limits=lim))
+    assert third == second
 
 
 def test_resident_workers_are_bounded_by_count():
