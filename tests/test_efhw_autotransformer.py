@@ -7,8 +7,11 @@ Every figure below is over average ground in Sommerfeld (εr 13, σ 0.005),
 the workbench's default ground.
 """
 
+import dataclasses
 import math
 
+import momwire.networks as mw
+import numpy as np
 import pytest
 
 from antennaknobs.designs.wire.efhw_autotransformer import (
@@ -209,3 +212,141 @@ def test_analyses_sweep_3_to_30_and_each_band_within_the_hosted_cap():
     for a in specs.values():
         assert a.sweep.points <= MAX_SWEEP_POINTS
         assert not an.problems(a, Builder())
+
+
+# --- the core: mix 43's measured permeability through core= (AK#2090) -------
+#
+# The tests never touch the network: `fetch_material` reads its cache, and the
+# cache holds an INVENTED table shaped like mix 43 (one relaxation near
+# 4.4 MHz, μi 800), not Fair-Rite's file, which is never bundled.
+
+
+def _invented_mix43_csv():
+    rows = ["Frequency (Hz),mu-prime,mu-double"]
+    for i in range(61):
+        f = 10 ** (6 + 2 * i / 60)  # 1 to 100 MHz
+        x = f / 4.4e6
+        rows.append(f"{f:.6e},{800 / (1 + x * x):.6f},{800 * x / (1 + x * x):.6f}")
+    return "\r\n".join(rows) + "\r\n"
+
+
+@pytest.fixture
+def mix43(tmp_path, monkeypatch):
+    """The cache holds the invented mix 43; any fetch is a test failure."""
+    monkeypatch.setenv("ANTENNAKNOBS_USER_DIR", str(tmp_path))
+    (tmp_path / "ferrite").mkdir()
+    (tmp_path / "ferrite" / "43.csv").write_text(
+        _invented_mix43_csv(), encoding="latin-1"
+    )
+
+    def no_network(*a, **k):
+        raise AssertionError("the design fetched the mix with a cache present")
+
+    monkeypatch.setattr("urllib.request.urlopen", no_network)
+    from antennaknobs.ferrite import fetch_material
+
+    return fetch_material("43")
+
+
+def _box_branch(builder):
+    (box,) = [
+        b for b in builder.build_network().branches if isinstance(b, Autotransformer)
+    ]
+    return box
+
+
+def test_the_stock_box_is_the_fixed_model():
+    """The default answer does not move: no core, one Q, A_L sizing."""
+    box = _box_branch(Builder())
+    assert Builder.default_params["core"] == "fixed"
+    assert box.core is None and box.mu_ref is None
+    assert box.ql == Builder.default_params["ql"]
+
+
+def test_core_43_winds_the_box_on_the_mix_data(mix43):
+    """``core="43"``: both sections on the fetched mix, holding their A_L
+    henries at its low-frequency permeability, and ``ql`` not applied."""
+    box = _box_branch(_with_params(core="43"))
+    lower, upper = section_uH("2:14", 1075.0)
+    assert box.core.name == "43"
+    assert box.core.source == mix43.source
+    assert box.mu_ref == float(mix43.mu_prime[0])
+    assert (box.l_lower, box.l_upper) == (lower * 1e-6, upper * 1e-6)
+    assert box.ql is None
+    assert box.permeability_scale(28.3) == mix43.at(28.3) / box.mu_ref
+
+
+def _momwire_tap_z(builder, z_ant, **box):
+    """The tap impedance momwire's OWN reducer gives for the design's box and
+    comp cap, terminated in the bare-wire ``z_ant`` (the ant plane, the load
+    cap and choke in place). The box is the only path between the two
+    planes, so this is the design's tap plane, exactly."""
+    f = builder.freq
+    lower, upper = section_uH(builder.taps, builder.al_nH)
+    net = mw.Network(
+        ports={"ant": mw.PortOnWire("ant"), "tap": mw.PortVirtual("tap")},
+        branches=[
+            mw.Autotransformer(
+                "tap",
+                "ant",
+                l_lower=lower * 1e-6,
+                l_upper=upper * 1e-6,
+                k=builder.k,
+                **box,
+            ),  # fmt: skip
+            mw.Shunt("tap", c=builder.comp_c_pF * 1e-12),
+        ],
+        sources=[mw.Driven("tap")],
+    )
+    c = builder.c_light_mhz_m
+    red = mw.NetworkReducer(net, {"ant": 0, "tap": 1}, 2, c_light_mhz_m=c)
+    (z,) = red.driven_impedance(np.array([[1.0 / z_ant]]), c / f)
+    return complex(z)
+
+
+# momwire#1736 (0.106.0) gave its Autotransformer a core, probed live.
+_needs_mw_core = pytest.mark.skipif(
+    "core" not in {f.name for f in dataclasses.fields(mw.Autotransformer)},
+    reason="the installed momwire's Autotransformer takes no core",
+)
+
+
+@_needs_mw_core
+@pytest.mark.parametrize("f", [7.15, 28.3])
+def test_the_cored_box_answers_as_momwires_autotransformer(mix43, f):
+    """The design's tap plane on mix 43 is momwire's cored Autotransformer,
+    same core and mu_ref, on the same wire. The red control: momwire's
+    fixed-Q box (the stock model) misses it, by more on 10 m, where μ has
+    moved furthest from μi."""
+    b = _with_params(core="43", freq=f)
+    z_ant = _z(_with_params(core="43", freq=f), "ant")
+    z_tap = _z(b, "tap")
+    cored = _momwire_tap_z(b, z_ant, core=mix43, mu_ref=float(mix43.mu_prime[0]))
+    assert z_tap == pytest.approx(cored, rel=1e-9)
+    fixed = _momwire_tap_z(b, z_ant, ql=b.ql)
+    assert abs(z_tap - fixed) > 5.0, (z_tap, fixed)
+    # The stock box IS that fixed model, so the comparison can tell them apart.
+    assert _z(_with_params(freq=f), "tap") == pytest.approx(fixed, rel=1e-9)
+
+
+def test_the_mix_burns_more_on_10m_than_the_fixed_q(mix43):
+    """The budget balances on the cored box, and the mix's μ″ puts more of
+    the power into the winding at 28.3 MHz than the flat ``ql`` does."""
+
+    def winding(**o):
+        eng = MomwireEngine(_with_params(freq=28.3, **o), **GROUND)
+        fr = _budget(eng)
+        assert eng._excited_efficiency + sum(fr.values()) == pytest.approx(
+            1.0, abs=1e-6
+        )
+        return (
+            fr["box: Autotransformer tap→ant (lower)"]
+            + fr["box: Autotransformer tap→ant (upper)"]
+        )
+
+    assert winding(core="43") > 2 * winding()
+
+
+def test_an_unknown_core_is_refused():
+    with pytest.raises(ValueError, match="core 'air' is not one of"):
+        _with_params(core="air").build_network()

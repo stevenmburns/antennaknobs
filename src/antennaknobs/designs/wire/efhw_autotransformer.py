@@ -30,10 +30,21 @@ Physics worth knowing before turning the knobs:
   sees Z_ant/n², exactly the ideal unun.
 * **The comp cap compensates that leakage.** ``comp_c_pF`` sits across the
   tap (rig) side, and matters most on 10 m.
-* **Core loss is a fixed ``ql``, not the ferrite.** `Autotransformer` takes
-  no ``core=`` (unlike `Transformer`), so #43's frequency-dependent
-  permeability is not modelled; both sections get one Q, and the winding
-  loss lands in the power budget as a resistive row.
+* **The core: a fixed model, or the mix's own data.** ``core="fixed"``
+  (the default) gives the winding the same inductance on every band, from
+  ``al_nH``, and one Q, ``ql``, on both sections. ``core="43"`` winds it on
+  Fair-Rite mix 43 (AK#2090): the sections still hold their ``al_nH``
+  inductance at the mix's low-frequency permeability, and above that follow
+  its measured complex permeability, so μ′ falling across HF shrinks the
+  inductance and μ″ rising is the core loss; ``ql`` is not applied. Either
+  way the loss lands in the power budget as the two winding rows. The mix
+  43 curve is fetched from Fair-Rite on first use and cached (the package
+  ships no vendor data, `ferrite.fetch_material`), so the first solve with
+  it needs the network. On the stock tune, with Fair-Rite's file as
+  fetched 2026-12-17, the mix puts 21 % of the input power into the winding
+  at 28.3 MHz (about 1 dB), where the fixed ``ql`` puts 5 %; it is 20-27 %
+  on every band, because μ″ is already as large as μ′ by 7 MHz. The match
+  barely moves: worst SWR at the tune's points 1.59 on the mix, 1.60 fixed.
 * **The coax is an antenna wire.** The feedline's shield runs from the feed
   point straight down to ``shield_h_m`` and then along the ground (+y) for
   the rest of ``line_len_m``. Without a choke the shield is a second
@@ -83,7 +94,8 @@ from antennaknobs.network import (
     WIRES,
     cable_from_catalog,
 )
-from antennaknobs.station import autotransformer
+from antennaknobs.ferrite import fetch_material
+from antennaknobs.station import autotransformer, initial_permeability
 
 # taps dropdown → (primary turns, total turns) on the one winding. The
 # impedance ratio is (total / primary)²: 49:1 for both 7:1 builds, 64:1 for
@@ -110,6 +122,10 @@ MESH_MHZ = 29.7
 SHIELD = WireSpec(radius=0.0024, conductivity=5.8e7)
 
 CHOKES = ("ferrite", "none", "ideal")
+
+# The box's core: "fixed" is A_L and ql, the same on every band; a mix is its
+# measured complex permeability (`ferrite.fetch_material`).
+CORE_CHOICES = ("fixed", "43")
 
 # Short named wires that carry a port in their interior.
 GAP_M = 0.05
@@ -151,6 +167,7 @@ class Builder(AntennaBuilder):
             "cp_len_m": 4.0,
             "cp_slope_deg": 60.0,
             "taps": "2:14",
+            "core": "fixed",
             "al_nH": 1075.0,
             "k": 0.98,
             "ql": 300.0,
@@ -174,6 +191,7 @@ class Builder(AntennaBuilder):
                     "cp_len_m": {"min": 0.5, "max": 10.0, "unit": "m"},
                     "cp_slope_deg": {"min": 0.0, "max": 85.0},
                     "taps": {"enum_options": tuple(TAPS)},
+                    "core": {"enum_options": CORE_CHOICES},
                     "al_nH": {"min": 100.0, "max": 3000.0},
                     "k": {"min": 0.90, "max": 1.0},
                     "ql": {"min": 0.0, "max": 500.0},
@@ -318,8 +336,22 @@ class Builder(AntennaBuilder):
             "ant": "ant (bare feed gap)",
         }
 
-    def build_network(self):
+    def _box(self):
+        """The tapped winding: one Q on a fixed inductance, or the mix."""
         lower, upper = section_uH(self.taps, self.al_nH)
+        if self.core == "fixed":
+            ql = self.ql if self.ql > 0 else None
+            return autotransformer(lower, upper, k=self.k, ql=ql)
+        if self.core not in CORE_CHOICES:
+            raise ValueError(
+                f"core {self.core!r} is not one of {', '.join(CORE_CHOICES)}"
+            )
+        mix = fetch_material(self.core)
+        return autotransformer(
+            lower, upper, k=self.k, core=mix, mu_ref=initial_permeability(mix)
+        )
+
+    def build_network(self):
         ports = {
             "rig": PortVirtual("rig"),
             "tap": PortVirtual("tap"),  # the box's tap: the rig side of the winding
@@ -329,14 +361,7 @@ class Builder(AntennaBuilder):
             TL.from_cable(
                 cable_from_catalog(self.cable), "rig", "tap", self.line_len_m
             ),
-            Instance(
-                "box",
-                autotransformer(
-                    lower, upper, k=self.k, ql=self.ql if self.ql > 0 else None
-                ),
-                tap="tap",
-                top="ant",
-            ),
+            Instance("box", self._box(), tap="tap", top="ant"),
         ]
         if self.comp_c_pF > 0:
             branches.append(Shunt("tap", c=self.comp_c_pF * 1e-12))
