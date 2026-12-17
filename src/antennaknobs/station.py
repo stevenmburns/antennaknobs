@@ -365,6 +365,8 @@ def autotransformer(
     upper_uH: float,
     k: float = 0.98,
     ql: float | None = None,
+    core=None,
+    mu_ref: float | None = None,
 ) -> Composite:
     """Tapped single winding — the auto-transformer (issue #594).
 
@@ -381,6 +383,18 @@ def autotransformer(
     close-wound air-core value, and 1.0 is the ideal limit; ``ql`` gives both
     sections a finite Q whose *resistive* dissipation lands in the power
     budget. Formals: ``tap`` (low-Z side), ``top`` (high-Z side).
+
+    ``core`` winds both sections on one ferrite (AK#2090), as ``unun`` /
+    ``balun`` take one (issue #599): a `ferrite.FerriteCore` or a bare
+    `ferrite.FerriteMaterial`. The section inductances then follow the mix's
+    complex permeability, ``μ(f)/mu_ref``, so μ′ moves them and μ″ is the
+    core loss; ``ql`` is not applied. ``mu_ref`` is the relative permeability
+    at which ``lower_uH``/``upper_uH`` hold, required with a core. An A_L
+    figure is quoted at low frequency, so for sections sized from one,
+    :func:`initial_permeability` of the material is the matching ``mu_ref``:
+
+        mix = fetch_material("43")
+        autotransformer(4.3, 154.8, core=mix, mu_ref=initial_permeability(mix))
     """
     return Composite(
         ports=("tap", "top"),
@@ -392,9 +406,20 @@ def autotransformer(
                 l_upper=upper_uH * 1e-6,
                 k=k,
                 ql=ql,
+                core=core,
+                mu_ref=mu_ref,
             ),
         ),
     )
+
+
+def initial_permeability(core) -> float:
+    """μ′ at the lowest frequency a ferrite's data covers: the low-frequency
+    permeability an A_L figure is quoted at, and so the ``mu_ref`` for
+    sections sized from one (AK#2090). ``core`` is a `ferrite.FerriteCore`
+    or its `ferrite.FerriteMaterial`."""
+    material = getattr(core, "material", core)
+    return float(material.mu_prime[0])
 
 
 def link_coupling(
