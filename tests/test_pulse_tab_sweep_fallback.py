@@ -25,13 +25,16 @@ FREQS = [27.0, 28.47, 30.0]
 GROUND = ("finite-fast", 10.0, 0.002)  # the app's default ground
 
 
-def test_the_pulse_family_lacks_the_batched_sweep_today():
-    """Precondition, asserted so the fallback cannot outlive its reason
-    unnoticed: if momwire ever grows the batched sweep on the pulse family,
-    this fails and the fallback can be retired."""
-    assert not hasattr(HarringtonSolver, "compute_impedance_swept")
+def test_the_pulse_family_carries_the_batched_sweep_since_momwire_0_107():
+    """The fallback's reason is gone: momwire 0.107.0 (momwire#2389) gave
+    the pulse family the batched sweep, so the Pulse tab now takes the batched
+    path like every other served basis. Pinned so the fallback's retirement
+    is a deliberate edit (the engine still carries it for a solver without
+    the sweep), and so the next test below compares the batched sweep with
+    the single-frequency path rather than the fallback."""
+    assert hasattr(HarringtonSolver, "compute_impedance_swept")
     assert hasattr(BSplineSolver, "compute_impedance_swept")
-    assert not engine_mod._has_batched_sweep(HarringtonSolver)
+    assert engine_mod._has_batched_sweep(HarringtonSolver)
     assert engine_mod._has_batched_sweep(BSplineSolver)
 
 
