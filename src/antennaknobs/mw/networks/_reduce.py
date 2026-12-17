@@ -1034,6 +1034,14 @@ class MNASystem:
             # exchange — real-valued, sloshing back and forth, and emphatically
             # not loss. Half of a lossless coupled pair would report positive
             # dissipation and the other half negative.
+            # A cored Autotransformer (AK#2090, momwire#1736) has a lossy
+            # MUTUAL term as well: its payload adds the partner current and
+            # Re(zm), and each section takes half of the cross term
+            # ½·2·rm·Re(j₁·j₂*).
+            if len(payload) == 4:
+                idx, r, other, rm = payload
+                cross = float(np.real(j[idx] * np.conj(j[other])))
+                return 0.5 * (float(r) * float(abs(j[idx])) ** 2 + float(rm) * cross)
             idx, r = payload
             return 0.5 * float(r) * float(abs(j[idx])) ** 2
         if kind == "termination_share":

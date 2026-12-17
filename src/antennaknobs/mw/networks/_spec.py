@@ -605,6 +605,35 @@ class Autotransformer:
     permits it and calls it non-physical; we refuse it, because our power
     budget claims to balance.
 
+    ``core`` (AK#2090, ported from momwire#1736) winds both sections on a
+    ferrite, the way `Transformer.core` does (issue #599). Both sections share
+    the one core, so the whole stamped inductance matrix — ``l_lower``,
+    ``l_upper`` and ``M`` — scales by the same complex relative permeability at
+    each frequency:
+
+        Z(f) = jω·[[l_lower, M], [M, l_upper]] · μ(f) / mu_ref,
+        μ(f) = μ′(f) − jμ″(f)
+
+    so μ′ moves the inductances and μ″ is the core loss, itemised per section
+    as resistive dissipation like ``ql``'s. ``l_lower``/``l_upper`` stay
+    henries, the values the winding has where the core's permeability is
+    ``mu_ref`` (a low-frequency A_L figure is usually quoted at the mix's
+    initial permeability, so that is the natural ``mu_ref``). ``mu_ref`` is
+    required with ``core``: it is what says which permeability the henries
+    were measured at. ``core`` is anything with ``material.at(f_mhz)`` (a
+    ``ferrite.FerriteCore``) or with ``at(f_mhz)`` itself (its material),
+    returning ``μ′ − jμ″``; a core whose ``c_stray`` is set is refused — the
+    winding capacitance of a tapped coil is not one shunt across one port, so
+    add it as a `Shunt` where it belongs.
+
+    With ``core`` set, ``ql`` is not applied: the loss is the ferrite's, and
+    the core supersedes the fixed model wholesale, exactly as on `Transformer`.
+    Modelling choice: ``k`` is held fixed while the self-inductances follow μ.
+    Leakage is flux that partly misses the ferrite, so a real ``k`` sags a
+    little as μ′ falls; that is not modelled. At a frequency where μ = mu_ref
+    exactly (μ″ = 0) the stamp is bit-identical to the fixed-L model with
+    ``ql=None``.
+
     Reducer-only, like `Transformer`: no NEC card, both engines.
     """
 
@@ -614,6 +643,47 @@ class Autotransformer:
     l_upper: float  # henries, tap → top
     k: float = 1.0
     ql: float | None = None
+    #: A ferrite core both sections share (AK#2090); supersedes ``ql``.
+    core: object | None = None
+    #: The relative permeability at which ``l_lower``/``l_upper`` hold.
+    mu_ref: float | None = None
+
+    def __post_init__(self):
+        if self.core is None:
+            if self.mu_ref is not None:
+                raise ValueError(
+                    f"Autotransformer {self.a!r}→{self.b!r}: mu_ref is given "
+                    "without a core; it only says at which permeability a "
+                    "core's henries hold"
+                )
+            return
+        if self.mu_ref is None or not self.mu_ref > 0:
+            raise ValueError(
+                f"Autotransformer {self.a!r}→{self.b!r}: a core needs mu_ref > 0, "
+                "the relative permeability at which l_lower/l_upper hold; "
+                f"got {self.mu_ref!r}"
+            )
+        if getattr(self.core, "c_stray", 0.0):
+            raise ValueError(
+                f"Autotransformer {self.a!r}→{self.b!r}: the core carries "
+                "c_stray, which has no single place on a tapped winding; add the "
+                "winding capacitance as a Shunt across the port it belongs to"
+            )
+        material = getattr(self.core, "material", self.core)
+        if not callable(getattr(material, "at", None)):
+            raise TypeError(
+                f"Autotransformer {self.a!r}→{self.b!r}: core must have "
+                "material.at(f_mhz) (a ferrite.FerriteCore) or at(f_mhz) (its "
+                f"material); got {type(self.core).__name__}"
+            )
+
+    def permeability_scale(self, f_mhz):
+        """``μ(f)/mu_ref`` — the complex factor the core puts on the stamped
+        inductance matrix at ``f_mhz``. ``None`` without a core."""
+        if self.core is None:
+            return None
+        material = getattr(self.core, "material", self.core)
+        return complex(material.at(f_mhz)) / self.mu_ref
 
 
 @dataclass(frozen=True)
