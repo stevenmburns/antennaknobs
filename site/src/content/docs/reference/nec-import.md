@@ -204,6 +204,24 @@ engines junction wires at wire ends, so the import shatters such wires at the
 shared boundary: same segments, same boundaries, and the crossing becomes the
 real junction NEC's connection rule implies.
 
+## Wires that cross
+
+A NEC deck joins two wires only where segment ends meet. Where one wire
+crosses another away from a shared end, the deck itself says they are not
+connected: one passes straight through the other. That is rarely what was
+meant, and the answer can be far from the joined one, so antennaknobs refuses
+such a design before it solves and names the two wires. (Two wires count as
+touching when their closest approach is less than the sum of their radii.)
+
+- To join them, split both wires at the crossing so that the pieces share
+  an end.
+- To keep the crossing as it is, mark one of the two wires as passing
+  through. In a deck that is a comment card naming its `GW` tag,
+  `CM antennaknobs: passes_through 3`; in Python it is
+  `WireSpec(..., passes_through=True)`. Naming one wire of a pair is enough.
+  The result then carries a note naming each crossing pair, and every deck
+  antennaknobs writes keeps the card.
+
 ## Loading, feedlines, and networks (`network=True`)
 
 `read_nec(self, name, network=True)` additionally translates the deck's
