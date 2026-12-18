@@ -535,6 +535,40 @@ def _node_gaps_refusal(solver_cls):
     return _capability_refusal(solver_cls, "node_gaps")
 
 
+# momwire's refusal of ground contact under the reflection-coefficient
+# ground, by its stable opening words, and what an opened deck adds to it.
+CONTACT_REFUSAL_MARK = "ground CONTACT under ground_model='refl-coef'"
+OPENED_DECK_CONTACT_HINT = (
+    "This deck opened on the reflection-coefficient ground; switch the ground "
+    "to Sommerfeld to solve it as drawn"
+)
+
+
+def gap_ports_of(network):
+    """The ``(port_name, wire_name, at)`` triples `flat_wires_to_polylines`
+    takes for a network's gap ports (AK#1469), or None without a network."""
+    if network is None:
+        return None
+    return [
+        (name, port_wire(port), port_at(port))
+        for name, port in network.ports.items()
+        if isinstance(port, PortOnWire)
+    ]
+
+
+def whole_wire_names(network, end_and_vertex_ports):
+    """The wire names a plane split must leave whole: an end or vertex port
+    names one END of its wire, and a distributed port spans all of it."""
+    names = {w for _n, w, _e in end_and_vertex_ports}
+    if network is not None:
+        names |= {
+            port_wire(p)
+            for p in network.ports.values()
+            if isinstance(p, PortOnWire) and p.distributed
+        }
+    return frozenset(names)
+
+
 def split_wires_at_plane(tups, ground_z, *, tol=1e-6):
     """Split every straight wire that crosses the ground plane mid-span at
     the point where its line meets the plane (issue #1346, the app's twin
@@ -545,54 +579,164 @@ def split_wires_at_plane(tups, ground_z, *, tol=1e-6):
     a wire starting there — and refuses one polyline with points on both
     sides by name, because at its API the piercing point would be its
     guess. For a straight ``build_wires()`` tuple it is not a guess: the
-    line meets the plane at one exact point, and the element count is
-    shared between the two halves in proportion to their lengths (each
-    side at least one; a single element becomes two). The new node lies in
-    the plane, so `_ends_in_the_plane` then ends both polylines there and
+    line meets the plane at one exact point. The new node lies in the
+    plane, so `_ends_in_the_plane` then ends both polylines there and
     the walk declares the junction.
 
-    Only a plain structural wire is split. A fed wire (``ex`` set), a named
-    port wire, and a graded wire are left as they are — a feed or a port is
-    a statement about ONE wire, and a graded chain's panels are a mesh
-    statement — and the engine's buried refusal then names the crossing as
-    before. The first half replaces the original in place and the second
-    half is appended, so every other tuple keeps its index (TL tags and
-    port names resolve by it). Over free space, or when nothing crosses,
-    the input comes back unchanged and the free-space path stays
-    byte-identical.
+    The mesh is momwire's EZNEC seam's (momwire#1281, issue #2126), so a deck
+    reads the same here as there. If the plane meets a segment boundary
+    (within `tol` metres) the wire is cut there into two runs. Otherwise the
+    segment it falls inside becomes TWO, one in each medium, and the whole
+    segments either side stay runs of their own: N segments solve as N + 1.
+    A segment with current in both media is not a discretisation of the
+    crossing junction, and a one-segment wire becomes the two halves.
+
+    Only a plain structural wire is split here. A fed wire (``ex`` set) and a
+    graded wire are left as they are — a feed is a statement about ONE wire
+    and a graded chain's panels are a mesh statement — and the engine's
+    buried refusal then names the crossing as before. A NAMED wire is split
+    only by `split_wires_at_plane_with_ports`, which knows its ports. The
+    first piece replaces the original in place and the others are appended,
+    so every other tuple keeps its index (TL tags and port names resolve by
+    it). Over free space, or when nothing crosses, the input comes back
+    unchanged and the free-space path stays byte-identical.
     """
+    return _split_at_plane(tups, ground_z, tol, None, frozenset())[0]
+
+
+def split_wires_at_plane_with_ports(
+    tups, ground_z, gap_ports, *, keep_whole=frozenset(), tol=1e-6
+):
+    """`split_wires_at_plane`, and a NAMED wire too when every port on it is a
+    gap port in ``gap_ports`` (``(port_name, wire_name, at)``, the shape
+    `flat_wires_to_polylines` takes). Returns ``(tups, gap_ports)``.
+
+    This is how an opened deck's source gets through the plane (issue #2126):
+    the importer names the driven wire and puts the source on it as a port at
+    a fraction ``at`` of its length, so the wire is not "plain". A port keeps
+    its absolute place on the wire: it moves to the piece that holds that
+    point, with ``at`` re-measured on the piece, and the delta gap lands in the
+    same segment as on the unsplit wire. The piece holding a wire's first port
+    keeps its name; a piece holding a later one is named ``<name>~<piece>``;
+    a piece with no port is unnamed.
+
+    A wire named in ``keep_whole`` stays whole (the names an end port, a
+    vertex port or a distributed port needs: a distributed port spans the
+    whole wire, and an end port names one end of it), and a fed wire (``ex``)
+    or a graded one is left as before."""
+    return _split_at_plane(tups, ground_z, tol, gap_ports, frozenset(keep_whole))
+
+
+def _plane_pieces(n, f, seg_len, tol):
+    """The pieces of an ``n``-segment uniform wire whose line meets the plane
+    at fraction ``f`` of its length, as ``(first_node, last_node, n_seg, u0,
+    u1, starts_at_plane, ends_at_plane)``: ``u0``/``u1`` are the wire
+    fractions the piece spans, and the flags mark an end that is the crossing
+    point rather than a node of the wire."""
+    x = f * n
+    k = round(x)
+    if abs(x - k) * seg_len <= tol and 0 < k < n:
+        return [
+            (0, k, k, 0.0, f, False, True),
+            (k, n, n - k, f, 1.0, True, False),
+        ]
+    s = min(max(math.floor(x), 0), n - 1)
+    pieces = []
+    if s > 0:
+        pieces.append((0, s, s, 0.0, s / n, False, False))
+    pieces.append((s, s + 1, 1, s / n, f, False, True))
+    pieces.append((s, s + 1, 1, f, (s + 1) / n, True, False))
+    if s + 1 < n:
+        pieces.append((s + 1, n, n - s - 1, (s + 1) / n, 1.0, False, False))
+    return pieces
+
+
+def _split_at_plane(tups, ground_z, tol, gap_ports, keep_whole):
     if ground_z is None:
-        return tups
+        return (tups, gap_ports)
     gz = float(ground_z)
     out = list(tups)
     tail = []
+    ports = list(gap_ports) if gap_ports is not None else None
+    ports_of: dict = {}
+    if ports is not None:
+        for j, (_pn, wn, _at) in enumerate(ports):
+            ports_of.setdefault(wn, []).append(j)
     changed = False
     for i, t in enumerate(out):
         w = as_wire(t)
-        if (
-            w.ex is not None
-            or w.name is not None
-            or isinstance(w.n_seg, GradedSegments)
+        if w.ex is not None or isinstance(w.n_seg, GradedSegments):
+            continue
+        if w.name is not None and (
+            ports is None or w.name in keep_whole or w.name not in ports_of
         ):
             continue
         z0, z1 = float(w.p0[2]) - gz, float(w.p1[2]) - gz
         if not ((z0 < -tol and z1 > tol) or (z0 > tol and z1 < -tol)):
             continue
         f = z0 / (z0 - z1)
-        cross = tuple(float(a + (b - a) * f) for a, b in zip(w.p0, w.p1, strict=True))
+        p0 = np.asarray(w.p0, dtype=float)
+        p1 = np.asarray(w.p1, dtype=float)
+        cross = tuple(float(a) for a in p0 + (p1 - p0) * f)
         cross = (cross[0], cross[1], gz)
         n = int(w.n_seg)
-        if n >= 2:
-            n_first = max(1, min(n - 1, int(round(n * f))))
-            n_second = n - n_first
-        else:
-            n_first = n_second = 1
-        out[i] = w._replace(p1=cross, n_seg=n_first)
-        tail.append(w._replace(p0=cross, n_seg=n_second))
+        pieces = _plane_pieces(n, f, float(np.linalg.norm(p1 - p0)) / n, tol)
+
+        def node_point(node, w=w, p0=p0, p1=p1, n=n):
+            if node == 0:
+                return w.p0
+            if node == n:
+                return w.p1
+            return tuple(float(a) for a in p0 + (p1 - p0) * (node / n))
+
+        wires = [
+            (
+                cross if starts else node_point(a),
+                cross if ends else node_point(b),
+                cnt,
+                u0,
+                u1,
+            )
+            for a, b, cnt, u0, u1, starts, ends in pieces
+        ]
+        names = [None] * len(wires)
+        if w.name is not None:
+            first_port = True
+            for j in ports_of[w.name]:
+                pn, wn, at = ports[j]
+                p = 0.5 if at is None else float(at)
+                k = len(wires) - 1
+                for m, (_f, _l, _c, u0, u1) in enumerate(wires):
+                    if p < u1 or m == len(wires) - 1:
+                        k = m
+                        break
+                _f, _l, _c, u0, u1 = wires[k]
+                local = (p - u0) / (u1 - u0)
+                cut = [m for m, pc in enumerate(pieces) if pc[5] or pc[6]]
+                if len(cut) == 2 and pieces[cut[0]][:2] == pieces[cut[1]][:2]:
+                    # The segment the plane falls inside is two one-segment
+                    # pieces. A port in it drives the half that holds the
+                    # SEGMENT's centre, at that half's own centre: the deck
+                    # hand-split at the plane, which is how momwire's seam
+                    # reads it (momwire#1281).
+                    seg = pieces[cut[0]][0]
+                    if seg <= p * n < seg + 1:
+                        k = cut[0] if (seg + 0.5) / n < f else cut[1]
+                        local = 0.5
+                if names[k] is None:
+                    names[k] = w.name if first_port else f"{w.name}~{k}"
+                    first_port = False
+                ports[j] = (pn, names[k], local)
+        pieces_w = [
+            w._replace(p0=a0, p1=a1, n_seg=cnt, name=nm)
+            for (a0, a1, cnt, _u0, _u1), nm in zip(wires, names, strict=True)
+        ]
+        out[i] = pieces_w[0]
+        tail.extend(pieces_w[1:])
         changed = True
     if not changed:
-        return tups
-    return out + tail
+        return (tups, gap_ports)
+    return (out + tail, ports)
 
 
 def _ends_in_the_plane(tups, ground_z, *, tol=1e-6):
@@ -1746,19 +1890,19 @@ class MomwireEngine(SimulationEngine):
         # Issue #1346: a straight wire crossing the plane mid-span becomes
         # two wires meeting IN it, which the boundary-ends rule below then
         # turns into the crossing junction momwire serves. Indices stable.
-        tups = split_wires_at_plane(tups, self._ground_z)
-
         # Gap ports (AK#1469): each PortOnWire becomes one feed at its own
         # position on the wire it names, so several ports can share a wire.
         # None (no network) keeps the translator's one-feed-per-named-wire rule.
-        gap_ports = (
-            [
-                (name, port_wire(port), port_at(port))
-                for name, port in self._network.ports.items()
-                if isinstance(port, PortOnWire)
-            ]
-            if self._network is not None
-            else None
+        gap_ports = gap_ports_of(self._network)
+        # The split carries a driven wire's gap ports to the piece that holds
+        # them (issue #2126), so it reads them first.
+        tups, gap_ports = split_wires_at_plane_with_ports(
+            tups,
+            self._ground_z,
+            gap_ports,
+            keep_whole=whole_wire_names(
+                self._network, self._end_ports + self._vertex_ports
+            ),
         )
         self._named_wires = [as_wire(t).name for t in tups]
         self._fill_tally = FillTally()
@@ -2463,7 +2607,13 @@ class MomwireEngine(SimulationEngine):
             hint = self._pair_reuse_hint()
             if hint:
                 kwargs["pair_reuse"] = hint
-        solver = self._solver(**kwargs)
+        try:
+            solver = self._solver(**kwargs)
+        except NotImplementedError as exc:
+            hint = self._opened_deck_contact_hint(exc)
+            if hint is None:
+                raise
+            raise NotImplementedError(f"{exc}. {hint}") from exc
         # The construction kwargs, for a key over everything the operator
         # and the port solution depend on (`_z_fill_key`, `_swept_y`).
         solver._ak_construct = (self._solver, kwargs)
@@ -2472,6 +2622,26 @@ class MomwireEngine(SimulationEngine):
         if share_z:
             self._share_z_fill(solver, _z_fill_key(self._solver, kwargs))
         return solver
+
+    def _opened_deck_contact_hint(self, exc):
+        """The pointer an opened deck's refl-coef contact refusal carries
+        (issue #2126), or None when this is not that refusal.
+
+        An opened deck's `GN 0` is imported as the reflection-coefficient
+        ground, and momwire refuses a wire that touches the plane under it by
+        its own keyword ("Use ground_model='sommerfeld'"), which is not a word
+        the user has met: the ground control calls it Sommerfeld. The sentence
+        says where to switch, and leaves the default ground exactly as it was
+        (that is a decision, not a wording)."""
+        ground = self._ground
+        if (
+            ground is None
+            or ground[0] != "finite-fast"
+            or CONTACT_REFUSAL_MARK not in str(exc)
+            or getattr(getattr(self, "builder", None), "file_deck_parsed", None) is None
+        ):
+            return None
+        return OPENED_DECK_CONTACT_HINT
 
     def _pair_reuse_hint(self):
         """The congruent edge pairs of this engine's mesh, found once per mesh,
