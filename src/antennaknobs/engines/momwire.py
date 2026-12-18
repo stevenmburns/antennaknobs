@@ -1391,9 +1391,11 @@ def terrain_utd_power(
                 rho_v = np.ones((T, C, N), dtype=complex)
                 for pl, cti in zip(r.planes, r.cos_tis, strict=True):
                     cos_ti = _tcn(cti)
-                    sin2 = 1.0 - cos_ti * cos_ti
                     eps_c = pl.eps_r - 1j * pl.sigma / (omega * EPS0)
-                    Q = np.sqrt(eps_c - sin2)
+                    # eps_c - sin^2 spelled as (eps_c - 1) + cos^2 so that at
+                    # eps_c = 1 Q is exactly cos_ti and the image coefficient
+                    # is exactly zero (AK#1545)
+                    Q = np.sqrt(eps_c - 1.0 + cos_ti * cos_ti)
                     rho_h = rho_h * (cos_ti - Q) / (cos_ti + Q)
                     rho_v = rho_v * (eps_c * cos_ti - Q) / (eps_c * cos_ti + Q)
                 # one mirror: reflected_h = -rho_h M_h (PEC sign convention);
@@ -3324,7 +3326,6 @@ class MomwireEngine(SimulationEngine):
         # reading ~3 dB low. The phi-limit h_hat=(-sin phi, cos phi, 0),
         # v_hat=(-cos phi, -sin phi, 0) is exact, unit, orthonormal to rhat,
         # and recovers the PEC limit (rho_h=-1, rho_v=+1) at theta=0.
-        s = np.sqrt(rx * rx + ry * ry)  # = sin(theta); feeds sin2_ti below
         cos_p_g = np.broadcast_to(cos_p[None, :], rx.shape)
         sin_p_g = np.broadcast_to(sin_p[None, :], rx.shape)
         cos_t_g = np.broadcast_to(cos_t[:, None], rx.shape)
@@ -3403,14 +3404,13 @@ class MomwireEngine(SimulationEngine):
             # branch (rz / s·s) so the single-flat-facet terrain reproduces
             # ("finite", eps, sigma) bit-for-bit — issue #534 gate 1.
             cos_ti = np.where(beta_g == 0.0, rz, np.cos(th_loc))
-            sin2_ti = np.where(beta_g == 0.0, s * s, np.sin(th_loc) ** 2)
             eps_c = eps_g - 1j * sig_g / (omega * EPS0)
         else:
             _, eps_r, sigma = self._ground
             eps_c = eps_r - 1j * sigma / (omega * EPS0)
             cos_ti = rz
-            sin2_ti = s * s
-        Q = np.sqrt(eps_c - sin2_ti)
+        # (eps_c - 1) + cos^2, not eps_c - sin^2: exact at eps_c = 1 (AK#1545)
+        Q = np.sqrt(eps_c - 1.0 + cos_ti * cos_ti)
         rho_h = (cos_ti - Q) / (cos_ti + Q)
         rho_v = (eps_c * cos_ti - Q) / (eps_c * cos_ti + Q)
 

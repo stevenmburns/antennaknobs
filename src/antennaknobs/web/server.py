@@ -1322,11 +1322,9 @@ def _mag2_at_directions(
             # (rz / s·s) so a single-flat-facet terrain reproduces the plain
             # finite ground bit-for-bit (mirrors the engine, #534 gate 1).
             cos_ti = np.where(beta == 0.0, rz, np.cos(th_loc))
-            sin2_ti = np.where(beta == 0.0, s * s, np.sin(th_loc) ** 2)
         else:
             eps_c = out["ground_eps_r"] + 1j * out["ground_eps_im"]
             cos_ti = rz
-            sin2_ti = s * s
         if (terr and terrain_pec) or (not terr and _pec_ground(out)):
             # A perfect reflector takes its exact coefficients. Perfect-
             # reflector facets (see docstring) keep their geometry with media
@@ -1338,7 +1336,8 @@ def _mag2_at_directions(
             # slider value a user can dial (AK#1630).
             rho_h, rho_v = -1.0, 1.0
         else:
-            Q = np.sqrt(eps_c - sin2_ti)
+            # (eps_c - 1) + cos^2, not eps_c - sin^2: exact at eps_c = 1 (AK#1545)
+            Q = np.sqrt(eps_c - 1.0 + cos_ti * cos_ti)
             rho_h = (cos_ti - Q) / (cos_ti + Q)
             rho_v = (eps_c * cos_ti - Q) / (eps_c * cos_ti + Q)
 
