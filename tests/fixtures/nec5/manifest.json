@@ -4,13 +4,11 @@
   "fixtures": {
     "invvee_dipole_single": {
       "deck": "invvee_dipole_single.nec",
-      "printout": "invvee_dipole_single.out",
-      "stdout_tail": " Enter INPUT file name (or RETURN) > Enter OUTPUT file name (or RETURN) >Fill complete, FMHZ=  2.8470E+01\n"
+      "printout_source": "generated: momwire NEC-5 drop-in (razor2p), tests/conftest.py fixture_printout (AK#1414)"
     },
     "invvee_dipole_sweep3": {
       "deck": "invvee_dipole_sweep3.nec",
-      "printout": "invvee_dipole_sweep3.out",
-      "stdout_tail": " Enter INPUT file name (or RETURN) > Enter OUTPUT file name (or RETURN) >Fill complete, FMHZ=  2.7500E+01\nFill complete, FMHZ=  2.8000E+01\nFill complete, FMHZ=  2.8500E+01\n"
+      "printout_source": "generated: momwire NEC-5 drop-in (razor2p), tests/conftest.py fixture_printout (AK#1414)"
     },
     "faulty_deck_error": {
       "deck": "faulty_deck_error.nec",
@@ -19,11 +17,11 @@
     },
     "invvee_dipole_pec": {
       "deck": "invvee_dipole_pec.nec",
-      "printout": "invvee_dipole_pec.out"
+      "printout_source": "generated: momwire NEC-5 drop-in (razor2p), tests/conftest.py fixture_printout (AK#1414)"
     },
     "invvee_dipole_sommerfeld": {
       "deck": "invvee_dipole_sommerfeld.nec",
-      "printout": "invvee_dipole_sommerfeld.out"
+      "printout_source": "generated: momwire NEC-5 drop-in (razor2p), tests/conftest.py fixture_printout (AK#1414)"
     },
     "invvee_dipole_pattern": {
       "deck": "invvee_dipole_pattern.nec",
@@ -37,8 +35,8 @@
     },
     "buried_dipole_fed_below": {
       "deck": "buried_dipole_fed_below.nec",
-      "printout": "buried_dipole_fed_below.out",
-      "note": "specialty.buried_dipole: the fully-buried FED class (#1025) \u2014 wire and excitation both below the interface, ground flag -1"
+      "note": "specialty.buried_dipole: the fully-buried FED class (#1025) \u2014 wire and excitation both below the interface, ground flag -1",
+      "printout_source": "generated: momwire NEC-5 drop-in (razor2p), tests/conftest.py fixture_printout (AK#1414)"
     },
     "buried_dipole_fed_below_ge1": {
       "deck": "buried_dipole_fed_below_ge1.nec",
@@ -47,8 +45,8 @@
     },
     "brv_connected_minus1": {
       "deck": "brv_connected_minus1.nec",
-      "printout": "brv_connected_minus1.out",
-      "note": "verticals.buried_radial_vertical connected: the CONTACT class whose conductor crosses the interface, on ground flag -1 (antennaknobs#1025) \u2014 2.6 % from momwire in R; fed segments momwire 1 \u00d7 50 mm (centre), NEC-5 2 \u00d7 25 mm (knot) (antennaknobs#1456)"
+      "note": "verticals.buried_radial_vertical connected: the CONTACT class whose conductor crosses the interface, on ground flag -1 (antennaknobs#1025) \u2014 2.6 % from momwire in R; fed segments momwire 1 \u00d7 50 mm (centre), NEC-5 2 \u00d7 25 mm (knot) (antennaknobs#1456)",
+      "printout_source": "generated: momwire NEC-5 drop-in (razor2p), tests/conftest.py fixture_printout (AK#1414)"
     },
     "brv_connected_ge1_witness": {
       "deck": "brv_connected_ge1_witness.nec",
@@ -57,33 +55,34 @@
     },
     "witness_ex_end1": {
       "deck": "witness_ex_end1.nec",
-      "printout": "witness_ex_end1.out",
-      "note": "EX I4=1: source at end 1. Pairs with end2 \u2014 #1190 EX row."
+      "note": "EX I4=1: source at end 1. Pairs with end2 \u2014 #1190 EX row.",
+      "printout_source": "generated: momwire NEC-5 drop-in (razor2p), tests/conftest.py fixture_printout (AK#1414)"
     },
     "witness_ex_end2": {
       "deck": "witness_ex_end2.nec",
-      "printout": "witness_ex_end2.out",
-      "note": "EX I4=2: source at end 2, the wrapper's spelling."
+      "note": "EX I4=2: source at end 2, the wrapper's spelling.",
+      "printout_source": "generated: momwire NEC-5 drop-in (razor2p), tests/conftest.py fixture_printout (AK#1414)"
     },
     "witness_ld_discrete_end1": {
       "deck": "witness_ld_discrete_end1.nec",
-      "printout": "witness_ld_discrete_end1.out",
-      "note": "LD type 4 at LDTAGT=1 (segment end 1)."
+      "note": "LD type 4 at LDTAGT=1 (segment end 1).",
+      "printout_source": "generated: momwire NEC-5 drop-in (razor2p), tests/conftest.py fixture_printout (AK#1414)"
     },
     "witness_ld_discrete_end2": {
       "deck": "witness_ld_discrete_end2.nec",
-      "printout": "witness_ld_discrete_end2.out",
-      "note": "LD type 4 at LDTAGT=2 (segment end 2)."
+      "note": "LD type 4 at LDTAGT=2 (segment end 2).",
+      "printout_source": "generated: momwire NEC-5 drop-in (razor2p), tests/conftest.py fixture_printout (AK#1414)"
     },
     "witness_ld_henries_per_m": {
       "deck": "witness_ld_henries_per_m.nec",
-      "printout": "witness_ld_henries_per_m.out",
-      "note": "LDTYP=2 with henries per METRE, the intended unit."
+      "note": "LDTYP=2 with henries per METRE, the intended unit.",
+      "printout_source": "generated: momwire NEC-5 drop-in (razor2p), tests/conftest.py fixture_printout (AK#1414)"
     },
     "witness_ld_henries_per_seg": {
       "deck": "witness_ld_henries_per_seg.nec",
-      "printout": "witness_ld_henries_per_seg.out",
-      "note": "the same jacket inductance as henries per SEGMENT in the per-metre slot: wrong by the segment length, so the error SCALES WITH THE MESH and reads as a convergence effect rather than a units bug"
+      "note": "the same jacket inductance as henries per SEGMENT in the per-metre slot: wrong by the segment length, so the error SCALES WITH THE MESH and reads as a convergence effect rather than a units bug",
+      "printout_source": "generated: momwire NEC-5 drop-in (razor2p), tests/conftest.py fixture_printout (AK#1414)"
     }
-  }
+  },
+  "note_1414": "AK#1414: the captured printouts were retired. Parser tests read printouts momwire's NEC-5 drop-in writes for these decks; tests/test_nec5_layout_1414.py pins the layout. Kept captures (still present): brv_connected_ge1_witness.out, buried_dipole_fed_below_ge1.out, faulty_deck_error.out, invvee_dipole_pattern.out, vertical_dipole_pattern.out."
 }

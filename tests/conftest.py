@@ -16,6 +16,7 @@ import os
 import sys
 import tempfile
 import warnings
+from pathlib import Path
 
 import momwire_serve_client
 import pytest
@@ -204,6 +205,49 @@ def pair_pynec(builder, *, lossy, ground=None):
 needs_nec5 = pytest.mark.skipif(
     find_nec5() is None, reason="no licensed NEC-5 binary ($NEC5_EXE unset)"
 )
+
+
+# AK#1414: NEC-5 printouts come from momwire's NEC-5 drop-in, not from
+# captures. razor2p is NEC-5's own formulation twin, so the numbers the old
+# captures pinned reproduce too, and the drop-in is the LAYOUT gate (tests/
+# test_nec5_layout_1414.py pins it). The few captures that stay are the ones
+# the drop-in refuses or words differently; see tests/fixtures/nec5/README.md.
+_DROPIN_CACHE: dict[tuple[bytes, str], str] = {}
+
+
+def dropin_printout(deck, basis: str = "razor2p") -> str:
+    """The NEC-5 printout momwire's drop-in writes for ``deck`` (deck text, or
+    the path of a ``.nec``). Cached per (deck, basis) for the session. A
+    missing launcher is a failure, not a skip: momwire is installed from the
+    recorded pointer on every lane that runs these tests."""
+    import subprocess
+    import tempfile
+
+    data = deck.read_bytes() if isinstance(deck, Path) else deck.encode("latin-1")
+    key = (data, basis)
+    if key not in _DROPIN_CACHE:
+        launcher = Path(sys.executable).parent / f"momwire-nec5-{basis}"
+        assert launcher.is_file(), (
+            f"{launcher} missing: momwire launchers not installed"
+        )
+        with tempfile.TemporaryDirectory(prefix="nec5_dropin_") as td:
+            (Path(td) / "model.nec").write_bytes(data)
+            subprocess.run(
+                [str(launcher), "model.nec", "model.out"],
+                cwd=td,
+                check=False,
+                capture_output=True,
+                timeout=300,
+            )
+            out = Path(td) / "model.out"
+            assert out.is_file(), "the drop-in wrote no printout"
+            _DROPIN_CACHE[key] = out.read_text(errors="replace")
+    return _DROPIN_CACHE[key]
+
+
+def fixture_printout(name: str, subdir: str = "nec5") -> str:
+    """The drop-in printout for the fixture deck ``<name>.nec``."""
+    return dropin_printout(Path(__file__).parent / "fixtures" / subdir / f"{name}.nec")
 
 
 def nec5_source_rows(deck, current):

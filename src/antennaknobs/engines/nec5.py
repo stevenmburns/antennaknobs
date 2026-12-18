@@ -22,8 +22,9 @@ stage-1 dialect deltas vs NEC-2 that shape this module:
   against the binary's own printouts (the buried stage of this wrapper).
 
 The printout layout is not documented in the manual; the parsers below are
-pinned by captured printouts committed under ``tests/fixtures/nec5/``
-(End-User Reports per the license, cited LLNL-CODE-746721).
+pinned by printouts momwire's NEC-5 drop-in generates for the decks under
+``tests/fixtures/nec5/`` (AK#1414); the five licensed captures that stay there
+are End-User Reports per the license, cited LLNL-CODE-746721.
 """
 
 from __future__ import annotations

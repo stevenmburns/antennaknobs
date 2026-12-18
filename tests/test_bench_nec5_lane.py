@@ -10,6 +10,7 @@ import sys
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts"))
+from conftest import fixture_printout
 from bench_nec_corpus import (
     DEFAULT_ENGINE_KEYS,
     ENGINE_KEYS,
@@ -136,11 +137,11 @@ def test_worker_wires_capture_dir_through_env(capsys, monkeypatch, tmp_path):
     printout whose feed rows don't match this model — the worker therefore
     reports the row-mismatch NEC5Error (a real failure, not scope), but the
     capture is written regardless, because _run captures before parsing."""
-    fixtures = Path(__file__).parent / "fixtures" / "nec5"
+    printout = tmp_path / "single.out"
+    printout.write_text(fixture_printout("invvee_dipole_single"))
     stub = tmp_path / "nec5-stub.sh"
     stub.write_text(
-        "#!/bin/sh\nread inp\nread outp\n"
-        f'cp "{(fixtures / "invvee_dipole_single.out").resolve()}" "$outp"\n'
+        f'#!/bin/sh\nread inp\nread outp\ncp "{printout.resolve()}" "$outp"\n'
     )
     stub.chmod(0o755)
     captures = tmp_path / "captures"
