@@ -1,0 +1,278 @@
+{
+ "distributed": {
+  "wire.zepp": {
+   "razor2p_distributed": "2.278+23.880j",
+   "razor2p_point": "2.278+23.880j",
+   "bs2_distributed": "2.475+20.922j",
+   "nec5_point": "2.276+23.878j",
+   "d_razor_dist_vs_point": 0.0,
+   "d_razor_dist_vs_nec5": 0.00010311709367302289,
+   "d_razor_point_vs_nec5": 0.00010311709367302289,
+   "subfeed_offsets_h": [
+    [
+     2,
+     0.5
+    ],
+    [
+     2,
+     -0.5
+    ]
+   ],
+   "warnings_distributed": [
+    "AmbiguousSite: RazorSolver: the site arclength 0.0375 on wire 0 falls exactly between two sites this basis can carry, at 0.025 and 0.05, and the deck is not symmetric about it, so the choice changes the answer. The "
+   ],
+   "warnings_point": []
+  },
+  "wire.sterba_tl": {
+   "razor2p_distributed": "67.107-31.231j",
+   "razor2p_point": "65.269-15.334j",
+   "bs2_distributed": "72.550-29.656j",
+   "nec5_point": "65.238-15.493j",
+   "d_razor_dist_vs_point": 0.2386786335796681,
+   "d_razor_dist_vs_nec5": 0.23636584706243344,
+   "d_razor_point_vs_nec5": 0.0024113446682746662,
+   "subfeed_offsets_h": [
+    [
+     2,
+     -0.5
+    ],
+    [
+     2,
+     -0.5
+    ],
+    [
+     2,
+     0.5
+    ],
+    [
+     2,
+     -0.5
+    ],
+    [
+     2,
+     -0.5
+    ],
+    [
+     2,
+     -0.5
+    ],
+    [
+     2,
+     0.5
+    ],
+    [
+     2,
+     -0.5
+    ],
+    [
+     2,
+     -0.5
+    ],
+    [
+     2,
+     -0.5
+    ],
+    [
+     2,
+     -0.5
+    ],
+    [
+     2,
+     -0.5
+    ],
+    [
+     2,
+     0.5
+    ],
+    [
+     2,
+     -0.5
+    ],
+    [
+     35,
+     -0.596591
+    ],
+    [
+     2,
+     -0.5
+    ],
+    [
+     2,
+     0.5
+    ],
+    [
+     2,
+     -0.5
+    ]
+   ],
+   "warnings_distributed": [
+    "AmbiguousSite: RazorSolver: the site arclength 0.234558377308 on wire 1 falls exactly between two sites this basis can carry, at 0.156372251538 and 0.312744503077, and the deck is not symmetric about it, so the choi",
+    "AmbiguousSite: RazorSolver: the site arclength 0.234558377308 on wire 2 falls exactly between two sites this basis can carry, at 0.156372251538 and 0.312744503077, and the deck is not symmetric about it, so the choi",
+    "AmbiguousSite: RazorSolver: the site arclength 0.234558377308 on wire 3 falls exactly between two sites this basis can carry, at 0.156372251538 and 0.312744503077, and the deck is not symmetric about it, so the choi",
+    "AmbiguousSite: RazorSolver: the site arclength 0.234558377308 on wire 4 falls exactly between two sites this basis can carry, at 0.156372251538 and 0.312744503077, and the deck is not symmetric about it, so the choi",
+    "AmbiguousSite: RazorSolver: the site arclength 2.371645815 on wire 0 falls exactly between two sites this basis can carry, at 2.29345968923 and 2.44983194077, and the deck is not symmetric about it, so the choice ch",
+    "AmbiguousSite: RazorSolver: the site arclength 2.52801806654 on wire 2 falls exactly between two sites this basis can carry, at 2.44983194077 and 2.60620419231, and the deck is not symmetric about it, so the choice ",
+    "AmbiguousSite: RazorSolver: the site arclength 2.68439031808 on wire 2 falls exactly between two sites this basis can carry, at 2.60620419231 and 2.76257644385, and the deck is not symmetric about it, so the choice ",
+    "AmbiguousSite: RazorSolver: the site arclength 4.97785000731 on wire 1 falls exactly between two sites this basis can carry, at 4.89966388154 and 5.05603613308, and the deck is not symmetric about it, so the choice ",
+    "AmbiguousSite: RazorSolver: the site arclength 4.97785000731 on wire 2 falls exactly between two sites this basis can carry, at 4.89966388154 and 5.05603613308, and the deck is not symmetric about it, so the choice ",
+    "AmbiguousSite: RazorSolver: the site arclength 4.97785000731 on wire 3 falls exactly between two sites this basis can carry, at 4.89966388154 and 5.05603613308, and the deck is not symmetric about it, so the choice "
+   ],
+   "warnings_point": []
+  }
+ },
+ "parity": {
+  "dipoles.dipole_turnstile": {
+   "razor2p_even": "64.248-12.033j",
+   "nec5_even": "64.242-12.072j",
+   "offsets_even_h": [
+    [
+     78,
+     -0.0
+    ],
+    [
+     78,
+     -0.0
+    ]
+   ],
+   "d_even_vs_nec5": 0.0006060568394569806,
+   "warnings_even": [],
+   "razor2p_odd": "64.263-12.061j",
+   "offsets_odd_h": [
+    [
+     77,
+     -0.5
+    ],
+    [
+     77,
+     -0.5
+    ]
+   ],
+   "d_odd_vs_even": 0.0004908267680335147,
+   "d_odd_vs_nec5": 0.0003643960731462467,
+   "warnings_odd": []
+  },
+  "dipoles.invvee": {
+   "razor2p_even": "48.683-9.870j",
+   "nec5_even": "48.679-9.908j",
+   "offsets_even_h": [
+    [
+     2,
+     -0.0
+    ]
+   ],
+   "d_even_vs_nec5": 0.0007669480163196334,
+   "warnings_even": [],
+   "razor2p_odd": "48.687-9.903j",
+   "offsets_odd_h": [
+    [
+     3,
+     -0.5
+    ]
+   ],
+   "d_odd_vs_even": 0.0006706459277023428,
+   "d_odd_vs_nec5": 0.00018232788587402152,
+   "warnings_odd": []
+  },
+  "dipoles.ocf_dipole": {
+   "razor2p_even": "213.208-15.900j",
+   "nec5_even": "213.160-16.013j",
+   "offsets_even_h": [],
+   "d_even_vs_nec5": 0.0005730630207375422,
+   "warnings_even": [
+    "FeedPlacement: Wire 'feed' carries port 'feed' at 0.18 of its length, which is not a knot of its 78 segments, so the wire is split there and the port is fed exactly, at the knot the two pieces share (AK#1511)."
+   ],
+   "razor2p_odd": "226.724-19.116j",
+   "offsets_odd_h": [
+    [
+     9,
+     -0.5
+    ]
+   ],
+   "d_odd_vs_even": 0.06498193280630371,
+   "d_odd_vs_nec5": 0.06509116235998565,
+   "warnings_odd": [
+    "AmbiguousSite: RazorSolver: the site arclength 0.916061658502 on wire 0 falls exactly between two sites this basis can carry, at 0.882133448928 and 0.949989868076, and the deck is not symmetric about it, so the choi",
+    "FeedPlacement: Wire 'feed' carries port 'feed' at 0.18 of its length, which is not a segment centre of its 78 segments, so the wire is split and the port is fed exactly, at the middle of a short piece of its own (AK"
+   ]
+  },
+  "beams.yagi": {
+   "razor2p_even": "33.876-39.117j",
+   "nec5_even": "33.864-39.166j",
+   "offsets_even_h": [
+    [
+     2,
+     0.0
+    ]
+   ],
+   "d_even_vs_nec5": 0.0009723483371170347,
+   "warnings_even": [],
+   "razor2p_odd": "33.875-39.121j",
+   "offsets_odd_h": [
+    [
+     3,
+     -0.5
+    ]
+   ],
+   "d_odd_vs_even": 8.524813547899146e-05,
+   "d_odd_vs_nec5": 0.0008882968387944824,
+   "warnings_odd": []
+  },
+  "verticals.vertical": {
+   "razor2p_even": "30.836-1.249j",
+   "nec5_even": "30.829-1.275j",
+   "offsets_even_h": [
+    [
+     2,
+     0.0
+    ]
+   ],
+   "d_even_vs_nec5": 0.0008576626723235506,
+   "warnings_even": [],
+   "razor2p_odd": "refused: feeds[0]: the source snaps to a junction where 4 wire ends meet, and an ARCLENGTH cannot name which of that node's branches the gap sits in. Feed an interior knot, or model the source on a short bridge wire off the junction."
+  },
+  "loops.quad": {
+   "razor2p_even": "125.226+1.873j",
+   "nec5_even": "125.090+1.987j",
+   "offsets_even_h": [
+    [
+     40,
+     0.0
+    ]
+   ],
+   "d_even_vs_nec5": 0.0014183723889297684,
+   "warnings_even": [],
+   "razor2p_odd": "125.228+1.861j",
+   "offsets_odd_h": [
+    [
+     41,
+     -0.5
+    ]
+   ],
+   "d_odd_vs_even": 9.227156910097098e-05,
+   "d_odd_vs_nec5": 0.0014905634752682862,
+   "warnings_odd": []
+  },
+  "loops.horizontal_loop": {
+   "razor2p_even": "121.204-24.456j",
+   "nec5_even": "121.200-24.527j",
+   "offsets_even_h": [
+    [
+     42,
+     -0.0
+    ]
+   ],
+   "d_even_vs_nec5": 0.0005758776852620724,
+   "warnings_even": [],
+   "razor2p_odd": "121.201-24.467j",
+   "offsets_odd_h": [
+    [
+     43,
+     -0.5
+    ]
+   ],
+   "d_odd_vs_even": 9.193712717954215e-05,
+   "d_odd_vs_nec5": 0.00048743808033416817,
+   "warnings_odd": []
+  }
+ }
+}
