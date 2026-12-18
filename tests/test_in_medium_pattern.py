@@ -35,6 +35,12 @@ from antennaknobs.web.server import (
 
 SOIL = ("finite", 13.0, 0.005)
 AIR = ("finite", 1.0, 0.0)  # ε̃ = 1: a "ground" that is not one
+# The ε̃ = 1 collapse bar. The image branch spells Q as sqrt(ε̃ − 1 + cos²θ), so
+# at ε̃ = 1 it is the incidence cosine exactly and the image coefficients are
+# exactly zero (AK#1545); what is left is the free-space sum's own rounding,
+# ~1e-15. The old sqrt(ε̃ − sin²θ) spelling left ~1.7e-13 here, and 1.2e-11 at
+# an elevation of 0.006 degrees, which is what this bar is red against.
+_COLLAPSE_BAR = 1e-14
 MU0 = 4e-7 * math.pi
 C0 = 299792458.0
 # The two readouts derive ε̃ from the SAME ε₀ (`EPS0` here, `_EPS0` in the
@@ -137,7 +143,8 @@ def test_engine_readout_collapses_to_free_space_at_unit_permittivity(ground_z):
 
     got = eng._evaluate_M_perp(mid, dr, i_mid, k, theta, phi, freq_hz)
     want = _free_space_mag2(mid, dr, i_mid, k, _grid_rhat(theta, phi))
-    assert np.max(np.abs(got - want)) / np.max(want) < 1e-12
+    # Measured 9.7e-16; the old sqrt(eps - sin^2) spelling read 1.7e-13 (AK#1545)
+    assert np.max(np.abs(got - want)) / np.max(want) < _COLLAPSE_BAR
 
 
 def _air_response(k, mid, dr, i_mid):
@@ -157,24 +164,24 @@ def test_web_readout_collapses_to_free_space_at_unit_permittivity():
     including the zenith sample, where the plane of incidence is undefined
     and the azimuth of the transmitted basis is substituted.
 
-    Elevations under a degree are left out, and the reason is the IMAGE
-    branch, not this one. At ε̃ = 1 its Fresnel coefficients are
-    (cosθ − √(1 − sin²θ))/(…), a difference of two float routes to the same
-    cosine, so near the horizon they are ~1e-16/cosθ instead of zero: an
-    all-above-ground moment set reads 8e-9 against free space at an
-    elevation of 0.006° and 5e-14 at 0.6°, with nothing buried at all."""
+    The sweep runs down to an elevation of 0.006 degrees. The IMAGE branch
+    used to forbid that: its Fresnel coefficients were
+    (cosθ − √(ε̃ − sin²θ))/(…), a difference of two float routes to the same
+    cosine at ε̃ = 1, so near the horizon they read ~1e-16/cosθ instead of
+    zero (8e-9 at 0.006°, with nothing buried at all). Spelled
+    √(ε̃ − 1 + cos²θ) they are exactly zero (AK#1545)."""
     k = 2.0 * np.pi / 42.8
     mid, dr, i_mid = _mixed_moment_set(seed=1341)
     rng = np.random.default_rng(7)
     rhat = rng.normal(size=(400, 3))
-    rhat[:, 2] = 0.02 + 0.98 * np.abs(rhat[:, 2])
+    rhat[:, 2] = 1e-4 + (1.0 - 1e-4) * np.abs(rhat[:, 2])
     rhat /= np.linalg.norm(rhat, axis=1)[:, None]
     rhat = np.vstack([rhat, [0.0, 0.0, 1.0]])  # the zenith sample
     out = _air_response(k, mid, dr, i_mid)
 
     got = _mag2_at_directions(out, rhat, mid=mid, dr=dr, i_mid=i_mid)
     want = _free_space_mag2(mid, dr, i_mid, k, rhat)
-    assert np.max(np.abs(got - want)) / np.max(want) < 1e-12
+    assert np.max(np.abs(got - want)) / np.max(want) < _COLLAPSE_BAR
 
 
 @pytest.mark.parametrize("diffraction", [False, True])
