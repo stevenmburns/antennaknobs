@@ -5,35 +5,36 @@
   "fixtures": {
     "w7el_a_rp": {
       "deck": "w7el_a_rp.nec",
-      "printout": "w7el_a_rp.out",
       "capture": "scratch/eznec-capture/0012_20260816-163715",
       "declared": "both loads on Wire 3, 0% from End 1 -> NT 3,-1,4,1 + NT 3,-1,4,2",
       "z_ohms": "114.47 + j21.096",
-      "w7el_published": "114.5 + j21.1"
+      "w7el_published": "114.5 + j21.1",
+      "printout_source": "generated: momwire NEC-5 drop-in (razor2p), tests/conftest.py fixture_printout (AK#1414)"
     },
     "w7el_a_xq": {
       "deck": "w7el_a_xq.nec",
-      "printout": "w7el_a_xq.out",
       "capture": "scratch/eznec-capture/0014_20260816-164111",
-      "declared": "config A, XQ tail — byte-comparable to w7el_c_xq apart from the CM stamp and one NT card",
-      "z_ohms": "114.47 + j21.096"
+      "declared": "config A, XQ tail \u2014 byte-comparable to w7el_c_xq apart from the CM stamp and one NT card",
+      "z_ohms": "114.47 + j21.096",
+      "printout_source": "generated: momwire NEC-5 drop-in (razor2p), tests/conftest.py fixture_printout (AK#1414)"
     },
     "w7el_b_rp": {
       "deck": "w7el_b_rp.nec",
-      "printout": "w7el_b_rp.out",
       "capture": "scratch/eznec-capture/0016_20260816-164532",
-      "declared": "both loads on Wire 2, 100% from End 1 -> NT 2,3,4,1 + NT 2,3,4,2 — the same geometric node as config A, spelled through the other wire",
+      "declared": "both loads on Wire 2, 100% from End 1 -> NT 2,3,4,1 + NT 2,3,4,2 \u2014 the same geometric node as config A, spelled through the other wire",
       "z_ohms": "114.47 + j21.096",
-      "gate": "must equal w7el_a_rp to every printed digit"
+      "gate": "must equal w7el_a_rp to every printed digit",
+      "printout_source": "generated: momwire NEC-5 drop-in (razor2p), tests/conftest.py fixture_printout (AK#1414)"
     },
     "w7el_c_xq": {
       "deck": "w7el_c_xq.nec",
-      "printout": "w7el_c_xq.out",
       "capture": "scratch/eznec-capture/0017_20260816-164649",
-      "declared": "one load per wire: NT 3,-1,4,1 + NT 2,3,4,2 — same point, different favored wires; the loads combine in series, not parallel",
+      "declared": "one load per wire: NT 3,-1,4,1 + NT 2,3,4,2 \u2014 same point, different favored wires; the loads combine in series, not parallel",
       "z_ohms": "195.34 - j57.458",
       "w7el_published": "195.3 - j57.46",
-      "gate": "a seam that answers 114.47 here has canonicalized the favored wire away and is wrong by 70%"
+      "gate": "a seam that answers 114.47 here has canonicalized the favored wire away and is wrong by 70%",
+      "printout_source": "generated: momwire NEC-5 drop-in (razor2p), tests/conftest.py fixture_printout (AK#1414)"
     }
-  }
+  },
+  "note_1414": "AK#1414: the captured printouts were retired; the decks stay and the drop-in writes the printouts the tests read."
 }

@@ -2,8 +2,10 @@
 network ports, loads and printout parsers — plus, where a licensed binary
 is present, live differential checks vs momwire.
 
-Parser tests run everywhere, pinned by the captured printouts in
-tests/fixtures/nec5/ (End-User Reports; NEC-5 is (c) LLNL,
+Parser tests run everywhere, on printouts momwire's NEC-5 drop-in generates
+for the decks in tests/fixtures/nec5/ (AK#1414; tests/test_nec5_layout_1414.py
+pins that the layout is NEC-5's). Five licensed captures stay there, where the
+drop-in does not reproduce them (End-User Reports; NEC-5 is (c) LLNL,
 LLNL-CODE-746721 — the binary itself is user-licensed and never
 distributed with antennaknobs)."""
 
@@ -20,9 +22,26 @@ from antennaknobs.engines import MomwireEngine, NEC5Engine
 from antennaknobs.engines.nec5 import NEC5Error, find_nec5
 from antennaknobs.network import Wire
 
-from conftest import needs_nec5
+from conftest import fixture_printout, needs_nec5
 
 FIXTURES = Path(__file__).parent / "fixtures" / "nec5"
+
+
+# The numbers below are NEC-5's own, banked from licensed captures; the
+# printouts now come from momwire's razor2p drop-in (AK#1414), NEC-5's
+# formulation twin, which reproduces them to a few parts in 1e4 (measured
+# 2e-4 worst on these rows) rather than to the printed digit. The tag and
+# segment must match exactly, the impedance within this relative tolerance.
+_TWIN_REL = 2e-3
+
+
+def _assert_rows(got, expect):
+    assert len(got) == len(expect)
+    for g_row, e_row in zip(got, expect, strict=True):
+        assert len(g_row) == len(e_row)
+        for (gt, gs, gz), (et, es, ez) in zip(g_row, e_row, strict=True):
+            assert (gt, gs) == (et, es)
+            assert gz == pytest.approx(ez, rel=_TWIN_REL), (gz, ez)
 
 
 class _Dipole(AntennaBuilder):
@@ -372,7 +391,7 @@ def test_parse_ground_fixtures():
         ("invvee_dipole_pec", 60.72 + 0.51j),
         ("invvee_dipole_sommerfeld", 65.48 - 3.04j),
     ]:
-        text = (FIXTURES / f"{name}.out").read_text()
+        text = fixture_printout(name)
         rows = NEC5Engine._parse_input_parameters(text)[0]
         assert rows[0][2] == pytest.approx(expect_z, abs=0.01)
 
@@ -381,7 +400,7 @@ def test_parse_ground_fixtures():
 
 
 def test_parse_single_frequency_fixture():
-    text = (FIXTURES / "invvee_dipole_single.out").read_text()
+    text = fixture_printout("invvee_dipole_single")
     per_freq = NEC5Engine._parse_input_parameters(text)
     assert len(per_freq) == 1
     rows = per_freq[0]
@@ -395,7 +414,7 @@ def test_parse_single_frequency_fixture():
 
 
 def test_parse_sweep_fixture_has_three_sections():
-    text = (FIXTURES / "invvee_dipole_sweep3.out").read_text()
+    text = fixture_printout("invvee_dipole_sweep3")
     per_freq = NEC5Engine._parse_input_parameters(text)
     assert len(per_freq) == 3
     zs = [rows[0][2] for rows in per_freq]
@@ -405,7 +424,7 @@ def test_parse_sweep_fixture_has_three_sections():
 
 
 def test_parse_currents_fixture():
-    text = (FIXTURES / "invvee_dipole_single.out").read_text()
+    text = fixture_printout("invvee_dipole_single")
     per_tag = NEC5Engine._parse_wire_currents(text)[0]
     assert sorted(per_tag) == [1, 2, 3]
     assert len(per_tag[1]) == 20 and len(per_tag[2]) == 20 and len(per_tag[3]) == 2
@@ -879,7 +898,7 @@ def test_bare_wire_deck_keeps_the_conductor(monkeypatch):
 
 
 def test_parse_power_budget_fixture():
-    text = (FIXTURES / "invvee_dipole_single.out").read_text()
+    text = fixture_printout("invvee_dipole_single")
     pb = NEC5Engine._parse_power_budget(text)
     assert pb["efficiency_pct"] == pytest.approx(100.0)
     assert pb["input_w"] == pytest.approx(pb["radiated_w"])
@@ -934,9 +953,7 @@ def test_capture_cache_hit_skips_binary(monkeypatch, tmp_path):
     eng = NEC5Engine(_invvee_builder(), capture_dir=tmp_path)
     deck = eng.deck([eng.builder.freq])
     h = NEC5Engine._deck_hash(deck)
-    (tmp_path / f"{h}.out").write_text(
-        (FIXTURES / "invvee_dipole_single.out").read_text()
-    )
+    (tmp_path / f"{h}.out").write_text(fixture_printout("invvee_dipole_single"))
     (z,) = eng.impedance()
     assert z == pytest.approx(70.746 - 8.5699j, rel=1e-3)
     assert eng.run_log == [{"hash": h, "cached": True, "seconds": 0.0}]
@@ -946,7 +963,8 @@ def test_capture_writes_deck_and_printout(monkeypatch, tmp_path):
     """A fresh run captures <hash>.nec + <hash>.out and logs its solve time;
     a second engine over the same capture dir is then served from cache.
     The 'binary' is a stub that copies the pinned fixture printout."""
-    fixture_out = FIXTURES / "invvee_dipole_single.out"
+    fixture_out = tmp_path / "single.out"
+    fixture_out.write_text(fixture_printout("invvee_dipole_single"))
     stub = tmp_path / "nec5-stub.sh"
     stub.write_text(
         f'#!/bin/sh\nread inp\nread outp\ncp "{fixture_out.resolve()}" "$outp"\n'
@@ -974,7 +992,8 @@ def test_capture_writes_deck_and_printout(monkeypatch, tmp_path):
 def test_no_capture_dir_means_no_cache(monkeypatch, tmp_path):
     """Without capture_dir the engine behaves exactly as before: every run
     invokes the binary and nothing is written anywhere."""
-    fixture_out = FIXTURES / "invvee_dipole_single.out"
+    fixture_out = tmp_path / "single.out"
+    fixture_out.write_text(fixture_printout("invvee_dipole_single"))
     stub = tmp_path / "nec5-stub.sh"
     stub.write_text(
         f'#!/bin/sh\nread inp\nread outp\ncp "{fixture_out.resolve()}" "$outp"\n'
@@ -984,7 +1003,7 @@ def test_no_capture_dir_means_no_cache(monkeypatch, tmp_path):
     eng.impedance()
     eng.impedance()
     assert [e["cached"] for e in eng.run_log] == [False, False]
-    assert list(tmp_path.iterdir()) == [stub]
+    assert sorted(tmp_path.iterdir()) == sorted([stub, fixture_out])
 
 
 # ----------------------------------------- EX source semantics (#872 phase 1)
@@ -993,7 +1012,8 @@ def test_no_capture_dir_means_no_cache(monkeypatch, tmp_path):
 def _stub_engine(tmp_path, capture_dir=None):
     """NEC5Engine with a stub 'binary' that copies the pinned invvee
     printout — enough to exercise run_deck's plumbing without a license."""
-    fixture_out = FIXTURES / "invvee_dipole_single.out"
+    fixture_out = tmp_path / "single.out"
+    fixture_out.write_text(fixture_printout("invvee_dipole_single"))
     stub = tmp_path / "nec5-stub.sh"
     stub.write_text(
         f'#!/bin/sh\nread inp\nread outp\ncp "{fixture_out.resolve()}" "$outp"\n'
@@ -1154,14 +1174,14 @@ def test_buried_fed_below_captures_pin_the_ground_flag():
     columns faithfully all along, so this was never a parser bug.
     """
     served = NEC5Engine._parse_input_parameters(
-        (FIXTURES / "buried_dipole_fed_below.out").read_text()
+        fixture_printout("buried_dipole_fed_below")
     )
-    assert served == [[(2, 26, 146.39 + 44.382j)]]
+    _assert_rows(served, [[(2, 26, 146.39 + 44.382j)]])
 
     witness = NEC5Engine._parse_input_parameters(
         (FIXTURES / "buried_dipole_fed_below_ge1.out").read_text()
     )
-    assert witness == [[(2, 26, 0.00036644 + 0.84588j)]]
+    _assert_rows(witness, [[(2, 26, 0.00036644 + 0.84588j)]])
 
     # A milliohm resistance on a 5.9 m buried dipole is a broken-class print,
     # not a physics disagreement — three orders under the served answer.
@@ -1219,13 +1239,13 @@ def test_contact_class_captures_pin_the_ground_flag():
     re-publishing the old number.
     """
     served = NEC5Engine._parse_input_parameters(
-        (FIXTURES / "brv_connected_minus1.out").read_text()
+        fixture_printout("brv_connected_minus1")
     )
     witness = NEC5Engine._parse_input_parameters(
         (FIXTURES / "brv_connected_ge1_witness.out").read_text()
     )
-    assert served == [[(8, 223, 77.805 + 44.468j)]]
-    assert witness == [[(8, 223, 49.62 + 20.877j)]]
+    _assert_rows(served, [[(8, 223, 77.805 + 44.468j)]])
+    _assert_rows(witness, [[(8, 223, 49.62 + 20.877j)]])
 
     a = (FIXTURES / "brv_connected_minus1.nec").read_text().splitlines()
     b = (FIXTURES / "brv_connected_ge1_witness.nec").read_text().splitlines()
@@ -1310,14 +1330,10 @@ def test_1190_ex_end_field_is_live_and_pinned():
     On a healthy deck the ends differ by 0.07 ohm in R and 0.31 in X. Nothing
     would notice that but this pair.
     """
-    end1 = NEC5Engine._parse_input_parameters(
-        (FIXTURES / "witness_ex_end1.out").read_text()
-    )
-    end2 = NEC5Engine._parse_input_parameters(
-        (FIXTURES / "witness_ex_end2.out").read_text()
-    )
-    assert end1 == [[(2, 26, 146.46 + 44.696j)]]
-    assert end2 == [[(2, 26, 146.39 + 44.382j)]]
+    end1 = NEC5Engine._parse_input_parameters(fixture_printout("witness_ex_end1"))
+    end2 = NEC5Engine._parse_input_parameters(fixture_printout("witness_ex_end2"))
+    _assert_rows(end1, [[(2, 26, 146.46 + 44.696j)]])
+    _assert_rows(end2, [[(2, 26, 146.39 + 44.382j)]])
     assert end1 != end2, "the EX end field stopped mattering — audit it again"
 
     a = (FIXTURES / "witness_ex_end1.nec").read_text().splitlines()
@@ -1335,13 +1351,13 @@ def test_1190_ld_discrete_end_field_is_live_and_pinned():
     bug. A 50 ohm load on the wrong end of one segment moves R by 2 ohm and
     nothing else."""
     e1 = NEC5Engine._parse_input_parameters(
-        (FIXTURES / "witness_ld_discrete_end1.out").read_text()
+        fixture_printout("witness_ld_discrete_end1")
     )
     e2 = NEC5Engine._parse_input_parameters(
-        (FIXTURES / "witness_ld_discrete_end2.out").read_text()
+        fixture_printout("witness_ld_discrete_end2")
     )
-    assert e1 == [[(2, 26, 50.6 - 1586.1j)]]
-    assert e2 == [[(2, 26, 52.578 - 1586.1j)]]
+    _assert_rows(e1, [[(2, 26, 50.6 - 1586.1j)]])
+    _assert_rows(e2, [[(2, 26, 52.578 - 1586.1j)]])
     assert abs(e1[0][0][2] - e2[0][0][2]) > 1.0
 
 
@@ -1356,13 +1372,13 @@ def test_1190_ld_distributed_inductance_is_per_metre():
     units bug to hide.
     """
     per_m = NEC5Engine._parse_input_parameters(
-        (FIXTURES / "witness_ld_henries_per_m.out").read_text()
+        fixture_printout("witness_ld_henries_per_m")
     )
     per_seg = NEC5Engine._parse_input_parameters(
-        (FIXTURES / "witness_ld_henries_per_seg.out").read_text()
+        fixture_printout("witness_ld_henries_per_seg")
     )
-    assert per_m == [[(2, 26, 38.915 - 1563.5j)]]
-    assert per_seg == [[(2, 26, 38.771 - 1583.1j)]]
+    _assert_rows(per_m, [[(2, 26, 38.915 - 1563.5j)]])
+    _assert_rows(per_seg, [[(2, 26, 38.771 - 1583.1j)]])
     assert abs(per_m[0][0][2].imag - per_seg[0][0][2].imag) > 10.0
 
     from momwire import insulation_inductance
