@@ -147,7 +147,9 @@ from antennaknobs.engines.momwire import (
     _ends_in_the_plane,
     _takes_pair_reuse,
     _solver_supports_ground_eps,
-    split_wires_at_plane,
+    gap_ports_of,
+    split_wires_at_plane_with_ports,
+    whole_wire_names,
 )
 from antennaknobs.engines.nec2 import NEC2Engine
 from antennaknobs.engines.nec42 import NEC42Engine
@@ -4892,9 +4894,25 @@ def _design_capability_needs(cls) -> frozenset:
         # what makes a node there a DECLARED junction — the engine's own
         # translation (issue #1108) — and without it the crossing question
         # cannot be asked of the geometry at all.
-        tups = split_wires_at_plane(tups, 0.0)  # issue #1346, as the engine does
+        # Issue #1346 / #2126, as the engine does: a driven wire's gap ports go
+        # with the piece that holds them, and a wire an end or vertex port names
+        # stays whole.
+        gap_ports = gap_ports_of(net)
+        tups, gap_ports = split_wires_at_plane_with_ports(
+            tups,
+            0.0,
+            gap_ports,
+            keep_whole=whole_wire_names(
+                net,
+                [
+                    (name, port.wire, port.end)
+                    for name, port in (net.ports.items() if net is not None else ())
+                    if isinstance(port, (PortAtEnd, PortAtVertex))
+                ],
+            ),
+        )
         translated = flat_wires_to_polylines(
-            tups, boundary_ends=_ends_in_the_plane(tups, 0.0)
+            tups, boundary_ends=_ends_in_the_plane(tups, 0.0), gap_ports=gap_ports
         )
         if any(z < 0.0 for poly in translated["polylines"] for (_x, _y, z) in poly):
             needs.add("buried")
