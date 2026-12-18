@@ -180,6 +180,18 @@ jobs:
       if: github.event_name == 'push'
       run: python -m pytest -m "not heavy_mesh" --durations=15 tests/
 
+    - name: NEC-5 stand-in (momwire NEC-5 drop-in as NEC5_EXE, AK#1329)
+      # The licensed NEC-5 cannot be on a runner, so NEC5Engine's own path (the
+      # deck it writes, the process it drives, the printout it parses) ran only
+      # on the LAN boxes. This points NEC5_EXE at a shim over momwire's
+      # momwire-nec5-bs2 launcher, installed above from the recorded pointer,
+      # and runs the file that compares it to the in-process engine. -m "" lifts
+      # the marker filter: the buried case is main-only in the lanes above and
+      # runs here on every event. It proves plumbing, not NEC-5 physics.
+      env:
+        NEC5_EXE: ${{ github.workspace }}/.github/scripts/nec5_dropin_shim.sh
+      run: python -m pytest -m "" -q tests/test_nec5_dropin_standin_1329.py
+
   wheel-build:
     # Build the wheel ONCE for the smoke matrix below. No submodule, no
     # frontend (the server's static mount is gated on the directory existing,
