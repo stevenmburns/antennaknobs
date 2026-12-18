@@ -315,6 +315,12 @@ def test_the_sentence_is_the_solvers_own_words():
             )
             if caps is None:  # wrapper backends carry no capability object
                 continue
+            if row["capability"] == "distributed_ports":
+                # razor2p's one AK-owned row: NEC-5's sentence, not a momwire
+                # cell (momwire has no such field). It is pinned to the shared
+                # constant in test_razor2p_refuses_distributed_port.py.
+                assert backend == "razor2p", (name, backend)
+                continue
             # A combination row ("buried+crossing_junction") is asked as the
             # two cells momwire keys it by; a field row is one cell.
             assert row["reason"] == caps.refusal(*row["capability"].split("+")), (

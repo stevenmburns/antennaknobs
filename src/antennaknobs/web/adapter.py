@@ -139,6 +139,7 @@ from antennaknobs.engines.momwire import (
     FEATURE_SWITCHES,
     LAST_DIGITS_DRIFT,
     MomwireEngine,
+    _is_razor2p,
     exact_kernel_served,
     feature_seedable,
     feature_served,
@@ -1174,13 +1175,17 @@ _WRAPPER_PORT_SCOPE = {
     # spanning its whole named wire (antennaknobs#1410):
     #   nec5   REFUSES by name, the engine's own sentence, measured on
     #          `wire.sterba_bl` with `require_exe=False`.
+    #   razor2p  (momwire row, checked in `_backend_capability_refusal`, not
+    #          here) REFUSES with the same sentence: it is NEC-5's twin in what
+    #          it can do, and its feed expansion snaps each segment-centre
+    #          sub-feed to a knot. Three catalog designs carry a distributed
+    #          port: `wire.sterba_bl`, `wire.sterba_tl` and `wire.zepp`.
     #   pynec  NOT MEASURED. Its code reduces a distributed port (engines/pynec.py,
-    #          issue #477), but the catalog's only such design refuses first on
-    #          its junction port, so nothing solved says it serves.
+    #          issue #477); `wire.sterba_bl` refuses first on its junction port, and
+    #          `wire.sterba_tl` and `wire.zepp` were not run through it for this grid.
     #   nec2   NOT MEASURED, and for PyNEC's reason. Since AK#1678 it reduces a
     #          distributed port with PyNEC's own drive points (every segment at its
-    #          weight), but nothing in the catalog reaches that without refusing
-    #          first on its junction port.
+    #          weight); the same three designs carry one and none was run here.
     "distributed_ports": {
         "pynec": (None, None, None),
         "opennec": (None, None, None),  # PyNEC's code, PyNEC's "not measured"
@@ -4966,6 +4971,16 @@ def _backend_capability_refusal(spec, needs) -> dict | None:
         # A capability that refuses without prose would put an empty tooltip
         # on the tab. Name the field rather than inventing a sentence.
         return {"capability": cap_field, "reason": None}
+    if "distributed_ports" in needs and _is_razor2p(
+        getattr(spec, "solver", None), getattr(spec, "bound", None)
+    ):
+        # razor2p refuses a distributed port with NEC-5's sentence, which is
+        # not a momwire capability cell, so it is asked here after the cells
+        # (a junction-port design keeps its junction sentence first).
+        return {
+            "capability": "distributed_ports",
+            "reason": "a port is " + DISTRIBUTED_PORT_REFUSAL,
+        }
     if _CROSSING_NEED in needs:
         # The combination row, in momwire's canonical "a+b" spelling, so the
         # `capability` a client sees names both halves and the provenance

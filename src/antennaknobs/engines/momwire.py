@@ -124,6 +124,16 @@ def _parity_for_solver(solver, solver_kwargs):
     return "any"
 
 
+def _is_razor2p(solver, solver_kwargs):
+    """Whether this solver is the `razor2p` roster entry: `RazorSolver` bound
+    to `nec5_quadrature=True` (`momwire_bases.py`). Matched by `__name__` and
+    kwarg, the way `_parity_for_solver` matches, so a stand-in class or a
+    reload does not defeat it. Plain `razor` is a different entry."""
+    return getattr(solver, "__name__", "") == "RazorSolver" and bool(
+        (solver_kwargs or {}).get("nec5_quadrature")
+    )
+
+
 # No module-level speed of light here on purpose (AK#1607): which one this
 # engine solves at is a property of the DESIGN, not of the engine, so it is
 # read per builder in `_wavelength_for`. A deck-derived design carries NEC's
@@ -2116,6 +2126,22 @@ class MomwireEngine(SimulationEngine):
             and isinstance(net.ports.get(n), PortOnWire)
             and net.ports[n].distributed
         }
+        if dist_idx and _is_razor2p(self._solver, self._solver_kwargs):
+            # razor2p is NEC-5's twin in what it can do, and licensed NEC-5
+            # refuses a distributed port, so this refuses it too with the
+            # same sentence (antennaknobs#1410). The expansion below would
+            # drive each segment centre, `(i+0.5)L/n`, and snap every
+            # sub-feed to a knot: on an odd segment count the middle
+            # sub-feed lands half a cell off, and `wire.sterba_tl` put half
+            # the drive of 5 of 9 ports on an end knot. Never converted to
+            # a point feed; refused.
+            from .nec5 import DISTRIBUTED_PORT_REFUSAL
+
+            names = ", ".join(repr(self._feed_names[i]) for i in sorted(dist_idx))
+            raise NotImplementedError(
+                f"momwire:razor2p cannot solve port {names}: the port is "
+                f"{DISTRIBUTED_PORT_REFUSAL}"
+            )
         if dist_idx:
             self._build_feed_expansion(dist_idx)
 
