@@ -306,14 +306,32 @@ def fetch_material(mix: str, *, refresh: bool = False) -> FerriteMaterial:
     )
 
 
-# Toroid geometry in metres/m², from published nominal dimensions. Ae and le
-# are the effective values manufacturers quote for the size, not derived from
-# the OD/ID/height, so a core wound to the same turns count matches the
-# vendor's own A_L within its tolerance.
+# Toroid effective parameters: (Ae in m^2, le in m).
+#
+# Ae and le are the manufacturers' effective values for the size (what sets a
+# core's A_L), not the bare OD/ID/height rectangle, but they must sit just under
+# it: a rectangular-section toroid cannot have an Ae above h*(OD-ID)/2.
+# AK#2432: FT-240, FT-140 and FT-114 were about 2x that bound. Sources:
+#   FT-240  OD 61.0 x ID 35.55 x h 12.7 mm. Ae 1.58 cm^2, le 14.5 cm, Ve 22.8 cm^3,
+#           sum(l/A) 9.2 /cm, A_L 1075 nH (mix 43): the Amidon/Fair-Rite table,
+#           e.g. https://ferrite-shop.com/product/ft240-43-ferrite-toroid/
+#   FT-140  OD 35.55 x ID 22.95 x h 12.7 mm. Ae 0.79 cm^2, le 8.9 cm, Ve 7.0 cm^3,
+#           sum(l/A) 11.2 /cm, A_L 885 nH (mix 43):
+#           https://60dbm.com/product/ft140-43/ and https://www.amidoncorp.com/ft-140-43/
+#   FT-114  OD 29.0 x ID 19.0 x h 7.5 mm, A_L 510 nH (mix 43,
+#           https://www.amidoncorp.com/ft-114-43/). No vendor Ae found; Ae is the
+#           dimension-derived 3.78e-5 less the ~2% the other cores show, and
+#           A_L*le/(mu0*mu_i) with mu_i = 800 gives 3.64e-5, consistent.
+#   FT-82, FT-50: unchanged, already within 3% of the dimension-derived values.
+# tests/test_ferrite_ae_2432.py recomputes Ae, le and Ve from OD/ID/h:
+#   sum(l/A) = 2*pi/(h*ln(OD/ID)),  Ve = pi*h*(OD^2 - ID^2)/4,
+#   Ae = sqrt(Ve/sum(l/A)),  le = sqrt(sum(l/A)*Ve)
+# (the IEC 60205 toroid sum(l/A) with Ve exact and Ae*le = Ve) and holds the
+# table to it. le was not wrong for any core and is unchanged.
 CORES = {
-    "FT-240": (3.79e-4, 0.1424),
-    "FT-140": (1.44e-4, 0.0891),
-    "FT-114": (0.749e-4, 0.0718),
+    "FT-240": (1.58e-4, 0.1424),
+    "FT-140": (0.79e-4, 0.0891),
+    "FT-114": (0.37e-4, 0.0718),
     "FT-82": (0.246e-4, 0.0521),
     "FT-50": (0.133e-4, 0.0318),
 }
