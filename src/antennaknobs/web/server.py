@@ -64,6 +64,7 @@ from antennaknobs.terrain import Facet, Sector, Terrain, specular_cut
 from antennaknobs import in_medium
 
 from . import cost as _cost
+from . import cost_bands as _cost_bands
 from . import decks as _decks
 from . import live_blocks as _live_blocks
 from . import hosting as _hosting
@@ -5940,6 +5941,12 @@ def _example_entry(name: str, ex) -> dict:
         # Known capability refusals only; absence is not a promise
         # that a solve succeeds. See `design_backend_coverage`.
         "backend_coverage": design_backend_coverage(name),
+        # What each engine COSTS on this design, as a band (AK#1265): baked
+        # from one ladder run on a reference machine (`cost_bands.json`, whose
+        # header names the box and date), not measured here. None for a design
+        # the ladder did not measure; an engine absent from `bands` has none.
+        # Coverage above, not this, says whether an engine can serve it.
+        "backend_cost": _cost_bands.design_backend_cost(name),
         "has_stepped_radius_junction": ex.has_stepped_radius_junction,
         "has_buried_wire": ex.has_buried_wire,
         "converged_feed_suggested": ex.converged_feed_suggested,
