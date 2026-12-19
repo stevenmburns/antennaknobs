@@ -5553,6 +5553,7 @@ function DesignSessionBody({
         analyses={analyses}
         viewPick={viewPick}
         chrome={chrome}
+        convergedN={engineN}
       />
     );
     // The chart's sweep advisory and refusal: over the stage's lower-left on
