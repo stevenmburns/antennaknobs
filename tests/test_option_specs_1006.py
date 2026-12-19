@@ -84,6 +84,7 @@ def test_the_baseline_is_not_empty_and_covers_every_kwarg():
         "nec2_end_cap",
         "nec2_far_approx",
         "mixed_lu",
+        "feed_break",
     } == set(_HOSTED_MODEL_OPTIONS)
     assert set(_HOSTED_MODEL_OPTIONS) == set(_OPTION_SPECS)
     assert len(BASELINE) == 14
@@ -201,9 +202,10 @@ def test_the_catalogue_serves_every_option_and_is_json():
 
     served = model_option_specs()
     assert set(served) == set(_OPTION_SPECS)
-    assert len(served) == 29  # + PyNEC's fill_reuse, momwire 0.91.0's kcl_nullspace,
+    assert len(served) == 30  # + PyNEC's fill_reuse, momwire 0.91.0's kcl_nullspace,
     # momwire 0.95.0's nec2_end_cap, momwire 0.96.0's nec2_far_approx,
-    # momwire 0.98.0's mixed_lu, momwire 0.103.0's crossing_cheb
+    # momwire 0.98.0's mixed_lu, momwire 0.103.0's crossing_cheb,
+    # momwire 0.108.0's feed_break (momwire#2407)
     assert json.loads(json.dumps(served)) == served
 
 

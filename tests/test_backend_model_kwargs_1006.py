@@ -89,6 +89,7 @@ SAMPLE = {
     "crossing_cheb": False,
     "nec2_far_approx": False,
     "mixed_lu": False,
+    "feed_break": False,
 }
 
 MOMWIRE = [b for b in _BACKENDS if b.kind == "momwire" and b.solver is not None]
