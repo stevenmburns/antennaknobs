@@ -194,6 +194,36 @@ The options apply to the impedance chart only: they refuse with `--swr`,
 `--gain`, and `--patterns`, and the axis options refuse with
 `--use_smithchart` (where `--log` still spaces the points).
 
+### Adaptive refinement and the density preset
+
+Both are off unless asked for.
+
+- `--adaptive [BUDGET]` refines a knob sweep along x. After the uniform
+  `--param` grid, it adds up to BUDGET points (40 with the bare flag) where R
+  or X bends sharply. It works in rounds of at most 12 points, never past 201
+  points in all. The test is the workbench's frequency refinement: R and X
+  are drawn as the auto-ranged chart draws them. A point whose line misses its
+  neighbours' chord by more than 1 % of the chart gets midpoints on both
+  sides. A straight stretch gets none, and an interval narrower than 1/1024 of
+  the range (or one step of an integer knob) is never split. The same solves
+  give the same points. A line on stderr says how many it added. The table,
+  chart and `--csv` hold every point, in order. It takes one `--engine`, and
+  refuses with `--swr`, `--gain`, `--patterns` and a `nominal_nsegs` study.
+- `--density-preset [N]` makes a `--param nominal_nsegs` study's ladder a
+  quarter, a half, one, two and four times the converged N: the engine's own
+  default density (`momwire:bs2` 4, 8, 15, 30, 60; `momwire:razor2p` 10, 20,
+  40, 80, 160), or N when given. Halves round up, as the workbench's
+  **×¼…×4 N** button does, so both solve one ladder. It replaces `--range`,
+  `--npoints` and `--markers`, and refuses several engines that converge at
+  different N unless N is given.
+
+```bash
+python -m antennaknobs sweep --builder dipoles.invvee --param length_factor \
+    --range 0.8 1.2 --npoints 11 --adaptive
+python -m antennaknobs sweep --builder dipoles.invvee --param nominal_nsegs \
+    --engine momwire:bs2 --density-preset
+```
+
 ### Saving the numbers: `--csv`
 
 `sweep --csv PATH` and `analyze --analysis NAME --csv PATH` write the run's
