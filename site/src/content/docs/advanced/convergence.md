@@ -220,7 +220,8 @@ the physics doesn't:
   then spans the wire's fixed physical extent and is mesh-stable by
   construction. The catalog's Sterba-curtain TL variant runs its nine
   ports this way; they refine like every other wire and hold one
-  basis-agreed value.
+  basis-agreed value. razor2p refuses a distributed port, as licensed
+  NEC-5 does; the other engines accept one.
 - A port **positioned along a wire** (`PortOnWire(..., at=...)`) stays where
   it was asked for as the mesh refines, and so does every other port on the
   same wire. At every rung the wire keeps that rung's segment count: no engine
