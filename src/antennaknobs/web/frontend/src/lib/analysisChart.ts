@@ -916,6 +916,11 @@ export function chartRunInputs(
             : {}),
         // A held pick's hold rides with every curve's request (step 6).
         ...(chartHold(c) ? { hold: chartHold(c) } : {}),
+        // Adaptive refinement (AK#1917): a plain knob sweep's only (the
+        // server refuses it on a density ladder or a held sweep).
+        ...(c.knob.spec.refine && c.knob.spec.param !== DENSITY && !chartHold(c)
+          ? { refine: { log: c.knob.spec.log && c.knob.spec.lo > 0 && c.knob.spec.hi > 0 } }
+          : {}),
       },
       wanted: env.resident && c.kind === "knob",
     },

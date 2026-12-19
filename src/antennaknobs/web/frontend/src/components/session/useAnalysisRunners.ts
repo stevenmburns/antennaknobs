@@ -81,7 +81,7 @@ export function patternSignature(req: SolveRequest): string {
  *  itself is part of the key: a new range is a new sweep. */
 export function paramSweepSignature(
   req: SolveRequest,
-  sweep: Pick<ParamSweepRequest, "param" | "values" | "metric" | "metrics" | "hold">,
+  sweep: Pick<ParamSweepRequest, "param" | "values" | "metric" | "metrics" | "hold" | "refine">,
 ): string {
   // A metric (AK#1828) is part of what the sweep returns: another one is
   // another sweep. None leaves the signature exactly as it was.
@@ -100,7 +100,10 @@ export function paramSweepSignature(
     JSON.stringify(
       sweep.hold ? [sweep.param, sweep.values, sweep.hold.spec] : [sweep.param, sweep.values],
     ) +
-    metric
+    metric +
+    // Refinement (AK#1917) adds points, so it is another sweep; off leaves
+    // the signature exactly as it was.
+    (sweep.refine ? JSON.stringify(sweep.refine) : "")
   );
 }
 

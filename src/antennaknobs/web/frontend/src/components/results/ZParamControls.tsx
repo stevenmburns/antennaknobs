@@ -1,5 +1,7 @@
 import {
   DENSITY,
+  DENSITY_PRESET_WORDS,
+  densityPresetSpec,
   isDensity,
   MAX_POINTS,
   MIN_POINTS,
@@ -47,6 +49,7 @@ export function ZParamControls({
   analyses = null,
   viewPick = null,
   chrome = null,
+  convergedN = null,
 }: {
   spec: ParamSweepSpec;
   /** The design's sweepable knobs (lib/paramSweep sweepableKnobs). */
@@ -90,6 +93,9 @@ export function ZParamControls({
   /** The analysis chart's dwell switch (AK#1757 step 5): given, the header
    *  is an analysis chart's and carries it. */
   chrome?: ChartChrome | null;
+  /** The slot's converged N (the engine's own served density): the density
+   *  preset's ×1 (AK#1917). Null: no preset offered. */
+  convergedN?: number | null;
 }) {
   // An edit is the header's own ladder again: an analysis's explicit values
   // (ParamSweepSpec.values) do not survive it.
@@ -108,7 +114,13 @@ export function ZParamControls({
     spec.param === DENSITY
       ? densityLabel
       : (knobs.find((k) => k.name === spec.param)?.label ?? spec.param);
-  const summary = `${paramLabel} ${spec.lo}–${spec.hi}${spec.log ? " log" : ""} · ${values.length} pts`;
+  const density = isDensity(spec.param);
+  // A refined sweep solves its ladder and then whatever refinement adds: the
+  // count it will reach is not known up front (AK#1917).
+  const refining = !!spec.refine && !density;
+  const planned = `${values.length}${refining ? "+" : ""}`;
+  const preset = density && convergedN !== null ? densityPresetSpec(convergedN) : null;
+  const summary = `${paramLabel} ${spec.lo}–${spec.hi}${spec.log ? " log" : ""}${refining ? " refined" : ""} · ${values.length} pts`;
   // Stop while it runs (the count is the progress); Run when it was stopped,
   // refused, or has not started — a stopped sweep does not restart by itself.
   // Folded, the header keeps this group, so progress and Run stay in reach.
@@ -121,7 +133,7 @@ export function ZParamControls({
           title="Stop the sweep: keep the points so far, solve no more"
           onClick={run.onStop}
         >
-          {run.received}/{values.length} · stop
+          {run.received}/{planned} · stop
         </button>
       ) : run.stale ? (
         <button
@@ -141,7 +153,7 @@ export function ZParamControls({
           title="The sweep has finished: run it again"
           onClick={run.onRun}
         >
-          {run.received}/{values.length} · run
+          {run.received}/{planned} · run
         </button>
       ) : (
         <button
@@ -253,6 +265,34 @@ export function ZParamControls({
                 />
                 log spacing
               </label>
+              {density ? (
+                preset && (
+                  // The density preset (AK#1917): a quick convergence look
+                  // around the mesh the engine already trusts.
+                  <button
+                    type="button"
+                    className="zparam-preset"
+                    aria-label="Density preset"
+                    title={`Sweep ${DENSITY_PRESET_WORDS} of this engine's converged N = ${convergedN}: ${preset.values!.join(", ")}`}
+                    onClick={() => onSpec(preset)}
+                  >
+                    ×¼…×4 N
+                  </button>
+                )
+              ) : (
+                <label
+                  className="zparam-refine"
+                  title="After the points, add more where R or X bends sharply (a corner over 1% of the chart), up to 40 more, within the sweep's time budget"
+                >
+                  <input
+                    type="checkbox"
+                    checked={!!spec.refine}
+                    // Not a ladder edit: an analysis's explicit values stay.
+                    onChange={(e) => onSpec({ ...spec, refine: e.target.checked })}
+                  />
+                  refine
+                </label>
+              )}
             </span>
             {runGroup}
             {chrome && <ChartChromeControls {...chrome} />}

@@ -47,6 +47,10 @@ export type ParamSweepSpec = {
    *  make: an analysis's own values (lib/analyses analysisSpec), when the
    *  header's ladder over the same range differs. Any header edit drops it. */
   values?: readonly number[];
+  /** Adaptive refinement along x (AK#1917): after the ladder, the server adds
+   *  points where R or X bends sharply (antennaknobs/sweep_refine.py). A knob
+   *  sweep's only; absent or false, off — the default. */
+  refine?: boolean;
 };
 
 /** What the runner sends: the parameter, its values, and how to name it. */
@@ -70,6 +74,10 @@ export type ParamSweepRequest = {
    *  every point, on the server, as `antennaknobs analyze` does. Absent or
    *  null: a plain knob sweep. */
   hold?: HoldRun | null;
+  /** Adaptive refinement (AK#1917): the server adds points after `values`
+   *  where R or X bends, at geometric midpoints on a `log` ladder. Absent:
+   *  none, and the request is exactly what it was before refinement. */
+  refine?: { log: boolean };
 };
 
 /** A held point the optimizer did not converge at: drawn as a GAP at its x,
@@ -144,6 +152,9 @@ export type ParamSweepData = {
    *  gap. Absent on a plain knob sweep. */
   held?: Record<string, number[]>;
   gaps?: HeldGap[];
+  /** How many of the points adaptive refinement added (AK#1917): set only
+   *  on a refined sweep, whose points are kept sorted by `values`. */
+  refined?: number;
 };
 
 /** The gaps strictly between two drawn x values: a line between them would
@@ -207,8 +218,69 @@ export function sameSpec(a: ParamSweepSpec, b: ParamSweepSpec): boolean {
     a.hi === b.hi &&
     a.points === b.points &&
     a.log === b.log &&
+    !!a.refine === !!b.refine &&
     sameValues(a.values, b.values)
   );
+}
+
+/** The density preset's multiples of the converged N (AK#1917), and how the
+ *  header names them. */
+export const DENSITY_PRESET_FACTORS: readonly number[] = [0.25, 0.5, 1, 2, 4];
+export const DENSITY_PRESET_WORDS = "×¼ ×½ ×1 ×2 ×4";
+
+/** ×¼…×4 of a converged N (the engine's own served density): whole densities,
+ *  at least 1, ascending, repeats dropped. Halves round up — the CLI's
+ *  `sweep_refine.density_preset`, so both tools solve one ladder. */
+export function densityPreset(n: number): number[] {
+  if (!Number.isInteger(n) || n < 1) return [];
+  const out: number[] = [];
+  for (const f of DENSITY_PRESET_FACTORS) {
+    const r = Math.max(1, Math.round(n * f));
+    if (!out.includes(r)) out.push(r);
+  }
+  return out;
+}
+
+/** The density preset as a spec: the ladder as explicit values, its ends as
+ *  from / to, so the header reads what it solves. */
+export function densityPresetSpec(n: number): ParamSweepSpec | null {
+  const values = densityPreset(n);
+  if (values.length < 2) return null;
+  return {
+    param: DENSITY,
+    lo: values[0],
+    hi: values[values.length - 1],
+    points: values.length,
+    log: true,
+    values,
+  };
+}
+
+/** A refined sweep's points sorted by the swept value (AK#1917): refinement
+ *  streams its points after the ladder, out of x order, and every view draws
+ *  the arrays as a polyline in index order. Every index-aligned array is
+ *  permuted by the SAME order (as lib/sweep.ts mergeSweepPoints does for a
+ *  frequency sweep): a per-feed row read beside another point's x would draw
+ *  one point's impedance at another's value. */
+export function sortSweepByValue(d: ParamSweepData): ParamSweepData {
+  const order = d.values.map((_, i) => i).sort((a, b) => d.values[a] - d.values[b] || a - b);
+  if (order.every((v, i) => v === i)) return d;
+  const p = <T>(xs: readonly T[]): T[] => order.map((i) => xs[i]);
+  return {
+    ...d,
+    values: p(d.values),
+    z_re: p(d.z_re),
+    z_im: p(d.z_im),
+    ...(d.n_seg ? { n_seg: p(d.n_seg) } : {}),
+    ...(d.fed_seg_m ? { fed_seg_m: p(d.fed_seg_m) } : {}),
+    ...(d.metric ? { metric: p(d.metric) } : {}),
+    ...(d.metrics ? { metrics: d.metrics.map(p) } : {}),
+    ...(d.feeds_z_re ? { feeds_z_re: p(d.feeds_z_re) } : {}),
+    ...(d.feeds_z_im ? { feeds_z_im: p(d.feeds_z_im) } : {}),
+    ...(d.held
+      ? { held: Object.fromEntries(Object.entries(d.held).map(([k, v]) => [k, p(v)])) }
+      : {}),
+  };
 }
 
 function sameValues(a?: readonly number[], b?: readonly number[]): boolean {

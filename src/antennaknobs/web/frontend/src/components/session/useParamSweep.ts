@@ -7,6 +7,7 @@ import {
   paramZinf,
   paramZinfReason,
   refinementX,
+  sortSweepByValue,
   type ParamSweepData,
   type ParamSweepRequest,
 } from "../../lib/paramSweep";
@@ -216,7 +217,7 @@ export function useParamSweep({
     const controller = new AbortController();
     paramSweepAbortRef.current = controller;
 
-    const { param, values, label, metric, metrics } = paramSweepReq;
+    const { param, values, label, metric, metrics, refine } = paramSweepReq;
     const hold = paramSweepReq.hold ?? null;
     const body = {
       ...buildRequest(),
@@ -227,6 +228,8 @@ export function useParamSweep({
       // A held sweep (AK#1757 step 6): the server re-solves the hold's knobs
       // at every point, resolving the hold on this curve's own design.
       ...(hold ? { hold: hold.spec } : {}),
+      // Adaptive refinement (AK#1917): absent unless asked for.
+      ...(refine ? { refine } : {}),
       _gen: seqRef.current,
       _approved: approvedComboRef.current,
     };
@@ -248,7 +251,9 @@ export function useParamSweep({
     };
     const publish = () => {
       if (controller.signal.aborted) return;
-      setParamSweep({
+      // A refined sweep's points arrive out of x order: drawn sorted.
+      const set = refine ? (d: ParamSweepData) => setParamSweep(sortSweepByValue(d)) : setParamSweep;
+      set({
         ...acc,
         values: acc.values.slice(),
         ...(acc.metric ? { metric: acc.metric.slice() } : {}),
@@ -286,6 +291,7 @@ export function useParamSweep({
         ...(acc.errorStatus ? { errorStatus: acc.errorStatus } : {}),
         ...(acc.partial ? { partial: true } : {}),
         ...(acc.timeLimitS !== undefined ? { timeLimitS: acc.timeLimitS } : {}),
+        ...(acc.refined !== undefined ? { refined: acc.refined } : {}),
       });
     };
     let dropped = false;
@@ -371,6 +377,7 @@ export function useParamSweep({
           // non-finite float as null) would poison every axis: skip it.
           if (!Number.isFinite(pt.z_re) || !Number.isFinite(pt.z_im)) continue;
           acc.values.push(pt.value);
+          if (refine) acc.refined = (acc.refined ?? 0) + (pt.refined === true ? 1 : 0);
           // The achieved segment count (AK#1781): Z∞'s x, as in the CLI.
           // One point without it and the whole sweep falls back to the
           // swept values, so x is never a mix of the two.
