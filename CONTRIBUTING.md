@@ -43,3 +43,29 @@ also prints `--durations=15`. Two env vars tune it:
 - **Full lane (push to main):** `pytest -m "not heavy_mesh" tests/` (adds the
   per-design catalog + coverage)
 - **Benchmarks (manual):** `pytest -m heavy_mesh`
+
+### Browser smoke
+
+One Playwright test (`src/antennaknobs/web/frontend/e2e/`, AK#1303) drives the
+real app in Chromium: it picks a design with a served refusal, opens slot A's
+solver options, and checks that the refusing tab is greyed with the server's
+own sentence while a covered tab stays enabled with no tooltip. CI runs it as
+the `browser smoke` job on PRs that touch `src/antennaknobs/web/` or the
+momwire pin in `pyproject.toml`, and on every push to main.
+
+To run it locally, from a checkout whose `.venv` has antennaknobs and momwire
+installed (`pip install -e ".[web]"`):
+
+```bash
+cd src/antennaknobs/web/frontend
+npm ci
+npx playwright install chromium   # once per Playwright version
+npm run e2e
+```
+
+`playwright.config.ts` starts uvicorn and the Vite dev server itself, on free
+ports, with an empty `HOME` so your own `~/.antennaknobs` does not change what
+it sees, and stops both when the run ends; a server you already have on 8000 is
+left alone. It finds Python the way the Makefile does (an activated venv, then
+`.venv`, then `python3`); `AK_SMOKE_PYTHON` overrides that. A failing run keeps
+a trace under `test-results/`: open it with `npx playwright show-trace`.

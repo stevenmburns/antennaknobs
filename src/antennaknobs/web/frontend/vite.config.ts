@@ -13,6 +13,12 @@ import react from "@vitejs/plugin-react";
 //
 // The app WebSocket stays an explicit entry: it's the only upgrade route, and
 // keeping it separate leaves Vite's own HMR socket untouched.
+//
+// The backend port is 8000 unless AK_API_PORT names another. The browser smoke
+// (playwright.config.ts, AK#1303) sets it so its uvicorn can take a free port
+// instead of colliding with a developer's own server on 8000.
+const API = `127.0.0.1:${process.env.AK_API_PORT || "8000"}`;
+
 export default defineConfig({
   plugins: [react()],
   // Build the production bundle straight into the `web` Python package
@@ -26,9 +32,9 @@ export default defineConfig({
   server: {
     port: 5173,
     proxy: {
-      "/ws": { target: "ws://127.0.0.1:8000", ws: true, changeOrigin: true },
+      "/ws": { target: `ws://${API}`, ws: true, changeOrigin: true },
       "/": {
-        target: "http://127.0.0.1:8000",
+        target: `http://${API}`,
         changeOrigin: true,
         // Propagate client aborts upstream. http-proxy does NOT reliably
         // destroy its backend request when the browser goes away mid-stream
