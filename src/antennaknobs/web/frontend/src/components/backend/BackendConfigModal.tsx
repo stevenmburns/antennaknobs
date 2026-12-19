@@ -211,8 +211,7 @@ export function BackendConfigModal({
                 const usable = allowed && refused === null && served === null;
                 // AK#1265: the band, or "can't serve" for a tab the lines
                 // above rule out. Small and recessive: most designs are
-                // instant on every engine, so the mark should only speak up
-                // for a slow one.
+                // instant on every engine, and an instant tab shows nothing.
                 const cost = tabCost(b.name, usable, backendCost);
                 return (
                   <button
