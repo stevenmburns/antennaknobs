@@ -29,28 +29,40 @@ import { Card, CardGrid, LinkCard } from "@astrojs/starlight/components";
 {/* What's-new box: refresh as part of the release ritual (bump the version,
     swap the highlights) — a stale "new" box is worse than none. */}
 
-<Card title="New in v0.134.0" icon="star">
-  **Wires that cross without a junction are now refused.** Two wires that
-  touch somewhere other than a shared end are not connected in a NEC model:
-  one passes straight through the other. That is rarely what was meant, and
-  the answer can be far from the joined one. antennaknobs now stops before
-  solving and names the two wires. To join them, split both wires at the
-  crossing so the pieces share an end. If a crossing without a joint is what
-  you want, mark one of the two wires as passing through: `passes_through=True`
-  on its `WireSpec`, or one comment line in a deck,
-  `CM antennaknobs: passes_through 3`. The result then notes which wires cross.
+<Card title="New in v0.135.0" icon="star">
+  **Ferrite cores corrected.** The FT-240, FT-140 and FT-114 toroids carried
+  an effective area about twice too large. They now use the published values
+  (FT-114's is computed from its dimensions and checked against its A_L), so models
+  wound on them read their inductance correctly. FT-82 and FT-50 were already
+  right.
 
-  **Two deck mistakes are refused by name.** A parallel `LD 1` with R, L and C
-  all zero used to be read as a short; it is now refused, since NEC prints
-  no answer for it. And a deck run in the NEC-4.2 dialect is refused when its
-  segments intersect, as NEC-4.2 itself does.
+  **A core knob on the EFHW autotransformer.** `core="43"` winds the box on
+  Fair-Rite mix 43 and follows the mix's measured permeability with
+  frequency. The default, `"fixed"`, is the model as before, so no default
+  answer moves.
 
-  **Faster fills on razor2p and bs2** for wires that cross the ground, such as
-  buried radials, with identical answers.
+  **Deck import: a driven vertical through the ground plane now solves.** A
+  fed wire that crosses z = 0 is split at the plane with its source kept on
+  the right piece, instead of being refused as a crossing.
 
-  **On momwire 0.107.0.**
+  **Touchstone files with flipped transmission signs** now interpolate
+  smoothly between rows, instead of dropping the transmission term between
+  them.
 
-  Full notes: [v0.134.0](https://github.com/stevenmburns/antennaknobs/releases/tag/v0.134.0).
+  **razor2p refuses a distributed port**, as licensed NEC-5 does. Other
+  engines are unchanged.
+
+  **On momwire 0.108.0:**
+  - The NEC-2 and NEC-4.2 engines now print each segment's current at its
+    centre, as the licensed NEC-4.2 and nec2c do.
+  - In the NEC-5 dialect, a TL card in the geometry section and an LD card
+    with an unusual end code now read as licensed NEC-5 reads them.
+  - A new opt-in checkbox on the hosted simulator, "bs2: C0 basis at the
+    feed", lets bs2's current bend at a point feed. On ordinary wires the
+    answer converges faster, toward the converged one. It is off unless you
+    tick it.
+
+  Full notes: [v0.135.0](https://github.com/stevenmburns/antennaknobs/releases/tag/v0.135.0).
 </Card>
 
 ## The whole pitch, in one line
