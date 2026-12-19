@@ -31,18 +31,14 @@ THE TOLERANCE is derived, not chosen, as the sum of four measured parts:
 * Z_ant's printout rounding carried through the network: each part moved by
   its own half unit, the moves summed (first order).
 
-momwire's NEC-2 and NEC-4.2 launchers phase a ``TL`` card at
-c = 299.792458 m·MHz (momwire's `deck._networks` reduces at its own c), where
-nec2c, the licensed NEC-4.2 and NEC-5 (and momwire's NEC-5 launcher) phase it
-at 299.8. A deck is written for the binaries' 299.8. Measured on the λ/4
-pair of a 1.5:1 transformer, that difference alone is 7e-5 to 9.5e-5 on
-those two launchers. So the run-and-match on them writes the deck at the
-launcher's own c (`LAUNCHER_TL_C`), which checks every card's meaning, and
-`test_the_shipped_deck_differs_only_in_its_line_lengths` holds that the
-shipped deck is that deck with each TL length scaled by 299.8 / c. The
-licensed and nec2c runs below take the shipped deck as it is, and
-`test_momwires_nec2_and_nec42_launchers_still_phase_tl_at_their_own_c` is the
-tripwire that fails when momwire moves to 299.8, so this patch goes too.
+Every launcher phases a ``TL`` card at NEC's c = 299.8 m·MHz, as nec2c, the
+licensed NEC-4.2 and NEC-5 do, so every run here takes the shipped deck as it
+is. Until momwire 0.108.0 the NEC-2 and NEC-4.2 launchers phased it at
+c = 299.792458 (7e-5 to 9.5e-5 on the λ/4 pair of a 1.5:1 transformer), and
+this file wrote the launcher decks at that c through a patch, with a tripwire
+that failed when momwire moved. momwire#2239 (f0857bfd) moved them, so the
+patch went, and `test_momwires_nec2_and_nec42_launchers_phase_tl_at_nec_c`
+now holds the new contract from both sides.
 """
 
 from __future__ import annotations
@@ -92,8 +88,6 @@ LAUNCHER = {
     "nec42": "momwire-nec42-bs2",
     "nec5": "momwire-nec5-bs2",
 }
-# The c each momwire launcher phases a TL card at (module docstring).
-LAUNCHER_TL_C = {"nec2": 299.792458, "nec42": 299.792458, "nec5": 299.8}
 
 
 def _builder(network, n=21):
@@ -277,7 +271,7 @@ def _cards(text):
 def _match(shape, dialect, ground, exe, *, tl_c=None):
     """``(rel, tol, deck)``: the export of `shape` run through `exe`, against
     AK's reducer on `exe`'s own antenna. With `tl_c`, the deck's TL cards
-    are written at that c (the launcher's) rather than NEC's 299.8."""
+    are written at that c rather than NEC's 299.8."""
     b = _builder(SHAPES[shape]())
     z_ant = _antenna_z(dialect, exe, ground)
     saved = station.NEC_C_LIGHT_MHZ_M[dialect]
@@ -305,49 +299,27 @@ def test_the_exported_deck_gives_aks_answer_on_momwires_launcher(
     exe = _launcher(dialect)
     if exe is None:
         pytest.skip(f"{LAUNCHER[dialect]} is not installed")
-    rel, tol, _text = _match(shape, dialect, ground, exe, tl_c=LAUNCHER_TL_C[dialect])
+    rel, tol, _text = _match(shape, dialect, ground, exe)
     assert rel <= tol, (shape, dialect, rel, tol)
 
 
-@pytest.mark.parametrize("dialect", DIALECTS)
-def test_the_shipped_deck_differs_only_in_its_line_lengths(dialect):
-    """The deck the launcher run-and-match writes at the launcher's c is the
-    shipped deck with every TL length scaled by 299.8 / c, and nothing else."""
-    b = _builder(SHAPES["transformer"]())
-    shipped = _cards(_export(dialect, b, None))
-    saved = station.NEC_C_LIGHT_MHZ_M[dialect]
-    station.NEC_C_LIGHT_MHZ_M[dialect] = LAUNCHER_TL_C[dialect]
-    try:
-        patched = _cards(_export(dialect, b, None))
-    finally:
-        station.NEC_C_LIGHT_MHZ_M[dialect] = saved
-    assert len(shipped) == len(patched)
-    ratio = 299.8 / LAUNCHER_TL_C[dialect]
-    tls = 0
-    for a, p in zip(shipped, patched, strict=True):
-        if a.startswith("GW 2 "):
-            continue  # the phantom wire is parked and sized in NEC wavelengths
-        if not a.startswith("TL "):
-            assert a == p
-            continue
-        tls += 1
-        fa, fp = a.split(), p.split()
-        assert fa[:6] == fp[:6] and fa[7:] == fp[7:]
-        assert float(fa[6]) == pytest.approx(float(fp[6]) * ratio, rel=1e-14)
-    assert tls == 2  # the transformer's λ/4 pair
-
-
 @pytest.mark.parametrize("dialect", ("nec2", "nec42"))
-def test_momwires_nec2_and_nec42_launchers_still_phase_tl_at_their_own_c(dialect):
-    """The tripwire for `LAUNCHER_TL_C`: the shipped deck's λ/4 pair, read
-    at the launcher's c, misses AK's answer by more than the tolerance. When
-    momwire phases a NEC-2 / NEC-4.2 TL card at 299.8 this fails, and the
-    patch above goes."""
+def test_momwires_nec2_and_nec42_launchers_phase_tl_at_nec_c(dialect):
+    """momwire#2239 (f0857bfd, momwire 0.108.0): the NEC-2 and NEC-4.2
+    launchers phase a TL card at NEC's c = 299.8, as nec2c and the licensed
+    binaries do. The shipped deck's λ/4 pair gives AK's answer on them, and
+    the same deck written at the SI c = 299.792458 (what these launchers read
+    until then) misses it by more than the tolerance, so the match is the
+    line's phase and not a tolerance wide enough to hide it."""
     exe = _launcher(dialect)
     if exe is None:
         pytest.skip(f"{LAUNCHER[dialect]} is not installed")
     rel, tol, _text = _match("transformer", dialect, None, exe)
-    assert rel > tol, (dialect, rel, tol)
+    assert rel <= tol, (dialect, rel, tol)
+    rel_si, tol_si, _text = _match(
+        "transformer", dialect, None, exe, tl_c=C_LIGHT_MHZ_M
+    )
+    assert rel_si > tol_si, (dialect, rel_si, tol_si)
 
 
 # --- the shapes' spelling ----------------------------------------------------------
