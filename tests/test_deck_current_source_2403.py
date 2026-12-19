@@ -19,11 +19,23 @@ number printed, 1/Z.
 
 A single source cannot tell current drive from voltage drive: Z = V/I
 either way. So two current sources drive two coupled dipoles too, where the
-port impedances depend on the drive; there the comparator is the binary's Y
-read off its ANTENNA INPUT PARAMETERS (`_aip_y`), since momwire's NEC-2 and
-NEC-4.2 launchers print their CURRENTS table apart from their gap current.
-The same comparator runs the five EZNEC fixtures that drive a virtual
-segment with a current source behind a network.
+port impedances depend on the drive; there the comparator is AK's reducer on
+the binary's own Y, read by the engine route (`NEC2Engine` / `NEC42Engine` /
+`NEC5Engine`, one deck per port, Y off the CURRENTS table). The same
+comparator runs the five EZNEC fixtures that drive a virtual segment with a
+current source behind a network.
+
+On momwire's NEC-2 and NEC-4.2 launchers that comparator used to read Y off
+the ANTENNA INPUT PARAMETERS instead, one run per port with every other port
+at an explicit 0 V EX 0, because those launchers printed a segment's current
+as the mean of its end knots, 2e-3 from the gap current. Both reasons went
+in momwire 0.108.0: momwire#2240 / #2241 (195e0f84) read the CURRENTS table
+at the segment centre, as nec2c and the licensed NEC-4.2 do, so an undriven
+port's row is the cross admittance; and momwire#2412 (91f7ad74) drives an
+EX 0 of zero volts at 1 V, as nec2c and the licensed NEC-4.2 and NEC-5 do,
+so the 0 V sources became 1 V ones and the AIP read Y11 + Y12. The
+launchers now take the route engine's Y, as the licensed binaries always
+did. The decks themselves never write a zero-volt EX.
 """
 
 from __future__ import annotations
@@ -41,7 +53,6 @@ import antennaknobs.web.server as server  # noqa: F401 — before the adapter
 import antennaknobs.web.adapter as adapter
 import antennaknobs.web.cost as cost
 from antennaknobs.builder import AntennaBuilder
-from antennaknobs.engines import _multiport
 from antennaknobs.engines import nec2 as e2
 from antennaknobs.engines import nec5 as e5
 from antennaknobs.engines import nec42 as e42
@@ -64,7 +75,6 @@ from tests.test_deck_networks_2403 import (
     F_MHZ,
     HALF,
     LAUNCHER,
-    LAUNCHER_TL_C,
     MININEC,
     SOMMERFELD,
     _antenna_rounding,
@@ -157,20 +167,14 @@ def _node_z(text, printed):
     return [1.0 / p for p in printed] if GYRATOR in text else list(printed)
 
 
-def _match(shape, dialect, ground, exe, *, tl_c=None):
+def _match(shape, dialect, ground, exe):
     """``(rel, tol, deck)``: stage 3's `_match` for a current-driven shape."""
     b = _builder(SHAPES[shape]())
     z_ant = _antenna_z(dialect, exe, ground)
-    saved = station.NEC_C_LIGHT_MHZ_M[dialect]
-    if tl_c is not None:
-        station.NEC_C_LIGHT_MHZ_M[dialect] = tl_c
-    try:
-        text = _export(dialect, b, ground)
-        sd = station_deck(
-            b, ground=ground, engine=_on_antenna(z_ant), dialect=dialect, title="d"
-        )
-    finally:
-        station.NEC_C_LIGHT_MHZ_M[dialect] = saved
+    text = _export(dialect, b, ground)
+    sd = station_deck(
+        b, ground=ground, engine=_on_antenna(z_ant), dialect=dialect, title="d"
+    )
     assert _cards(text) == _cards(sd.text)
     (printed,) = _printed(dialect, exe, text)
     (z,) = _node_z(text, [printed])
@@ -185,7 +189,7 @@ def test_a_current_source_deck_gives_aks_answer_on_momwires_launcher(
     exe = _launcher(dialect)
     if exe is None:
         pytest.skip(f"{LAUNCHER[dialect]} is not installed")
-    rel, tol, _text = _match(shape, dialect, ground, exe, tl_c=LAUNCHER_TL_C[dialect])
+    rel, tol, _text = _match(shape, dialect, ground, exe)
     assert rel <= tol, (shape, dialect, rel, tol)
 
 
@@ -311,47 +315,6 @@ def _route_engine(dialect, b, ground, exe):
     return e5.NEC5Engine(b, ground=ground, nec5_exe=exe, timeout=600)
 
 
-def _aip_y(eng, freq):
-    """Y at `eng`'s real ports read off the ANTENNA INPUT PARAMETERS: one run
-    per port, that port at 1 V and every other at an explicit 0 V source,
-    whose row prints the current there (NEC-2 / NEC-4.2 route engines)."""
-    names = eng._real_port_names
-    y = np.zeros((len(names), len(names)), complex)
-    for j, drv in enumerate(names):
-        sources = [
-            (tag, seg, complex(w) if name == drv else 0j)
-            for name in names
-            for tag, seg, w in eng._port_drive[name]
-        ]
-        text = eng._run(eng.deck(freq, sources=sources))
-        per_tag = eng._parse_currents(text)[0]
-        offset, total = {}, 0
-        for tag in sorted(per_tag):
-            offset[tag] = total
-            total += len(per_tag[tag])
-        rows = e2.NEC2Engine._aip_rows(text.split(e2._AIP_HEADER)[1])
-        cur = {(t, s): complex(v[2], v[3]) for t, s, v in rows}
-        for i, name in enumerate(names):
-            y[i, j] = sum(
-                w * cur[(tag, offset[tag] + seg)]
-                for tag, seg, w in eng._port_drive[name]
-            )
-    return y
-
-
-class _OnY:
-    """A measuring engine: `eng`'s reducer on the antenna Y given."""
-
-    def __init__(self, eng, y):
-        self._eng, self._y, self._reducer = eng, y, eng._reducer
-
-    def _compute_y_matrix(self, _wl):
-        return self._y
-
-    def _wavelength_for(self, freq_mhz):
-        return _multiport.wavelength(self._eng, freq_mhz)
-
-
 def _y_rounding(sd, b, k):
     """How far the comparator Y's five-figure rounding moves source k's
     composite Z, relative: each part of each entry by its half unit, the
@@ -376,22 +339,13 @@ def _y_rounding(sd, b, k):
     return total / abs(z0)
 
 
-def _run_and_match(b, dialect, ground, exe, *, on_launcher):
+def _run_and_match(b, dialect, ground, exe):
     """``(rel, tol, sd, z)`` per source: the deck on `exe` against AK's reducer
-    on `exe`'s antenna. On momwire's NEC-2 / NEC-4.2 launchers that antenna
-    is the AIP-read Y (`_aip_y`), elsewhere the route engine's own."""
+    on `exe`'s antenna, the route engine's own Y (module docstring)."""
     eng = _route_engine(dialect, b, ground, exe)
-    saved = station.NEC_C_LIGHT_MHZ_M[dialect]
-    if on_launcher:
-        station.NEC_C_LIGHT_MHZ_M[dialect] = LAUNCHER_TL_C[dialect]
-    try:
-        if on_launcher and dialect != "nec5":
-            eng = _OnY(eng, _aip_y(eng, float(b.freq)))
-        with warnings.catch_warnings():
-            warnings.simplefilter("ignore")
-            sd = station_deck(b, ground=ground, engine=eng, dialect=dialect)
-    finally:
-        station.NEC_C_LIGHT_MHZ_M[dialect] = saved
+    with warnings.catch_warnings():
+        warnings.simplefilter("ignore")
+        sd = station_deck(b, ground=ground, engine=eng, dialect=dialect)
     c = float(b.c_light_mhz_m)
     want = np.atleast_1d(
         _driven_z(
@@ -418,9 +372,7 @@ def test_two_current_sources_hold_their_drive_on_momwires_launcher(dialect):
     exe = _launcher(dialect)
     if exe is None:
         pytest.skip(f"{LAUNCHER[dialect]} is not installed")
-    rel, tol, sd, got = _run_and_match(
-        _Pair(), dialect, SOMMERFELD, exe, on_launcher=True
-    )
+    rel, tol, sd, got = _run_and_match(_Pair(), dialect, SOMMERFELD, exe)
     assert all(r <= t for r, t in zip(rel, tol, strict=True)), (rel, tol)
     # The same numbers as volts, on the same antenna, give other port
     # impedances by far more than the tolerance: the match above is the
@@ -443,8 +395,8 @@ def _fixture(name):
 
 
 # Per PR, the fastest fixture (two ports, 2 to 3 s a dialect); the other four
-# take 3 to 14 s on a launcher (the loops' meshes, and on NEC-2 / NEC-4.2 one
-# AIP run per port), over the per-PR ceiling under load, so they run on main.
+# take 3 to 14 s on a launcher (the loops' meshes, and one run per port), over
+# the per-PR ceiling under load, so they run on main.
 _PER_PR_FIXTURES = {"20m-2-Dipoles-1-CF"}
 
 
@@ -465,9 +417,7 @@ def test_an_eznec_current_source_fixture_runs_and_matches_on_the_launcher(
     if exe is None:
         pytest.skip(f"{LAUNCHER[dialect]} is not installed")
     cls = _fixture(name)
-    rel, tol, sd, _got = _run_and_match(
-        cls(), dialect, cls.file_ground, exe, on_launcher=True
-    )
+    rel, tol, sd, _got = _run_and_match(cls(), dialect, cls.file_ground, exe)
     assert all(r <= t for r, t in zip(rel, tol, strict=True)), (name, rel, tol)
     assert {"nec5": "EX 4 ", "nec42": "EX 6 ", "nec2": GYRATOR}[dialect] in sd.text
 
@@ -564,7 +514,7 @@ def test_the_shipped_deck_matches_the_engine_route_on_the_same_binary(name, dial
     else:
         cls = _fixture(name)
         b, shipped_b, ground = cls(), cls(), cls.file_ground
-    rel, tol, sd, _got = _run_and_match(b, dialect, ground, exe, on_launcher=False)
+    rel, tol, sd, _got = _run_and_match(b, dialect, ground, exe)
     assert all(r <= t for r, t in zip(rel, tol, strict=True)), (name, rel, tol)
     with warnings.catch_warnings():
         warnings.simplefilter("ignore")
