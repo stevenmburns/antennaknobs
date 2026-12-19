@@ -419,3 +419,121 @@ jobs:
       # failure here is named distinctly from a build failure in the log.
       working-directory: src/antennaknobs/web/frontend
       run: npm test
+
+  browser-smoke:
+    # The one browser smoke (AK#1303): Playwright drives the real app, a Vite
+    # dev server proxying to a real uvicorn, and checks that a solver tab
+    # refusing the design is greyed with the server's own sentence while a
+    # covered tab stays enabled with no tooltip. jsdom renders components
+    # with props a test supplies; this is the only check that the served
+    # coverage reaches a rendered tab through the real DesignSession.
+    #
+    # One test, not a suite: a browser lane costs a Chromium download and a
+    # server start. The jsdom tests above remain the mutation gate.
+    #
+    # Not a required check, so unlike `frontend` above the guard could sit at
+    # the job level; it stays on the steps anyway, so this job always reports
+    # a result instead of "no checks reported" (the trap described there).
+    name: browser smoke
+    runs-on: ubuntu-24.04  # pinned: ubuntu-latest became 26.04 (momwire#1742)
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      pull-requests: read
+    steps:
+    - uses: actions/checkout@v7
+    - name: Did this change touch the frontend or the web server?
+      # PRs only. A push to main and a dispatch always run the smoke (an
+      # empty output means "run"). Everything the tab list depends on is
+      # here: the frontend, the server and adapter that derive coverage, the
+      # momwire pin (pyproject.toml) whose `capabilities` supply the
+      # sentence, and this workflow, so the PR that changes how the job runs
+      # also runs it.
+      if: github.event_name == 'pull_request'
+      uses: dorny/paths-filter@v4
+      id: filter
+      with:
+        filters: |
+          smoke:
+            - 'src/antennaknobs/web/**'
+            - 'pyproject.toml'
+            - '.github/workflows/test.yml'
+    - name: Set up Python 3.12
+      if: steps.filter.outputs.smoke != 'false'
+      uses: actions/setup-python@v7
+      with:
+        python-version: "3.12"
+        cache: pip
+        cache-dependency-path: |
+          pyproject.toml
+          constraints-ci.txt
+    - name: Install antennaknobs[web], momwire from PyPI
+      # momwire is the pyproject PIN's wheel, not a build of the submodule.
+      # The source build is 6-11 min on this runner even with `build`'s
+      # ccache (six recent PR runs, December 2026), which would make this
+      # one test the slowest job here. The two are the same momwire: the
+      # pointer moves only in the release ritual, together with the pin, and
+      # tests/test_momwire_pin.py holds their versions equal. Like the
+      # wheel-smoke lane, a pin-bump PR opened before PyPI lists the new
+      # version fails here; re-run it.
+      if: steps.filter.outputs.smoke != 'false'
+      run: |
+        python -m pip install --upgrade pip
+        pip install -c constraints-ci.txt -e ".[web]"
+    - uses: actions/setup-node@v7
+      if: steps.filter.outputs.smoke != 'false'
+      # Same Node and npm cache as the `frontend` job.
+      with:
+        node-version: "24"
+        cache: npm
+        cache-dependency-path: src/antennaknobs/web/frontend/package-lock.json
+    - name: npm ci
+      if: steps.filter.outputs.smoke != 'false'
+      working-directory: src/antennaknobs/web/frontend
+      run: |
+        npm ci
+        # The browser build is tied to the Playwright version, so that is the
+        # cache key: a lockfile change elsewhere keeps the cached Chromium.
+        echo "PLAYWRIGHT_VERSION=$(node -p "require('@playwright/test/package.json').version")" >> "$GITHUB_ENV"
+    - name: Restore Playwright's Chromium
+      # Restore everywhere, save on push to main only (the step after the
+      # smoke): the policy `build` keeps for its ccache, for the same reason
+      # (a PR-scoped entry is readable only by that PR, and counts against
+      # the 10 GB cache cap).
+      if: steps.filter.outputs.smoke != 'false'
+      id: pw-cache
+      uses: actions/cache/restore@v6
+      with:
+        path: ~/.cache/ms-playwright
+        key: playwright-${{ runner.os }}-${{ env.PLAYWRIGHT_VERSION }}-chromium
+    - name: Install Chromium
+      # The browser binary comes from the cache when it can; the system
+      # libraries it links are apt packages, which no cache holds, so
+      # install-deps runs either way.
+      if: steps.filter.outputs.smoke != 'false'
+      working-directory: src/antennaknobs/web/frontend
+      run: |
+        if [ "${{ steps.pw-cache.outputs.cache-hit }}" = "true" ]; then
+          npx playwright install-deps chromium
+        else
+          npx playwright install --with-deps chromium
+        fi
+    - name: Browser smoke
+      # playwright.config.ts starts uvicorn and Vite on free ports, waits for
+      # both to answer, and stops them when the run ends.
+      if: steps.filter.outputs.smoke != 'false'
+      working-directory: src/antennaknobs/web/frontend
+      run: npm run e2e
+    - name: Save Playwright's Chromium
+      if: github.event_name == 'push' && steps.pw-cache.outputs.cache-hit != 'true'
+      uses: actions/cache/save@v6
+      with:
+        path: ~/.cache/ms-playwright
+        key: ${{ steps.pw-cache.outputs.cache-primary-key }}
+    - name: Upload the Playwright trace
+      if: failure() && steps.filter.outputs.smoke != 'false'
+      uses: actions/upload-artifact@v7
+      with:
+        name: playwright-trace
+        path: src/antennaknobs/web/frontend/test-results/
+        retention-days: 7
