@@ -546,6 +546,17 @@ and is remembered in this browser.
   **points** is how many frequencies the sweep solves; with
   [adaptive resolution](#adaptive-resolution) on it is the starting grid,
   and refinement adds points where the curve bends;
+- **refine**, on a knob sweep: after its points, the server adds more where R
+  or X bends sharply, up to 40 more, in rounds, within the sweep's time
+  budget, and the run count reads **12/11+** while it does. The test is the
+  frequency sweep's: a point whose drawn line misses the curve by more than
+  1 % of the chart's height or width gets midpoints on both sides, and a
+  straight stretch gets none. Off unless ticked, and not offered on a density
+  ladder or a held sweep;
+- **×¼…×4 N**, on a density sweep: the ladder at a quarter, a half, one, two
+  and four times this engine's converged N (its own default density, 15 on
+  bs2 and 40 on razor2p), a quick look at whether the answer has settled
+  where the engine meshes by default;
 - **A · X**, the engines and grounds it compares (see
   [Comparing engines and grounds](#comparing-engines-and-grounds));
 - **⧉** duplicates the chart, and **×** closes a duplicate (see
@@ -595,7 +606,8 @@ select the cells and copy them. **Download CSV** saves the same table as a
 down inside the chart's square rather than widening the page. The table lists
 the points the chart swept: on a frequency sweep with adaptive resolution on,
 the curves on the other views are refined between those points, and the table
-shows the base grid.
+shows the base grid. A knob sweep with **refine** ticked lists every point it
+solved, the refined ones included, in order.
 
 The standalone **Smith**, **S11 (dB) vs freq** and **VSWR vs freq** views are
 gone; they are this chart's views now. Pins saved in the browser that named

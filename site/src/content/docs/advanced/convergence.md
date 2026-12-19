@@ -272,8 +272,11 @@ example 10 to 500, 20 points, log spacing). R sits on the left axis and X on the
 range (click an axis). Hover a point to read its values. The dotted line on
 each axis is the extrapolated converged value, and the dashed guide marks the
 design's current density. The chart's **Smith** view draws the same sweep as
-a labelled trail. **Stop** keeps the points you have. The same view sweeps any numeric
-knob, not only density: right-click a knob and choose **Sweep this knob…**.
+a labelled trail. **Stop** keeps the points you have. For a quick look, the
+header's **×¼…×4 N** button sweeps a quarter, a half, one, two and four times
+the engine's own default N (`--density-preset` on the command line). The same
+view sweeps any numeric knob, not only density: right-click a knob and choose
+**Sweep this knob…**.
 
 To compare engines, run the sweep once per solver slot. The fixed reference
 lines, R = Z₀ and X = 0, make it easy to see which way each curve is heading.
