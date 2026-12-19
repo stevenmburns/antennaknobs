@@ -238,17 +238,57 @@ describe("BackendConfigModal — solve-cost bands (AK#1265)", () => {
   };
   const mark = (name: string) => screen.queryByTestId(`tab-cost-${name}`);
 
-  it("shows each measured band on its own tab, and nothing on the rest", () => {
+  it("shows the seconds and slow bands on their own tabs, and nothing on the rest", () => {
     renderModal({ backend: "bs2", backendCost: COST });
     expect(mark("bs2")?.textContent).toBe("slow");
     expect(mark("bs2")?.className).toContain("tab-cost-slow");
     expect(mark("pynec")?.textContent).toBe("seconds");
-    expect(mark("razor2p")?.textContent).toBe("instant");
+    expect(mark("pynec")?.className).toContain("tab-cost-seconds");
     // ABSENCE: a tab the ladder did not measure shows no band, not a guess.
     for (const b of SERVED_ROSTER) {
       if (b.name in COST.bands) continue;
       expect(mark(b.name)).toBeNull();
     }
+  });
+
+  it("shows no mark and no tooltip for an instant tab", () => {
+    renderModal({ backend: "bs2", backendCost: COST });
+    // ABSENCE: razor2p is measured instant, and says nothing at all.
+    expect(mark("razor2p")).toBeNull();
+    expect(screen.queryByText("instant")).toBeNull();
+    const razor = screen.getByRole("tab", { name: entry("razor2p").label });
+    expect(razor.getAttribute("title")).toBe(null);
+    expect(razor.textContent).toBe(entry("razor2p").label);
+    // PRESENCE in the same render: the slow and seconds tabs keep theirs, so
+    // the instant absence is not a mark that never renders at all.
+    expect(mark("bs2")?.textContent).toBe("slow");
+    expect(mark("pynec")?.textContent).toBe("seconds");
+  });
+
+  it("brings the mark back when the same tab's band is seconds or slow", () => {
+    for (const band of ["seconds", "slow"] as const) {
+      const { unmount } = renderModal({
+        backend: "bs2",
+        backendCost: {
+          reference: REFERENCE,
+          bands: { razor2p: { band, peak_gb: null } },
+        },
+      });
+      expect(mark("razor2p")?.textContent).toBe(band);
+      expect(
+        screen.getByRole("tab", { name: entry("razor2p").label }).getAttribute("title"),
+      ).toMatch(new RegExp(`^${band}: `));
+      unmount();
+    }
+    // ...and goes again when it is instant.
+    renderModal({
+      backend: "bs2",
+      backendCost: {
+        reference: REFERENCE,
+        bands: { razor2p: { band: "instant", peak_gb: null } },
+      },
+    });
+    expect(mark("razor2p")).toBeNull();
   });
 
   it("says the band was measured on a reference machine, in the tooltip", () => {

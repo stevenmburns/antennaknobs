@@ -888,8 +888,7 @@ export type BackendCost = {
   bands: Record<string, { band: CostBand; peak_gb: number | null }>;
 };
 
-const COST_BAND_WORDS: Record<CostBand, string> = {
-  instant: "under a second per solve",
+const COST_BAND_WORDS: Record<Exclude<CostBand, "instant">, string> = {
   seconds: "a few seconds per solve",
   slow: "ten seconds or more per solve",
 };
@@ -903,10 +902,16 @@ const COST_BAND_WORDS: Record<CostBand, string> = {
  *  that, never a band, whatever the ladder measured. Otherwise the baked
  *  band, with a tooltip that says where it was measured — the times are one
  *  box's, so the UI must not present them as this machine's. No band for an
- *  engine or design the ladder did not cover: absence, never a guess. */
+ *  engine or design the ladder did not cover: absence, never a guess.
+ *
+ *  "instant" shows NOTHING, neither a mark nor a tooltip (Steve, 12-19): the
+ *  median design is instant on every engine, so a mark there is noise, and
+ *  the tab list speaks up only when a solve will make the user wait. The
+ *  server still serves the band; only the display drops it. No instant cell
+ *  in the baked file has a large peak memory, so nothing is hidden by it. */
 export type TabCost =
   | { kind: "refused" }
-  | { kind: "band"; band: CostBand; tooltip: string };
+  | { kind: "band"; band: Exclude<CostBand, "instant">; tooltip: string };
 
 export function tabCost(
   backendName: string,
@@ -915,7 +920,7 @@ export function tabCost(
 ): TabCost | null {
   if (!usable) return { kind: "refused" };
   const cell = cost?.bands?.[backendName];
-  if (!cell || !cost) return null;
+  if (!cell || !cost || cell.band === "instant") return null;
   const ref = cost.reference;
   const peak =
     cell.peak_gb !== null ? `; peak memory about ${cell.peak_gb} GB` : "";
