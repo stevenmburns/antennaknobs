@@ -578,4 +578,8 @@ def test_the_nec5_writer_feeds_the_same_model_half_a_segment_higher():
     # disagreement does not either.
     # 85.1086 + 45.8302j until momwire 0.106.0: bs2's graded close-pair rule
     # (momwire#2296) takes the touching pairs at the feed knot (6.1e-4).
-    assert _bspline_z(nec5) == pytest.approx(complex(85.11205, 45.88184), rel=1e-5)
+    # 85.11205 + 45.88184j until momwire 0.108.0: bs2's reduced-kernel "auto"
+    # now takes the exact kernel at a C0 gap (this knot feed is a node gap),
+    # toward the extended-kernel answer, 85.0810 + 45.7929j (momwire#2418,
+    # 3bda46bf; 1.1e-3).
+    assert _bspline_z(nec5) == pytest.approx(complex(85.07863, 45.78434), rel=1e-5)

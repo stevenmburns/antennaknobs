@@ -387,7 +387,7 @@ export const SERVED_OPTION_SPECS: ModelOptionSpecs =
     "gate_label": null,
     "gate_on_value": null,
     "shown_when_value": null,
-    "description": "Lets bs2's current bend at a point feed, as a real gap's charge does, instead of holding it smooth there. A feed at a segment's centre has that segment solved as two halves. On ordinary wires the answer converges faster and moves toward the converged one; it is not an approximation. Segments only a few radii long, in a buried wire above all, are not helped. The older route this replaces is off by up to 7e-01 relative; leave it on unless you are comparing with that route."
+    "description": "Lets bs2's current bend at a point feed, as a real gap's charge does, instead of holding it smooth there. A feed at a segment's centre has that segment solved as two halves. On ordinary wires the answer converges faster and moves toward the converged one; it is not an approximation. Segments only a few radii long, in a buried wire above all, are not helped. The older route this replaces is off by up to 7e-01 relative; tick it for the more accurate answer, unless you are comparing with that route."
   },
   "rotational_symmetry": {
     "kind": "bool",

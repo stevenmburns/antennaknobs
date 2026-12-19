@@ -40,6 +40,10 @@ INVVEE = "dipoles.invvee"
 APEX = "dipoles.invvee_apex"
 DESIGN_F = 28.47
 REL = 1e-9
+# Regenerated at momwire 0.108.0 (#2418, 3bda46bf): bs2's reduced-kernel
+# "auto" now takes the exact kernel at a C0 gap (node gap or vertex feed),
+# toward the extended-kernel answer; the apex rows moved by 2e-5 (e.g.
+# 52.7595 - 26.2548j -> 52.7585 - 26.2587j). Generator: see below.
 ORACLE = (
     Path(__file__).resolve().parent.parent
     / "src/antennaknobs/web/frontend/src/__tests__/fixtures/tableOracle1757.json"

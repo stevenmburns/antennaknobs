@@ -1653,9 +1653,17 @@ def _feature_specs() -> dict[str, _OptionSpec]:
             # momwire measured the route it replaces as unconverged: off is
             # the less accurate answer, so the box must not read "approximate"
             tag = " (more accurate)"
+            # The advice follows the box's served default: a promoted
+            # correction is ticked already, an opt-in one is not.
+            advice = (
+                "leave it on unless you are comparing with that route."
+                if info.default
+                else "tick it for the more accurate answer, unless you are "
+                "comparing with that route."
+            )
             note = (
                 f"The older route this replaces is off by up to {info.drift:.0e} "
-                "relative; leave it on unless you are comparing with that route."
+                f"relative; {advice}"
             )
         elif info.drift >= CHANGES_ANSWER_DRIFT:
             marked = "changes the answer" in info.label.lower()
