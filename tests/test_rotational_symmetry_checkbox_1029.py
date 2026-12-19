@@ -104,6 +104,7 @@ def test_every_other_served_spec_keeps_its_description_field_and_it_is_usually_n
             "nec2_end_cap",
             "nec2_far_approx",
             "mixed_lu",
+            "feed_break",
         ):
             assert row["description"] is None
 

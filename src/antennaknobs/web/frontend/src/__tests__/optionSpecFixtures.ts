@@ -378,6 +378,17 @@ export const SERVED_OPTION_SPECS: ModelOptionSpecs =
     "shown_when_value": null,
     "description": "Factors the moment matrix in single precision, about twice as fast, then refines the answer against the double-precision matrix until it is as accurate as the ordinary solve; any solve that does not converge cleanly is redone the ordinary way. Memory: the matrix plus a half-size copy. Results change only in the last digits."
   },
+  "feed_break": {
+    "kind": "bool",
+    "label": "bs2: C0 basis at the feed (more accurate)",
+    "default": false,
+    "auto_when_null": false,
+    "shown_when": null,
+    "gate_label": null,
+    "gate_on_value": null,
+    "shown_when_value": null,
+    "description": "Lets bs2's current bend at a point feed, as a real gap's charge does, instead of holding it smooth there. A feed at a segment's centre has that segment solved as two halves. On ordinary wires the answer converges faster and moves toward the converged one; it is not an approximation. Segments only a few radii long, in a buried wire above all, are not helped. The older route this replaces is off by up to 7e-01 relative; leave it on unless you are comparing with that route."
+  },
   "rotational_symmetry": {
     "kind": "bool",
     "label": "rotational symmetry (radial screens)",

@@ -45,6 +45,9 @@ TABS = {
     "crossing_cheb": ("bs2", "razor2p"),
     "nec2_end_cap": ("sinusoidal",),
     "mixed_lu": ("bs2", "sinusoidal", "razor2p"),
+    # momwire#2407 (0.108.0): the C0 basis break at a feed, bs2 only, a
+    # correction rather than an approximation, still opt-in.
+    "feed_break": ("bs2",),
 }
 
 

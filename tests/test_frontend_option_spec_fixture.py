@@ -130,6 +130,9 @@ def test_the_kwarg_tuples_match_what_the_server_measured():
         # momwire 0.98.0: the mixed-precision factor, a registry pass-through
         # feature on the bs2, Sinusoidal and razor2p tabs.
         "mixed_lu",
+        # momwire#2407 (0.108.0): feed_break, the C0 basis break at a feed,
+        # a registry pass-through feature on the bs2 tab only, off by default.
+        "feed_break",
     ]
     # momwire#2323 (0.104.0): razor2p takes the sector route too.
     assert "rotational_symmetry" in _ts_tuple(src, "RAZOR_KWARGS")
