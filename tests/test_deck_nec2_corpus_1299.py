@@ -644,12 +644,24 @@ def test_environment_source_and_load_semantics_match_antennaknobs(path: Path):
             assert ours_z == pytest.approx(ref_z, rel=1e-9)
 
     # 5. LD 5 conductivity, whole-structure and per-wire, against the raw
-    #    card values directly.
+    #    card values directly. Since momwire#2400 (22362c96, momwire
+    #    0.108.0) this dialect reads LD 5 as nec2c does: not a conductivity
+    #    (the exact Bessel internal impedance, NEC-4.2's reading) but nec2c's
+    #    strong-skin surface impedance, a per-metre series term
+    #    Z' = (1 + j) skin sqrt(w) with skin = sqrt(mu / (2 sigma)) / (2 pi a)
+    #    and nec2c's mu = 120 pi / 2.998e8, so the wire's material carries
+    #    `distributed_rlc.skin` and no conductivity. Rebuilt here from the
+    #    card's sigma and the wire's radius.
     expected_conductivity = _expected_conductivity(cards, structure)
-    for wire_index, expected in expected_conductivity.items():
-        material = ours.wires[wire_index].material
+    for wire_index, sigma in expected_conductivity.items():
+        wire = ours.wires[wire_index]
+        material = wire.material
         assert material is not None
-        assert material.conductivity == expected
+        assert material.conductivity is None
+        mu = 120.0 * math.pi / 2.998e8
+        skin = math.sqrt(mu / (2.0 * sigma)) / (2.0 * math.pi * wire.radius)
+        assert material.distributed_rlc is not None
+        assert material.distributed_rlc.skin == pytest.approx(skin, rel=1e-12)
 
 
 def test_every_network_deck_carries_the_cards_it_states():
