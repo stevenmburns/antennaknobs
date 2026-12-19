@@ -507,9 +507,13 @@ E7_ZINF = {
     # momwire 0.106.0 (#2296, bs2's graded close-pair rule on the V's apex
     # pair): bs2 invvee 55.144 - 9.674j -> 55.144 - 9.682j, apex 54.512 -
     # 11.830j -> 54.514 - 11.818j; razor2p unchanged.
+    # momwire 0.108.0 (#2418, 3bda46bf): bs2's reduced-kernel "auto" now
+    # takes the exact kernel at a C0 gap (the apex is a vertex feed), toward
+    # the extended-kernel answer: apex 54.514 - 11.818j -> 54.5110 - 11.8398j.
+    # The centre-fed invvee and razor2p are unchanged.
     "dipoles.invvee, momwire:bs2": 55.1435 - 9.6824j,
     "dipoles.invvee, momwire:razor2p": 55.097 - 10.072j,
-    "dipoles.invvee_apex, momwire:bs2": 54.514 - 11.818j,
+    "dipoles.invvee_apex, momwire:bs2": 54.5110 - 11.8398j,
     "dipoles.invvee_apex, momwire:razor2p": 54.464 - 12.271j,
 }
 
