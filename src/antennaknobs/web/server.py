@@ -3510,9 +3510,16 @@ def _param_sweep_stream(
     record_key: str,
     advisories: bool,
     metric=None,
+    refine: dict | None = None,
 ) -> StreamingResponse:
     """The body shared by ``/param_sweep`` and its ``/converge`` alias: one
     solve per value, ``param`` overridden, streamed as NDJSON.
+
+    ``refine`` (AK#1917, `refine_option`): after the given values, rounds of
+    `sweep_refine.plan` add points where R or X bends, each record marked
+    ``refined: true``, until a round plans nothing, the budget is spent, or
+    the sweep clock stops the run. Records then arrive out of x order; the
+    client sorts them.
 
     Each point solves on the request's OWN engine (``_solve_z_only`` resolves
     it, as the optimizer does since #1743), takes one lane turn and cancels
@@ -3531,8 +3538,11 @@ def _param_sweep_stream(
     # Admission by cost (issue #382): point-count refuse (413) and the
     # poor-match warn (403 without approval). The per-point matrix-size
     # refuse stays inside the loop: a density sweep moves est_basis per point.
+    # A refined sweep is admitted at the most it may solve: what it was given
+    # plus its whole budget, never past sweep_refine.MAX_POINTS.
+    admitted = len(values) + (refine["budget"] if refine else 0)
     _refuse_or_withhold(
-        _admit(req, kind="converge", use_pynec=use_pynec, points=len(values)),
+        _admit(req, kind="converge", use_pynec=use_pynec, points=admitted),
         req,
     )
     session, lane_gen = _lane_key(req)
@@ -3546,6 +3556,7 @@ def _param_sweep_stream(
     async def gen():
         clock = _SweepClock()
         state: dict = {"dropped": False}
+        solved: dict = {}
         points = ((_tag(v), request_at(req, param, v)) for v in values)
         async for record in _solve_points(
             points,
@@ -3559,9 +3570,32 @@ def _param_sweep_stream(
             clock=clock,
             state=state,
         ):
+            if refine is not None:
+                _note_solved(solved, record)
             yield json.dumps(record) + "\n"
         if state["dropped"]:
             return
+        if refine is not None:
+            async for record in _refine_rounds(
+                req,
+                refine,
+                solved,
+                values,
+                param,
+                _tag,
+                request,
+                clock,
+                state,
+                use_pynec=use_pynec,
+                solver_name=solver_name,
+                session=session,
+                kind=converge_kind,
+                gen=lane_gen,
+                metric=metric,
+            ):
+                yield json.dumps(record) + "\n"
+            if state["dropped"]:
+                return
         done: dict = clock.label({"done": True, "solver": solver_name})
         if advisories and values:
             # The advisory builds the geometry again; a failure there loses
@@ -3582,6 +3616,107 @@ def _param_sweep_stream(
     return StreamingResponse(gen(), media_type="application/x-ndjson")
 
 
+def _note_solved(solved: dict, record: dict) -> None:
+    """Keep a solved point's impedance row (every port) for refinement:
+    ``{value: [z, ...]}``. A failed point is not kept: refinement judges
+    the curve the client draws, and the client skips it."""
+    if "value" not in record or "z_re" not in record:
+        return
+    row = [complex(record["z_re"], record["z_im"])]
+    if "feeds_z_re" in record:
+        row = [
+            complex(r, i)
+            for r, i in zip(record["feeds_z_re"], record["feeds_z_im"], strict=True)
+        ]
+    solved[record["value"]] = row
+
+
+async def _refine_rounds(
+    req, refine, solved, values, param, tag, request, clock, state, **solve_kw
+) -> AsyncIterator[dict]:
+    """``/param_sweep``'s refinement (AK#1917): rounds of
+    `sweep_refine.plan` over the points solved so far, each round's points
+    solved as the given ones are and streamed with ``refined: true``. Stops
+    when a round plans nothing, the budget or `sweep_refine.MAX_POINTS` is
+    reached, the clock stops the run, or the stream is dropped."""
+    from .. import sweep_refine
+    from .param_sweep import request_at
+
+    added = 0
+    tried = set(values)
+    while not clock.stopped and not state["dropped"]:
+        room = min(
+            refine["budget"] - added,
+            sweep_refine.MAX_POINTS - len(tried),
+            sweep_refine.ROUND_BUDGET,
+        )
+        if room <= 0 or len(solved) < 3:
+            return
+        xs = sorted(solved)
+        new = sweep_refine.plan(
+            xs,
+            [solved[x] for x in xs],
+            budget=room,
+            log=refine["log"],
+            integer=refine["integer"],
+        )
+        new = [v for v in new if v not in tried]
+        if not new:
+            return
+        if refine["integer"]:
+            new = [int(v) for v in new]
+        tried.update(new)
+        added += len(new)
+        points = (({**tag(v), "refined": True}, request_at(req, param, v)) for v in new)
+        async for record in _solve_points(
+            points, request, clock=clock, state=state, **solve_kw
+        ):
+            _note_solved(solved, record)
+            yield record
+
+
+def refine_option(raw, param: str, values: list) -> dict | None:
+    """A ``/param_sweep`` request's ``refine`` (AK#1917), checked: None when
+    absent or false (the default: no refinement), else ``{budget, log,
+    integer}``. ``true`` takes `sweep_refine.DEFAULT_BUDGET` on a linear
+    ladder; an object may give ``budget`` (1..MAX_POINTS) and ``log`` (the
+    ladder is geometric: refine at geometric midpoints, as its chart draws
+    it). ``integer`` is read off the values (an int knob's arrive coerced to
+    ints). A density ladder does not refine (it is a convergence look: the
+    preset), and neither does a held sweep (its own stream). Raises
+    ValueError (a 422)."""
+    from .. import sweep_refine
+    from .param_sweep import DENSITY
+
+    if raw is None or raw is False:
+        return None
+    if param == DENSITY:
+        raise ValueError(
+            "refine is for a knob sweep; a density ladder is a convergence look"
+        )
+    if raw is True:
+        raw = {}
+    if not isinstance(raw, dict) or not set(raw) <= {"budget", "log"}:
+        raise ValueError('refine is true, or {"budget": n, "log": bool}')
+    budget = raw.get("budget", sweep_refine.DEFAULT_BUDGET)
+    if (
+        isinstance(budget, bool)
+        or not isinstance(budget, int)
+        or not 1 <= budget <= sweep_refine.MAX_POINTS
+    ):
+        raise ValueError(
+            f"refine budget is a count 1..{sweep_refine.MAX_POINTS}, got {budget!r}"
+        )
+    log = raw.get("log", False)
+    if not isinstance(log, bool):
+        raise ValueError(f"refine log is true or false, got {log!r}")
+    if log and any(v <= 0 for v in values):
+        raise ValueError("refine log needs every value above zero")
+    budget = min(budget, max(0, sweep_refine.MAX_POINTS - len(values)))
+    integer = bool(values) and all(isinstance(v, int) for v in values)
+    return {"budget": budget, "log": log, "integer": integer}
+
+
 @app.post("/param_sweep")
 async def param_sweep_endpoint(req: dict, request: Request):
     """Stream the feed impedance against one parameter, one record per value.
@@ -3597,6 +3732,10 @@ async def param_sweep_endpoint(req: dict, request: Request):
     ``{param, value, error, solver}`` for a point that failed; the closing ``{done}`` record carries ``advisories``
     when there is something to say (today the gap-fed density warning).
 
+    An optional ``refine`` (AK#1917, off when absent: `refine_option`) adds
+    points after the given values where R or X bends sharply, each record
+    marked ``refined: true``, within the budget and the sweep clock.
+
     An unknown parameter or a non-numeric value is a 422 before any solve.
     """
     from antennaknobs import analyses as an
@@ -3608,6 +3747,14 @@ async def param_sweep_endpoint(req: dict, request: Request):
         values = sweep_values(req, param, req.get("values", []))
     except (ParamSweepError, UnknownGeometryError) as e:
         raise HTTPException(status_code=422, detail=str(e)) from None
+    try:
+        refine = refine_option(req.get("refine"), param, values)
+    except ValueError as e:
+        raise HTTPException(status_code=422, detail=str(e)) from None
+    if refine is not None and req.get("hold") is not None:
+        raise HTTPException(
+            status_code=422, detail="refine is for a plain knob sweep, not a held one"
+        )
     metric = _request_metric(req.get("metric"))
     if req.get("metrics") is not None:
         # The chart's metric picker: every metric it can draw, read off each
@@ -3629,7 +3776,7 @@ async def param_sweep_endpoint(req: dict, request: Request):
     base = {
         k: v
         for k, v in req.items()
-        if k not in ("param", "values", "metric", "metrics", "hold")
+        if k not in ("param", "values", "metric", "metrics", "hold", "refine")
     }
     if req.get("hold") is not None:
         return _held_sweep_stream(
@@ -3643,6 +3790,7 @@ async def param_sweep_endpoint(req: dict, request: Request):
         record_key="value",
         advisories=True,
         metric=metric,
+        refine=refine,
     )
 
 
