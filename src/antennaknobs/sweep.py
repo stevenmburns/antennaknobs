@@ -1025,6 +1025,7 @@ def _sweep_convergence(
     only=None,
     knob="nominal_nsegs",
     csv=None,
+    ladder=None,
 ):
     """``sweep --param nominal_nsegs`` (#1554): one cold solve per rung per
     engine, port 0 only (multi-port trajectories are the app's own overlay,
@@ -1041,7 +1042,15 @@ def _sweep_convergence(
     """
     import matplotlib.pyplot as plt
 
-    rungs, ladder_rungs, marked, drawn_marks = _convergence_rungs(rng, npoints, markers)
+    if ladder is not None:
+        # An explicit ladder (the density preset, AK#1917): exactly these
+        # rungs, every one read by Z∞, none starred as an observation.
+        rungs = sorted({int(v) for v in ladder})
+        ladder_rungs, marked, drawn_marks = set(rungs), set(), set()
+    else:
+        rungs, ladder_rungs, marked, drawn_marks = _convergence_rungs(
+            rng, npoints, markers
+        )
 
     per_engine = {}
     fed_len = {}
@@ -1167,6 +1176,38 @@ def _solve_at(antenna_builder, nm, xs, factory, on_engine=None):
     return out
 
 
+def _refined(antenna_builder, nm, xs, zs, engine, budget, log):
+    """``(xs, zs)`` after adaptive refinement (AK#1917), with a line on
+    stderr saying how many points it added, so a table read later says how
+    its grid was made."""
+    import sys
+
+    from . import sweep_refine
+
+    # The grid as solved: an int knob on a log ladder solves whole values
+    # (`gen_xs`), and its refinement does too; a linear grid never did.
+    integer = len(xs) > 0 and all(_is_int_knob(x) for x in xs)
+    xs, zs, added = sweep_refine.refine(
+        xs,
+        zs,
+        lambda new: _solve_at(
+            antenna_builder, nm, [int(v) if integer else v for v in new], engine
+        ),
+        budget=budget,
+        log=log,
+        integer=integer,
+    )
+    print(
+        f"adaptive: {len(added)} point{'s' if len(added) != 1 else ''} added "
+        f"where R or X bends (chord deviation over "
+        f"{sweep_refine.TOLERANCE:g} of the chart), {len(xs)} in all",
+        file=sys.stderr,
+    )
+    if integer:
+        xs = np.array([int(v) for v in xs])
+    return xs, list(zs)
+
+
 def sweep(
     antenna_builder,
     nm,
@@ -1190,6 +1231,8 @@ def sweep(
     overlay=False,
     only=None,
     csv=None,
+    adaptive=None,
+    density_ladder=None,
 ):
     """Impedance against a swept knob (or frequency).
 
@@ -1209,6 +1252,12 @@ def sweep(
     - ``only``: ``"r"`` or ``"x"`` draws just that quantity, on one y axis
       (no twin), in every rectangular layout; its callouts name only it.
       The Smith chart ignores it (the CLI refuses the pair).
+    - ``density_ladder``: a density study's rungs, exactly (the density
+      preset, AK#1917), in place of the range / points / markers ladder.
+    - ``adaptive``: a point budget (an int), or None: after the uniform
+      grid, add up to that many points where R or X bends sharply
+      (`sweep_refine`, AK#1917). One engine only; the table, chart and CSV
+      then hold every point, sorted by x.
 
     ``nominal_nsegs``, and the knob a design declares for the density role
     (``analyses.density_knob``, AK#1757), is a convergence study: always
@@ -1224,8 +1273,14 @@ def sweep(
     from .analyses import density_knob
 
     engines = list(engine.items()) if isinstance(engine, dict) else [(None, engine)]
+    density = nm == "nominal_nsegs" or nm == density_knob(antenna_builder)
+    if adaptive is not None and (density or engines[0][0] is not None):
+        raise ValueError(
+            "adaptive refinement is for a knob sweep on one engine; a density "
+            "ladder is a convergence look (the density preset)"
+        )
 
-    if nm == "nominal_nsegs" or nm == density_knob(antenna_builder):
+    if density:
         # A first-class case (#1554): int rungs, not gen_xs's float linspace,
         # and a fundamentally different table/chart — factored out entirely
         # rather than threaded through the branches below.
@@ -1246,6 +1301,7 @@ def sweep(
             only=only,
             knob=nm,
             csv=csv,
+            ladder=density_ladder,
         )
         return
 
@@ -1263,6 +1319,8 @@ def sweep(
         engine = engines[0][1]
 
         zs = _solve_at(antenna_builder, nm, xs, engine)
+        if adaptive is not None:
+            xs, zs = _refined(antenna_builder, nm, xs, zs, engine, adaptive, log)
         marker_zs = _solve_at(antenna_builder, nm, markers, engine)
 
         zs = np.array(zs)

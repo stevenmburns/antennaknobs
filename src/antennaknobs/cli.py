@@ -441,6 +441,63 @@ def _apply_knob_sweep_hint(args, make, density):
         args.log = True
 
 
+def _check_refine_flags(args, engine_specs, density, make):
+    """``sweep``'s two AK#1917 options, checked, and the density preset turned
+    into the study's ladder (``args.density_ladder``). Both are off unless
+    given."""
+    adaptive = getattr(args, "adaptive", None)
+    preset = getattr(args, "density_preset", None)
+    if adaptive is not None:
+        if density:
+            raise SystemExit(
+                "--adaptive refines a knob sweep; a --param nominal_nsegs "
+                "study is a ladder (use --density-preset for a quick look)"
+            )
+        if args.swr or args.gain or args.patterns:
+            raise SystemExit(
+                "--adaptive refines the impedance sweep; drop --swr/--gain/--patterns"
+            )
+        if len(engine_specs) > 1:
+            raise SystemExit("--adaptive takes exactly one engine")
+        if adaptive < 1:
+            raise SystemExit(f"--adaptive BUDGET is a count >= 1, got {adaptive}")
+    args.density_ladder = None
+    if preset is None:
+        return
+    if not density:
+        raise SystemExit("--density-preset is for a --param nominal_nsegs study")
+    if args.range is not None or args.npoints is not None or args.markers:
+        raise SystemExit(
+            "--density-preset replaces --range / --npoints / --markers; give one"
+        )
+    from .sweep_refine import density_preset
+
+    if preset > 0:
+        n, why = preset, "N given"
+    else:
+        ns = {spec: engine_density(spec) for spec in engine_specs}
+        if len(set(ns.values())) > 1:
+            words = ", ".join(
+                f"{k} N={v if v is not None else 'design default'}"
+                for k, v in ns.items()
+            )
+            raise SystemExit(
+                f"--density-preset: the engines converge at different N ({words}); "
+                "give one, --density-preset N"
+            )
+        n = next(iter(ns.values()))
+        why = "engine default"
+        if n is None:
+            # No engine opinion (a bare `momwire`): the design's own density.
+            n, why = int(getattr(make(), args.param)), "design default"
+    args.density_ladder = density_preset(n)
+    print(
+        f"density preset: x1/4..x4 of N={n} ({why}): "
+        + ", ".join(str(v) for v in density_preset(n)),
+        file=sys.stderr,
+    )
+
+
 def _check_chart_flags(args, *, multi_engine, density=None):
     """The new chart options refuse, by name, where they would draw nothing.
     The twin-axis ones (ranges, callouts, panels) need the rectangular R/X
@@ -1598,6 +1655,34 @@ def cli(arguments=None):
         "A nominal_nsegs study is always log-spaced.",
     )
     p.add_argument(
+        "--adaptive",
+        nargs="?",
+        const=40,
+        default=None,
+        type=int,
+        metavar="BUDGET",
+        help="After the uniform --param grid, add up to BUDGET points (40 "
+        "when bare) where R or X bends sharply: in rounds of at most 12, at "
+        "the midpoints of the intervals whose drawn R or X polyline is off "
+        "by more than 1%% of the autoscaled chart (the chord deviation the "
+        "workbench's frequency refinement uses), never past 201 points in "
+        "all (AK#1917). Off by default. A knob sweep on one engine; the "
+        "table, chart and CSV hold every point.",
+    )
+    p.add_argument(
+        "--density-preset",
+        dest="density_preset",
+        nargs="?",
+        const=0,
+        default=None,
+        type=int,
+        metavar="N",
+        help="A --param nominal_nsegs study at x1/4, x1/2, x1, x2 and x4 of "
+        "the converged N: the engine's own default density (the N the stderr "
+        "line names), or N when given (AK#1917). Off by default; replaces "
+        "--range / --npoints / --markers.",
+    )
+    p.add_argument(
         "--r-range",
         dest="r_range",
         nargs=2,
@@ -1707,6 +1792,7 @@ def cli(arguments=None):
                 "--patterns is a pattern-sweep notion; it does not apply to "
                 "a --param nominal_nsegs convergence study"
             )
+        _check_refine_flags(args, engine_specs, is_density_study, make)
         if len(engine_specs) > 1 and (args.swr or args.gain or args.patterns):
             raise SystemExit(
                 "--swr/--gain/--patterns take exactly one engine; drop "
@@ -1827,6 +1913,8 @@ def cli(arguments=None):
                 overlay=args.overlay,
                 only=args.only,
                 csv=csv,
+                adaptive=args.adaptive,
+                density_ladder=args.density_ladder,
             )
 
     def f(args):
