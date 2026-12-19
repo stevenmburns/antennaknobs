@@ -1,0 +1,4986 @@
+{
+ "_meta": {
+  "about": "Solve-cost bands for the web tab list (AK#1265), baked from one run of the catalog cost ladder on ONE reference machine. Warm solve at each design's default mesh. Regenerate, never edit.",
+  "box": "haswell-server",
+  "cpus": 8,
+  "measured": "2026-12-19",
+  "antennaknobs_sha": "3344cab8c58b",
+  "momwire_sha": "b6de077137b7",
+  "ground": [
+   "finite",
+   13.0,
+   0.005
+  ],
+  "timeout_s": 600.0,
+  "thresholds_s": {
+   "instant_below": 1.0,
+   "slow_from": 10.0
+  },
+  "measure": "python scripts/bench_catalog_ladder.py --rungs default --engines sinusoidal sg bs2 pulse hmatrix arrayblock razor2p pynec opennec --out <ladder.jsonl>",
+  "regenerate": "python scripts/bake_cost_bands.py <ladder.jsonl>"
+ },
+ "designs": {
+  "arrays.bowtie16x1": {
+   "arrayblock": {
+    "band": "instant",
+    "warm_s": 0.104,
+    "peak_mb": 386
+   },
+   "bs2": {
+    "band": "instant",
+    "warm_s": 0.094,
+    "peak_mb": 415
+   },
+   "hmatrix": {
+    "band": "seconds",
+    "warm_s": 5.52,
+    "peak_mb": 268
+   },
+   "opennec": {
+    "band": "instant",
+    "warm_s": 0.657,
+    "peak_mb": 149
+   },
+   "pulse": {
+    "band": "slow",
+    "warm_s": 15.0,
+    "peak_mb": 634
+   },
+   "pynec": {
+    "band": "instant",
+    "warm_s": 0.54,
+    "peak_mb": 149
+   },
+   "razor2p": {
+    "band": "instant",
+    "warm_s": 0.626,
+    "peak_mb": 191
+   },
+   "sg": {
+    "band": "seconds",
+    "warm_s": 1.16,
+    "peak_mb": 361
+   },
+   "sinusoidal": {
+    "band": "instant",
+    "warm_s": 0.43,
+    "peak_mb": 475
+   }
+  },
+  "arrays.bowtie1x2_bl": {
+   "arrayblock": {
+    "band": "instant",
+    "warm_s": 0.0104,
+    "peak_mb": 125
+   },
+   "bs2": {
+    "band": "instant",
+    "warm_s": 0.00425,
+    "peak_mb": 155
+   },
+   "hmatrix": {
+    "band": "instant",
+    "warm_s": 0.228,
+    "peak_mb": 129
+   },
+   "opennec": {
+    "band": "instant",
+    "warm_s": 0.0451,
+    "peak_mb": 112
+   },
+   "pulse": {
+    "band": "instant",
+    "warm_s": 0.296,
+    "peak_mb": 268
+   },
+   "pynec": {
+    "band": "instant",
+    "warm_s": 0.0763,
+    "peak_mb": 112
+   },
+   "razor2p": {
+    "band": "instant",
+    "warm_s": 0.0166,
+    "peak_mb": 124
+   },
+   "sg": {
+    "band": "instant",
+    "warm_s": 0.0844,
+    "peak_mb": 166
+   },
+   "sinusoidal": {
+    "band": "instant",
+    "warm_s": 0.0131,
+    "peak_mb": 128
+   }
+  },
+  "arrays.bowtie4x4": {
+   "arrayblock": {
+    "band": "instant",
+    "warm_s": 0.133,
+    "peak_mb": 219
+   },
+   "bs2": {
+    "band": "instant",
+    "warm_s": 0.0931,
+    "peak_mb": 415
+   },
+   "hmatrix": {
+    "band": "slow",
+    "warm_s": 10.6,
+    "peak_mb": 393
+   },
+   "opennec": {
+    "band": "instant",
+    "warm_s": 0.602,
+    "peak_mb": 149
+   },
+   "pulse": {
+    "band": "slow",
+    "warm_s": 14.9,
+    "peak_mb": 631
+   },
+   "pynec": {
+    "band": "instant",
+    "warm_s": 0.553,
+    "peak_mb": 148
+   },
+   "razor2p": {
+    "band": "instant",
+    "warm_s": 0.628,
+    "peak_mb": 190
+   },
+   "sg": {
+    "band": "seconds",
+    "warm_s": 1.15,
+    "peak_mb": 361
+   },
+   "sinusoidal": {
+    "band": "instant",
+    "warm_s": 0.423,
+    "peak_mb": 474
+   }
+  },
+  "arrays.bowtiearray": {
+   "arrayblock": {
+    "band": "instant",
+    "warm_s": 0.0191,
+    "peak_mb": 132
+   },
+   "bs2": {
+    "band": "instant",
+    "warm_s": 0.0949,
+    "peak_mb": 179
+   },
+   "hmatrix": {
+    "band": "instant",
+    "warm_s": 0.863,
+    "peak_mb": 140
+   },
+   "opennec": {
+    "band": "instant",
+    "warm_s": 0.0821,
+    "peak_mb": 114
+   },
+   "pulse": {
+    "band": "seconds",
+    "warm_s": 1.05,
+    "peak_mb": 371
+   },
+   "pynec": {
+    "band": "instant",
+    "warm_s": 0.0654,
+    "peak_mb": 113
+   },
+   "razor2p": {
+    "band": "instant",
+    "warm_s": 0.0526,
+    "peak_mb": 134
+   },
+   "sg": {
+    "band": "instant",
+    "warm_s": 0.151,
+    "peak_mb": 187
+   },
+   "sinusoidal": {
+    "band": "instant",
+    "warm_s": 0.04,
+    "peak_mb": 151
+   }
+  },
+  "arrays.bowtiearray1x2": {
+   "arrayblock": {
+    "band": "instant",
+    "warm_s": 0.00903,
+    "peak_mb": 122
+   },
+   "bs2": {
+    "band": "instant",
+    "warm_s": 0.0462,
+    "peak_mb": 159
+   },
+   "hmatrix": {
+    "band": "instant",
+    "warm_s": 0.173,
+    "peak_mb": 123
+   },
+   "opennec": {
+    "band": "instant",
+    "warm_s": 0.043,
+    "peak_mb": 109
+   },
+   "pulse": {
+    "band": "instant",
+    "warm_s": 0.253,
+    "peak_mb": 239
+   },
+   "pynec": {
+    "band": "instant",
+    "warm_s": 0.0364,
+    "peak_mb": 109
+   },
+   "razor2p": {
+    "band": "instant",
+    "warm_s": 0.014,
+    "peak_mb": 121
+   },
+   "sg": {
+    "band": "instant",
+    "warm_s": 0.0752,
+    "peak_mb": 159
+   },
+   "sinusoidal": {
+    "band": "instant",
+    "warm_s": 0.0156,
+    "peak_mb": 124
+   }
+  },
+  "arrays.bowtiearray2x4": {
+   "arrayblock": {
+    "band": "instant",
+    "warm_s": 0.0414,
+    "peak_mb": 155
+   },
+   "bs2": {
+    "band": "instant",
+    "warm_s": 0.358,
+    "peak_mb": 254
+   },
+   "hmatrix": {
+    "band": "seconds",
+    "warm_s": 2.35,
+    "peak_mb": 166
+   },
+   "opennec": {
+    "band": "instant",
+    "warm_s": 0.207,
+    "peak_mb": 123
+   },
+   "pulse": {
+    "band": "seconds",
+    "warm_s": 4.13,
+    "peak_mb": 422
+   },
+   "pynec": {
+    "band": "instant",
+    "warm_s": 0.171,
+    "peak_mb": 121
+   },
+   "razor2p": {
+    "band": "instant",
+    "warm_s": 0.182,
+    "peak_mb": 151
+   },
+   "sg": {
+    "band": "instant",
+    "warm_s": 0.399,
+    "peak_mb": 262
+   },
+   "sinusoidal": {
+    "band": "instant",
+    "warm_s": 0.135,
+    "peak_mb": 221
+   }
+  },
+  "arrays.delta_looparray": {
+   "arrayblock": {
+    "band": "instant",
+    "warm_s": 0.00995,
+    "peak_mb": 123
+   },
+   "bs2": {
+    "band": "instant",
+    "warm_s": 0.0381,
+    "peak_mb": 160
+   },
+   "hmatrix": {
+    "band": "instant",
+    "warm_s": 0.185,
+    "peak_mb": 125
+   },
+   "opennec": {
+    "band": "instant",
+    "warm_s": 0.0459,
+    "peak_mb": 109
+   },
+   "pulse": {
+    "band": "instant",
+    "warm_s": 0.283,
+    "peak_mb": 252
+   },
+   "pynec": {
+    "band": "instant",
+    "warm_s": 0.0383,
+    "peak_mb": 109
+   },
+   "razor2p": {
+    "band": "instant",
+    "warm_s": 0.0149,
+    "peak_mb": 121
+   },
+   "sg": {
+    "band": "instant",
+    "warm_s": 0.0592,
+    "peak_mb": 155
+   },
+   "sinusoidal": {
+    "band": "instant",
+    "warm_s": 0.0116,
+    "peak_mb": 119
+   }
+  },
+  "arrays.delta_looparray_1x4": {
+   "arrayblock": {
+    "band": "instant",
+    "warm_s": 0.0189,
+    "peak_mb": 133
+   },
+   "bs2": {
+    "band": "instant",
+    "warm_s": 0.0971,
+    "peak_mb": 182
+   },
+   "hmatrix": {
+    "band": "instant",
+    "warm_s": 0.583,
+    "peak_mb": 140
+   },
+   "opennec": {
+    "band": "instant",
+    "warm_s": 0.0774,
+    "peak_mb": 114
+   },
+   "pulse": {
+    "band": "seconds",
+    "warm_s": 1.08,
+    "peak_mb": 370
+   },
+   "pynec": {
+    "band": "instant",
+    "warm_s": 0.0663,
+    "peak_mb": 113
+   },
+   "razor2p": {
+    "band": "instant",
+    "warm_s": 0.0588,
+    "peak_mb": 134
+   },
+   "sg": {
+    "band": "instant",
+    "warm_s": 0.12,
+    "peak_mb": 179
+   },
+   "sinusoidal": {
+    "band": "instant",
+    "warm_s": 0.0406,
+    "peak_mb": 148
+   }
+  },
+  "arrays.delta_looparray_1x4_grouped": {
+   "arrayblock": {
+    "band": "instant",
+    "warm_s": 0.0195,
+    "peak_mb": 133
+   },
+   "bs2": {
+    "band": "instant",
+    "warm_s": 0.0973,
+    "peak_mb": 177
+   },
+   "hmatrix": {
+    "band": "instant",
+    "warm_s": 0.678,
+    "peak_mb": 142
+   },
+   "opennec": {
+    "band": "instant",
+    "warm_s": 0.0754,
+    "peak_mb": 114
+   },
+   "pulse": {
+    "band": "seconds",
+    "warm_s": 1.08,
+    "peak_mb": 371
+   },
+   "pynec": {
+    "band": "instant",
+    "warm_s": 0.0641,
+    "peak_mb": 113
+   },
+   "razor2p": {
+    "band": "instant",
+    "warm_s": 0.0523,
+    "peak_mb": 135
+   },
+   "sg": {
+    "band": "instant",
+    "warm_s": 0.121,
+    "peak_mb": 179
+   },
+   "sinusoidal": {
+    "band": "instant",
+    "warm_s": 0.0417,
+    "peak_mb": 147
+   }
+  },
+  "arrays.delta_looparray_2x2": {
+   "arrayblock": {
+    "band": "instant",
+    "warm_s": 0.02,
+    "peak_mb": 134
+   },
+   "bs2": {
+    "band": "instant",
+    "warm_s": 0.106,
+    "peak_mb": 184
+   },
+   "hmatrix": {
+    "band": "instant",
+    "warm_s": 0.77,
+    "peak_mb": 143
+   },
+   "opennec": {
+    "band": "instant",
+    "warm_s": 0.076,
+    "peak_mb": 114
+   },
+   "pulse": {
+    "band": "seconds",
+    "warm_s": 1.16,
+    "peak_mb": 372
+   },
+   "pynec": {
+    "band": "instant",
+    "warm_s": 0.0647,
+    "peak_mb": 113
+   },
+   "razor2p": {
+    "band": "instant",
+    "warm_s": 0.054,
+    "peak_mb": 135
+   },
+   "sg": {
+    "band": "instant",
+    "warm_s": 0.122,
+    "peak_mb": 181
+   },
+   "sinusoidal": {
+    "band": "instant",
+    "warm_s": 0.0444,
+    "peak_mb": 150
+   }
+  },
+  "arrays.delta_looparray_network": {
+   "arrayblock": {
+    "band": "instant",
+    "warm_s": 0.0105,
+    "peak_mb": 124
+   },
+   "bs2": {
+    "band": "instant",
+    "warm_s": 0.0038,
+    "peak_mb": 154
+   },
+   "hmatrix": {
+    "band": "instant",
+    "warm_s": 0.192,
+    "peak_mb": 130
+   },
+   "opennec": {
+    "band": "instant",
+    "warm_s": 0.0445,
+    "peak_mb": 112
+   },
+   "pulse": {
+    "band": "instant",
+    "warm_s": 0.276,
+    "peak_mb": 254
+   },
+   "pynec": {
+    "band": "instant",
+    "warm_s": 0.077,
+    "peak_mb": 112
+   },
+   "razor2p": {
+    "band": "instant",
+    "warm_s": 0.0153,
+    "peak_mb": 123
+   },
+   "sg": {
+    "band": "instant",
+    "warm_s": 0.0595,
+    "peak_mb": 157
+   },
+   "sinusoidal": {
+    "band": "instant",
+    "warm_s": 0.0122,
+    "peak_mb": 122
+   }
+  },
+  "arrays.folded_invveearray": {
+   "arrayblock": {
+    "band": "instant",
+    "warm_s": 0.0185,
+    "peak_mb": 131
+   },
+   "bs2": {
+    "band": "instant",
+    "warm_s": 0.105,
+    "peak_mb": 179
+   },
+   "hmatrix": {
+    "band": "instant",
+    "warm_s": 0.738,
+    "peak_mb": 138
+   },
+   "opennec": {
+    "band": "instant",
+    "warm_s": 0.0729,
+    "peak_mb": 113
+   },
+   "pulse": {
+    "band": "instant",
+    "warm_s": 0.984,
+    "peak_mb": 368
+   },
+   "pynec": {
+    "band": "instant",
+    "warm_s": 0.0647,
+    "peak_mb": 112
+   },
+   "razor2p": {
+    "band": "instant",
+    "warm_s": 0.0462,
+    "peak_mb": 134
+   },
+   "sg": {
+    "band": "instant",
+    "warm_s": 0.145,
+    "peak_mb": 180
+   },
+   "sinusoidal": {
+    "band": "instant",
+    "warm_s": 0.038,
+    "peak_mb": 145
+   }
+  },
+  "arrays.hentenna_array": {
+   "arrayblock": {
+    "band": "instant",
+    "warm_s": 0.0122,
+    "peak_mb": 127
+   },
+   "bs2": {
+    "band": "instant",
+    "warm_s": 0.0673,
+    "peak_mb": 169
+   },
+   "hmatrix": {
+    "band": "instant",
+    "warm_s": 0.366,
+    "peak_mb": 130
+   },
+   "opennec": {
+    "band": "instant",
+    "warm_s": 0.0533,
+    "peak_mb": 110
+   },
+   "pulse": {
+    "band": "instant",
+    "warm_s": 0.513,
+    "peak_mb": 295
+   },
+   "pynec": {
+    "band": "instant",
+    "warm_s": 0.0449,
+    "peak_mb": 110
+   },
+   "razor2p": {
+    "band": "instant",
+    "warm_s": 0.0242,
+    "peak_mb": 127
+   },
+   "sg": {
+    "band": "instant",
+    "warm_s": 0.0944,
+    "peak_mb": 161
+   },
+   "sinusoidal": {
+    "band": "instant",
+    "warm_s": 0.019,
+    "peak_mb": 129
+   }
+  },
+  "arrays.hourglass_array": {
+   "arrayblock": {
+    "band": "instant",
+    "warm_s": 0.0146,
+    "peak_mb": 132
+   },
+   "bs2": {
+    "band": "instant",
+    "warm_s": 0.0846,
+    "peak_mb": 164
+   },
+   "hmatrix": {
+    "band": "instant",
+    "warm_s": 0.543,
+    "peak_mb": 133
+   },
+   "opennec": {
+    "band": "instant",
+    "warm_s": 0.0616,
+    "peak_mb": 111
+   },
+   "pulse": {
+    "band": "instant",
+    "warm_s": 0.706,
+    "peak_mb": 363
+   },
+   "pynec": {
+    "band": "instant",
+    "warm_s": 0.052,
+    "peak_mb": 112
+   },
+   "razor2p": {
+    "band": "instant",
+    "warm_s": 0.0364,
+    "peak_mb": 132
+   },
+   "sg": {
+    "band": "instant",
+    "warm_s": 0.112,
+    "peak_mb": 169
+   },
+   "sinusoidal": {
+    "band": "instant",
+    "warm_s": 0.025,
+    "peak_mb": 136
+   }
+  },
+  "arrays.invveearray": {
+   "arrayblock": {
+    "band": "instant",
+    "warm_s": 0.0109,
+    "peak_mb": 122
+   },
+   "bs2": {
+    "band": "instant",
+    "warm_s": 0.0471,
+    "peak_mb": 171
+   },
+   "hmatrix": {
+    "band": "instant",
+    "warm_s": 0.192,
+    "peak_mb": 124
+   },
+   "opennec": {
+    "band": "instant",
+    "warm_s": 0.0439,
+    "peak_mb": 111
+   },
+   "pulse": {
+    "band": "instant",
+    "warm_s": 0.258,
+    "peak_mb": 241
+   },
+   "pynec": {
+    "band": "instant",
+    "warm_s": 0.038,
+    "peak_mb": 110
+   },
+   "razor2p": {
+    "band": "instant",
+    "warm_s": 0.0143,
+    "peak_mb": 121
+   },
+   "sg": {
+    "band": "instant",
+    "warm_s": 0.0544,
+    "peak_mb": 155
+   },
+   "sinusoidal": {
+    "band": "instant",
+    "warm_s": 0.0113,
+    "peak_mb": 120
+   }
+  },
+  "arrays.lumped_coupled_pair": {
+   "arrayblock": {
+    "band": "instant",
+    "warm_s": 0.0055,
+    "peak_mb": 118
+   },
+   "bs2": {
+    "band": "instant",
+    "warm_s": 0.00154,
+    "peak_mb": 130
+   },
+   "hmatrix": {
+    "band": "instant",
+    "warm_s": 0.0637,
+    "peak_mb": 122
+   },
+   "opennec": {
+    "band": "instant",
+    "warm_s": 0.0354,
+    "peak_mb": 109
+   },
+   "pulse": {
+    "band": "instant",
+    "warm_s": 0.0636,
+    "peak_mb": 140
+   },
+   "pynec": {
+    "band": "instant",
+    "warm_s": 0.0593,
+    "peak_mb": 110
+   },
+   "razor2p": {
+    "band": "instant",
+    "warm_s": 0.0053,
+    "peak_mb": 115
+   },
+   "sg": {
+    "band": "instant",
+    "warm_s": 0.0162,
+    "peak_mb": 129
+   },
+   "sinusoidal": {
+    "band": "instant",
+    "warm_s": 0.00399,
+    "peak_mb": 115
+   }
+  },
+  "arrays.moxonarray": {
+   "arrayblock": {
+    "band": "instant",
+    "warm_s": 0.0238,
+    "peak_mb": 129
+   },
+   "bs2": {
+    "band": "instant",
+    "warm_s": 0.0915,
+    "peak_mb": 185
+   },
+   "hmatrix": {
+    "band": "instant",
+    "warm_s": 0.597,
+    "peak_mb": 137
+   },
+   "opennec": {
+    "band": "instant",
+    "warm_s": 0.0667,
+    "peak_mb": 113
+   },
+   "pulse": {
+    "band": "instant",
+    "warm_s": 0.859,
+    "peak_mb": 366
+   },
+   "pynec": {
+    "band": "instant",
+    "warm_s": 0.0577,
+    "peak_mb": 112
+   },
+   "razor2p": {
+    "band": "instant",
+    "warm_s": 0.0409,
+    "peak_mb": 134
+   },
+   "sg": {
+    "band": "instant",
+    "warm_s": 0.113,
+    "peak_mb": 171
+   },
+   "sinusoidal": {
+    "band": "instant",
+    "warm_s": 0.0319,
+    "peak_mb": 140
+   }
+  },
+  "arrays.yagiarray": {
+   "arrayblock": {
+    "band": "instant",
+    "warm_s": 0.0618,
+    "peak_mb": 148
+   },
+   "bs2": {
+    "band": "instant",
+    "warm_s": 0.304,
+    "peak_mb": 238
+   },
+   "hmatrix": {
+    "band": "seconds",
+    "warm_s": 2.85,
+    "peak_mb": 162
+   },
+   "opennec": {
+    "band": "instant",
+    "warm_s": 0.163,
+    "peak_mb": 120
+   },
+   "pulse": {
+    "band": "seconds",
+    "warm_s": 3.45,
+    "peak_mb": 406
+   },
+   "pynec": {
+    "band": "instant",
+    "warm_s": 0.153,
+    "peak_mb": 120
+   },
+   "razor2p": {
+    "band": "instant",
+    "warm_s": 0.155,
+    "peak_mb": 147
+   },
+   "sg": {
+    "band": "instant",
+    "warm_s": 0.275,
+    "peak_mb": 192
+   },
+   "sinusoidal": {
+    "band": "instant",
+    "warm_s": 0.109,
+    "peak_mb": 202
+   }
+  },
+  "beams.hb9cv": {
+   "arrayblock": {
+    "band": "instant",
+    "warm_s": 0.0702,
+    "peak_mb": 121
+   },
+   "bs2": {
+    "band": "instant",
+    "warm_s": 0.00166,
+    "peak_mb": 131
+   },
+   "hmatrix": {
+    "band": "instant",
+    "warm_s": 0.0678,
+    "peak_mb": 120
+   },
+   "opennec": {
+    "band": "instant",
+    "warm_s": 0.0354,
+    "peak_mb": 110
+   },
+   "pulse": {
+    "band": "instant",
+    "warm_s": 0.0667,
+    "peak_mb": 142
+   },
+   "pynec": {
+    "band": "instant",
+    "warm_s": 0.0594,
+    "peak_mb": 110
+   },
+   "razor2p": {
+    "band": "instant",
+    "warm_s": 0.00574,
+    "peak_mb": 116
+   },
+   "sg": {
+    "band": "instant",
+    "warm_s": 0.0166,
+    "peak_mb": 130
+   },
+   "sinusoidal": {
+    "band": "instant",
+    "warm_s": 0.00426,
+    "peak_mb": 120
+   }
+  },
+  "beams.hexbeam": {
+   "arrayblock": {
+    "band": "instant",
+    "warm_s": 0.068,
+    "peak_mb": 119
+   },
+   "bs2": {
+    "band": "instant",
+    "warm_s": 0.0232,
+    "peak_mb": 138
+   },
+   "hmatrix": {
+    "band": "instant",
+    "warm_s": 0.0678,
+    "peak_mb": 118
+   },
+   "opennec": {
+    "band": "instant",
+    "warm_s": 0.0357,
+    "peak_mb": 107
+   },
+   "pulse": {
+    "band": "instant",
+    "warm_s": 0.0742,
+    "peak_mb": 144
+   },
+   "pynec": {
+    "band": "instant",
+    "warm_s": 0.0307,
+    "peak_mb": 109
+   },
+   "razor2p": {
+    "band": "instant",
+    "warm_s": 0.00565,
+    "peak_mb": 114
+   },
+   "sg": {
+    "band": "instant",
+    "warm_s": 0.0355,
+    "peak_mb": 131
+   },
+   "sinusoidal": {
+    "band": "instant",
+    "warm_s": 0.00393,
+    "peak_mb": 114
+   }
+  },
+  "beams.moxon": {
+   "arrayblock": {
+    "band": "instant",
+    "warm_s": 0.078,
+    "peak_mb": 118
+   },
+   "bs2": {
+    "band": "instant",
+    "warm_s": 0.0187,
+    "peak_mb": 130
+   },
+   "hmatrix": {
+    "band": "instant",
+    "warm_s": 0.0773,
+    "peak_mb": 119
+   },
+   "opennec": {
+    "band": "instant",
+    "warm_s": 0.0352,
+    "peak_mb": 107
+   },
+   "pulse": {
+    "band": "instant",
+    "warm_s": 0.0644,
+    "peak_mb": 140
+   },
+   "pynec": {
+    "band": "instant",
+    "warm_s": 0.0302,
+    "peak_mb": 108
+   },
+   "razor2p": {
+    "band": "instant",
+    "warm_s": 0.00527,
+    "peak_mb": 114
+   },
+   "sg": {
+    "band": "instant",
+    "warm_s": 0.0248,
+    "peak_mb": 128
+   },
+   "sinusoidal": {
+    "band": "instant",
+    "warm_s": 0.00388,
+    "peak_mb": 114
+   }
+  },
+  "beams.moxon_turnstile": {
+   "arrayblock": {
+    "band": "instant",
+    "warm_s": 0.286,
+    "peak_mb": 129
+   },
+   "bs2": {
+    "band": "instant",
+    "warm_s": 0.00293,
+    "peak_mb": 156
+   },
+   "hmatrix": {
+    "band": "instant",
+    "warm_s": 0.283,
+    "peak_mb": 130
+   },
+   "opennec": {
+    "band": "instant",
+    "warm_s": 0.043,
+    "peak_mb": 111
+   },
+   "pulse": {
+    "band": "instant",
+    "warm_s": 0.237,
+    "peak_mb": 236
+   },
+   "pynec": {
+    "band": "instant",
+    "warm_s": 0.0726,
+    "peak_mb": 111
+   },
+   "razor2p": {
+    "band": "instant",
+    "warm_s": 0.0142,
+    "peak_mb": 122
+   },
+   "sg": {
+    "band": "instant",
+    "warm_s": 0.0615,
+    "peak_mb": 157
+   },
+   "sinusoidal": {
+    "band": "instant",
+    "warm_s": 0.0111,
+    "peak_mb": 124
+   }
+  },
+  "beams.owa_yagi": {
+   "arrayblock": {
+    "band": "instant",
+    "warm_s": 0.207,
+    "peak_mb": 126
+   },
+   "bs2": {
+    "band": "instant",
+    "warm_s": 0.0334,
+    "peak_mb": 162
+   },
+   "hmatrix": {
+    "band": "instant",
+    "warm_s": 0.198,
+    "peak_mb": 126
+   },
+   "opennec": {
+    "band": "instant",
+    "warm_s": 0.0417,
+    "peak_mb": 108
+   },
+   "pulse": {
+    "band": "instant",
+    "warm_s": 0.215,
+    "peak_mb": 219
+   },
+   "pynec": {
+    "band": "instant",
+    "warm_s": 0.0353,
+    "peak_mb": 109
+   },
+   "razor2p": {
+    "band": "instant",
+    "warm_s": 0.0125,
+    "peak_mb": 119
+   },
+   "sg": {
+    "band": "instant",
+    "warm_s": 0.0399,
+    "peak_mb": 152
+   },
+   "sinusoidal": {
+    "band": "instant",
+    "warm_s": 0.00991,
+    "peak_mb": 118
+   }
+  },
+  "beams.owa_yagi_6el": {
+   "arrayblock": {
+    "band": "instant",
+    "warm_s": 0.0207,
+    "peak_mb": 127
+   },
+   "bs2": {
+    "band": "instant",
+    "warm_s": 0.0606,
+    "peak_mb": 169
+   },
+   "hmatrix": {
+    "band": "instant",
+    "warm_s": 0.328,
+    "peak_mb": 133
+   },
+   "opennec": {
+    "band": "instant",
+    "warm_s": 0.0511,
+    "peak_mb": 109
+   },
+   "pulse": {
+    "band": "instant",
+    "warm_s": 0.427,
+    "peak_mb": 295
+   },
+   "pynec": {
+    "band": "instant",
+    "warm_s": 0.0442,
+    "peak_mb": 110
+   },
+   "razor2p": {
+    "band": "instant",
+    "warm_s": 0.0225,
+    "peak_mb": 125
+   },
+   "sg": {
+    "band": "instant",
+    "warm_s": 0.0658,
+    "peak_mb": 159
+   },
+   "sinusoidal": {
+    "band": "instant",
+    "warm_s": 0.0288,
+    "peak_mb": 131
+   }
+  },
+  "beams.phased_driver_yagi": {
+   "arrayblock": {
+    "band": "instant",
+    "warm_s": 0.0936,
+    "peak_mb": 124
+   },
+   "bs2": {
+    "band": "instant",
+    "warm_s": 0.00236,
+    "peak_mb": 147
+   },
+   "hmatrix": {
+    "band": "instant",
+    "warm_s": 0.0924,
+    "peak_mb": 124
+   },
+   "opennec": {
+    "band": "instant",
+    "warm_s": 0.0375,
+    "peak_mb": 110
+   },
+   "pulse": {
+    "band": "instant",
+    "warm_s": 0.12,
+    "peak_mb": 173
+   },
+   "pynec": {
+    "band": "instant",
+    "warm_s": 0.0648,
+    "peak_mb": 110
+   },
+   "razor2p": {
+    "band": "instant",
+    "warm_s": 0.00866,
+    "peak_mb": 118
+   },
+   "sg": {
+    "band": "instant",
+    "warm_s": 0.0287,
+    "peak_mb": 147
+   },
+   "sinusoidal": {
+    "band": "instant",
+    "warm_s": 0.00719,
+    "peak_mb": 121
+   }
+  },
+  "beams.yagi": {
+   "arrayblock": {
+    "band": "instant",
+    "warm_s": 0.00998,
+    "peak_mb": 121
+   },
+   "bs2": {
+    "band": "instant",
+    "warm_s": 0.0375,
+    "peak_mb": 161
+   },
+   "hmatrix": {
+    "band": "instant",
+    "warm_s": 0.198,
+    "peak_mb": 123
+   },
+   "opennec": {
+    "band": "instant",
+    "warm_s": 0.0416,
+    "peak_mb": 108
+   },
+   "pulse": {
+    "band": "instant",
+    "warm_s": 0.212,
+    "peak_mb": 218
+   },
+   "pynec": {
+    "band": "instant",
+    "warm_s": 0.0351,
+    "peak_mb": 109
+   },
+   "razor2p": {
+    "band": "instant",
+    "warm_s": 0.0121,
+    "peak_mb": 119
+   },
+   "sg": {
+    "band": "instant",
+    "warm_s": 0.0388,
+    "peak_mb": 152
+   },
+   "sinusoidal": {
+    "band": "instant",
+    "warm_s": 0.00987,
+    "peak_mb": 118
+   }
+  },
+  "beams.yagi_endport": {
+   "arrayblock": {
+    "band": "instant",
+    "warm_s": 0.0131,
+    "peak_mb": 149
+   },
+   "bs2": {
+    "band": "instant",
+    "warm_s": 0.00263,
+    "peak_mb": 154
+   },
+   "hmatrix": {
+    "band": "instant",
+    "warm_s": 0.219,
+    "peak_mb": 166
+   }
+  },
+  "broadband.discone": {
+   "arrayblock": {
+    "band": "instant",
+    "warm_s": 0.899,
+    "peak_mb": 145
+   },
+   "bs2": {
+    "band": "instant",
+    "warm_s": 0.125,
+    "peak_mb": 174
+   },
+   "hmatrix": {
+    "band": "instant",
+    "warm_s": 0.893,
+    "peak_mb": 145
+   },
+   "opennec": {
+    "band": "instant",
+    "warm_s": 0.0724,
+    "peak_mb": 112
+   },
+   "pulse": {
+    "band": "seconds",
+    "warm_s": 1.01,
+    "peak_mb": 370
+   },
+   "pynec": {
+    "band": "instant",
+    "warm_s": 0.0638,
+    "peak_mb": 113
+   },
+   "razor2p": {
+    "band": "instant",
+    "warm_s": 0.0542,
+    "peak_mb": 134
+   },
+   "sg": {
+    "band": "instant",
+    "warm_s": 0.482,
+    "peak_mb": 310
+   },
+   "sinusoidal": {
+    "band": "instant",
+    "warm_s": 0.0413,
+    "peak_mb": 147
+   }
+  },
+  "broadband.g5rv": {
+   "arrayblock": {
+    "band": "instant",
+    "warm_s": 0.0804,
+    "peak_mb": 126
+   },
+   "bs2": {
+    "band": "instant",
+    "warm_s": 0.00229,
+    "peak_mb": 151
+   },
+   "hmatrix": {
+    "band": "instant",
+    "warm_s": 0.0795,
+    "peak_mb": 126
+   },
+   "opennec": {
+    "band": "instant",
+    "warm_s": 0.0391,
+    "peak_mb": 109
+   },
+   "pulse": {
+    "band": "instant",
+    "warm_s": 0.145,
+    "peak_mb": 182
+   },
+   "pynec": {
+    "band": "instant",
+    "warm_s": 0.0338,
+    "peak_mb": 110
+   },
+   "razor2p": {
+    "band": "instant",
+    "warm_s": 0.00887,
+    "peak_mb": 118
+   },
+   "sg": {
+    "band": "instant",
+    "warm_s": 0.0301,
+    "peak_mb": 151
+   },
+   "sinusoidal": {
+    "band": "instant",
+    "warm_s": 0.00763,
+    "peak_mb": 121
+   }
+  },
+  "broadband.lpda": {
+   "arrayblock": {
+    "band": "seconds",
+    "warm_s": 1.77,
+    "peak_mb": 179
+   },
+   "bs2": {
+    "band": "instant",
+    "warm_s": 0.0166,
+    "peak_mb": 188
+   },
+   "hmatrix": {
+    "band": "seconds",
+    "warm_s": 1.77,
+    "peak_mb": 178
+   },
+   "opennec": {
+    "band": "instant",
+    "warm_s": 0.142,
+    "peak_mb": 123
+   },
+   "pulse": {
+    "band": "seconds",
+    "warm_s": 2.99,
+    "peak_mb": 410
+   },
+   "pynec": {
+    "band": "seconds",
+    "warm_s": 1.22,
+    "peak_mb": 120
+   },
+   "razor2p": {
+    "band": "instant",
+    "warm_s": 0.137,
+    "peak_mb": 150
+   },
+   "sg": {
+    "band": "instant",
+    "warm_s": 0.226,
+    "peak_mb": 217
+   },
+   "sinusoidal": {
+    "band": "instant",
+    "warm_s": 0.103,
+    "peak_mb": 203
+   }
+  },
+  "broadband.t2fd": {
+   "arrayblock": {
+    "band": "instant",
+    "warm_s": 0.0828,
+    "peak_mb": 123
+   },
+   "bs2": {
+    "band": "instant",
+    "warm_s": 0.00296,
+    "peak_mb": 140
+   },
+   "hmatrix": {
+    "band": "instant",
+    "warm_s": 0.0801,
+    "peak_mb": 122
+   },
+   "opennec": {
+    "band": "instant",
+    "warm_s": 0.0368,
+    "peak_mb": 108
+   },
+   "pulse": {
+    "band": "instant",
+    "warm_s": 0.102,
+    "peak_mb": 160
+   },
+   "pynec": {
+    "band": "instant",
+    "warm_s": 0.0323,
+    "peak_mb": 109
+   },
+   "razor2p": {
+    "band": "instant",
+    "warm_s": 0.00807,
+    "peak_mb": 117
+   },
+   "sg": {
+    "band": "instant",
+    "warm_s": 0.0309,
+    "peak_mb": 140
+   },
+   "sinusoidal": {
+    "band": "instant",
+    "warm_s": 0.00623,
+    "peak_mb": 122
+   }
+  },
+  "dipoles.dipole_turnstile": {
+   "arrayblock": {
+    "band": "instant",
+    "warm_s": 0.0631,
+    "peak_mb": 141
+   },
+   "bs2": {
+    "band": "instant",
+    "warm_s": 0.0146,
+    "peak_mb": 131
+   },
+   "hmatrix": {
+    "band": "instant",
+    "warm_s": 0.0612,
+    "peak_mb": 141
+   },
+   "opennec": {
+    "band": "instant",
+    "warm_s": 0.0352,
+    "peak_mb": 107
+   },
+   "pulse": {
+    "band": "instant",
+    "warm_s": 0.0631,
+    "peak_mb": 139
+   },
+   "pynec": {
+    "band": "instant",
+    "warm_s": 0.0301,
+    "peak_mb": 108
+   },
+   "razor2p": {
+    "band": "instant",
+    "warm_s": 0.00505,
+    "peak_mb": 114
+   },
+   "sg": {
+    "band": "instant",
+    "warm_s": 0.0179,
+    "peak_mb": 128
+   },
+   "sinusoidal": {
+    "band": "instant",
+    "warm_s": 0.00383,
+    "peak_mb": 114
+   }
+  },
+  "dipoles.folded_invvee": {
+   "arrayblock": {
+    "band": "instant",
+    "warm_s": 0.0716,
+    "peak_mb": 118
+   },
+   "bs2": {
+    "band": "instant",
+    "warm_s": 0.0218,
+    "peak_mb": 134
+   },
+   "hmatrix": {
+    "band": "instant",
+    "warm_s": 0.0715,
+    "peak_mb": 119
+   },
+   "opennec": {
+    "band": "instant",
+    "warm_s": 0.0352,
+    "peak_mb": 107
+   },
+   "pulse": {
+    "band": "instant",
+    "warm_s": 0.0665,
+    "peak_mb": 141
+   },
+   "pynec": {
+    "band": "instant",
+    "warm_s": 0.03,
+    "peak_mb": 108
+   },
+   "razor2p": {
+    "band": "instant",
+    "warm_s": 0.00554,
+    "peak_mb": 114
+   },
+   "sg": {
+    "band": "instant",
+    "warm_s": 0.033,
+    "peak_mb": 129
+   },
+   "sinusoidal": {
+    "band": "instant",
+    "warm_s": 0.00388,
+    "peak_mb": 114
+   }
+  },
+  "dipoles.folded_invvee_balun": {
+   "arrayblock": {
+    "band": "instant",
+    "warm_s": 0.0708,
+    "peak_mb": 121
+   },
+   "bs2": {
+    "band": "instant",
+    "warm_s": 0.00205,
+    "peak_mb": 131
+   },
+   "hmatrix": {
+    "band": "instant",
+    "warm_s": 0.0705,
+    "peak_mb": 122
+   },
+   "opennec": {
+    "band": "instant",
+    "warm_s": 0.0351,
+    "peak_mb": 111
+   },
+   "pulse": {
+    "band": "instant",
+    "warm_s": 0.0671,
+    "peak_mb": 142
+   },
+   "pynec": {
+    "band": "instant",
+    "warm_s": 0.0306,
+    "peak_mb": 111
+   },
+   "razor2p": {
+    "band": "instant",
+    "warm_s": 0.00574,
+    "peak_mb": 115
+   },
+   "sg": {
+    "band": "instant",
+    "warm_s": 0.033,
+    "peak_mb": 130
+   },
+   "sinusoidal": {
+    "band": "instant",
+    "warm_s": 0.00412,
+    "peak_mb": 115
+   }
+  },
+  "dipoles.invvee": {
+   "arrayblock": {
+    "band": "instant",
+    "warm_s": 0.0225,
+    "peak_mb": 115
+   },
+   "bs2": {
+    "band": "instant",
+    "warm_s": 0.00734,
+    "peak_mb": 117
+   },
+   "hmatrix": {
+    "band": "instant",
+    "warm_s": 0.0221,
+    "peak_mb": 115
+   },
+   "opennec": {
+    "band": "instant",
+    "warm_s": 0.034,
+    "peak_mb": 111
+   },
+   "pulse": {
+    "band": "instant",
+    "warm_s": 0.0183,
+    "peak_mb": 118
+   },
+   "pynec": {
+    "band": "instant",
+    "warm_s": 0.029,
+    "peak_mb": 111
+   },
+   "razor2p": {
+    "band": "instant",
+    "warm_s": 0.00336,
+    "peak_mb": 112
+   },
+   "sg": {
+    "band": "instant",
+    "warm_s": 0.011,
+    "peak_mb": 116
+   },
+   "sinusoidal": {
+    "band": "instant",
+    "warm_s": 0.00244,
+    "peak_mb": 112
+   }
+  },
+  "dipoles.invvee_apex": {
+   "arrayblock": {
+    "band": "instant",
+    "warm_s": 0.0218,
+    "peak_mb": 117
+   },
+   "bs2": {
+    "band": "instant",
+    "warm_s": 0.00139,
+    "peak_mb": 118
+   },
+   "hmatrix": {
+    "band": "instant",
+    "warm_s": 0.0216,
+    "peak_mb": 117
+   },
+   "razor2p": {
+    "band": "instant",
+    "warm_s": 0.00355,
+    "peak_mb": 113
+   },
+   "sg": {
+    "band": "instant",
+    "warm_s": 0.00931,
+    "peak_mb": 117
+   }
+  },
+  "dipoles.invvee_catenary": {
+   "arrayblock": {
+    "band": "instant",
+    "warm_s": 0.0271,
+    "peak_mb": 115
+   },
+   "bs2": {
+    "band": "instant",
+    "warm_s": 0.0251,
+    "peak_mb": 115
+   },
+   "hmatrix": {
+    "band": "instant",
+    "warm_s": 0.0264,
+    "peak_mb": 115
+   },
+   "opennec": {
+    "band": "instant",
+    "warm_s": 0.0328,
+    "peak_mb": 111
+   },
+   "pulse": {
+    "band": "instant",
+    "warm_s": 0.0108,
+    "peak_mb": 114
+   },
+   "pynec": {
+    "band": "instant",
+    "warm_s": 0.0289,
+    "peak_mb": 111
+   },
+   "razor2p": {
+    "band": "instant",
+    "warm_s": 0.00373,
+    "peak_mb": 111
+   },
+   "sg": {
+    "band": "instant",
+    "warm_s": 0.0516,
+    "peak_mb": 117
+   },
+   "sinusoidal": {
+    "band": "instant",
+    "warm_s": 0.00283,
+    "peak_mb": 111
+   }
+  },
+  "dipoles.invvee_coax_station": {
+   "arrayblock": {
+    "band": "instant",
+    "warm_s": 0.022,
+    "peak_mb": 117
+   },
+   "bs2": {
+    "band": "instant",
+    "warm_s": 0.00125,
+    "peak_mb": 118
+   },
+   "hmatrix": {
+    "band": "instant",
+    "warm_s": 0.0243,
+    "peak_mb": 117
+   },
+   "opennec": {
+    "band": "instant",
+    "warm_s": 0.0332,
+    "peak_mb": 111
+   },
+   "pulse": {
+    "band": "instant",
+    "warm_s": 0.0189,
+    "peak_mb": 119
+   },
+   "pynec": {
+    "band": "instant",
+    "warm_s": 0.0288,
+    "peak_mb": 111
+   },
+   "razor2p": {
+    "band": "instant",
+    "warm_s": 0.00356,
+    "peak_mb": 113
+   },
+   "sg": {
+    "band": "instant",
+    "warm_s": 0.0114,
+    "peak_mb": 117
+   },
+   "sinusoidal": {
+    "band": "instant",
+    "warm_s": 0.00265,
+    "peak_mb": 113
+   }
+  },
+  "dipoles.invvee_endport": {
+   "arrayblock": {
+    "band": "instant",
+    "warm_s": 0.0219,
+    "peak_mb": 117
+   },
+   "bs2": {
+    "band": "instant",
+    "warm_s": 0.00124,
+    "peak_mb": 118
+   },
+   "hmatrix": {
+    "band": "instant",
+    "warm_s": 0.021,
+    "peak_mb": 117
+   }
+  },
+  "dipoles.koch_dipole": {
+   "arrayblock": {
+    "band": "instant",
+    "warm_s": 0.0565,
+    "peak_mb": 117
+   },
+   "bs2": {
+    "band": "instant",
+    "warm_s": 0.0321,
+    "peak_mb": 124
+   },
+   "hmatrix": {
+    "band": "instant",
+    "warm_s": 0.0569,
+    "peak_mb": 117
+   },
+   "opennec": {
+    "band": "instant",
+    "warm_s": 0.0343,
+    "peak_mb": 111
+   },
+   "pulse": {
+    "band": "instant",
+    "warm_s": 0.0426,
+    "peak_mb": 128
+   },
+   "pynec": {
+    "band": "instant",
+    "warm_s": 0.0298,
+    "peak_mb": 111
+   },
+   "razor2p": {
+    "band": "instant",
+    "warm_s": 0.00446,
+    "peak_mb": 113
+   },
+   "sg": {
+    "band": "instant",
+    "warm_s": 0.0667,
+    "peak_mb": 131
+   },
+   "sinusoidal": {
+    "band": "instant",
+    "warm_s": 0.00348,
+    "peak_mb": 118
+   }
+  },
+  "dipoles.ocf_dipole": {
+   "arrayblock": {
+    "band": "instant",
+    "warm_s": 0.0233,
+    "peak_mb": 118
+   },
+   "bs2": {
+    "band": "instant",
+    "warm_s": 0.00115,
+    "peak_mb": 116
+   },
+   "hmatrix": {
+    "band": "instant",
+    "warm_s": 0.0226,
+    "peak_mb": 118
+   },
+   "opennec": {
+    "band": "instant",
+    "warm_s": 0.0331,
+    "peak_mb": 111
+   },
+   "pulse": {
+    "band": "instant",
+    "warm_s": 0.0186,
+    "peak_mb": 117
+   },
+   "pynec": {
+    "band": "instant",
+    "warm_s": 0.0288,
+    "peak_mb": 111
+   },
+   "razor2p": {
+    "band": "instant",
+    "warm_s": 0.00351,
+    "peak_mb": 112
+   },
+   "sg": {
+    "band": "instant",
+    "warm_s": 0.00735,
+    "peak_mb": 116
+   },
+   "sinusoidal": {
+    "band": "instant",
+    "warm_s": 0.00251,
+    "peak_mb": 112
+   }
+  },
+  "dipoles.pota_invvee": {
+   "arrayblock": {
+    "band": "instant",
+    "warm_s": 0.0237,
+    "peak_mb": 116
+   },
+   "bs2": {
+    "band": "instant",
+    "warm_s": 0.00851,
+    "peak_mb": 118
+   },
+   "hmatrix": {
+    "band": "instant",
+    "warm_s": 0.0239,
+    "peak_mb": 116
+   },
+   "opennec": {
+    "band": "instant",
+    "warm_s": 0.0324,
+    "peak_mb": 111
+   },
+   "pulse": {
+    "band": "instant",
+    "warm_s": 0.018,
+    "peak_mb": 118
+   },
+   "pynec": {
+    "band": "instant",
+    "warm_s": 0.0281,
+    "peak_mb": 111
+   },
+   "razor2p": {
+    "band": "instant",
+    "warm_s": 0.0037,
+    "peak_mb": 112
+   },
+   "sg": {
+    "band": "instant",
+    "warm_s": 0.0122,
+    "peak_mb": 117
+   },
+   "sinusoidal": {
+    "band": "instant",
+    "warm_s": 0.00332,
+    "peak_mb": 117
+   }
+  },
+  "dipoles.short_dipole_loaded": {
+   "arrayblock": {
+    "band": "instant",
+    "warm_s": 0.0104,
+    "peak_mb": 114
+   },
+   "bs2": {
+    "band": "instant",
+    "warm_s": 0.00114,
+    "peak_mb": 113
+   },
+   "hmatrix": {
+    "band": "instant",
+    "warm_s": 0.00989,
+    "peak_mb": 114
+   },
+   "opennec": {
+    "band": "instant",
+    "warm_s": 0.0323,
+    "peak_mb": 111
+   },
+   "pulse": {
+    "band": "instant",
+    "warm_s": 0.00544,
+    "peak_mb": 112
+   },
+   "pynec": {
+    "band": "instant",
+    "warm_s": 0.0287,
+    "peak_mb": 111
+   },
+   "razor2p": {
+    "band": "instant",
+    "warm_s": 0.00284,
+    "peak_mb": 111
+   },
+   "sg": {
+    "band": "instant",
+    "warm_s": 0.00517,
+    "peak_mb": 113
+   },
+   "sinusoidal": {
+    "band": "instant",
+    "warm_s": 0.00242,
+    "peak_mb": 116
+   }
+  },
+  "dipoles.two_wire_doublet": {
+   "arrayblock": {
+    "band": "instant",
+    "warm_s": 0.0248,
+    "peak_mb": 118
+   },
+   "bs2": {
+    "band": "instant",
+    "warm_s": 0.00142,
+    "peak_mb": 117
+   },
+   "hmatrix": {
+    "band": "instant",
+    "warm_s": 0.0233,
+    "peak_mb": 117
+   },
+   "razor2p": {
+    "band": "instant",
+    "warm_s": 0.00361,
+    "peak_mb": 113
+   },
+   "sg": {
+    "band": "instant",
+    "warm_s": 0.008,
+    "peak_mb": 122
+   }
+  },
+  "loops.bisquare": {
+   "arrayblock": {
+    "band": "instant",
+    "warm_s": 0.237,
+    "peak_mb": 128
+   },
+   "bs2": {
+    "band": "instant",
+    "warm_s": 0.0513,
+    "peak_mb": 156
+   },
+   "hmatrix": {
+    "band": "instant",
+    "warm_s": 0.237,
+    "peak_mb": 128
+   },
+   "opennec": {
+    "band": "instant",
+    "warm_s": 0.0445,
+    "peak_mb": 111
+   },
+   "pulse": {
+    "band": "instant",
+    "warm_s": 0.292,
+    "peak_mb": 258
+   },
+   "pynec": {
+    "band": "instant",
+    "warm_s": 0.038,
+    "peak_mb": 111
+   },
+   "razor2p": {
+    "band": "instant",
+    "warm_s": 0.0154,
+    "peak_mb": 121
+   },
+   "sg": {
+    "band": "instant",
+    "warm_s": 0.0521,
+    "peak_mb": 155
+   },
+   "sinusoidal": {
+    "band": "instant",
+    "warm_s": 0.0119,
+    "peak_mb": 120
+   }
+  },
+  "loops.delta_loop": {
+   "arrayblock": {
+    "band": "instant",
+    "warm_s": 0.0729,
+    "peak_mb": 119
+   },
+   "bs2": {
+    "band": "instant",
+    "warm_s": 0.0195,
+    "peak_mb": 136
+   },
+   "hmatrix": {
+    "band": "instant",
+    "warm_s": 0.0727,
+    "peak_mb": 119
+   },
+   "opennec": {
+    "band": "instant",
+    "warm_s": 0.0357,
+    "peak_mb": 111
+   },
+   "pulse": {
+    "band": "instant",
+    "warm_s": 0.0753,
+    "peak_mb": 146
+   },
+   "pynec": {
+    "band": "instant",
+    "warm_s": 0.0306,
+    "peak_mb": 111
+   },
+   "razor2p": {
+    "band": "instant",
+    "warm_s": 0.00566,
+    "peak_mb": 115
+   },
+   "sg": {
+    "band": "instant",
+    "warm_s": 0.0267,
+    "peak_mb": 132
+   },
+   "sinusoidal": {
+    "band": "instant",
+    "warm_s": 0.00405,
+    "peak_mb": 115
+   }
+  },
+  "loops.delta_loop_flyby": {
+   "arrayblock": {
+    "band": "instant",
+    "warm_s": 0.0725,
+    "peak_mb": 119
+   },
+   "bs2": {
+    "band": "instant",
+    "warm_s": 0.0191,
+    "peak_mb": 137
+   },
+   "hmatrix": {
+    "band": "instant",
+    "warm_s": 0.0717,
+    "peak_mb": 120
+   },
+   "opennec": {
+    "band": "instant",
+    "warm_s": 0.0357,
+    "peak_mb": 111
+   },
+   "pulse": {
+    "band": "instant",
+    "warm_s": 0.0759,
+    "peak_mb": 146
+   },
+   "pynec": {
+    "band": "instant",
+    "warm_s": 0.0311,
+    "peak_mb": 111
+   },
+   "razor2p": {
+    "band": "instant",
+    "warm_s": 0.00571,
+    "peak_mb": 114
+   },
+   "sg": {
+    "band": "instant",
+    "warm_s": 0.0266,
+    "peak_mb": 132
+   },
+   "sinusoidal": {
+    "band": "instant",
+    "warm_s": 0.00395,
+    "peak_mb": 114
+   }
+  },
+  "loops.delta_loop_reflected": {
+   "arrayblock": {
+    "band": "instant",
+    "warm_s": 0.0727,
+    "peak_mb": 120
+   },
+   "bs2": {
+    "band": "instant",
+    "warm_s": 0.0189,
+    "peak_mb": 136
+   },
+   "hmatrix": {
+    "band": "instant",
+    "warm_s": 0.0714,
+    "peak_mb": 119
+   },
+   "opennec": {
+    "band": "instant",
+    "warm_s": 0.0357,
+    "peak_mb": 111
+   },
+   "pulse": {
+    "band": "instant",
+    "warm_s": 0.0757,
+    "peak_mb": 145
+   },
+   "pynec": {
+    "band": "instant",
+    "warm_s": 0.0303,
+    "peak_mb": 111
+   },
+   "razor2p": {
+    "band": "instant",
+    "warm_s": 0.00574,
+    "peak_mb": 115
+   },
+   "sg": {
+    "band": "instant",
+    "warm_s": 0.0263,
+    "peak_mb": 132
+   },
+   "sinusoidal": {
+    "band": "instant",
+    "warm_s": 0.00394,
+    "peak_mb": 115
+   }
+  },
+  "loops.delta_loop_slanted": {
+   "arrayblock": {
+    "band": "instant",
+    "warm_s": 0.206,
+    "peak_mb": 126
+   },
+   "bs2": {
+    "band": "instant",
+    "warm_s": 0.0478,
+    "peak_mb": 156
+   },
+   "hmatrix": {
+    "band": "instant",
+    "warm_s": 0.211,
+    "peak_mb": 126
+   },
+   "opennec": {
+    "band": "instant",
+    "warm_s": 0.0465,
+    "peak_mb": 111
+   },
+   "pulse": {
+    "band": "instant",
+    "warm_s": 0.289,
+    "peak_mb": 258
+   },
+   "pynec": {
+    "band": "instant",
+    "warm_s": 0.0403,
+    "peak_mb": 111
+   },
+   "razor2p": {
+    "band": "instant",
+    "warm_s": 0.0155,
+    "peak_mb": 122
+   },
+   "sg": {
+    "band": "instant",
+    "warm_s": 0.0604,
+    "peak_mb": 155
+   },
+   "sinusoidal": {
+    "band": "instant",
+    "warm_s": 0.0121,
+    "peak_mb": 120
+   }
+  },
+  "loops.delta_loop_topdown": {
+   "arrayblock": {
+    "band": "instant",
+    "warm_s": 0.0722,
+    "peak_mb": 120
+   },
+   "bs2": {
+    "band": "instant",
+    "warm_s": 0.019,
+    "peak_mb": 138
+   },
+   "hmatrix": {
+    "band": "instant",
+    "warm_s": 0.0715,
+    "peak_mb": 119
+   },
+   "opennec": {
+    "band": "instant",
+    "warm_s": 0.0358,
+    "peak_mb": 111
+   },
+   "pulse": {
+    "band": "instant",
+    "warm_s": 0.076,
+    "peak_mb": 146
+   },
+   "pynec": {
+    "band": "instant",
+    "warm_s": 0.0307,
+    "peak_mb": 111
+   },
+   "razor2p": {
+    "band": "instant",
+    "warm_s": 0.00575,
+    "peak_mb": 114
+   },
+   "sg": {
+    "band": "instant",
+    "warm_s": 0.0267,
+    "peak_mb": 132
+   },
+   "sinusoidal": {
+    "band": "instant",
+    "warm_s": 0.00406,
+    "peak_mb": 114
+   }
+  },
+  "loops.diamond_loop": {
+   "arrayblock": {
+    "band": "instant",
+    "warm_s": 0.0687,
+    "peak_mb": 119
+   },
+   "bs2": {
+    "band": "instant",
+    "warm_s": 0.0199,
+    "peak_mb": 135
+   },
+   "hmatrix": {
+    "band": "instant",
+    "warm_s": 0.0651,
+    "peak_mb": 119
+   },
+   "opennec": {
+    "band": "instant",
+    "warm_s": 0.0385,
+    "peak_mb": 111
+   },
+   "pulse": {
+    "band": "instant",
+    "warm_s": 0.0761,
+    "peak_mb": 146
+   },
+   "pynec": {
+    "band": "instant",
+    "warm_s": 0.0305,
+    "peak_mb": 111
+   },
+   "razor2p": {
+    "band": "instant",
+    "warm_s": 0.00574,
+    "peak_mb": 115
+   },
+   "sg": {
+    "band": "instant",
+    "warm_s": 0.0279,
+    "peak_mb": 132
+   },
+   "sinusoidal": {
+    "band": "instant",
+    "warm_s": 0.00443,
+    "peak_mb": 114
+   }
+  },
+  "loops.diamond_loop_turnstile": {
+   "arrayblock": {
+    "band": "instant",
+    "warm_s": 0.256,
+    "peak_mb": 126
+   },
+   "bs2": {
+    "band": "instant",
+    "warm_s": 0.0491,
+    "peak_mb": 162
+   },
+   "hmatrix": {
+    "band": "instant",
+    "warm_s": 0.247,
+    "peak_mb": 126
+   },
+   "opennec": {
+    "band": "instant",
+    "warm_s": 0.0447,
+    "peak_mb": 111
+   },
+   "pulse": {
+    "band": "instant",
+    "warm_s": 0.28,
+    "peak_mb": 256
+   },
+   "pynec": {
+    "band": "instant",
+    "warm_s": 0.0395,
+    "peak_mb": 111
+   },
+   "razor2p": {
+    "band": "instant",
+    "warm_s": 0.0157,
+    "peak_mb": 121
+   },
+   "sg": {
+    "band": "instant",
+    "warm_s": 0.0744,
+    "peak_mb": 162
+   },
+   "sinusoidal": {
+    "band": "instant",
+    "warm_s": 0.0117,
+    "peak_mb": 119
+   }
+  },
+  "loops.horizontal_loop": {
+   "arrayblock": {
+    "band": "instant",
+    "warm_s": 0.0663,
+    "peak_mb": 119
+   },
+   "bs2": {
+    "band": "instant",
+    "warm_s": 0.0194,
+    "peak_mb": 136
+   },
+   "hmatrix": {
+    "band": "instant",
+    "warm_s": 0.0661,
+    "peak_mb": 119
+   },
+   "opennec": {
+    "band": "instant",
+    "warm_s": 0.0356,
+    "peak_mb": 111
+   },
+   "pulse": {
+    "band": "instant",
+    "warm_s": 0.0718,
+    "peak_mb": 145
+   },
+   "pynec": {
+    "band": "instant",
+    "warm_s": 0.0305,
+    "peak_mb": 111
+   },
+   "razor2p": {
+    "band": "instant",
+    "warm_s": 0.00552,
+    "peak_mb": 114
+   },
+   "sg": {
+    "band": "instant",
+    "warm_s": 0.0281,
+    "peak_mb": 131
+   },
+   "sinusoidal": {
+    "band": "instant",
+    "warm_s": 0.004,
+    "peak_mb": 114
+   }
+  },
+  "loops.horizontal_loop_drone": {
+   "arrayblock": {
+    "band": "instant",
+    "warm_s": 0.066,
+    "peak_mb": 119
+   },
+   "bs2": {
+    "band": "instant",
+    "warm_s": 0.019,
+    "peak_mb": 135
+   },
+   "hmatrix": {
+    "band": "instant",
+    "warm_s": 0.0646,
+    "peak_mb": 118
+   },
+   "opennec": {
+    "band": "instant",
+    "warm_s": 0.0352,
+    "peak_mb": 111
+   },
+   "pulse": {
+    "band": "instant",
+    "warm_s": 0.0663,
+    "peak_mb": 142
+   },
+   "pynec": {
+    "band": "instant",
+    "warm_s": 0.0308,
+    "peak_mb": 111
+   },
+   "razor2p": {
+    "band": "instant",
+    "warm_s": 0.00553,
+    "peak_mb": 115
+   },
+   "sg": {
+    "band": "instant",
+    "warm_s": 0.0266,
+    "peak_mb": 129
+   },
+   "sinusoidal": {
+    "band": "instant",
+    "warm_s": 0.00387,
+    "peak_mb": 114
+   }
+  },
+  "loops.inv_delta_loop": {
+   "arrayblock": {
+    "band": "instant",
+    "warm_s": 0.0767,
+    "peak_mb": 120
+   },
+   "bs2": {
+    "band": "instant",
+    "warm_s": 0.0197,
+    "peak_mb": 135
+   },
+   "hmatrix": {
+    "band": "instant",
+    "warm_s": 0.075,
+    "peak_mb": 120
+   },
+   "opennec": {
+    "band": "instant",
+    "warm_s": 0.0361,
+    "peak_mb": 111
+   },
+   "pulse": {
+    "band": "instant",
+    "warm_s": 0.0761,
+    "peak_mb": 146
+   },
+   "pynec": {
+    "band": "instant",
+    "warm_s": 0.0342,
+    "peak_mb": 111
+   },
+   "razor2p": {
+    "band": "instant",
+    "warm_s": 0.00573,
+    "peak_mb": 115
+   },
+   "sg": {
+    "band": "instant",
+    "warm_s": 0.0273,
+    "peak_mb": 132
+   },
+   "sinusoidal": {
+    "band": "instant",
+    "warm_s": 0.00443,
+    "peak_mb": 114
+   }
+  },
+  "loops.quad": {
+   "arrayblock": {
+    "band": "instant",
+    "warm_s": 0.215,
+    "peak_mb": 125
+   },
+   "bs2": {
+    "band": "instant",
+    "warm_s": 0.0384,
+    "peak_mb": 151
+   },
+   "hmatrix": {
+    "band": "instant",
+    "warm_s": 0.215,
+    "peak_mb": 124
+   },
+   "opennec": {
+    "band": "instant",
+    "warm_s": 0.0432,
+    "peak_mb": 111
+   },
+   "pulse": {
+    "band": "instant",
+    "warm_s": 0.246,
+    "peak_mb": 240
+   },
+   "pynec": {
+    "band": "instant",
+    "warm_s": 0.0364,
+    "peak_mb": 111
+   },
+   "razor2p": {
+    "band": "instant",
+    "warm_s": 0.014,
+    "peak_mb": 120
+   },
+   "sg": {
+    "band": "instant",
+    "warm_s": 0.0552,
+    "peak_mb": 154
+   },
+   "sinusoidal": {
+    "band": "instant",
+    "warm_s": 0.0112,
+    "peak_mb": 119
+   }
+  },
+  "loops.skyloop_lmatch": {
+   "arrayblock": {
+    "band": "instant",
+    "warm_s": 0.0762,
+    "peak_mb": 137
+   },
+   "bs2": {
+    "band": "instant",
+    "warm_s": 0.00187,
+    "peak_mb": 133
+   },
+   "hmatrix": {
+    "band": "instant",
+    "warm_s": 0.0759,
+    "peak_mb": 137
+   },
+   "opennec": {
+    "band": "instant",
+    "warm_s": 0.0358,
+    "peak_mb": 111
+   },
+   "pulse": {
+    "band": "instant",
+    "warm_s": 0.08,
+    "peak_mb": 147
+   },
+   "pynec": {
+    "band": "instant",
+    "warm_s": 0.0315,
+    "peak_mb": 111
+   },
+   "razor2p": {
+    "band": "instant",
+    "warm_s": 0.00605,
+    "peak_mb": 116
+   },
+   "sg": {
+    "band": "instant",
+    "warm_s": 0.0332,
+    "peak_mb": 133
+   },
+   "sinusoidal": {
+    "band": "instant",
+    "warm_s": 0.00468,
+    "peak_mb": 121
+   }
+  },
+  "loops.triangular_skyloop": {
+   "arrayblock": {
+    "band": "instant",
+    "warm_s": 0.0704,
+    "peak_mb": 120
+   },
+   "bs2": {
+    "band": "instant",
+    "warm_s": 0.0209,
+    "peak_mb": 136
+   },
+   "hmatrix": {
+    "band": "instant",
+    "warm_s": 0.0722,
+    "peak_mb": 119
+   },
+   "opennec": {
+    "band": "instant",
+    "warm_s": 0.0338,
+    "peak_mb": 111
+   },
+   "pulse": {
+    "band": "instant",
+    "warm_s": 0.0736,
+    "peak_mb": 146
+   },
+   "pynec": {
+    "band": "instant",
+    "warm_s": 0.0295,
+    "peak_mb": 111
+   },
+   "razor2p": {
+    "band": "instant",
+    "warm_s": 0.00589,
+    "peak_mb": 115
+   },
+   "sg": {
+    "band": "instant",
+    "warm_s": 0.0334,
+    "peak_mb": 131
+   },
+   "sinusoidal": {
+    "band": "instant",
+    "warm_s": 0.00456,
+    "peak_mb": 120
+   }
+  },
+  "multiband.fandipole": {
+   "arrayblock": {
+    "band": "instant",
+    "warm_s": 0.972,
+    "peak_mb": 138
+   },
+   "bs2": {
+    "band": "instant",
+    "warm_s": 0.0936,
+    "peak_mb": 170
+   },
+   "hmatrix": {
+    "band": "instant",
+    "warm_s": 0.942,
+    "peak_mb": 138
+   },
+   "opennec": {
+    "band": "instant",
+    "warm_s": 0.0602,
+    "peak_mb": 111
+   },
+   "pulse": {
+    "band": "instant",
+    "warm_s": 0.697,
+    "peak_mb": 363
+   },
+   "pynec": {
+    "band": "instant",
+    "warm_s": 0.052,
+    "peak_mb": 111
+   },
+   "razor2p": {
+    "band": "instant",
+    "warm_s": 0.0383,
+    "peak_mb": 132
+   },
+   "sg": {
+    "band": "instant",
+    "warm_s": 0.189,
+    "peak_mb": 196
+   },
+   "sinusoidal": {
+    "band": "instant",
+    "warm_s": 0.0257,
+    "peak_mb": 134
+   }
+  },
+  "multiband.hexbeam_5band": {
+   "arrayblock": {
+    "band": "instant",
+    "warm_s": 0.962,
+    "peak_mb": 149
+   },
+   "bs2": {
+    "band": "instant",
+    "warm_s": 0.00608,
+    "peak_mb": 169
+   },
+   "hmatrix": {
+    "band": "instant",
+    "warm_s": 0.949,
+    "peak_mb": 148
+   },
+   "opennec": {
+    "band": "instant",
+    "warm_s": 0.0649,
+    "peak_mb": 116
+   },
+   "pulse": {
+    "band": "instant",
+    "warm_s": 0.711,
+    "peak_mb": 369
+   },
+   "pynec": {
+    "band": "instant",
+    "warm_s": 0.315,
+    "peak_mb": 113
+   },
+   "razor2p": {
+    "band": "instant",
+    "warm_s": 0.0413,
+    "peak_mb": 137
+   },
+   "sg": {
+    "band": "instant",
+    "warm_s": 0.225,
+    "peak_mb": 214
+   },
+   "sinusoidal": {
+    "band": "instant",
+    "warm_s": 0.0369,
+    "peak_mb": 147
+   }
+  },
+  "multiband.trap_dipole": {
+   "arrayblock": {
+    "band": "instant",
+    "warm_s": 0.0417,
+    "peak_mb": 120
+   },
+   "bs2": {
+    "band": "instant",
+    "warm_s": 0.0017,
+    "peak_mb": 125
+   },
+   "hmatrix": {
+    "band": "instant",
+    "warm_s": 0.0406,
+    "peak_mb": 119
+   },
+   "opennec": {
+    "band": "instant",
+    "warm_s": 0.0342,
+    "peak_mb": 111
+   },
+   "pulse": {
+    "band": "instant",
+    "warm_s": 0.0433,
+    "peak_mb": 129
+   },
+   "pynec": {
+    "band": "instant",
+    "warm_s": 0.0295,
+    "peak_mb": 111
+   },
+   "razor2p": {
+    "band": "instant",
+    "warm_s": 0.00442,
+    "peak_mb": 115
+   },
+   "sg": {
+    "band": "instant",
+    "warm_s": 0.0117,
+    "peak_mb": 123
+   },
+   "sinusoidal": {
+    "band": "instant",
+    "warm_s": 0.00352,
+    "peak_mb": 114
+   }
+  },
+  "multiband.trap_fan_dipole": {
+   "arrayblock": {
+    "band": "instant",
+    "warm_s": 0.0951,
+    "peak_mb": 123
+   },
+   "bs2": {
+    "band": "instant",
+    "warm_s": 0.00354,
+    "peak_mb": 139
+   },
+   "hmatrix": {
+    "band": "instant",
+    "warm_s": 0.0926,
+    "peak_mb": 123
+   },
+   "opennec": {
+    "band": "instant",
+    "warm_s": 0.0439,
+    "peak_mb": 111
+   },
+   "pulse": {
+    "band": "instant",
+    "warm_s": 0.114,
+    "peak_mb": 169
+   },
+   "pynec": {
+    "band": "instant",
+    "warm_s": 0.0325,
+    "peak_mb": 111
+   },
+   "razor2p": {
+    "band": "instant",
+    "warm_s": 0.00958,
+    "peak_mb": 119
+   },
+   "sg": {
+    "band": "instant",
+    "warm_s": 0.0462,
+    "peak_mb": 147
+   },
+   "sinusoidal": {
+    "band": "instant",
+    "warm_s": 0.00733,
+    "peak_mb": 118
+   }
+  },
+  "multiband.twoband_fan_dipole": {
+   "arrayblock": {
+    "band": "instant",
+    "warm_s": 0.0763,
+    "peak_mb": 119
+   },
+   "bs2": {
+    "band": "instant",
+    "warm_s": 0.0287,
+    "peak_mb": 147
+   },
+   "hmatrix": {
+    "band": "instant",
+    "warm_s": 0.0753,
+    "peak_mb": 119
+   },
+   "opennec": {
+    "band": "instant",
+    "warm_s": 0.0373,
+    "peak_mb": 111
+   },
+   "pulse": {
+    "band": "instant",
+    "warm_s": 0.098,
+    "peak_mb": 158
+   },
+   "pynec": {
+    "band": "instant",
+    "warm_s": 0.0319,
+    "peak_mb": 111
+   },
+   "razor2p": {
+    "band": "instant",
+    "warm_s": 0.0077,
+    "peak_mb": 116
+   },
+   "sg": {
+    "band": "instant",
+    "warm_s": 0.0526,
+    "peak_mb": 147
+   },
+   "sinusoidal": {
+    "band": "instant",
+    "warm_s": 0.00595,
+    "peak_mb": 115
+   }
+  },
+  "specialty.bowtie": {
+   "arrayblock": {
+    "band": "instant",
+    "warm_s": 0.0681,
+    "peak_mb": 118
+   },
+   "bs2": {
+    "band": "instant",
+    "warm_s": 0.0228,
+    "peak_mb": 134
+   },
+   "hmatrix": {
+    "band": "instant",
+    "warm_s": 0.0707,
+    "peak_mb": 118
+   },
+   "opennec": {
+    "band": "instant",
+    "warm_s": 0.0353,
+    "peak_mb": 111
+   },
+   "pulse": {
+    "band": "instant",
+    "warm_s": 0.0712,
+    "peak_mb": 143
+   },
+   "pynec": {
+    "band": "instant",
+    "warm_s": 0.0308,
+    "peak_mb": 111
+   },
+   "razor2p": {
+    "band": "instant",
+    "warm_s": 0.00566,
+    "peak_mb": 114
+   },
+   "sg": {
+    "band": "instant",
+    "warm_s": 0.0339,
+    "peak_mb": 131
+   },
+   "sinusoidal": {
+    "band": "instant",
+    "warm_s": 0.00386,
+    "peak_mb": 114
+   }
+  },
+  "specialty.buried_dipole": {
+   "bs2": {
+    "band": "instant",
+    "warm_s": 0.0117,
+    "peak_mb": 119
+   },
+   "pynec": {
+    "band": "instant",
+    "warm_s": 0.0278,
+    "peak_mb": 111
+   },
+   "razor2p": {
+    "band": "instant",
+    "warm_s": 0.00387,
+    "peak_mb": 113
+   },
+   "sg": {
+    "band": "instant",
+    "warm_s": 0.019,
+    "peak_mb": 113
+   },
+   "sinusoidal": {
+    "band": "instant",
+    "warm_s": 0.00389,
+    "peak_mb": 116
+   }
+  },
+  "specialty.continuous_helix": {
+   "arrayblock": {
+    "band": "instant",
+    "warm_s": 0.109,
+    "peak_mb": 119
+   },
+   "bs2": {
+    "band": "instant",
+    "warm_s": 0.0436,
+    "peak_mb": 152
+   },
+   "hmatrix": {
+    "band": "instant",
+    "warm_s": 0.106,
+    "peak_mb": 119
+   },
+   "opennec": {
+    "band": "instant",
+    "warm_s": 0.0399,
+    "peak_mb": 111
+   },
+   "pulse": {
+    "band": "instant",
+    "warm_s": 0.102,
+    "peak_mb": 161
+   },
+   "pynec": {
+    "band": "instant",
+    "warm_s": 0.0327,
+    "peak_mb": 111
+   },
+   "razor2p": {
+    "band": "instant",
+    "warm_s": 0.008,
+    "peak_mb": 115
+   },
+   "sg": {
+    "band": "instant",
+    "warm_s": 0.074,
+    "peak_mb": 145
+   },
+   "sinusoidal": {
+    "band": "instant",
+    "warm_s": 0.00608,
+    "peak_mb": 115
+   }
+  },
+  "specialty.faceted_helix": {
+   "arrayblock": {
+    "band": "instant",
+    "warm_s": 0.118,
+    "peak_mb": 120
+   },
+   "bs2": {
+    "band": "instant",
+    "warm_s": 0.044,
+    "peak_mb": 145
+   },
+   "hmatrix": {
+    "band": "instant",
+    "warm_s": 0.116,
+    "peak_mb": 120
+   },
+   "opennec": {
+    "band": "instant",
+    "warm_s": 0.0385,
+    "peak_mb": 111
+   },
+   "pulse": {
+    "band": "instant",
+    "warm_s": 0.118,
+    "peak_mb": 171
+   },
+   "pynec": {
+    "band": "instant",
+    "warm_s": 0.0332,
+    "peak_mb": 111
+   },
+   "razor2p": {
+    "band": "instant",
+    "warm_s": 0.00901,
+    "peak_mb": 117
+   },
+   "sg": {
+    "band": "instant",
+    "warm_s": 0.0915,
+    "peak_mb": 153
+   },
+   "sinusoidal": {
+    "band": "instant",
+    "warm_s": 0.00686,
+    "peak_mb": 116
+   }
+  },
+  "specialty.hentenna": {
+   "arrayblock": {
+    "band": "instant",
+    "warm_s": 0.112,
+    "peak_mb": 121
+   },
+   "bs2": {
+    "band": "instant",
+    "warm_s": 0.0312,
+    "peak_mb": 158
+   },
+   "hmatrix": {
+    "band": "instant",
+    "warm_s": 0.109,
+    "peak_mb": 121
+   },
+   "opennec": {
+    "band": "instant",
+    "warm_s": 0.0386,
+    "peak_mb": 111
+   },
+   "pulse": {
+    "band": "instant",
+    "warm_s": 0.128,
+    "peak_mb": 175
+   },
+   "pynec": {
+    "band": "instant",
+    "warm_s": 0.0328,
+    "peak_mb": 111
+   },
+   "razor2p": {
+    "band": "instant",
+    "warm_s": 0.00829,
+    "peak_mb": 117
+   },
+   "sg": {
+    "band": "instant",
+    "warm_s": 0.0449,
+    "peak_mb": 147
+   },
+   "sinusoidal": {
+    "band": "instant",
+    "warm_s": 0.00678,
+    "peak_mb": 116
+   }
+  },
+  "specialty.hentenna_slant": {
+   "arrayblock": {
+    "band": "instant",
+    "warm_s": 0.125,
+    "peak_mb": 121
+   },
+   "bs2": {
+    "band": "instant",
+    "warm_s": 0.0342,
+    "peak_mb": 151
+   },
+   "hmatrix": {
+    "band": "instant",
+    "warm_s": 0.122,
+    "peak_mb": 121
+   },
+   "opennec": {
+    "band": "instant",
+    "warm_s": 0.0387,
+    "peak_mb": 111
+   },
+   "pulse": {
+    "band": "instant",
+    "warm_s": 0.132,
+    "peak_mb": 177
+   },
+   "pynec": {
+    "band": "instant",
+    "warm_s": 0.033,
+    "peak_mb": 111
+   },
+   "razor2p": {
+    "band": "instant",
+    "warm_s": 0.00896,
+    "peak_mb": 117
+   },
+   "sg": {
+    "band": "instant",
+    "warm_s": 0.0538,
+    "peak_mb": 149
+   },
+   "sinusoidal": {
+    "band": "instant",
+    "warm_s": 0.00692,
+    "peak_mb": 116
+   }
+  },
+  "specialty.hourglass": {
+   "arrayblock": {
+    "band": "instant",
+    "warm_s": 0.218,
+    "peak_mb": 124
+   },
+   "bs2": {
+    "band": "instant",
+    "warm_s": 0.0361,
+    "peak_mb": 154
+   },
+   "hmatrix": {
+    "band": "instant",
+    "warm_s": 0.212,
+    "peak_mb": 124
+   },
+   "opennec": {
+    "band": "instant",
+    "warm_s": 0.0423,
+    "peak_mb": 111
+   },
+   "pulse": {
+    "band": "instant",
+    "warm_s": 0.216,
+    "peak_mb": 221
+   },
+   "pynec": {
+    "band": "instant",
+    "warm_s": 0.0364,
+    "peak_mb": 111
+   },
+   "razor2p": {
+    "band": "instant",
+    "warm_s": 0.0123,
+    "peak_mb": 119
+   },
+   "sg": {
+    "band": "instant",
+    "warm_s": 0.0533,
+    "peak_mb": 153
+   },
+   "sinusoidal": {
+    "band": "instant",
+    "warm_s": 0.00957,
+    "peak_mb": 119
+   }
+  },
+  "specialty.hourglass_slant": {
+   "arrayblock": {
+    "band": "instant",
+    "warm_s": 0.234,
+    "peak_mb": 123
+   },
+   "bs2": {
+    "band": "instant",
+    "warm_s": 0.039,
+    "peak_mb": 152
+   },
+   "hmatrix": {
+    "band": "instant",
+    "warm_s": 0.229,
+    "peak_mb": 124
+   },
+   "opennec": {
+    "band": "instant",
+    "warm_s": 0.0416,
+    "peak_mb": 111
+   },
+   "pulse": {
+    "band": "instant",
+    "warm_s": 0.2,
+    "peak_mb": 213
+   },
+   "pynec": {
+    "band": "instant",
+    "warm_s": 0.036,
+    "peak_mb": 111
+   },
+   "razor2p": {
+    "band": "instant",
+    "warm_s": 0.0122,
+    "peak_mb": 119
+   },
+   "sg": {
+    "band": "instant",
+    "warm_s": 0.0635,
+    "peak_mb": 154
+   },
+   "sinusoidal": {
+    "band": "instant",
+    "warm_s": 0.00929,
+    "peak_mb": 118
+   }
+  },
+  "verticals.bobtail": {
+   "arrayblock": {
+    "band": "instant",
+    "warm_s": 0.187,
+    "peak_mb": 128
+   },
+   "bs2": {
+    "band": "instant",
+    "warm_s": 0.0031,
+    "peak_mb": 153
+   },
+   "hmatrix": {
+    "band": "instant",
+    "warm_s": 0.188,
+    "peak_mb": 128
+   },
+   "opennec": {
+    "band": "instant",
+    "warm_s": 0.0417,
+    "peak_mb": 111
+   },
+   "pulse": {
+    "band": "instant",
+    "warm_s": 0.199,
+    "peak_mb": 211
+   },
+   "pynec": {
+    "band": "instant",
+    "warm_s": 0.0357,
+    "peak_mb": 111
+   },
+   "razor2p": {
+    "band": "instant",
+    "warm_s": 0.0114,
+    "peak_mb": 119
+   },
+   "sg": {
+    "band": "instant",
+    "warm_s": 0.0434,
+    "peak_mb": 153
+   },
+   "sinusoidal": {
+    "band": "instant",
+    "warm_s": 0.00955,
+    "peak_mb": 118
+   }
+  },
+  "verticals.bruce": {
+   "arrayblock": {
+    "band": "instant",
+    "warm_s": 0.243,
+    "peak_mb": 130
+   },
+   "bs2": {
+    "band": "instant",
+    "warm_s": 0.00275,
+    "peak_mb": 157
+   },
+   "hmatrix": {
+    "band": "instant",
+    "warm_s": 0.238,
+    "peak_mb": 131
+   },
+   "opennec": {
+    "band": "instant",
+    "warm_s": 0.0461,
+    "peak_mb": 111
+   },
+   "pulse": {
+    "band": "instant",
+    "warm_s": 0.301,
+    "peak_mb": 267
+   },
+   "pynec": {
+    "band": "instant",
+    "warm_s": 0.0402,
+    "peak_mb": 111
+   },
+   "razor2p": {
+    "band": "instant",
+    "warm_s": 0.016,
+    "peak_mb": 122
+   },
+   "sg": {
+    "band": "instant",
+    "warm_s": 0.0586,
+    "peak_mb": 155
+   },
+   "sinusoidal": {
+    "band": "instant",
+    "warm_s": 0.0125,
+    "peak_mb": 122
+   }
+  },
+  "verticals.buried_radial_vertical": {
+   "bs2": {
+    "band": "instant",
+    "warm_s": 0.212,
+    "peak_mb": 164
+   },
+   "razor2p": {
+    "band": "instant",
+    "warm_s": 0.241,
+    "peak_mb": 161
+   },
+   "sg": {
+    "band": "instant",
+    "warm_s": 0.342,
+    "peak_mb": 163
+   },
+   "sinusoidal": {
+    "band": "instant",
+    "warm_s": 0.196,
+    "peak_mb": 149
+   }
+  },
+  "verticals.challenger": {
+   "arrayblock": {
+    "band": "instant",
+    "warm_s": 0.0301,
+    "peak_mb": 118
+   },
+   "bs2": {
+    "band": "instant",
+    "warm_s": 0.00121,
+    "peak_mb": 117
+   },
+   "hmatrix": {
+    "band": "instant",
+    "warm_s": 0.03,
+    "peak_mb": 118
+   },
+   "opennec": {
+    "band": "instant",
+    "warm_s": 0.033,
+    "peak_mb": 111
+   },
+   "pulse": {
+    "band": "instant",
+    "warm_s": 0.0184,
+    "peak_mb": 119
+   },
+   "pynec": {
+    "band": "instant",
+    "warm_s": 0.0286,
+    "peak_mb": 111
+   },
+   "razor2p": {
+    "band": "instant",
+    "warm_s": 0.00365,
+    "peak_mb": 113
+   },
+   "sg": {
+    "band": "instant",
+    "warm_s": 0.00922,
+    "peak_mb": 117
+   },
+   "sinusoidal": {
+    "band": "instant",
+    "warm_s": 0.00269,
+    "peak_mb": 118
+   }
+  },
+  "verticals.collinear_stub": {
+   "arrayblock": {
+    "band": "instant",
+    "warm_s": 0.283,
+    "peak_mb": 130
+   },
+   "bs2": {
+    "band": "instant",
+    "warm_s": 0.00334,
+    "peak_mb": 156
+   },
+   "hmatrix": {
+    "band": "instant",
+    "warm_s": 0.282,
+    "peak_mb": 130
+   },
+   "opennec": {
+    "band": "instant",
+    "warm_s": 0.043,
+    "peak_mb": 111
+   },
+   "pulse": {
+    "band": "instant",
+    "warm_s": 0.233,
+    "peak_mb": 239
+   },
+   "pynec": {
+    "band": "instant",
+    "warm_s": 0.0382,
+    "peak_mb": 111
+   },
+   "razor2p": {
+    "band": "instant",
+    "warm_s": 0.0141,
+    "peak_mb": 122
+   },
+   "sg": {
+    "band": "instant",
+    "warm_s": 0.0691,
+    "peak_mb": 157
+   },
+   "sinusoidal": {
+    "band": "instant",
+    "warm_s": 0.0111,
+    "peak_mb": 126
+   }
+  },
+  "verticals.dominator": {
+   "arrayblock": {
+    "band": "instant",
+    "warm_s": 0.0712,
+    "peak_mb": 122
+   },
+   "bs2": {
+    "band": "instant",
+    "warm_s": 0.00134,
+    "peak_mb": 126
+   },
+   "hmatrix": {
+    "band": "instant",
+    "warm_s": 0.0711,
+    "peak_mb": 121
+   },
+   "opennec": {
+    "band": "instant",
+    "warm_s": 0.0346,
+    "peak_mb": 111
+   },
+   "pulse": {
+    "band": "instant",
+    "warm_s": 0.0462,
+    "peak_mb": 132
+   },
+   "pynec": {
+    "band": "instant",
+    "warm_s": 0.0304,
+    "peak_mb": 111
+   },
+   "razor2p": {
+    "band": "instant",
+    "warm_s": 0.00503,
+    "peak_mb": 115
+   },
+   "sg": {
+    "band": "instant",
+    "warm_s": 0.0181,
+    "peak_mb": 126
+   },
+   "sinusoidal": {
+    "band": "instant",
+    "warm_s": 0.00391,
+    "peak_mb": 120
+   }
+  },
+  "verticals.elevated_buried_counterpoise": {
+   "bs2": {
+    "band": "instant",
+    "warm_s": 0.241,
+    "peak_mb": 240
+   },
+   "razor2p": {
+    "band": "instant",
+    "warm_s": 0.123,
+    "peak_mb": 158
+   },
+   "sg": {
+    "band": "seconds",
+    "warm_s": 1.2,
+    "peak_mb": 411
+   },
+   "sinusoidal": {
+    "band": "instant",
+    "warm_s": 0.141,
+    "peak_mb": 187
+   }
+  },
+  "verticals.elt_whip": {
+   "arrayblock": {
+    "band": "slow",
+    "warm_s": 21.1,
+    "peak_mb": 5365
+   },
+   "bs2": {
+    "band": "slow",
+    "warm_s": 20.4,
+    "peak_mb": 5360
+   },
+   "hmatrix": {
+    "band": "slow",
+    "warm_s": 20.3,
+    "peak_mb": 5366
+   },
+   "opennec": {
+    "band": "seconds",
+    "warm_s": 6.29,
+    "peak_mb": 441
+   },
+   "pynec": {
+    "band": "seconds",
+    "warm_s": 5.46,
+    "peak_mb": 444
+   },
+   "razor2p": {
+    "band": "slow",
+    "warm_s": 14.9,
+    "peak_mb": 870
+   },
+   "sg": {
+    "band": "slow",
+    "warm_s": 78.9,
+    "peak_mb": 1175
+   },
+   "sinusoidal": {
+    "band": "seconds",
+    "warm_s": 5.25,
+    "peak_mb": 1137
+   }
+  },
+  "verticals.four_square": {
+   "arrayblock": {
+    "band": "instant",
+    "warm_s": 0.0105,
+    "peak_mb": 120
+   },
+   "bs2": {
+    "band": "instant",
+    "warm_s": 0.0335,
+    "peak_mb": 156
+   },
+   "hmatrix": {
+    "band": "instant",
+    "warm_s": 0.236,
+    "peak_mb": 125
+   },
+   "opennec": {
+    "band": "instant",
+    "warm_s": 0.0429,
+    "peak_mb": 111
+   },
+   "pulse": {
+    "band": "instant",
+    "warm_s": 0.229,
+    "peak_mb": 228
+   },
+   "pynec": {
+    "band": "instant",
+    "warm_s": 0.0357,
+    "peak_mb": 111
+   },
+   "razor2p": {
+    "band": "instant",
+    "warm_s": 0.0125,
+    "peak_mb": 119
+   },
+   "sg": {
+    "band": "instant",
+    "warm_s": 0.0395,
+    "peak_mb": 153
+   },
+   "sinusoidal": {
+    "band": "instant",
+    "warm_s": 0.0103,
+    "peak_mb": 118
+   }
+  },
+  "verticals.half_square": {
+   "arrayblock": {
+    "band": "instant",
+    "warm_s": 0.0646,
+    "peak_mb": 119
+   },
+   "bs2": {
+    "band": "instant",
+    "warm_s": 0.017,
+    "peak_mb": 133
+   },
+   "hmatrix": {
+    "band": "instant",
+    "warm_s": 0.0632,
+    "peak_mb": 119
+   },
+   "opennec": {
+    "band": "instant",
+    "warm_s": 0.0353,
+    "peak_mb": 111
+   },
+   "pulse": {
+    "band": "instant",
+    "warm_s": 0.0703,
+    "peak_mb": 142
+   },
+   "pynec": {
+    "band": "instant",
+    "warm_s": 0.0304,
+    "peak_mb": 111
+   },
+   "razor2p": {
+    "band": "instant",
+    "warm_s": 0.0053,
+    "peak_mb": 114
+   },
+   "sg": {
+    "band": "instant",
+    "warm_s": 0.0212,
+    "peak_mb": 130
+   },
+   "sinusoidal": {
+    "band": "instant",
+    "warm_s": 0.0038,
+    "peak_mb": 114
+   }
+  },
+  "verticals.inverted_l": {
+   "arrayblock": {
+    "band": "instant",
+    "warm_s": 0.0894,
+    "peak_mb": 119
+   },
+   "bs2": {
+    "band": "instant",
+    "warm_s": 0.0278,
+    "peak_mb": 151
+   },
+   "hmatrix": {
+    "band": "instant",
+    "warm_s": 0.0912,
+    "peak_mb": 119
+   },
+   "opennec": {
+    "band": "instant",
+    "warm_s": 0.0378,
+    "peak_mb": 111
+   },
+   "pulse": {
+    "band": "instant",
+    "warm_s": 0.0977,
+    "peak_mb": 159
+   },
+   "pynec": {
+    "band": "instant",
+    "warm_s": 0.0324,
+    "peak_mb": 111
+   },
+   "razor2p": {
+    "band": "instant",
+    "warm_s": 0.00784,
+    "peak_mb": 115
+   },
+   "sg": {
+    "band": "instant",
+    "warm_s": 0.0422,
+    "peak_mb": 140
+   },
+   "sinusoidal": {
+    "band": "instant",
+    "warm_s": 0.00608,
+    "peak_mb": 115
+   }
+  },
+  "verticals.inverted_l_tmatch": {
+   "arrayblock": {
+    "band": "instant",
+    "warm_s": 0.0896,
+    "peak_mb": 122
+   },
+   "bs2": {
+    "band": "instant",
+    "warm_s": 0.00267,
+    "peak_mb": 141
+   },
+   "hmatrix": {
+    "band": "instant",
+    "warm_s": 0.0938,
+    "peak_mb": 122
+   },
+   "opennec": {
+    "band": "instant",
+    "warm_s": 0.0826,
+    "peak_mb": 111
+   },
+   "pulse": {
+    "band": "instant",
+    "warm_s": 0.1,
+    "peak_mb": 161
+   },
+   "pynec": {
+    "band": "instant",
+    "warm_s": 0.0334,
+    "peak_mb": 111
+   },
+   "razor2p": {
+    "band": "instant",
+    "warm_s": 0.00807,
+    "peak_mb": 117
+   },
+   "sg": {
+    "band": "instant",
+    "warm_s": 0.0422,
+    "peak_mb": 142
+   },
+   "sinusoidal": {
+    "band": "instant",
+    "warm_s": 0.00637,
+    "peak_mb": 120
+   }
+  },
+  "verticals.jpole": {
+   "arrayblock": {
+    "band": "instant",
+    "warm_s": 0.0723,
+    "peak_mb": 120
+   },
+   "bs2": {
+    "band": "instant",
+    "warm_s": 0.0198,
+    "peak_mb": 139
+   },
+   "hmatrix": {
+    "band": "instant",
+    "warm_s": 0.0718,
+    "peak_mb": 120
+   },
+   "opennec": {
+    "band": "instant",
+    "warm_s": 0.036,
+    "peak_mb": 111
+   },
+   "pulse": {
+    "band": "instant",
+    "warm_s": 0.0748,
+    "peak_mb": 144
+   },
+   "pynec": {
+    "band": "instant",
+    "warm_s": 0.0305,
+    "peak_mb": 111
+   },
+   "razor2p": {
+    "band": "instant",
+    "warm_s": 0.00566,
+    "peak_mb": 115
+   },
+   "sg": {
+    "band": "instant",
+    "warm_s": 0.0305,
+    "peak_mb": 131
+   },
+   "sinusoidal": {
+    "band": "instant",
+    "warm_s": 0.00406,
+    "peak_mb": 114
+   }
+  },
+  "verticals.m0agp_invl": {
+   "arrayblock": {
+    "band": "instant",
+    "warm_s": 0.0632,
+    "peak_mb": 118
+   },
+   "bs2": {
+    "band": "instant",
+    "warm_s": 0.0164,
+    "peak_mb": 125
+   },
+   "hmatrix": {
+    "band": "instant",
+    "warm_s": 0.0643,
+    "peak_mb": 118
+   },
+   "opennec": {
+    "band": "instant",
+    "warm_s": 0.0327,
+    "peak_mb": 111
+   },
+   "pulse": {
+    "band": "instant",
+    "warm_s": 0.04,
+    "peak_mb": 129
+   },
+   "pynec": {
+    "band": "instant",
+    "warm_s": 0.0281,
+    "peak_mb": 111
+   },
+   "razor2p": {
+    "band": "instant",
+    "warm_s": 0.0043,
+    "peak_mb": 114
+   },
+   "sg": {
+    "band": "instant",
+    "warm_s": 0.0219,
+    "peak_mb": 123
+   },
+   "sinusoidal": {
+    "band": "instant",
+    "warm_s": 0.00342,
+    "peak_mb": 119
+   }
+  },
+  "verticals.phased_verticals": {
+   "arrayblock": {
+    "band": "instant",
+    "warm_s": 0.00553,
+    "peak_mb": 117
+   },
+   "bs2": {
+    "band": "instant",
+    "warm_s": 0.0146,
+    "peak_mb": 132
+   },
+   "hmatrix": {
+    "band": "instant",
+    "warm_s": 0.0619,
+    "peak_mb": 120
+   },
+   "opennec": {
+    "band": "instant",
+    "warm_s": 0.0352,
+    "peak_mb": 111
+   },
+   "pulse": {
+    "band": "instant",
+    "warm_s": 0.0696,
+    "peak_mb": 142
+   },
+   "pynec": {
+    "band": "instant",
+    "warm_s": 0.0299,
+    "peak_mb": 111
+   },
+   "razor2p": {
+    "band": "instant",
+    "warm_s": 0.00525,
+    "peak_mb": 114
+   },
+   "sg": {
+    "band": "instant",
+    "warm_s": 0.0163,
+    "peak_mb": 130
+   },
+   "sinusoidal": {
+    "band": "instant",
+    "warm_s": 0.00399,
+    "peak_mb": 114
+   }
+  },
+  "verticals.pota_performer": {
+   "arrayblock": {
+    "band": "instant",
+    "warm_s": 0.057,
+    "peak_mb": 117
+   },
+   "bs2": {
+    "band": "instant",
+    "warm_s": 0.0132,
+    "peak_mb": 123
+   },
+   "hmatrix": {
+    "band": "instant",
+    "warm_s": 0.0552,
+    "peak_mb": 117
+   },
+   "opennec": {
+    "band": "instant",
+    "warm_s": 0.034,
+    "peak_mb": 111
+   },
+   "pulse": {
+    "band": "instant",
+    "warm_s": 0.0347,
+    "peak_mb": 125
+   },
+   "pynec": {
+    "band": "instant",
+    "warm_s": 0.0292,
+    "peak_mb": 111
+   },
+   "razor2p": {
+    "band": "instant",
+    "warm_s": 0.00463,
+    "peak_mb": 113
+   },
+   "sg": {
+    "band": "instant",
+    "warm_s": 0.0161,
+    "peak_mb": 121
+   },
+   "sinusoidal": {
+    "band": "instant",
+    "warm_s": 0.00381,
+    "peak_mb": 118
+   }
+  },
+  "verticals.raised_vertical": {
+   "arrayblock": {
+    "band": "instant",
+    "warm_s": 0.0548,
+    "peak_mb": 117
+   },
+   "bs2": {
+    "band": "instant",
+    "warm_s": 0.0126,
+    "peak_mb": 125
+   },
+   "hmatrix": {
+    "band": "instant",
+    "warm_s": 0.0518,
+    "peak_mb": 117
+   },
+   "opennec": {
+    "band": "instant",
+    "warm_s": 0.0336,
+    "peak_mb": 111
+   },
+   "pulse": {
+    "band": "instant",
+    "warm_s": 0.0377,
+    "peak_mb": 127
+   },
+   "pynec": {
+    "band": "instant",
+    "warm_s": 0.0291,
+    "peak_mb": 111
+   },
+   "razor2p": {
+    "band": "instant",
+    "warm_s": 0.00419,
+    "peak_mb": 113
+   },
+   "sg": {
+    "band": "instant",
+    "warm_s": 0.0181,
+    "peak_mb": 121
+   },
+   "sinusoidal": {
+    "band": "instant",
+    "warm_s": 0.00325,
+    "peak_mb": 113
+   }
+  },
+  "verticals.rectangle": {
+   "arrayblock": {
+    "band": "instant",
+    "warm_s": 0.0817,
+    "peak_mb": 123
+   },
+   "bs2": {
+    "band": "instant",
+    "warm_s": 0.00187,
+    "peak_mb": 132
+   },
+   "hmatrix": {
+    "band": "instant",
+    "warm_s": 0.0831,
+    "peak_mb": 122
+   },
+   "opennec": {
+    "band": "instant",
+    "warm_s": 0.0357,
+    "peak_mb": 111
+   },
+   "pulse": {
+    "band": "instant",
+    "warm_s": 0.071,
+    "peak_mb": 144
+   },
+   "pynec": {
+    "band": "instant",
+    "warm_s": 0.0314,
+    "peak_mb": 111
+   },
+   "razor2p": {
+    "band": "instant",
+    "warm_s": 0.00584,
+    "peak_mb": 116
+   },
+   "sg": {
+    "band": "instant",
+    "warm_s": 0.0255,
+    "peak_mb": 131
+   },
+   "sinusoidal": {
+    "band": "instant",
+    "warm_s": 0.00424,
+    "peak_mb": 120
+   }
+  },
+  "verticals.right_angle_delta": {
+   "arrayblock": {
+    "band": "instant",
+    "warm_s": 0.0853,
+    "peak_mb": 123
+   },
+   "bs2": {
+    "band": "instant",
+    "warm_s": 0.00185,
+    "peak_mb": 133
+   },
+   "hmatrix": {
+    "band": "instant",
+    "warm_s": 0.0828,
+    "peak_mb": 122
+   },
+   "opennec": {
+    "band": "instant",
+    "warm_s": 0.0367,
+    "peak_mb": 111
+   },
+   "pulse": {
+    "band": "instant",
+    "warm_s": 0.0727,
+    "peak_mb": 146
+   },
+   "pynec": {
+    "band": "instant",
+    "warm_s": 0.0308,
+    "peak_mb": 111
+   },
+   "razor2p": {
+    "band": "instant",
+    "warm_s": 0.00556,
+    "peak_mb": 115
+   },
+   "sg": {
+    "band": "instant",
+    "warm_s": 0.026,
+    "peak_mb": 132
+   },
+   "sinusoidal": {
+    "band": "instant",
+    "warm_s": 0.00413,
+    "peak_mb": 115
+   }
+  },
+  "verticals.stub_matched_vertical": {
+   "arrayblock": {
+    "band": "instant",
+    "warm_s": 0.105,
+    "peak_mb": 122
+   },
+   "bs2": {
+    "band": "instant",
+    "warm_s": 0.00193,
+    "peak_mb": 131
+   },
+   "hmatrix": {
+    "band": "instant",
+    "warm_s": 0.102,
+    "peak_mb": 122
+   },
+   "opennec": {
+    "band": "instant",
+    "warm_s": 0.0362,
+    "peak_mb": 111
+   },
+   "pulse": {
+    "band": "instant",
+    "warm_s": 0.0634,
+    "peak_mb": 143
+   },
+   "pynec": {
+    "band": "instant",
+    "warm_s": 0.0316,
+    "peak_mb": 111
+   },
+   "razor2p": {
+    "band": "instant",
+    "warm_s": 0.00586,
+    "peak_mb": 115
+   },
+   "sg": {
+    "band": "instant",
+    "warm_s": 0.0301,
+    "peak_mb": 130
+   },
+   "sinusoidal": {
+    "band": "instant",
+    "warm_s": 0.00439,
+    "peak_mb": 120
+   }
+  },
+  "verticals.tri_moxon": {
+   "arrayblock": {
+    "band": "instant",
+    "warm_s": 0.685,
+    "peak_mb": 140
+   },
+   "bs2": {
+    "band": "instant",
+    "warm_s": 0.0044,
+    "peak_mb": 163
+   },
+   "hmatrix": {
+    "band": "instant",
+    "warm_s": 0.703,
+    "peak_mb": 139
+   },
+   "opennec": {
+    "band": "instant",
+    "warm_s": 0.0585,
+    "peak_mb": 113
+   },
+   "pulse": {
+    "band": "instant",
+    "warm_s": 0.52,
+    "peak_mb": 298
+   },
+   "pynec": {
+    "band": "instant",
+    "warm_s": 0.136,
+    "peak_mb": 112
+   },
+   "razor2p": {
+    "band": "instant",
+    "warm_s": 0.0274,
+    "peak_mb": 131
+   },
+   "sg": {
+    "band": "instant",
+    "warm_s": 0.0905,
+    "peak_mb": 163
+   },
+   "sinusoidal": {
+    "band": "instant",
+    "warm_s": 0.0208,
+    "peak_mb": 133
+   }
+  },
+  "verticals.vertical": {
+   "arrayblock": {
+    "band": "instant",
+    "warm_s": 0.106,
+    "peak_mb": 119
+   },
+   "bs2": {
+    "band": "instant",
+    "warm_s": 0.0195,
+    "peak_mb": 131
+   },
+   "hmatrix": {
+    "band": "instant",
+    "warm_s": 0.104,
+    "peak_mb": 119
+   },
+   "opennec": {
+    "band": "instant",
+    "warm_s": 0.0361,
+    "peak_mb": 111
+   },
+   "pulse": {
+    "band": "instant",
+    "warm_s": 0.066,
+    "peak_mb": 142
+   },
+   "pynec": {
+    "band": "instant",
+    "warm_s": 0.0311,
+    "peak_mb": 111
+   },
+   "razor2p": {
+    "band": "instant",
+    "warm_s": 0.00557,
+    "peak_mb": 114
+   },
+   "sg": {
+    "band": "instant",
+    "warm_s": 0.0303,
+    "peak_mb": 129
+   },
+   "sinusoidal": {
+    "band": "instant",
+    "warm_s": 0.00402,
+    "peak_mb": 114
+   }
+  },
+  "wire.beverage": {
+   "bs2": {
+    "band": "instant",
+    "warm_s": 0.00381,
+    "peak_mb": 143
+   },
+   "razor2p": {
+    "band": "instant",
+    "warm_s": 0.0957,
+    "peak_mb": 133
+   },
+   "sg": {
+    "band": "instant",
+    "warm_s": 0.263,
+    "peak_mb": 183
+   }
+  },
+  "wire.doublet_balanced_tuner": {
+   "arrayblock": {
+    "band": "instant",
+    "warm_s": 0.0261,
+    "peak_mb": 120
+   },
+   "bs2": {
+    "band": "instant",
+    "warm_s": 0.00148,
+    "peak_mb": 123
+   },
+   "hmatrix": {
+    "band": "instant",
+    "warm_s": 0.0259,
+    "peak_mb": 121
+   },
+   "opennec": {
+    "band": "instant",
+    "warm_s": 0.0338,
+    "peak_mb": 111
+   },
+   "pulse": {
+    "band": "instant",
+    "warm_s": 0.038,
+    "peak_mb": 127
+   },
+   "pynec": {
+    "band": "instant",
+    "warm_s": 0.0295,
+    "peak_mb": 111
+   },
+   "razor2p": {
+    "band": "instant",
+    "warm_s": 0.00417,
+    "peak_mb": 114
+   },
+   "sg": {
+    "band": "instant",
+    "warm_s": 0.0109,
+    "peak_mb": 122
+   },
+   "sinusoidal": {
+    "band": "instant",
+    "warm_s": 0.00361,
+    "peak_mb": 120
+   }
+  },
+  "wire.doublet_ladder_tuner": {
+   "arrayblock": {
+    "band": "instant",
+    "warm_s": 0.0285,
+    "peak_mb": 119
+   },
+   "bs2": {
+    "band": "instant",
+    "warm_s": 0.00129,
+    "peak_mb": 122
+   },
+   "hmatrix": {
+    "band": "instant",
+    "warm_s": 0.0277,
+    "peak_mb": 119
+   },
+   "opennec": {
+    "band": "instant",
+    "warm_s": 0.0326,
+    "peak_mb": 111
+   },
+   "pulse": {
+    "band": "instant",
+    "warm_s": 0.031,
+    "peak_mb": 125
+   },
+   "pynec": {
+    "band": "instant",
+    "warm_s": 0.0287,
+    "peak_mb": 111
+   },
+   "razor2p": {
+    "band": "instant",
+    "warm_s": 0.00389,
+    "peak_mb": 115
+   },
+   "sg": {
+    "band": "instant",
+    "warm_s": 0.0096,
+    "peak_mb": 121
+   },
+   "sinusoidal": {
+    "band": "instant",
+    "warm_s": 0.00307,
+    "peak_mb": 120
+   }
+  },
+  "wire.doublet_remote_tuner": {
+   "arrayblock": {
+    "band": "instant",
+    "warm_s": 0.478,
+    "peak_mb": 269
+   },
+   "bs2": {
+    "band": "instant",
+    "warm_s": 0.00523,
+    "peak_mb": 171
+   },
+   "hmatrix": {
+    "band": "instant",
+    "warm_s": 0.499,
+    "peak_mb": 269
+   },
+   "opennec": {
+    "band": "instant",
+    "warm_s": 0.0673,
+    "peak_mb": 114
+   },
+   "pulse": {
+    "band": "instant",
+    "warm_s": 0.844,
+    "peak_mb": 371
+   },
+   "pynec": {
+    "band": "instant",
+    "warm_s": 0.0673,
+    "peak_mb": 115
+   },
+   "razor2p": {
+    "band": "instant",
+    "warm_s": 0.042,
+    "peak_mb": 135
+   },
+   "sg": {
+    "band": "instant",
+    "warm_s": 0.0813,
+    "peak_mb": 167
+   },
+   "sinusoidal": {
+    "band": "instant",
+    "warm_s": 0.0504,
+    "peak_mb": 149
+   }
+  },
+  "wire.edz": {
+   "arrayblock": {
+    "band": "instant",
+    "warm_s": 0.074,
+    "peak_mb": 124
+   },
+   "bs2": {
+    "band": "instant",
+    "warm_s": 0.00215,
+    "peak_mb": 140
+   },
+   "hmatrix": {
+    "band": "instant",
+    "warm_s": 0.0723,
+    "peak_mb": 122
+   },
+   "opennec": {
+    "band": "instant",
+    "warm_s": 0.0372,
+    "peak_mb": 111
+   },
+   "pulse": {
+    "band": "instant",
+    "warm_s": 0.1,
+    "peak_mb": 159
+   },
+   "pynec": {
+    "band": "instant",
+    "warm_s": 0.0321,
+    "peak_mb": 111
+   },
+   "razor2p": {
+    "band": "instant",
+    "warm_s": 0.00755,
+    "peak_mb": 116
+   },
+   "sg": {
+    "band": "instant",
+    "warm_s": 0.0227,
+    "peak_mb": 139
+   },
+   "sinusoidal": {
+    "band": "instant",
+    "warm_s": 0.00589,
+    "peak_mb": 116
+   }
+  },
+  "wire.efhw_autotransformer": {
+   "arrayblock": {
+    "band": "instant",
+    "warm_s": 0.703,
+    "peak_mb": 168
+   },
+   "bs2": {
+    "band": "instant",
+    "warm_s": 0.00865,
+    "peak_mb": 174
+   },
+   "hmatrix": {
+    "band": "instant",
+    "warm_s": 0.705,
+    "peak_mb": 168
+   },
+   "opennec": {
+    "band": "instant",
+    "warm_s": 0.0767,
+    "peak_mb": 116
+   },
+   "pynec": {
+    "band": "instant",
+    "warm_s": 0.231,
+    "peak_mb": 116
+   },
+   "razor2p": {
+    "band": "instant",
+    "warm_s": 0.0571,
+    "peak_mb": 139
+   },
+   "sg": {
+    "band": "instant",
+    "warm_s": 0.162,
+    "peak_mb": 217
+   },
+   "sinusoidal": {
+    "band": "instant",
+    "warm_s": 0.0436,
+    "peak_mb": 160
+   }
+  },
+  "wire.efhw_sloper": {
+   "arrayblock": {
+    "band": "instant",
+    "warm_s": 0.0348,
+    "peak_mb": 118
+   },
+   "bs2": {
+    "band": "instant",
+    "warm_s": 0.00134,
+    "peak_mb": 117
+   },
+   "hmatrix": {
+    "band": "instant",
+    "warm_s": 0.0342,
+    "peak_mb": 118
+   },
+   "opennec": {
+    "band": "instant",
+    "warm_s": 0.0328,
+    "peak_mb": 111
+   },
+   "pulse": {
+    "band": "instant",
+    "warm_s": 0.0188,
+    "peak_mb": 118
+   },
+   "pynec": {
+    "band": "instant",
+    "warm_s": 0.03,
+    "peak_mb": 111
+   },
+   "razor2p": {
+    "band": "instant",
+    "warm_s": 0.00373,
+    "peak_mb": 113
+   },
+   "sg": {
+    "band": "instant",
+    "warm_s": 0.0108,
+    "peak_mb": 118
+   },
+   "sinusoidal": {
+    "band": "instant",
+    "warm_s": 0.00273,
+    "peak_mb": 118
+   }
+  },
+  "wire.expanded_lazy_h": {
+   "arrayblock": {
+    "band": "instant",
+    "warm_s": 0.0105,
+    "peak_mb": 127
+   },
+   "bs2": {
+    "band": "instant",
+    "warm_s": 0.0034,
+    "peak_mb": 160
+   },
+   "hmatrix": {
+    "band": "instant",
+    "warm_s": 0.243,
+    "peak_mb": 135
+   },
+   "opennec": {
+    "band": "instant",
+    "warm_s": 0.0479,
+    "peak_mb": 112
+   },
+   "pulse": {
+    "band": "instant",
+    "warm_s": 0.366,
+    "peak_mb": 296
+   },
+   "pynec": {
+    "band": "instant",
+    "warm_s": 0.0813,
+    "peak_mb": 112
+   },
+   "razor2p": {
+    "band": "instant",
+    "warm_s": 0.0181,
+    "peak_mb": 125
+   },
+   "sg": {
+    "band": "instant",
+    "warm_s": 0.0474,
+    "peak_mb": 159
+   },
+   "sinusoidal": {
+    "band": "instant",
+    "warm_s": 0.0152,
+    "peak_mb": 126
+   }
+  },
+  "wire.lazy_h": {
+   "arrayblock": {
+    "band": "instant",
+    "warm_s": 0.00959,
+    "peak_mb": 122
+   },
+   "bs2": {
+    "band": "instant",
+    "warm_s": 0.0392,
+    "peak_mb": 154
+   },
+   "hmatrix": {
+    "band": "instant",
+    "warm_s": 0.222,
+    "peak_mb": 131
+   },
+   "opennec": {
+    "band": "instant",
+    "warm_s": 0.043,
+    "peak_mb": 111
+   },
+   "pulse": {
+    "band": "instant",
+    "warm_s": 0.248,
+    "peak_mb": 237
+   },
+   "pynec": {
+    "band": "instant",
+    "warm_s": 0.0363,
+    "peak_mb": 111
+   },
+   "razor2p": {
+    "band": "instant",
+    "warm_s": 0.0136,
+    "peak_mb": 120
+   },
+   "sg": {
+    "band": "instant",
+    "warm_s": 0.0409,
+    "peak_mb": 153
+   },
+   "sinusoidal": {
+    "band": "instant",
+    "warm_s": 0.0108,
+    "peak_mb": 119
+   }
+  },
+  "wire.longwire": {
+   "arrayblock": {
+    "band": "instant",
+    "warm_s": 0.478,
+    "peak_mb": 180
+   },
+   "bs2": {
+    "band": "instant",
+    "warm_s": 0.0824,
+    "peak_mb": 203
+   },
+   "hmatrix": {
+    "band": "instant",
+    "warm_s": 0.477,
+    "peak_mb": 180
+   },
+   "opennec": {
+    "band": "instant",
+    "warm_s": 0.063,
+    "peak_mb": 111
+   },
+   "pulse": {
+    "band": "instant",
+    "warm_s": 0.722,
+    "peak_mb": 362
+   },
+   "pynec": {
+    "band": "instant",
+    "warm_s": 0.0523,
+    "peak_mb": 111
+   },
+   "razor2p": {
+    "band": "instant",
+    "warm_s": 0.0348,
+    "peak_mb": 132
+   },
+   "sg": {
+    "band": "instant",
+    "warm_s": 0.079,
+    "peak_mb": 166
+   },
+   "sinusoidal": {
+    "band": "instant",
+    "warm_s": 0.0246,
+    "peak_mb": 140
+   }
+  },
+  "wire.rhombic": {
+   "arrayblock": {
+    "band": "seconds",
+    "warm_s": 2.28,
+    "peak_mb": 318
+   },
+   "bs2": {
+    "band": "instant",
+    "warm_s": 0.0405,
+    "peak_mb": 314
+   },
+   "hmatrix": {
+    "band": "seconds",
+    "warm_s": 2.26,
+    "peak_mb": 314
+   },
+   "opennec": {
+    "band": "instant",
+    "warm_s": 0.333,
+    "peak_mb": 130
+   },
+   "pulse": {
+    "band": "seconds",
+    "warm_s": 8.04,
+    "peak_mb": 507
+   },
+   "pynec": {
+    "band": "instant",
+    "warm_s": 0.278,
+    "peak_mb": 131
+   },
+   "razor2p": {
+    "band": "instant",
+    "warm_s": 0.342,
+    "peak_mb": 169
+   },
+   "sg": {
+    "band": "instant",
+    "warm_s": 0.519,
+    "peak_mb": 321
+   },
+   "sinusoidal": {
+    "band": "instant",
+    "warm_s": 0.238,
+    "peak_mb": 321
+   }
+  },
+  "wire.sterba": {
+   "arrayblock": {
+    "band": "seconds",
+    "warm_s": 2.48,
+    "peak_mb": 188
+   },
+   "bs2": {
+    "band": "instant",
+    "warm_s": 0.38,
+    "peak_mb": 266
+   },
+   "hmatrix": {
+    "band": "seconds",
+    "warm_s": 2.5,
+    "peak_mb": 187
+   },
+   "opennec": {
+    "band": "instant",
+    "warm_s": 0.2,
+    "peak_mb": 122
+   },
+   "pulse": {
+    "band": "seconds",
+    "warm_s": 4.51,
+    "peak_mb": 424
+   },
+   "pynec": {
+    "band": "instant",
+    "warm_s": 0.169,
+    "peak_mb": 123
+   },
+   "razor2p": {
+    "band": "instant",
+    "warm_s": 0.188,
+    "peak_mb": 154
+   },
+   "sg": {
+    "band": "instant",
+    "warm_s": 0.352,
+    "peak_mb": 258
+   },
+   "sinusoidal": {
+    "band": "instant",
+    "warm_s": 0.137,
+    "peak_mb": 225
+   }
+  },
+  "wire.sterba_bl": {
+   "arrayblock": {
+    "band": "instant",
+    "warm_s": 0.0334,
+    "peak_mb": 143
+   },
+   "bs2": {
+    "band": "instant",
+    "warm_s": 0.0102,
+    "peak_mb": 187
+   },
+   "hmatrix": {
+    "band": "instant",
+    "warm_s": 0.818,
+    "peak_mb": 166
+   }
+  },
+  "wire.sterba_tl": {
+   "arrayblock": {
+    "band": "instant",
+    "warm_s": 0.00879,
+    "peak_mb": 118
+   },
+   "bs2": {
+    "band": "instant",
+    "warm_s": 0.00291,
+    "peak_mb": 131
+   },
+   "hmatrix": {
+    "band": "instant",
+    "warm_s": 0.0705,
+    "peak_mb": 122
+   },
+   "opennec": {
+    "band": "instant",
+    "warm_s": 0.0353,
+    "peak_mb": 111
+   },
+   "pulse": {
+    "band": "instant",
+    "warm_s": 0.0679,
+    "peak_mb": 141
+   },
+   "pynec": {
+    "band": "instant",
+    "warm_s": 0.267,
+    "peak_mb": 111
+   },
+   "sg": {
+    "band": "instant",
+    "warm_s": 0.0166,
+    "peak_mb": 131
+   },
+   "sinusoidal": {
+    "band": "instant",
+    "warm_s": 0.0051,
+    "peak_mb": 116
+   }
+  },
+  "wire.terminated_longwire": {
+   "arrayblock": {
+    "band": "seconds",
+    "warm_s": 2.05,
+    "peak_mb": 480
+   },
+   "bs2": {
+    "band": "instant",
+    "warm_s": 0.0342,
+    "peak_mb": 521
+   },
+   "hmatrix": {
+    "band": "seconds",
+    "warm_s": 2.03,
+    "peak_mb": 481
+   },
+   "opennec": {
+    "band": "instant",
+    "warm_s": 0.366,
+    "peak_mb": 130
+   },
+   "pynec": {
+    "band": "instant",
+    "warm_s": 0.315,
+    "peak_mb": 131
+   },
+   "razor2p": {
+    "band": "instant",
+    "warm_s": 0.326,
+    "peak_mb": 169
+   },
+   "sg": {
+    "band": "seconds",
+    "warm_s": 2.67,
+    "peak_mb": 198
+   },
+   "sinusoidal": {
+    "band": "instant",
+    "warm_s": 0.232,
+    "peak_mb": 322
+   }
+  },
+  "wire.vbeam": {
+   "arrayblock": {
+    "band": "instant",
+    "warm_s": 0.198,
+    "peak_mb": 130
+   },
+   "bs2": {
+    "band": "instant",
+    "warm_s": 0.04,
+    "peak_mb": 154
+   },
+   "hmatrix": {
+    "band": "instant",
+    "warm_s": 0.199,
+    "peak_mb": 130
+   },
+   "opennec": {
+    "band": "instant",
+    "warm_s": 0.0428,
+    "peak_mb": 111
+   },
+   "pulse": {
+    "band": "instant",
+    "warm_s": 0.247,
+    "peak_mb": 235
+   },
+   "pynec": {
+    "band": "instant",
+    "warm_s": 0.0368,
+    "peak_mb": 111
+   },
+   "razor2p": {
+    "band": "instant",
+    "warm_s": 0.0132,
+    "peak_mb": 120
+   },
+   "sg": {
+    "band": "instant",
+    "warm_s": 0.0465,
+    "peak_mb": 154
+   },
+   "sinusoidal": {
+    "band": "instant",
+    "warm_s": 0.0107,
+    "peak_mb": 119
+   }
+  },
+  "wire.w8jk": {
+   "arrayblock": {
+    "band": "instant",
+    "warm_s": 0.00601,
+    "peak_mb": 118
+   },
+   "bs2": {
+    "band": "instant",
+    "warm_s": 0.0238,
+    "peak_mb": 143
+   },
+   "hmatrix": {
+    "band": "instant",
+    "warm_s": 0.0815,
+    "peak_mb": 123
+   },
+   "opennec": {
+    "band": "instant",
+    "warm_s": 0.0376,
+    "peak_mb": 111
+   },
+   "pulse": {
+    "band": "instant",
+    "warm_s": 0.107,
+    "peak_mb": 163
+   },
+   "pynec": {
+    "band": "instant",
+    "warm_s": 0.0321,
+    "peak_mb": 111
+   },
+   "razor2p": {
+    "band": "instant",
+    "warm_s": 0.00758,
+    "peak_mb": 116
+   },
+   "sg": {
+    "band": "instant",
+    "warm_s": 0.0249,
+    "peak_mb": 141
+   },
+   "sinusoidal": {
+    "band": "instant",
+    "warm_s": 0.00607,
+    "peak_mb": 115
+   }
+  },
+  "wire.zepp": {
+   "arrayblock": {
+    "band": "instant",
+    "warm_s": 0.0212,
+    "peak_mb": 119
+   },
+   "bs2": {
+    "band": "instant",
+    "warm_s": 0.00127,
+    "peak_mb": 116
+   },
+   "hmatrix": {
+    "band": "instant",
+    "warm_s": 0.0198,
+    "peak_mb": 118
+   },
+   "opennec": {
+    "band": "instant",
+    "warm_s": 0.0333,
+    "peak_mb": 111
+   },
+   "pulse": {
+    "band": "instant",
+    "warm_s": 0.019,
+    "peak_mb": 118
+   },
+   "pynec": {
+    "band": "instant",
+    "warm_s": 0.0289,
+    "peak_mb": 111
+   },
+   "sg": {
+    "band": "instant",
+    "warm_s": 0.00743,
+    "peak_mb": 117
+   },
+   "sinusoidal": {
+    "band": "instant",
+    "warm_s": 0.00252,
+    "peak_mb": 112
+   }
+  }
+ }
+}

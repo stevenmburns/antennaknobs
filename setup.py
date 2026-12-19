@@ -19,8 +19,17 @@ from setuptools import find_packages, setup
 # data is what lets a wheel install serve the browser UI from server.py with no
 # Node. A source/editable install without a build simply has no web/static and
 # runs API-only (the dev workflow uses the Vite dev server instead).
+#
+# antennaknobs/web/cost_bands.json is the tab list's baked solve-cost bands
+# (AK#1265, scripts/bake_cost_bands.py); the server reads it at /examples.
 setup(
     packages=find_packages(where="src"),
     package_dir={"": "src"},
-    package_data={"antennaknobs.web": ["user_design_assets/*", "static/**/*"]},
+    package_data={
+        "antennaknobs.web": [
+            "user_design_assets/*",
+            "static/**/*",
+            "cost_bands.json",
+        ]
+    },
 )
