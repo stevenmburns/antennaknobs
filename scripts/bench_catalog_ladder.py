@@ -9,6 +9,11 @@ refusal SENTENCE.
 
     python scripts/bench_catalog_ladder.py --out docs/status/<date>-ladder.jsonl
 
+`--rungs default` measures the default mesh alone, which is all the web tab
+list's cost bands read (AK#1265; `scripts/bake_cost_bands.py` turns a run into
+`src/antennaknobs/web/cost_bands.json`). `--engines` takes the web tab names
+as well as the #1235 set: any `momwire_bases.BASES` name, and `opennec`.
+
 WARM, not cold. Each cell solves twice and times the SECOND: the first pays
 engine construction, mesh build and any first-touch import, which is a real
 cost but not the per-tick cost the web UI pays on a knob change, and it swamps
@@ -98,6 +103,11 @@ def worker_main(design, nseg, engine, ground_json, mem_gb):
         # number is a real second solve: that is what the UI pays on a knob
         # change, where the geometry moves and the cache key misses anyway.
         eng._solved_cache = None
+        # OpenNECEngine memoises by frequency in `_solutions` instead (one
+        # porty solve shared by impedance, currents and pattern): the same
+        # trap, measured at 5e-5 s warm on dipoles.invvee before this line.
+        if hasattr(eng, "_solutions"):
+            eng._solutions = {}
         t1 = time.perf_counter()
         zs = eng.impedance()
         warm = time.perf_counter() - t1
@@ -169,6 +179,20 @@ def _build(b, engine, ground):
             solver_kwargs={"degree": 1 if engine == "bs1" else 2},
             ground=ground,
         )
+    if engine == "opennec":
+        from antennaknobs.engines.opennec import OpenNECEngine
+
+        return OpenNECEngine(b, ground=ground)
+    # Any other web tab name: the class and binding the app's tab uses
+    # (`momwire_bases.BASES`, AK#1560), so `sinusoidal`, `sg` and `pulse` are
+    # measured as the tab list offers them (AK#1265's cost bands).
+    from antennaknobs.momwire_bases import BASES
+
+    if engine in BASES:
+        basis = BASES[engine]
+        return MomwireEngine(
+            b, solver=basis.solver, solver_kwargs=dict(basis.bound), ground=ground
+        )
     raise ValueError(f"unknown engine {engine!r}")
 
 
@@ -218,6 +242,9 @@ def main(argv=None):
     ap.add_argument("--engines", nargs="+", default=list(ENGINES))
     ap.add_argument("--timeout", type=float, default=600.0)
     ap.add_argument("--mem-gb", type=float, default=12.0)
+    # AK#1265 bakes its cost bands from the default rung alone; the refined
+    # rung is the scaling study #1235 wanted, and doubles the run.
+    ap.add_argument("--rungs", nargs="+", choices=("default", "refined"), default=None)
     ap.add_argument("--out", type=Path, required=True)
     a = ap.parse_args(argv)
 
@@ -238,6 +265,7 @@ def main(argv=None):
             "blas_pin": "physical cores via threadpoolctl (AK#897/#898)",
             "started": time.strftime("%Y-%m-%d %H:%M:%S"),
             "designs": len(designs),
+            "rungs": a.rungs or ["default", "refined"],
         }
     }
     a.out.parent.mkdir(parents=True, exist_ok=True)
@@ -245,7 +273,10 @@ def main(argv=None):
         fh.write(json.dumps(meta) + "\n")
         for i, design in enumerate(designs, 1):
             base = bc.default_nseg(design)
-            for rung, nseg in (("default", base), ("refined", base * 2)):
+            rungs = (("default", base), ("refined", base * 2))
+            for rung, nseg in rungs:
+                if a.rungs is not None and rung not in a.rungs:
+                    continue
                 for engine in a.engines:
                     t0 = time.perf_counter()
                     res = run_cell(
