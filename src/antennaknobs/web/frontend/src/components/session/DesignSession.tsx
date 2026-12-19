@@ -4576,6 +4576,7 @@ function DesignSessionBody({
               currentExample?.backend_restriction?.reason ?? null
             }
             backendCoverage={currentExample?.backend_coverage ?? null}
+            backendCost={currentExample?.backend_cost ?? null}
             specs={modelOptionSpecs}
             vocab={compositionVocab}
             designRefusalNote={optionRefusal}

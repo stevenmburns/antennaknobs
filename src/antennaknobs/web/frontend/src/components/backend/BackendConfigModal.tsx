@@ -3,6 +3,8 @@ import { useEffect } from "react";
 import {
   backendAllowed,
   coverageRefusal,
+  tabCost,
+  type BackendCost,
   type BackendCoverage,
   capabilityRefusal,
   type DesignConstraintInputs,
@@ -91,6 +93,10 @@ export type BackendConfigProps = {
    *  "not measured" and must fall through to the gates below, not read as
    *  "nothing refuses". */
   backendCoverage?: BackendCoverage | null;
+  /** Per-backend solve-cost bands for the active design (AK#1265), baked on
+   *  a reference machine. Optional: absent is "not measured", and a tab with
+   *  no band shows nothing rather than a guess. */
+  backendCost?: BackendCost | null;
   /** The served solver-knob catalogue (#1006 G2-6): every knob's kind,
    *  bounds, captions and gate. The panel is drawn from this, not from a
    *  per-engine table here. */
@@ -135,6 +141,7 @@ export function BackendConfigModal({
   design,
   restrictionReason,
   backendCoverage,
+  backendCost = null,
   specs,
   vocab,
   designRefusalNote,
@@ -202,6 +209,11 @@ export function BackendConfigModal({
                 const served = coverageRefusal(b.name, backendCoverage);
                 const refused = capabilityRefusal(b, design);
                 const usable = allowed && refused === null && served === null;
+                // AK#1265: the band, or "can't serve" for a tab the lines
+                // above rule out. Small and recessive: most designs are
+                // instant on every engine, so the mark should only speak up
+                // for a slow one.
+                const cost = tabCost(b.name, usable, backendCost);
                 return (
                   <button
                     key={b.name}
@@ -212,7 +224,8 @@ export function BackendConfigModal({
                     title={
                       served?.reason ??
                       (allowed
-                        ? (refused?.reason ?? undefined)
+                        ? (refused?.reason ??
+                          (cost?.kind === "band" ? cost.tooltip : undefined))
                         : // THE SERVED REASON, not the local constant. #1153
                           // measured that constant already FALSE for a
                           // vertex-port design — it claims "only the B-spline
@@ -227,6 +240,20 @@ export function BackendConfigModal({
                     onClick={() => usable && onChangeBackend(b)}
                   >
                     {b.label}
+                    {cost && (
+                      // aria-hidden: the tab's accessible name stays its
+                      // label; the band's words reach assistive tech through
+                      // the title, which says where it was measured.
+                      <span
+                        className={`tab-cost tab-cost-${
+                          cost.kind === "band" ? cost.band : "refused"
+                        }`}
+                        data-testid={`tab-cost-${b.name}`}
+                        aria-hidden="true"
+                      >
+                        {cost.kind === "band" ? cost.band : "can't serve"}
+                      </span>
+                    )}
                   </button>
                 );
               })}
