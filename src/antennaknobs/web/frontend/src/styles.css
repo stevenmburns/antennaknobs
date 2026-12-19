@@ -1402,6 +1402,29 @@ button.zo-overridden {
   font-weight: 600;
 }
 
+/* AK#1265: a solver tab's solve-cost band (or "can't serve") under its label.
+   Recessive by design: the median design is instant on every engine, so
+   "instant" is the faintest mark and only "slow" takes a colour. */
+.geometry-tabs .tab-cost {
+  display: block;
+  font-size: var(--text-xs);
+  font-weight: 400;
+  line-height: 1.1;
+  margin-top: 1px;
+}
+.geometry-tabs .tab-cost-instant {
+  opacity: 0.45;
+}
+.geometry-tabs .tab-cost-seconds {
+  opacity: 0.8;
+}
+.geometry-tabs .tab-cost-slow {
+  color: var(--hot);
+}
+.geometry-tabs .tab-cost-refused {
+  font-style: italic;
+}
+
 .band-tabs {
   margin-top: var(--space-2);
   gap: var(--space-1);

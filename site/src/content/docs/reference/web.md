@@ -1590,6 +1590,18 @@ slot can go, the same rule as the [ground slots](#ground-slots). An added slot
 lasts the session unless you *save as my defaults*, which writes it as
 `[slots.D]` in [`settings.toml`](#where-the-workbench-starts-settingstoml).
 
+Each engine tab in the gear menu carries a small mark under its name: what a
+solve of the loaded design costs on that engine, as **instant** (under a
+second), **seconds** (under ten) or **slow** (ten seconds or more), or
+**can't serve** when the engine refuses the design, with the engine's own
+sentence on hover. The bands are measured once, on a reference machine named
+in the tooltip, at the design's default segment count; your machine, mesh and
+ground will differ, so read them as an order of magnitude. A tab with no mark
+was not measured on that design (your own designs and opened decks, for
+instance), which is not a promise either way. `verticals.elt_whip` is the case
+it exists for: slow on most engines, with a peak memory of several GB on some,
+which the tooltip says before you click.
+
 Under the tab strip in that gear menu, each engine states **what it is made
 of** in one line — basis, testing, kernel, quadrature, solve strategy, feed
 model — for instance *B-spline · degree 2 · Galerkin · reduced kernel ·

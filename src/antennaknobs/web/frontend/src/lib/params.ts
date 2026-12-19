@@ -1,4 +1,4 @@
-import type { BackendCoverage } from "./backends";
+import type { BackendCost, BackendCoverage } from "./backends";
 import type { Projection } from "./view";
 
 // Schema served by `GET /examples`. The backend's web/examples/_base.py
@@ -221,6 +221,13 @@ export type ExampleDescriptor = {
    *  mesh the user picks. Optional, so a server predating it reads as "not
    *  measured" rather than "nothing refuses". */
   backend_coverage?: BackendCoverage | null;
+  /** What each engine costs on this design, as a band (AK#1265): baked from
+   *  one ladder run on a reference machine, not measured here. Null/absent
+   *  for a design the ladder did not measure (a user design, an opened deck,
+   *  a newer design); an engine absent from `bands` has no band. Says nothing
+   *  about whether the engine CAN serve the design: that is
+   *  `backend_coverage`. */
+  backend_cost?: BackendCost | null;
   /** Near-open high-Q feed (antennaknobs#478): the Sin-Galerkin solver's
    *  "Converged" (point-gap) feed model is recommended for this design —
    *  it collapses the cross-basis residual by 2-3 orders on this class

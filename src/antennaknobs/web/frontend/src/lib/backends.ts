@@ -877,6 +877,58 @@ export function coverageRefusal(
   return coverage.refusals?.[backendName] ?? null;
 }
 
+/** One engine's solve-cost band on one design (AK#1265). */
+export type CostBand = "instant" | "seconds" | "slow";
+
+/** The served `backend_cost` record: bands baked from one ladder run on a
+ *  reference machine (`reference`, the baked file's own header), per engine.
+ *  An engine absent from `bands` was not measured on this design. */
+export type BackendCost = {
+  reference: { box: string; cpus: number; measured: string };
+  bands: Record<string, { band: CostBand; peak_gb: number | null }>;
+};
+
+const COST_BAND_WORDS: Record<CostBand, string> = {
+  instant: "under a second per solve",
+  seconds: "a few seconds per solve",
+  slow: "ten seconds or more per solve",
+};
+
+/** What the tab list shows for one engine on the current design, or null for
+ *  nothing (AK#1265).
+ *
+ *  A tab the design rules out wins: `usable` is the tab list's own verdict
+ *  from the served refusals (coverage, the buried-deck refusal, the design's
+ *  backend restriction), and an engine that cannot serve the design shows
+ *  that, never a band, whatever the ladder measured. Otherwise the baked
+ *  band, with a tooltip that says where it was measured — the times are one
+ *  box's, so the UI must not present them as this machine's. No band for an
+ *  engine or design the ladder did not cover: absence, never a guess. */
+export type TabCost =
+  | { kind: "refused" }
+  | { kind: "band"; band: CostBand; tooltip: string };
+
+export function tabCost(
+  backendName: string,
+  usable: boolean,
+  cost: BackendCost | null | undefined,
+): TabCost | null {
+  if (!usable) return { kind: "refused" };
+  const cell = cost?.bands?.[backendName];
+  if (!cell || !cost) return null;
+  const ref = cost.reference;
+  const peak =
+    cell.peak_gb !== null ? `; peak memory about ${cell.peak_gb} GB` : "";
+  return {
+    kind: "band",
+    band: cell.band,
+    tooltip:
+      `${cell.band}: ${COST_BAND_WORDS[cell.band]} at the design's default ` +
+      `mesh${peak}. Measured on a reference machine (${ref.box}, ` +
+      `${ref.cpus} CPUs, ${ref.measured}); yours may differ.`,
+  };
+}
+
 /** Is the extended kernel actually in force for this slot?
  *
  *  True only when the user asked for it AND this backend can serve it — a

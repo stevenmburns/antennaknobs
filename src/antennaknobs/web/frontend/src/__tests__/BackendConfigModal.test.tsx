@@ -20,6 +20,7 @@ import {
 import {
   RESTRICTED_BACKEND_REASON,
   defaultOptsFor,
+  type BackendCost,
   type BackendOpts,
   offersExtendedKernel,
 } from "../lib/backends";
@@ -212,6 +213,97 @@ describe("BackendConfigModal — backend tab list", () => {
     });
     await user.click(screen.getByRole("tab", { name: entry("pynec").label }));
     expect(onChangeBackend).not.toHaveBeenCalled();
+  });
+});
+
+// AK#1265: the solve-cost band per tab, baked on a reference machine, and the
+// "can't serve" mark for a tab the served refusals rule out.
+describe("BackendConfigModal — solve-cost bands (AK#1265)", () => {
+  const REFERENCE = { box: "refbox", cpus: 8, measured: "2026-12-19" };
+  const COST: BackendCost = {
+    reference: REFERENCE,
+    bands: {
+      bs2: { band: "slow", peak_gb: 5.4 },
+      pynec: { band: "seconds", peak_gb: null },
+      razor2p: { band: "instant", peak_gb: null },
+      // Refused below: the refusal must win over the measured band.
+      sinusoidal: { band: "instant", peak_gb: null },
+    },
+  };
+  const REFUSES_SIN = {
+    needs: ["node_gaps"],
+    refusals: {
+      sinusoidal: { capability: "node_gaps", reason: "no node gaps: XYZ" },
+    },
+  };
+  const mark = (name: string) => screen.queryByTestId(`tab-cost-${name}`);
+
+  it("shows each measured band on its own tab, and nothing on the rest", () => {
+    renderModal({ backend: "bs2", backendCost: COST });
+    expect(mark("bs2")?.textContent).toBe("slow");
+    expect(mark("bs2")?.className).toContain("tab-cost-slow");
+    expect(mark("pynec")?.textContent).toBe("seconds");
+    expect(mark("razor2p")?.textContent).toBe("instant");
+    // ABSENCE: a tab the ladder did not measure shows no band, not a guess.
+    for (const b of SERVED_ROSTER) {
+      if (b.name in COST.bands) continue;
+      expect(mark(b.name)).toBeNull();
+    }
+  });
+
+  it("says the band was measured on a reference machine, in the tooltip", () => {
+    renderModal({ backend: "bs2", backendCost: COST });
+    const tab = screen.getByRole("tab", { name: entry("bs2").label });
+    const title = tab.getAttribute("title") ?? "";
+    expect(title).toMatch(/^slow: /);
+    expect(title).toContain("Measured on a reference machine (refbox, 8 CPUs, 2026-12-19)");
+    expect(title).toContain("peak memory about 5.4 GB");
+    // ABSENCE: no memory figure where the peak was not large.
+    const pynec = screen.getByRole("tab", { name: entry("pynec").label });
+    expect(pynec.getAttribute("title")).toMatch(/^seconds: /);
+    expect(pynec.getAttribute("title")).not.toContain("peak memory");
+  });
+
+  it("keeps the tab's accessible name its label", () => {
+    renderModal({ backend: "bs2", backendCost: COST });
+    expect(screen.getByRole("tab", { name: entry("bs2").label })).toBeTruthy();
+    expect(screen.queryByRole("tab", { name: `${entry("bs2").label}slow` })).toBeNull();
+  });
+
+  it("shows can't serve instead of a band on a refused tab", () => {
+    renderModal({
+      backend: "bs2",
+      backendCost: COST,
+      backendCoverage: REFUSES_SIN,
+    });
+    expect(mark("sinusoidal")?.textContent).toBe("can't serve");
+    expect(mark("sinusoidal")?.className).toContain("tab-cost-refused");
+    // The refusal sentence stays the tooltip, not the band's.
+    const sin = screen.getByRole("tab", { name: entry("sinusoidal").label });
+    expect(sin.getAttribute("title")).toBe("no node gaps: XYZ");
+    // ABSENCE: no served tab other than the refused one says it.
+    for (const b of SERVED_ROSTER) {
+      if (b.name === "sinusoidal") continue;
+      expect(mark(b.name)?.textContent ?? null).not.toBe("can't serve");
+    }
+  });
+
+  it("marks a restricted tab can't serve, even with no cost served", () => {
+    renderModal({ backend: "bs2", requiredBackends: ["bs2"] });
+    expect(mark("pynec")?.textContent).toBe("can't serve");
+    // ABSENCE: the allowed tab carries no mark at all (no band was served).
+    expect(mark("bs2")).toBeNull();
+  });
+
+  it("shows nothing anywhere for a design the ladder did not measure", () => {
+    renderModal({ backend: "bs2", backendCost: null });
+    for (const b of SERVED_ROSTER) expect(mark(b.name)).toBeNull();
+    // ...and the tooltips stay as they were before AK#1265.
+    for (const b of SERVED_ROSTER) {
+      expect(
+        screen.getByRole("tab", { name: b.label }).getAttribute("title"),
+      ).toBe(null);
+    }
   });
 });
 
