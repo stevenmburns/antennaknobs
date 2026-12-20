@@ -31,6 +31,7 @@ import numpy as np
 from ..auto_match import design_freq_mhz, make_reducer
 from ..builder import C_LIGHT_MHZ_M
 from ..mw.networks._reduce import frequency_mhz
+from ..mw.networks._spec import load_impedance
 from ..network import Load, PortOnWire, PortOnWireFloating, PortVirtual
 from ..network import _branch_port_refs as branch_port_refs
 
@@ -67,8 +68,8 @@ def split_native_loads(network, addressable=(PortOnWire,), *, enabled=True):
     take over that port is the solve NEC does with the load in place. Several
     such loads on one port stack in series on both sides.
 
-    `addressable` is the port types the engine's LD card can address (NEC-5
-    adds `PortAtVertex`). A floating or distributed gap, a virtual node, a
+    `addressable` is the port types the engine's LD card can address. NEC-5
+    does not call this at all (`NEC5Engine._init_reducer` says why). A floating or distributed gap, a virtual node, a
     finite-Q or degenerate load (`_native_load_ok`) and a load inside a
     self-tuning tuner all stay the reducer's. So does everything when the
     split would leave no real port at all: the route then has nothing to
@@ -228,15 +229,31 @@ def reduced_state(eng, freq_mhz, *, impedances=False) -> ReducedState:
     return ReducedState(Y, wl, V, zs, efficiency, p_in, budget)
 
 
-def fold_wire_loss(efficiency, p_in, net_budget, p_wire):
+def fold_wire_loss(efficiency, p_in, net_budget, p_wire, load_rows=()):
     """``(efficiency, budget rows)`` with the engine's conductor loss folded in.
 
     The network's input power and losses come from the reducer, which the
     structure deck cannot see; the wire loss comes from the deck, which the
-    reducer cannot see. LOSSES ONLY in the rows (issue #1354)."""
+    reducer cannot see. LOSSES ONLY in the rows (issue #1354).
+
+    `load_rows` are the loads the deck carried as LD cards (AK#2133), each
+    ``("Load <port>", watts)`` read from its segment current. The deck's loss
+    line counts them, so they come out of `p_wire` and "Wire loss" is wire
+    loss again; the efficiency is taken from the deck's whole loss, so it does
+    not move. A wire loss the subtraction leaves below zero is the printout's
+    rounding on a lossless conductor, and reads 0."""
     if p_wire > 0.0 and p_in > 0.0:
         efficiency = max(0.0, min(1.0, efficiency - p_wire / p_in))
-    return efficiency, list(net_budget) + [("Wire loss", p_wire)]
+    load_rows = list(load_rows)
+    if load_rows:
+        p_wire = max(0.0, p_wire - sum(w for _label, w in load_rows))
+    return efficiency, list(net_budget) + load_rows + [("Wire loss", p_wire)]
+
+
+def lumped_load_power(load, omega, current) -> float:
+    """½·Re(Z_L(ω))·|I|², in watts, with `current` a peak phasor: the power
+    a lumped load burns, in momwire's convention (momwire#2457)."""
+    return float(0.5 * load_impedance(load, omega).real * abs(current) ** 2)
 
 
 def source_gain_factor(p_struct, p_source, error_cls):

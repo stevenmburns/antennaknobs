@@ -1084,13 +1084,28 @@ class NEC2Engine(SimulationEngine):
         _deck, text, budget = self._run_with_budget(
             f, sources=self._port_sources(state.V)
         )
-        currents = self._currents_from(self._parse_currents(text)[0])
+        per_tag = self._parse_currents(text)[0]
+        currents = self._currents_from(per_tag)
         # LOSSES ONLY (issue #1354). The structure deck carries no NT card, so
         # NEC-2's NETWORK LOSS line is zero here; the network's losses are the
-        # reducer's rows.
+        # reducer's rows. The loads the deck carries as LD cards (AK#2133) are
+        # in its STRUCTURE LOSS instead: each gets its row back from the
+        # printout's own current at its segment centre, where the LD sits.
+        omega = 2.0 * np.pi * f * 1e6
+        load_rows = [
+            (
+                f"Load {br.port}",
+                _multiport.lumped_load_power(br, omega, per_tag[tag][seg - 1]),
+            )
+            for tag, seg, br in self._deck_engine._native_load_loc
+        ]
         self._excited_efficiency, self._excited_power_budget = (
             _multiport.fold_wire_loss(
-                state.efficiency, state.p_in, state.budget, budget["wire_loss_w"]
+                state.efficiency,
+                state.p_in,
+                state.budget,
+                budget["wire_loss_w"],
+                load_rows,
             )
         )
         self._excited_p_in = state.p_in
