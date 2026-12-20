@@ -210,7 +210,8 @@ A NEC deck joins two wires only where segment ends meet. Where one wire
 crosses another away from a shared end, the deck itself says they are not
 connected: one passes straight through the other. That is rarely what was
 meant, and the answer can be far from the joined one, so antennaknobs refuses
-such a design before it solves and names the two wires. (Two wires count as
+such a design before it solves and names the two wires. The message adds, for comparison, that licensed NEC-5 solves such a
+crossing as two unconnected wires and licensed NEC-4.2 refuses it. (Two wires count as
 touching when their closest approach is less than the sum of their radii.)
 
 - To join them, split both wires at the crossing so that the pieces share
