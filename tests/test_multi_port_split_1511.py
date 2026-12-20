@@ -26,6 +26,7 @@ from conftest import needs_nec5, nec5_fake_y_runs
 
 from antennaknobs import AntennaBuilder, WireSpec
 from antennaknobs.engine import _nearest_count, _nearest_odd_count, split_spans
+from antennaknobs.engines import _multiport
 from antennaknobs.engines.nec5 import NEC5Engine
 from antennaknobs.network import (
     TL,
@@ -648,7 +649,10 @@ def test_one_note_per_split_wire_names_every_port():
 # ---------------------------------------------------------------------------
 
 
-def test_pynec_reducer_drives_each_port_at_the_middle_of_its_piece():
+def test_pynec_reducer_drives_each_port_at_the_middle_of_its_piece(monkeypatch):
+    # Every port a Y port, the 50 ohm loads' too: the subject is where a port
+    # is driven, not AK#2133's stamping of a plain load as an LD card.
+    monkeypatch.setattr(_multiport, "NATIVE_LOADS", False)
     b = _b(_LineFed, **CASES["k3"])
     eng = _pynec(b)
     assert eng._use_reducer
@@ -662,11 +666,18 @@ def test_pynec_reducer_drives_each_port_at_the_middle_of_its_piece():
         assert np.linalg.norm(centre - point) <= 1e-9 * LENGTH
 
 
-def test_nec5_reads_each_ports_current_at_its_own_cut():
+def test_nec5_reads_each_ports_current_at_its_own_cut(monkeypatch):
     """The reducer attaches each port at the p1 knot of its piece, and every
     Y run carries an EX there for every port — 1 V on the driven one, a probe
     on the rest — so each port's current is the source row NEC-5 prints for
-    that knot, at the second and third cuts as at the first (AK#1629)."""
+    that knot, at the second and third cuts as at the first (AK#1629).
+
+    With AK#2133's stamping off, so the two 50 ohm loads stay Y ports: the
+    subject is port addressing. On, they are LD cards at these same knots."""
+    monkeypatch.setattr(_multiport, "NATIVE_LOADS", True)
+    on = NEC5Engine(_b(_LineFed, **CASES["k3"]), require_exe=False)
+    assert sorted((i, k) for i, k, _br in on._loads) == [(0, "p1"), (2, "p1")]
+    monkeypatch.setattr(_multiport, "NATIVE_LOADS", False)
     eng = NEC5Engine(_b(_LineFed, **CASES["k3"]), require_exe=False)
     assert eng._use_reducer
     assert eng._port_attach == {
