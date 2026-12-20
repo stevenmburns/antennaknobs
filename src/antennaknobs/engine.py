@@ -469,13 +469,27 @@ def _fed_record(port, index, wire, site):
     return rec
 
 
-def gap_site(port, site):
+def gap_site(port, site, n_seg=None, knot_sites=False):
     """The `fed_segments` site of a gap port in a family whose gaps sit at
     ``site``: ``"end"`` for a `PortOnWire` AT its wire's end (``at`` 0 or 1),
     which is a port at the wire's end however the family addresses its
-    interior, else ``site`` (AK#1620)."""
-    if isinstance(port, PortOnWire) and port_at(port) in (0.0, 1.0):
+    interior, else ``site`` (AK#1620). On a ``knot_sites`` engine (AK#2397) a
+    port at an interior knot of its ``n_seg``-segment wire that is no segment
+    centre is fed at that knot, so it reports ``"knot"``."""
+    if not isinstance(port, PortOnWire):
+        return site
+    at = port_at(port)
+    if at in (0.0, 1.0):
         return "end"
+    if (
+        knot_sites
+        and site == "centre"
+        and at is not None
+        and n_seg is not None
+        and on_site(n_seg, at, "knot")
+        and not on_site(n_seg, at, "centre")
+    ):
+        return "knot"
     return site
 
 
@@ -485,7 +499,7 @@ def _builder_network(builder):
     return build() if callable(build) else None
 
 
-def fed_records(wires, network, parity, owners=None):
+def fed_records(wires, network, parity, owners=None, knot_sites=False):
     """`SimulationEngine.fed_segments` over an engine's COERCED wire list and
     its network AS MESHED (AK#1456): the legacy ``ex`` wires, then every gap
     or end port, each on the wire it names.
@@ -511,7 +525,11 @@ def fed_records(wires, network, parity, owners=None):
     by_name = {w.name: i for i, w in enumerate(wires) if w.name is not None}
     for name, port in network.ports.items():
         if isinstance(port, PortOnWire):
-            index, where = by_name.get(port_wire(port)), gap_site(port, site)
+            index = by_name.get(port_wire(port))
+            n_here = None
+            if index is not None and not isinstance(wires[index].n_seg, GradedSegments):
+                n_here = int(wires[index].n_seg)
+            where = gap_site(port, site, n_here, knot_sites)
         elif isinstance(port, (PortAtVertex, PortAtEnd)):
             index, where = by_name.get(port.wire), "end"
         else:
@@ -650,6 +668,13 @@ class SimulationEngine(ABC):
     # No engine changes the count to reach a site. The momwire engine sets it
     # per instance, for every solver whose parity is "odd" or "even" (AK#1519).
     splits_wire_at_feed: ClassVar[bool] = False
+    # A segment-centre engine whose gap also sits EXACTLY at an interior knot,
+    # without a cut, sets this (AK#2397): a knot of the wire's own count is
+    # then a site too, so a port there keeps the wire whole and its count, as
+    # a NEC-5 deck's knot source does on momwire's NEC-5 drop-in. The momwire
+    # engine sets it per instance, for the degree-2 B-spline family while
+    # feed_break is on (`_knot_sites_for_solver`).
+    knot_sites: ClassVar[bool] = False
 
     def __init__(self, builder):
         self.builder = builder
@@ -808,6 +833,7 @@ class SimulationEngine(ABC):
             self._network_as_meshed(_builder_network(self.builder)),
             self.segment_parity,
             getattr(self, "_tup_authored", None),
+            self.knot_sites,
         )
 
     def _split_wire(self, t, at_here, parity, taken):
@@ -989,7 +1015,11 @@ class SimulationEngine(ABC):
             at_here = positions.get(w.name) if marked else None
             if at_here and family is not None:
                 n_new = max(1, int(w.n_seg))
-                on_grid = all(on_site(n_new, at, family) for _name, at in at_here)
+                on_grid = all(
+                    on_site(n_new, at, family)
+                    or (self.knot_sites and on_site(n_new, at, "knot"))
+                    for _name, at in at_here
+                )
                 if splits and not on_grid:
                     pieces = self._split_wire(t, at_here, parity, taken)
                     self._tup_authored += [index] * len(pieces)

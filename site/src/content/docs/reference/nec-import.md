@@ -371,8 +371,9 @@ position: a port
 at that point, fed there on every engine, and the wire's own segment count is
 never changed to reach it. When every such point on the wire is already a
 segment centre (PyNEC, NEC-2) or a knot (NEC-5) of its mesh, the wire stays
-whole and each port is fed there. Otherwise the wire is split so every port on
-it is fed exactly, however many share it, and a FeedPlacement advisory says so.
+whole and each port is fed there. On momwire's bs2 with `feed_break` on, a
+knot is a site too. Otherwise the wire is split so every port on it is fed
+exactly, however many share it, and a FeedPlacement advisory says so.
 On PyNEC and NEC-2 each port gets its own short wire centred on it, reaching a
 quarter of the way to its neighbours or a third of the way to a wire end, with
 plain wire in between. A port within a segment of an end, with nothing tighter
@@ -496,6 +497,22 @@ On a deck read as NEC-5, a discrete `LD` card (types 0, 1, 4 and 6) addresses
 a segment end the same way: `I3` is the segment and `I4` its end, not the last
 segment of a range. Each such card is one load at that knot, placed like a
 source there, and a load on the fed knot shares the source's port.
+
+momwire's NEC-5 drop-in solves such a deck on its own segments and cuts the
+wire at the source's knot, so the current's slope may jump there. On bs2 the
+answer you get here depends on `feed_break`:
+
+- **On.** The wire keeps the deck's segments and the delta gap sits at the
+  knot. The gap then lets the slope jump, as the cut does, and the two answers
+  agree to the printout's digits.
+- **Off** (the default today). The gap keeps the slope smooth, so the wire is
+  split to centre the source on a short piece of its own, as on any
+  segment-centre engine. That piece is the closer of the two to the drop-in's
+  cut. The answers can still differ by about 1 % at a knot next to a junction.
+
+A source or load on the middle knot of an even count is fed at a segment
+centre either way, as every centre-fed design is, so its wire takes one more
+segment. With `feed_break` on, that leaves about 0.1 % between the answers.
 
 ### Which dialect a deck was read in, and choosing it
 

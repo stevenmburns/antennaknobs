@@ -124,6 +124,35 @@ def _parity_for_solver(solver, solver_kwargs):
     return "any"
 
 
+def _knot_sites_for_solver(solver, solver_kwargs, feed_break):
+    """Whether this solver, a segment-centre ("odd") family, also feeds an
+    interior KNOT of a wire's own count exactly, with no split (AK#2397).
+
+    True for the degree-2 B-spline family, and only while ``feed_break``
+    (momwire#2407) is in effect. Its delta gap sits at the arclength it is
+    given and never snaps (the momwire#623 measurement in
+    `_parity_for_solver`), so with feed_break's C0 break at the gap a knot
+    port on the whole wire IS the cut momwire's NEC-5 seam makes there, on
+    the deck's own segments: the two agree to the printout's digits.
+
+    Without feed_break the gap stays C1, and splitting the wire to centre the
+    port on a short piece is the closer of the two to that cut: honouring the
+    mesh there moved the issue deck from 1.3 % to 2.2 % off the drop-in, and
+    the AK#2124 and AK#1584 route comparisons past their bars. So the old
+    split stands until feed_break is on, by request, seed or momwire's own
+    default, and then gives way by itself.
+
+    The sinusoidal families stay as they are: a point-matched sinusoid snaps
+    to its grid, and `SinusoidalGalerkinSolver` snaps again under
+    `feed_model="segment"`, which the web adapter exposes."""
+    return (
+        bool(feed_break)
+        and getattr(solver, "__name__", "")
+        in ("BSplineSolver", "HMatrixSolver", "ArrayBlockSolver")
+        and _parity_for_solver(solver, solver_kwargs) == "odd"
+    )
+
+
 def _is_razor2p(solver, solver_kwargs):
     """Whether this solver is the `razor2p` roster entry: `RazorSolver` bound
     to `nec5_quadrature=True` (`momwire_bases.py`). Matched by `__name__` and
@@ -1822,6 +1851,17 @@ class MomwireEngine(SimulationEngine):
         # Only a wire whose ports are not all sites of its own count is split
         # (`_coerce_wire_tuples`). "any" parity keeps every wire whole.
         self.splits_wire_at_feed = self.segment_parity in ("odd", "even")
+        # AK#2397: with feed_break on, the degree-2 B-spline family feeds an
+        # interior knot of the wire's own count exactly as momwire's NEC-5 seam
+        # cuts there, so a port there is a site and the wire keeps its count.
+        # Otherwise a NEC-5 deck's knot source one segment from a junction is
+        # re-meshed (12 segments became 3 + 10), which with feed_break on left
+        # Z 0.43 % off the drop-in instead of 0.06 %.
+        self.knot_sites = _knot_sites_for_solver(
+            self._solver,
+            self._solver_kwargs,
+            self._feature_kwargs.get(feature_kwarg("feed_break"), False),
+        )
 
         # build_wires() must run before build_tls() — a build_tls design may
         # populate self.tls inside build_wires() (the legacy path, exercised by
@@ -3070,7 +3110,7 @@ class MomwireEngine(SimulationEngine):
                     "wire": None,
                     "segments": n,
                     "length_m": length / n,
-                    "site": gap_site(ports.get(name), site),
+                    "site": gap_site(ports.get(name), site, n, self.knot_sites),
                 }
             )
         for rec in out:
@@ -3086,6 +3126,7 @@ class MomwireEngine(SimulationEngine):
                     self._network,
                     self.segment_parity,
                     getattr(self, "_tup_authored", None),
+                    self.knot_sites,
                 )
                 if r["port"] in end_names
             ]
