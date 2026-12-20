@@ -668,8 +668,9 @@ class NEC5Engine(SimulationEngine):
             # below supply their own single source per port. Resolving the
             # authored sources here would refuse a legitimate design and, on
             # the ones it did not refuse, put a second feed in every Y deck.
+            # `_init_reducer` fills `self._loads` with the plain loads it
+            # stamps natively (AK#2133); every other branch is the reducer's.
             self._init_reducer(network, wire_attachment)
-            self._loads = []
             return []
         sources = []
         for src in network.sources:
@@ -704,7 +705,18 @@ class NEC5Engine(SimulationEngine):
         address with an EX card", which is what `wire_attachment` already
         answers — reusing it means the Y route and the single-source route
         cannot disagree about where a port IS.
+
+        PLAIN LOADS ARE NOT PORTS (AK#2133). A `Load` nothing else in the
+        network touches is an LD card at its port's knot in every deck, as on
+        the native route, and its port drops out of the real set
+        (`_multiport.split_native_loads`): one Y column, one NEC-5 run per
+        frequency, fewer per such load. The reducer sees the network without
+        them.
         """
+        network, native = _multiport.split_native_loads(
+            network, (PortOnWire, PortAtVertex)
+        )
+        self._loads = [(*wire_attachment(name), br) for name, br in native]
         real = [
             n
             for n, p in network.ports.items()

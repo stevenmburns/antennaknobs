@@ -625,11 +625,12 @@ def export_nec_structure(
     `eng` is a `PyNECEngine` on that route, which resolves every port and never
     solves here. `sources` is ``[(tag, segment, volts), ...]``, one ``EX 0``
     each at a segment CENTRE, NEC-2's source convention. The network itself
-    writes NO card: its branches (plain loads included) are the reducer's to
-    stamp, exactly as PyNEC's real-geometry context carries none. What the
-    deck does carry is everything that belongs to the structure — the wires,
-    the ground, the wire material — written by the same lines `export_nec`
-    uses, so the two cannot disagree about the antenna. `dialect` and
+    writes no card, save the plain loads nothing else touches (AK#2133),
+    which are LD cards here as they are ld_cards in PyNEC's real-geometry
+    context; every other branch is the reducer's to stamp. What the deck does
+    carry is everything that belongs to the structure — the wires, the
+    ground, the wire material — written by the same lines `export_nec` uses,
+    so the two cannot disagree about the antenna. `dialect` and
     `sommerfeld` as `export_nec`'s; the engine has already refused whatever
     its dialect cannot carry.
     """
@@ -718,6 +719,27 @@ def _nec42_ge_flag(eng):
     return eng._ge_flag()
 
 
+def _load_card(tag, seg, br):
+    """The LD card for Load `br` on segment `seg` of wire `tag`, or None when
+    it is no load at all (every leg zero, or z == 0, as in PyNECEngine)."""
+    if br.z is not None:
+        # antennaknobs#1485: a fixed complex impedance, which is what an LD 4
+        # reactive load imports as (#422), has no R/L/C legs, so it used to
+        # reach the all-zero case below and vanish. The NEC-2 tab then solved
+        # the design without its load. Type 4: F1 = R, F2 = X (ohms).
+        z = complex(br.z)
+        if z == 0:
+            return None
+        return f"LD 4 {tag} {seg} {seg} {field(z.real)} {field(z.imag)} {field(0.0)}"
+    r = float(br.r) if br.r is not None else 0.0
+    l = float(br.l) if br.l is not None else 0.0
+    c = float(br.c) if br.c is not None else 0.0
+    if r == 0.0 and l == 0.0 and c == 0.0:
+        return None
+    ldtyp = 1 if br.parallel else 0
+    return f"LD {ldtyp} {tag} {seg} {seg} {field(r)} {field(l)} {field(c)}"
+
+
 def _deck_text(
     eng,
     *,
@@ -797,28 +819,17 @@ def _deck_text(
             if not isinstance(br, Load):
                 continue
             tag, seg = eng._network_port_loc[br.port]
-            if br.z is not None:
-                # antennaknobs#1485: a fixed complex impedance, which is what an
-                # LD 4 reactive load imports as (#422), has no R/L/C legs, so it
-                # used to reach the all-zero `continue` below and vanish. The
-                # NEC-2 tab then solved the design without its load. Type 4:
-                # F1 = R, F2 = X (ohms); z == 0 is no load, as in PyNECEngine.
-                z = complex(br.z)
-                if z != 0:
-                    lines.append(
-                        f"LD 4 {tag} {seg} {seg} "
-                        f"{field(z.real)} {field(z.imag)} {field(0.0)}"
-                    )
-                continue
-            r = float(br.r) if br.r is not None else 0.0
-            l = float(br.l) if br.l is not None else 0.0
-            c = float(br.c) if br.c is not None else 0.0
-            if r == 0.0 and l == 0.0 and c == 0.0:
-                continue
-            ldtyp = 1 if br.parallel else 0
-            lines.append(
-                f"LD {ldtyp} {tag} {seg} {seg} {field(r)} {field(l)} {field(c)}"
-            )
+            card = _load_card(tag, seg, br)
+            if card is not None:
+                lines.append(card)
+    elif structure_only:
+        # AK#2133: on the multiport-Y route the plain loads nothing else
+        # touches are the structure's, as in PyNEC's real-geometry context
+        # (`PyNECEngine._native_load_loc`); every other branch writes no card.
+        for tag, seg, br in getattr(eng, "_native_load_loc", ()):
+            card = _load_card(tag, seg, br)
+            if card is not None:
+                lines.append(card)
     if station is not None:
         lines.extend(station.ld)
 

@@ -557,8 +557,10 @@ class NEC2Engine(SimulationEngine):
         # rows group under their instance paths, and the drives come from the
         # network's sources (`_reduced_snapshot`).
         self._network = probe._network
+        # Over the network WITHOUT the plain loads the probe stamps as LD
+        # cards (AK#2133): their ports are not real ports here either.
         self._reducer = _multiport.make_port_reducer(
-            self, probe._network, self._real_port_names
+            self, probe._reducer_network, self._real_port_names
         )
         self._use_reducer = True
 

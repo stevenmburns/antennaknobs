@@ -22,6 +22,8 @@ would run the binary behind their back.
 
 from __future__ import annotations
 
+import copy
+from collections import Counter
 from typing import NamedTuple
 
 import numpy as np
@@ -29,7 +31,106 @@ import numpy as np
 from ..auto_match import design_freq_mhz, make_reducer
 from ..builder import C_LIGHT_MHZ_M
 from ..mw.networks._reduce import frequency_mhz
-from ..network import PortVirtual
+from ..network import Load, PortOnWire, PortOnWireFloating, PortVirtual
+from ..network import _branch_port_refs as branch_port_refs
+
+# AK#2133: on this route, a plain `Load` that nothing else in the network
+# touches is written as a native LD card in every structure deck instead of
+# being a real port the reducer stamps. Read at call time, so a gate can turn
+# it off and compare the two routes on one design.
+NATIVE_LOADS = True
+
+
+def _native_load_ok(br) -> bool:
+    """Whether `br` is a load an LD card spells exactly as the reducer stamps
+    it: plain R/L/C (no finite Q, whose R moves with frequency) or a fixed z,
+    with no leg the two read differently. NEC takes a zero R/L/C as "element
+    absent", while the reducer reads a series C = 0 as an open and a parallel
+    R or L = 0 as a short, so a zero leg stays the reducer's, and so does a
+    load with no element at all."""
+    if not isinstance(br, Load) or br.ql is not None or br.qc is not None:
+        return False
+    if br.z is not None:
+        return complex(br.z) != 0
+    legs = [v for v in (br.r, br.l, br.c) if v is not None]
+    return bool(legs) and all(float(v) != 0.0 for v in legs)
+
+
+def split_native_loads(network, addressable=(PortOnWire,)):
+    """``(network_for_the_reducer, [(port_name, Load), ...])`` (AK#2133).
+
+    A `Load` on a real gap that connects to NOTHING else in the network (no
+    other branch and no source references its port) is a two-terminal
+    impedance in series with the wire, which is exactly NEC's LD card.
+    Written as an LD in every deck, it is part of the structure Y is measured
+    on, so its port needs no Y column: the Schur complement the reducer would
+    take over that port is the solve NEC does with the load in place. Several
+    such loads on one port stack in series on both sides.
+
+    `addressable` is the port types the engine's LD card can address (NEC-5
+    adds `PortAtVertex`). A floating or distributed gap, a virtual node, a
+    finite-Q or degenerate load (`_native_load_ok`) and a load inside a
+    self-tuning tuner all stay the reducer's. So does everything when the
+    split would leave no real port at all: the route then has nothing to
+    drive, and the engine's own refusal is the one that says so.
+
+    The network returned is a shallow copy with those ports and branches gone
+    (``branch_paths`` kept aligned), so the engine's own network is untouched
+    for everything else that reads it.
+    """
+    if not NATIVE_LOADS or network is None:
+        return network, []
+    refs = Counter()
+    for br in network.branches:
+        refs.update(branch_port_refs(br))
+    sourced = {src.port for src in network.sources}
+    tuner_paths = [
+        p
+        for p, comp in (getattr(network, "composites", None) or {}).items()
+        if getattr(comp, "tuner", None) is not None
+    ]
+    paths = list(network.branch_paths or [""] * len(network.branches))
+    loads_at = {}
+    for br, path in zip(network.branches, paths, strict=True):
+        if isinstance(br, Load):
+            ok = _native_load_ok(br) and not any(
+                path.startswith(t) for t in tuner_paths
+            )
+            loads_at.setdefault(br.port, []).append(ok)
+    stamped = set()
+    for name, oks in loads_at.items():
+        port = network.ports.get(name)
+        if (
+            isinstance(port, addressable)
+            and not isinstance(port, PortOnWireFloating)
+            and not (isinstance(port, PortOnWire) and port.distributed)
+            and name not in sourced
+            and refs[name] == len(oks)
+            and all(oks)
+        ):
+            stamped.add(name)
+    if not stamped:
+        return network, []
+    if not any(
+        n not in stamped and isinstance(p, addressable)
+        for n, p in network.ports.items()
+    ):
+        return network, []
+    kept = [
+        (br, path)
+        for br, path in zip(network.branches, paths, strict=True)
+        if not (isinstance(br, Load) and br.port in stamped)
+    ]
+    reduced = copy.copy(network)
+    reduced.ports = {n: p for n, p in network.ports.items() if n not in stamped}
+    reduced.branches = [br for br, _p in kept]
+    reduced.branch_paths = [p for _b, p in kept]
+    native = [
+        (br.port, br)
+        for br in network.branches
+        if isinstance(br, Load) and br.port in stamped
+    ]
+    return reduced, native
 
 
 def reducer_c_light(eng):
