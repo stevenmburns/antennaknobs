@@ -303,8 +303,11 @@ def test_corpus_is_the_whole_reference_set():
     captured two decks whose loads change between execute cards
     (``dipole_ld_after_xq``, ``dipole_ld_cleared_between_runs``) and
     momwire#1079 three ``RP`` decks settling the ``XNDA`` digits
-    (``dipole_rp_xnda_1000/1002/1005``)."""
-    assert len(CORPUS) == 71
+    (``dipole_rp_xnda_1000/1002/1005``); 75 since momwire#1611 stage 2
+    captured four decks whose run prints more than one ``RP``/``NE`` card
+    (``dipole_further_ne_rp``, ``dipole_further_rp_ne``,
+    ``dipole_further_rp_rp``, ``dipole_further_xq_rp_ne``)."""
+    assert len(CORPUS) == 75
 
 
 # The corpus is 47 clean exported decks: measured, not one of them has an

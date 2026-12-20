@@ -228,12 +228,14 @@ def test_parse_razor2p_binds_quadrature_kwarg():
         }
 
 
-def test_parse_razor_is_unknown_basis():
-    """Plain `razor` left the roster (momwire#753, 2026-09-02): `momwire:razor`
-    now fails exactly like any other unrecognized basis name, and the error
-    lists `razor2p` among the available spellings."""
-    with pytest.raises(argparse.ArgumentTypeError, match="razor2p"):
+def test_parse_razor_is_refused_by_name():
+    """Plain `razor` left the roster (momwire#753, 2026-09-02) and is retired
+    with momwire#2429: `momwire:razor` is refused by name with `bs1`, the
+    name to use, as momwire refuses it, never as an unknown basis."""
+    with pytest.raises(argparse.ArgumentTypeError, match="use 'bs1'"):
         parse_engine_spec("momwire:razor")
+    with pytest.raises(argparse.ArgumentTypeError, match="was retired"):
+        make_engine_factory("momwire:razor", _GROUND_UNSET)
 
 
 def test_razor_nec5_is_refused_by_name():

@@ -206,7 +206,7 @@ describe.each(BSPLINE_FAMILY)("%s — the panel the schema draws", (name) => {
             "mixed-precision solve (faster)",
             // ADDED with momwire 0.108.0 (#2407), from its registry: a
             // correction, labelled more accurate, unticked by default.
-            "bs2: C0 basis at the feed (more accurate)",
+            "bs2: C0 basis at feeds, loads and ports (more accurate)",
           ]
         : []),
     ]);
@@ -366,7 +366,7 @@ describe.each(BSPLINE_FAMILY)("%s — the panel the schema draws", (name) => {
             "mixed-precision solve (faster)",
             // ADDED with momwire 0.108.0 (#2407), from its registry: a
             // correction, labelled more accurate, unticked by default.
-            "bs2: C0 basis at the feed (more accurate)",
+            "bs2: C0 basis at feeds, loads and ports (more accurate)",
           ]
         : []),
       // ADDED DELIBERATELY, and it is why this list is asserted rather than
