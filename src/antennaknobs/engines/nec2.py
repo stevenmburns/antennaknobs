@@ -72,6 +72,7 @@ why the parsers are not shared:
 
 from __future__ import annotations
 
+import copy
 import hashlib
 import logging
 import os
@@ -538,6 +539,11 @@ class NEC2Engine(SimulationEngine):
                 "(PyNECEngine and NEC2Engine coerced the wires differently), so "
                 "the currents would be read against the wrong segments"
             )
+        self._adopt_probe(probe)
+
+    def _adopt_probe(self, probe) -> None:
+        """Take the multiport route's port bookkeeping from `probe`, the
+        resolving `PyNECEngine` (`_init_route`), and build the reducer."""
         tag_of = {
             as_wire(t).name: tag
             for tag, t in enumerate(probe.tups, start=1)
@@ -563,6 +569,17 @@ class NEC2Engine(SimulationEngine):
             self, probe._reducer_network, self._real_port_names
         )
         self._use_reducer = True
+
+    def _bare_ports(self):
+        """This engine, or, when its probe stamps plain loads as LD cards
+        (AK#2133), a twin whose probe stamps none (`NEC5Engine._bare_ports`)."""
+        if not (self._use_reducer and self._deck_engine._native_loads):
+            return self
+        probe = copy.copy(self._deck_engine)
+        probe._init_network(native_loads=False)
+        twin = copy.copy(self)
+        twin._adopt_probe(probe)
+        return twin
 
     def _compute_y_matrix(self, wavelength):
         """Multiport short-circuit Y at the real ports: one NEC-2 run per

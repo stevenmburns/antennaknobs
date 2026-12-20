@@ -410,6 +410,10 @@ def _run_and_match(b, dialect, ground, exe, *, on_launcher):
     own (module docstring)."""
     eng = _route_engine(dialect, b, ground, exe)
     if on_launcher and dialect != "nec5":
+        # The station writer measures the BARE antenna at every real port,
+        # loads included (`nec5_station._solver_y`): the engine's twin that
+        # stamps no load as an LD card (AK#2133), as the writer would take.
+        eng = eng._bare_ports()
         eng = _OnY(eng, _aip_y(eng, float(b.freq)))
     with warnings.catch_warnings():
         warnings.simplefilter("ignore")

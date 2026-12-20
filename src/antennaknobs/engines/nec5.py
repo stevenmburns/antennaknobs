@@ -29,6 +29,7 @@ are End-User Reports per the license, cited LLNL-CODE-746721.
 
 from __future__ import annotations
 
+import copy
 import hashlib
 import os
 import re
@@ -577,7 +578,7 @@ class NEC5Engine(SimulationEngine):
             lines.append(f"LD 2 0 0 0 0. {_num(mat.inductance)} 0.")
         return lines
 
-    def _resolve_network_sources(self, network):
+    def _resolve_network_sources(self, network, *, native_loads=True):
         """Map a build_network() spec onto NEC-5 edge sources — stage 4 of
         #825, and the place NEC-5 natively out-expresses NEC-2: a
         ``PortOnWire`` delta gap becomes a source at the named wire's
@@ -670,7 +671,7 @@ class NEC5Engine(SimulationEngine):
             # the ones it did not refuse, put a second feed in every Y deck.
             # `_init_reducer` fills `self._loads` with the plain loads it
             # stamps natively (AK#2133); every other branch is the reducer's.
-            self._init_reducer(network, wire_attachment)
+            self._init_reducer(network, wire_attachment, native_loads)
             return []
         sources = []
         for src in network.sources:
@@ -694,7 +695,7 @@ class NEC5Engine(SimulationEngine):
 
     # ---------- the multiport-Y route (#1280) ----------
 
-    def _init_reducer(self, network, wire_attachment):
+    def _init_reducer(self, network, wire_attachment, native_loads=True):
         """Port index map + the shared `NetworkReducer`, exactly the objects
         `PyNECEngine._init_network` builds.
 
@@ -714,7 +715,7 @@ class NEC5Engine(SimulationEngine):
         them.
         """
         network, native = _multiport.split_native_loads(
-            network, (PortOnWire, PortAtVertex)
+            network, (PortOnWire, PortAtVertex), enabled=native_loads
         )
         self._loads = [(*wire_attachment(name), br) for name, br in native]
         real = [
@@ -770,6 +771,18 @@ class NEC5Engine(SimulationEngine):
         # own port admittance; a plain network gets a plain reducer. Shared
         # with NEC-2 (AK#1678).
         self._reducer = _multiport.make_port_reducer(self, network, real)
+
+    def _bare_ports(self):
+        """This engine, or, when it stamps plain loads as LD cards (AK#2133),
+        a twin that stamps none: every port a real port and every load the
+        reducer's. For a caller that measures the bare antenna's Y at every
+        real port and stamps the loads itself (`nec5_station._solver_y`)."""
+        if not (getattr(self, "_use_reducer", False) and self._loads):
+            return self
+        twin = copy.copy(self)
+        net = twin._network_as_meshed(twin.builder.build_network())
+        twin._resolve_network_sources(net, native_loads=False)
+        return twin
 
     def _compute_y_matrix(self, wavelength):
         """Multiport short-circuit Y at the real ports: one NEC-5 run per

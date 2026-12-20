@@ -700,12 +700,17 @@ def _antenna_engine(builder, real, net, native, ground, wire_radius, dialect="ne
 def _solver_y(engine, freq_mhz):
     """``(Y, real port names in Y's order)``: the antenna's short-circuit Y
     at ``freq_mhz`` from an engine on the reducer route (momwire, NEC-5,
-    NEC-2), which is all of an engine the measurement reads."""
+    NEC-2), which is all of an engine the measurement reads. The BARE
+    antenna's: an engine that stamps plain loads as LD cards (AK#2133) hands
+    over its twin that does not, since the cards here stamp them."""
     from .engines import _multiport
     from .engines.nec2 import NEC2Engine
     from .engines.nec5 import NEC5Engine
     from .network_reduce import C_LIGHT  # noqa: PLC0415 — on use
 
+    bare = getattr(engine, "_bare_ports", None)
+    if bare is not None:
+        engine = bare()
     wl_for = getattr(engine, "_wavelength_for", None)
     if wl_for is not None:
         wl = wl_for(freq_mhz)

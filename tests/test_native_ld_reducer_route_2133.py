@@ -258,10 +258,41 @@ def test_nec5_writes_the_loads_as_ld_cards_and_drives_one_port(stub_exe, monkeyp
     assert len(lds) == 2, deck
     assert sum(ln.startswith("EX ") for ln in deck.splitlines()) == 1
 
+    # Each LD sits on the knot the old route drove that port at.
+    on_knot = {br.port: (i, k) for i, k, br in eng._loads}
+
     monkeypatch.setattr(_multiport, "NATIVE_LOADS", False)
     old = NEC5Engine(_efhw()(), nec5_exe=stub_exe)
     assert old._real_port_names == ["ant", "load", "choke"]
     assert old._loads == []
+    assert on_knot == {n: old._port_attach[n] for n in ("load", "choke")}
+
+
+@pytest.mark.parametrize("engine", ["nec5", "nec2", "pynec"])
+def test_a_bare_ports_twin_measures_every_port(stub_exe, engine):
+    """The station-deck writer measures the BARE antenna's Y at every real
+    port and stamps the loads itself (`nec5_station._solver_y`), so an engine
+    that stamps them as LD cards hands it a twin that does not, and stays as
+    it was."""
+    if engine == "nec5":
+        from antennaknobs.engines.nec5 import NEC5Engine
+
+        eng = NEC5Engine(_efhw()(), nec5_exe=stub_exe)
+    elif engine == "nec2":
+        from antennaknobs.engines.nec2 import NEC2Engine
+
+        eng = NEC2Engine(_efhw()(), ground=None, nec2_exe=stub_exe)
+    else:
+        if not _HAVE_PYNEC:
+            pytest.skip("PyNEC is not installed")
+        from antennaknobs.engines.pynec import PyNECEngine
+
+        eng = PyNECEngine(_efhw()(), ground=None)
+    twin = eng._bare_ports()
+    assert twin is not eng
+    assert twin._real_port_names == ["ant", "load", "choke"]
+    assert eng._real_port_names == ["ant"]
+    assert twin._bare_ports() is twin
 
 
 @pytest.mark.parametrize("engine", ["nec2", "nec42"])

@@ -1,3 +1,4 @@
+import copy
 import logging
 import os
 import re
@@ -975,7 +976,7 @@ class PyNECEngine(SimulationEngine):
                 "are fixed in the context; run the default reducer path instead"
             )
 
-    def _init_network(self):
+    def _init_network(self, native_loads=True):
         """Build the port-index map (real PortOnWire ports first, virtual
         ports after) and the NetworkReducer. Validates the name/port contract
         in both directions: every PortOnWire names an edge in build_wires(),
@@ -989,7 +990,9 @@ class PyNECEngine(SimulationEngine):
         # path, and its port is no real port: the reducer sees the network
         # without it, and Y has one column fewer per such port.
         full = net
-        net, self._native_loads = _multiport.split_native_loads(net)
+        net, self._native_loads = _multiport.split_native_loads(
+            net, enabled=native_loads
+        )
         # What the reducer stamps: NEC-2 and NEC-4.2 build their own reducer
         # over it, on this engine's port bookkeeping (`NEC2Engine._init_route`).
         self._reducer_network = net
@@ -1058,6 +1061,16 @@ class PyNECEngine(SimulationEngine):
             n_seg = int(name_to_tup[wire][2])
             seg = gap_segment(n_seg, port_at(full.ports[name]))
             self._native_load_loc.append((tag_of[wire], seg, br))
+
+    def _bare_ports(self):
+        """This engine, or, when it stamps plain loads as ld_cards (AK#2133),
+        a twin that stamps none: every PortOnWire a real port and every load
+        the reducer's (`NEC5Engine._bare_ports`)."""
+        if not (self._use_reducer and self._native_loads):
+            return self
+        twin = copy.copy(self)
+        twin._init_network(native_loads=False)
+        return twin
 
     def _make_real_context(self):
         """A fresh nec_context with only the real build_wires() geometry, wire

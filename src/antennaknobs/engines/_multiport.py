@@ -56,7 +56,7 @@ def _native_load_ok(br) -> bool:
     return bool(legs) and all(float(v) != 0.0 for v in legs)
 
 
-def split_native_loads(network, addressable=(PortOnWire,)):
+def split_native_loads(network, addressable=(PortOnWire,), *, enabled=True):
     """``(network_for_the_reducer, [(port_name, Load), ...])`` (AK#2133).
 
     A `Load` on a real gap that connects to NOTHING else in the network (no
@@ -76,9 +76,11 @@ def split_native_loads(network, addressable=(PortOnWire,)):
 
     The network returned is a shallow copy with those ports and branches gone
     (``branch_paths`` kept aligned), so the engine's own network is untouched
-    for everything else that reads it.
+    for everything else that reads it. ``enabled=False`` stamps nothing: an
+    engine's `_bare_ports` twin, for a caller that measures the bare antenna's
+    Y at every real port (the station-deck writer).
     """
-    if not NATIVE_LOADS or network is None:
+    if not (NATIVE_LOADS and enabled) or network is None:
         return network, []
     refs = Counter()
     for br in network.branches:
