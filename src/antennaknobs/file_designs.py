@@ -936,6 +936,7 @@ def _nec_builder(
     knobs, knob_note = _SyKnobs.for_deck(
         path, text, refine, deck, freq, limits, dialect, decimal
     )
+    ground, ground_method, contact_card, contact_note = _contact_ground(deck)
     return _make_builder(
         path.stem,
         freq,
@@ -944,6 +945,7 @@ def _nec_builder(
         # put every source and load half a segment apart.
         [
             deck.dialect_note(),
+            contact_note,
             deck.skipped_note(),
             *pragma_notes(text),
             deck.fixed_frequency_note(),
@@ -955,10 +957,12 @@ def _nec_builder(
         extended_kernel=deck.extended_kernel,
         extended_kernel_by_dialect=deck.extended_kernel_by_dialect,
         extended_kernel_source=("dialect", deck.dialect),
-        ground=deck.ground_spec,
-        ground_method=deck.ground_method,
+        ground=ground,
+        ground_method=ground_method,
         ground_card=(
-            f"NEC-5 {deck.ground_card}"
+            contact_card
+            if contact_card
+            else f"NEC-5 {deck.ground_card}"
             if deck.nec5_dialect and deck.ground_card
             # NEC-4.2's GN 3 is Sommerfeld, which the panel would otherwise
             # spell "Sommerfeld (GN 2)".
@@ -969,6 +973,41 @@ def _nec_builder(
         file_deck=deck,
         sweep_grid=deck.freq_grid,
         knobs=knobs,
+    )
+
+
+def _contact_ground(deck):
+    """The ground an opened deck solves on unless the user picks one, as
+    ``(ground, ground_method, ground_card, note)`` (AK#2126).
+
+    A `GN 0` read as the reflection-coefficient ground with a wire at or below
+    z = 0 opens on the Sommerfeld ground with the card's own soil, because the
+    reflection-coefficient ground refuses that geometry by construction (Steve,
+    2026-12-18). Only the default moves: the deck still records its GN 0
+    (`NecDeck.ground_spec`), and a ground the user or a request names wins over
+    this one, the reflection-coefficient ground included, which then refuses.
+    Every other deck keeps the ground it asked for, with no card and no note.
+    """
+    ground = deck.ground_spec
+    tags = (
+        deck.wires_reaching_ground()
+        if isinstance(ground, tuple) and ground[0] == "finite-fast"
+        else ()
+    )
+    if not tags:
+        return ground, deck.ground_method, None, None
+    shown = ", ".join(str(t) for t in tags[:4]) + (", ..." if len(tags) > 4 else "")
+    note = (
+        f"The deck's {deck.ground_card} asks for the reflection-coefficient "
+        "ground, which cannot solve a wire that touches or goes below the "
+        f"ground (tag{'s' if len(tags) > 1 else ''} {shown}), so it opens on "
+        "the Sommerfeld ground with the same soil."
+    )
+    return (
+        ("finite", *ground[1:]),
+        "sommerfeld",
+        f"{deck.ground_card}, a wire reaches the ground",
+        note,
     )
 
 

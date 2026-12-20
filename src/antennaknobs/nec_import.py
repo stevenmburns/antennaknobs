@@ -880,6 +880,25 @@ class NecDeck:
                     out.append((i, name))
         return tuple(out)
 
+    def wires_reaching_ground(self) -> tuple[int, ...]:
+        """The tags of the wires with an end at or below z = 0, in deck order
+        (AK#2126). An end in the plane is ground contact; an end below it is a
+        buried or crossing run. The reflection-coefficient ground solves
+        neither: its image weight is a specular-ray coefficient, with no ray at
+        zero clearance and no lower medium to put a wire in.
+
+        In the plane is z within 1e-6 of the wire's own length: momwire's
+        `ground_touch_tol`, taken on the wire rather than on the polyline it
+        joins, so never looser than the solver's test. A deck this calls clear
+        and the solver calls touching keeps its ground and meets the refusal.
+        """
+        tags = [
+            w.tag
+            for w in self.wires
+            if min(float(w.p1[2]), float(w.p2[2])) <= 1e-6 * math.dist(w.p1, w.p2)
+        ]
+        return tuple(dict.fromkeys(tags))
+
     def refined(self, r: int) -> NecDeck:
         """The same deck with every wire's segment count multiplied by ``r``.
 

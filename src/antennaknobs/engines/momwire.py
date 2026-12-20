@@ -567,8 +567,11 @@ def _node_gaps_refusal(solver_cls):
 # momwire's refusal of ground contact under the reflection-coefficient
 # ground, by its stable opening words, and what an opened deck adds to it.
 CONTACT_REFUSAL_MARK = "ground CONTACT under ground_model='refl-coef'"
+# A contact deck opens on Sommerfeld (`file_designs._contact_ground`), so it
+# meets this refusal only on a ground someone chose, or after a knob lowers a
+# wire: the sentence says what the ground is, not how the deck opened.
 OPENED_DECK_CONTACT_HINT = (
-    "This deck opened on the reflection-coefficient ground; switch the ground "
+    "This deck is on the reflection-coefficient ground; switch the ground "
     "to Sommerfeld to solve it as drawn"
 )
 
@@ -2667,12 +2670,10 @@ class MomwireEngine(SimulationEngine):
         """The pointer an opened deck's refl-coef contact refusal carries
         (issue #2126), or None when this is not that refusal.
 
-        An opened deck's `GN 0` is imported as the reflection-coefficient
-        ground, and momwire refuses a wire that touches the plane under it by
-        its own keyword ("Use ground_model='sommerfeld'"), which is not a word
-        the user has met: the ground control calls it Sommerfeld. The sentence
-        says where to switch, and leaves the default ground exactly as it was
-        (that is a decision, not a wording)."""
+        momwire refuses a wire that touches the plane under the reflection-
+        coefficient ground by its own keyword ("Use ground_model='sommerfeld'"),
+        which is not a word the user has met: the ground control calls it
+        Sommerfeld. The sentence says where to switch."""
         ground = self._ground
         if (
             ground is None
