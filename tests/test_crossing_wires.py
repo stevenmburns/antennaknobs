@@ -56,6 +56,12 @@ def _refusal(tups, radius=R):
 # --------------------------------------------------------------------------
 
 
+_NOTE = (
+    "For comparison: licensed NEC-5 solves such a crossing as two unconnected "
+    "wires, and licensed NEC-4.2 refuses it."
+)
+
+
 def test_a_crossing_between_both_wires_ends_is_refused():
     dipole = ((0, -HALF, 2.0), (0, HALF, 2.0), 21, None)
     # 20 segments on the parasitic: the crossing is mid-segment on both.
@@ -70,7 +76,8 @@ def test_a_crossing_between_both_wires_ends_is_refused():
         "their radii), or, to solve them as idealized wires passing through "
         "each other, mark one of them as passing through: `passes_through=True` "
         "on its `WireSpec` in a design, or `CM antennaknobs: passes_through "
-        "<tag>` in a NEC deck"
+        "<tag>` in a NEC deck. For comparison: licensed NEC-5 solves such a "
+        "crossing as two unconnected wires, and licensed NEC-4.2 refuses it."
     )
 
 
@@ -140,7 +147,8 @@ def test_a_t_whose_bar_is_not_split_is_refused():
         "of their radii), or, to solve them as idealized wires passing through "
         "each other, mark one of them as passing through: `passes_through=True` "
         "on its `WireSpec` in a design, or `CM antennaknobs: passes_through "
-        "<tag>` in a NEC deck"
+        "<tag>` in a NEC deck. For comparison: licensed NEC-5 solves such a "
+        "crossing as two unconnected wires, and licensed NEC-4.2 refuses it."
     )
 
 
@@ -297,9 +305,8 @@ def test_an_opened_deck_is_refused_by_its_gw_tags():
     ) as raised:
         MomwireEngine(builder, ground=None)
     # The way out names the wire flag and the deck card.
-    assert str(raised.value).endswith(
-        "`CM antennaknobs: passes_through <tag>` in a NEC deck"
-    )
+    assert "`CM antennaknobs: passes_through <tag>` in a NEC deck" in str(raised.value)
+    assert str(raised.value).endswith(_NOTE)
 
 
 # The parasitic crosses the dipole on both wires' segment boundaries (NEC
@@ -390,6 +397,7 @@ def test_the_live_solve_refuses_an_opened_deck_by_name(opened):
         ws.send_text(json.dumps({"geometry": key, "_session": "s1", "_seq": 1}))
         out = json.loads(ws.receive_text())
     assert re.search(_DECK_WORDS, out.get("error", "")), out
+    assert _NOTE in out["error"], out
 
 
 def test_the_sweep_refuses_an_opened_deck_by_name(opened):
@@ -399,6 +407,7 @@ def test_the_sweep_refuses_an_opened_deck_by_name(opened):
     )
     text = r.text
     assert re.search(_DECK_WORDS, text), text
+    assert _NOTE in json.loads(text).get("error", text), text
 
 
 def test_the_simnec_tab_says_the_same_as_the_solve(opened):
@@ -408,6 +417,7 @@ def test_the_simnec_tab_says_the_same_as_the_solve(opened):
     out = client.post("/design_ssn", json={"geometry": key}).json()
     assert out["available"] is False
     assert re.match(_DECK_WORDS, out["reason"]), out
+    assert _NOTE in out["reason"], out
 
 
 # --------------------------------------------------------------------------

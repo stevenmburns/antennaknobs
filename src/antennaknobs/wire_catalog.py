@@ -721,6 +721,13 @@ PASSES_THROUGH_WAY_OUT = (
     f"`WireSpec` in a design, or `{PASSES_THROUGH_CARD} <tag>` in a NEC deck"
 )
 
+#: The refusal's note on the reference engines, for a wire that crosses
+#: another away from its ends. Only what each does with the deck.
+REFERENCE_ENGINES_NOTE = (
+    "For comparison: licensed NEC-5 solves such a crossing as two unconnected "
+    "wires, and licensed NEC-4.2 refuses it."
+)
+
 
 def passes_through(t) -> bool:
     """Whether a ``build_wires()`` entry carries `WireSpec.passes_through`."""
@@ -894,7 +901,7 @@ def _contact_words(label_i, label_j, along_i, along_j, pi, pj, reach):
             f"{where}, between the ends of both, and no engine joins wires there: "
             "they would solve as two wires passing through each other. If they "
             "are meant to be joined, put a junction at the crossing (split both "
-            f"wires there so four ends meet){tail}"
+            f"wires there so four ends meet){tail}. {REFERENCE_ENGINES_NOTE}"
         )
     if end_i is None or end_j is None:
         stem, stem_end, bar, at = (
@@ -907,7 +914,7 @@ def _contact_words(label_i, label_j, along_i, along_j, pi, pj, reach):
             f"{where}, between {bar}'s ends, and no engine joins wires there: they "
             "would solve as two wires that touch without meeting. If they are "
             f"meant to be joined, put a junction there (split {bar} at that point "
-            f"so the ends meet){tail}"
+            f"so the ends meet){tail}. {REFERENCE_ENGINES_NOTE}"
         )
     gap = float(np.sqrt(np.sum((np.asarray(pi) - np.asarray(pj)) ** 2)))
     where = f"{label_i}'s end {end_i} and {label_j}'s end {end_j} are {_fmt_length(gap)} apart"
