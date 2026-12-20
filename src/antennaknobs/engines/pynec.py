@@ -748,12 +748,20 @@ class PyNECEngine(SimulationEngine):
                 "impedance on an antenna segment, which only PortOnWire has"
             )
         tag, seg = self._network_port_loc[br.port]
+        self._load_card(self.c, tag, seg, br)
+
+    @staticmethod
+    def _load_card(ctx, tag, seg, br):
+        """`br`'s ld_card on segment `seg` of wire `tag`, on context `ctx`:
+        the native path's (`_emit_load_card`) and, for the plain loads the
+        multiport route stamps natively (AK#2133), every real-geometry
+        context's."""
         if br.z is not None:
             # Type 4: fixed series impedance, F1 = R (ohms), F2 = X (ohms).
             z = complex(br.z)
             if z == 0:
                 return
-            self.c.ld_card(4, tag, seg, seg, z.real, z.imag, 0.0)
+            ctx.ld_card(4, tag, seg, seg, z.real, z.imag, 0.0)
             return
         r = float(br.r) if br.r is not None else 0.0
         l = float(br.l) if br.l is not None else 0.0
@@ -761,7 +769,7 @@ class PyNECEngine(SimulationEngine):
         if r == 0.0 and l == 0.0 and c == 0.0:
             return
         ldtyp = 1 if br.parallel else 0
-        self.c.ld_card(ldtyp, tag, seg, seg, r, l, c)
+        ctx.ld_card(ldtyp, tag, seg, seg, r, l, c)
 
     def _emit_twoport_card(self, br):
         """Lumped series R+jωL+1/(jωC) between two real segments -> nt_card.
@@ -976,12 +984,24 @@ class PyNECEngine(SimulationEngine):
         net = self._network
         named = {t[4] for t in self.tups if len(t) >= 5 and t[4] is not None}
         validate_named_wires_referenced(named, net)
+        # AK#2133: a plain Load nothing else touches is an ld_card in every
+        # real-geometry context (`_make_real_context`), as on the native
+        # path, and its port is no real port: the reducer sees the network
+        # without it, and Y has one column fewer per such port.
+        full = net
+        net, self._native_loads = _multiport.split_native_loads(net)
+        # What the reducer stamps: NEC-2 and NEC-4.2 build their own reducer
+        # over it, on this engine's port bookkeeping (`NEC2Engine._init_route`).
+        self._reducer_network = net
         self._real_port_names = [
             n for n, p in net.ports.items() if isinstance(p, PortOnWire)
         ]
         # A gap port may name another wire than itself (AK#1469).
-        self._port_wire_of = {n: port_wire(net.ports[n]) for n in self._real_port_names}
-        for name in self._real_port_names:
+        self._port_wire_of = {
+            n: port_wire(full.ports[n])
+            for n in [*self._real_port_names, *(n for n, _b in self._native_loads)]
+        }
+        for name in self._port_wire_of:
             if self._port_wire_of[name] not in named:
                 raise ValueError(
                     f"network port {name!r} is a PortOnWire but no wire in "
@@ -1029,6 +1049,15 @@ class PyNECEngine(SimulationEngine):
                 self._port_drive_points[name] = [
                     (gap_segment(n_seg, port_at(port)), 1.0)
                 ]
+        # The natively stamped loads as (tag, segment, Load): the gap segment
+        # the port names, the one its ld_card sits on (the native path's).
+        tag_of = {t[4]: tag for tag, t in enumerate(self.tups, start=1) if len(t) >= 5}
+        self._native_load_loc = []
+        for name, br in self._native_loads:
+            wire = self._port_wire_of[name]
+            n_seg = int(name_to_tup[wire][2])
+            seg = gap_segment(n_seg, port_at(full.ports[name]))
+            self._native_load_loc.append((tag_of[wire], seg, br))
 
     def _make_real_context(self):
         """A fresh nec_context with only the real build_wires() geometry, wire
@@ -1059,6 +1088,8 @@ class PyNECEngine(SimulationEngine):
                 loc[name] = (idx, (n_seg + 1) // 2)
         c.geometry_complete(self._ge_flag())
         self._apply_extended_kernel(c)
+        for tag, seg, br in getattr(self, "_native_load_loc", ()):
+            self._load_card(c, tag, seg, br)
         self._emit_wire_material_cards(c)
         self._apply_ground_card(c)
         return c, loc
@@ -1095,6 +1126,16 @@ class PyNECEngine(SimulationEngine):
         if self._network is not None and self._use_reducer:
             Y = self._compute_y_matrix(wavelength)
             _v, efficiency, p_in, budget = self._reducer.excited_state(Y, wavelength)
+            # AK#2133: the loads stamped as ld_cards are inside NEC's solve
+            # too, so the reducer cannot see them either. Each keeps its row,
+            # under the reducer's own label, read from its segment current.
+            omega = 2.0 * np.pi * _multiport.frequency(self, wavelength) * 1e6
+            for tag, seg, br in self._native_load_loc:
+                cur = self._port_current(sc, tag, seg)
+                w = float(0.5 * load_impedance(br, omega).real * abs(cur) ** 2)
+                budget = list(budget) + [(f"Load {br.port}", w)]
+                if p_in > 0.0:
+                    efficiency = max(0.0, min(1.0, efficiency - w / p_in))
             p_wire = self._wire_loss_from_currents(
                 sc, wavelength, _multiport.reducer_c_light(self)
             )
