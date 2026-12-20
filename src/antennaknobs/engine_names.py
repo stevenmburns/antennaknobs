@@ -24,7 +24,8 @@ momwire's.
 
 `RETIRED_NAMES` are refused BY NAME wherever an engine is read, with the name
 to use, as momwire refuses them: ``razor-nec5`` (deprecated since momwire#785)
-is not carried forward as an alias.
+is not carried forward as an alias, and plain ``razor`` (off the roster since
+momwire#753) is refused with ``bs1``, its replacement (momwire#2429).
 
 Stdlib only: `analyses` imports this, and it stays light.
 """
@@ -52,7 +53,11 @@ DEPRECATED_NAMES = MappingProxyType(
     }
 )
 
-RETIRED_NAMES = MappingProxyType({"razor-nec5": "razor2p"})
+RETIRED_NAMES = MappingProxyType({"razor-nec5": "razor2p", "razor": "bs1"})
+
+# How each retired name's refusal reads, as momwire's `_RETIRED_WORDS` has it:
+# a name not listed "was renamed" under momwire#2091.
+_RETIRED_WORDS = MappingProxyType({"razor": ("was retired", "momwire#2429")})
 
 
 class RetiredEngineName(ValueError):
@@ -64,9 +69,10 @@ def retired_refusal(name: str | None) -> str | None:
     replacement = RETIRED_NAMES.get(name or "")
     if replacement is None:
         return None
+    verb, issue = _RETIRED_WORDS.get(name or "", ("was renamed", "momwire#2091"))
     return (
-        f"basis {name!r} was renamed and is no longer accepted; "
-        f"use {replacement!r} (momwire#2091)"
+        f"basis {name!r} {verb} and is no longer accepted; "
+        f"use {replacement!r} ({issue})"
     )
 
 
@@ -85,7 +91,7 @@ def canonical_model(name: object) -> object:
     """A web request's ``momwire_model`` (or a saved slot's ``backend``) as
     its canonical name: a deprecated spelling mapped, anything else -- an
     unknown name, None, a non-string -- returned as given, for the reader to
-    judge. ``razor-nec5`` was never a web name, so it is not refused here."""
+    judge. Neither retired name was ever a web name, so neither is refused here."""
     if isinstance(name, str):
         return DEPRECATED_NAMES.get(name, name)
     return name

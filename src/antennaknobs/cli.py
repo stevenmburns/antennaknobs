@@ -724,8 +724,8 @@ def parse_engine_spec(spec):
     identified quadrature. A spelling momwire#2091 renamed (`bspline`,
     `bspline-d1`, `sinusoidal-galerkin`, `razor-2p`) parses as the name it now
     is; `razor-nec5`, retired, is refused by name, as momwire refuses it.
-    Plain `razor` is off the roster (momwire#753) and always raises the
-    unknown-basis error.
+    Plain `razor`, off the roster since momwire#753, is refused by name with
+    `bs1`, as momwire refuses it (momwire#2429).
     """
     name, _, basis = spec.partition(":")
     if name not in ENGINE_CLASSES:

@@ -61,7 +61,10 @@ def client():
 
 def test_the_table_is_the_rename():
     assert dict(engine_names.DEPRECATED_NAMES) == OLD_TO_NEW
-    assert dict(engine_names.RETIRED_NAMES) == {"razor-nec5": "razor2p"}
+    assert dict(engine_names.RETIRED_NAMES) == {
+        "razor-nec5": "razor2p",
+        "razor": "bs1",
+    }
 
 
 def test_the_table_equals_momwires():
@@ -72,9 +75,8 @@ def test_the_table_equals_momwires():
     assert dict(engine_names.DEPRECATED_NAMES) == dict(names.BASIS_ALIASES)
     assert dict(engine_names.RETIRED_NAMES) == dict(names.RETIRED_BASES)
     # The refusal is momwire's sentence, word for word.
-    assert engine_names.retired_refusal("razor-nec5") == names.retired_refusal(
-        "razor-nec5"
-    )
+    for retired in engine_names.RETIRED_NAMES:
+        assert engine_names.retired_refusal(retired) == names.retired_refusal(retired)
 
 
 def test_every_new_name_is_a_roster_name_or_alias():
@@ -253,7 +255,7 @@ _NOT_NAMES = re.compile(
 _ALLOWED = {
     "CLAUDE.md": 5,
     "site/src/content/docs/reference/cli.md": 7,
-    "src/antennaknobs/engine_names.py": 8,
+    "src/antennaknobs/engine_names.py": 7,
     "src/antennaknobs/momwire_bases.py": 2,
     "src/antennaknobs/cli.py": 5,
     "src/antennaknobs/keep.py": 1,
