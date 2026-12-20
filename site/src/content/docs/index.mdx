@@ -29,40 +29,38 @@ import { Card, CardGrid, LinkCard } from "@astrojs/starlight/components";
 {/* What's-new box: refresh as part of the release ritual (bump the version,
     swap the highlights) — a stale "new" box is worse than none. */}
 
-<Card title="New in v0.135.0" icon="star">
-  **Ferrite cores corrected.** The FT-240, FT-140 and FT-114 toroids carried
-  an effective area about twice too large. They now use the published values
-  (FT-114's is computed from its dimensions and checked against its A_L), so models
-  wound on them read their inductance correctly. FT-82 and FT-50 were already
-  right.
+<Card title="New in v0.136.0" icon="star">
+  **Deck import: a GN 0 deck that reaches the ground now opens.** A NEC-2 deck
+  on the reflection-coefficient ground (`GN 0`) with a wire touching the
+  ground, buried, or crossing the surface used to be refused. It now opens on
+  the Sommerfeld ground with the card's own soil, and the import note says so.
+  A ground you choose still wins.
 
-  **A core knob on the EFHW autotransformer.** `core="43"` winds the box on
-  Fair-Rite mix 43 and follows the mix's measured permeability with
-  frequency. The default, `"fixed"`, is the model as before, so no default
-  answer moves.
+  **Plain loads are LD cards on every NEC engine.** A load with nothing else
+  on its port is now written as an LD card on the NEC-2, NEC-4.2, NEC-5 and
+  PyNEC routes, instead of costing a full port and one extra structure deck
+  per frequency. On NEC-2 and NEC-4.2 each load gets its own power row again,
+  so "Wire loss" is wire loss only. Efficiency does not move.
 
-  **Deck import: a driven vertical through the ground plane now solves.** A
-  fed wire that crosses z = 0 is split at the plane with its source kept on
-  the right piece, instead of being refused as a crossing.
+  **Each solver tab shows its solve cost.** Catalog designs mark every
+  engine tab instant, seconds or slow, measured on the reference box, and
+  say when an engine cannot serve the design.
 
-  **Touchstone files with flipped transmission signs** now interpolate
-  smoothly between rows, instead of dropping the transmission term between
-  them.
+  **Knob sweeps refine themselves.** A Refine checkbox adds points where the
+  R or X curve bends, and a density preset (x1/4 to x4) scales a converged
+  mesh in one click.
 
-  **razor2p refuses a distributed port**, as licensed NEC-5 does. Other
-  engines are unchanged.
+  **On momwire 0.109.0:**
+  - The opt-in "bs2: C0 basis" checkbox now covers lumped loads and TL/NT
+    ends as well as feeds. It is still off unless you tick it.
+  - Every engine reports a lumped load's power the same way.
+  - NEC-5 dialect: the power budget holds when a source sits at a network
+    end, as licensed NEC-5 does.
+  - Every RP, NE and NH card of a run is printed, as licensed NEC-4.2 prints
+    them.
+  - Plain `razor` is refused by name, with `bs1` as its replacement.
 
-  **On momwire 0.108.0:**
-  - The NEC-2 and NEC-4.2 engines now print each segment's current at its
-    centre, as the licensed NEC-4.2 and nec2c do.
-  - In the NEC-5 dialect, a TL card in the geometry section and an LD card
-    with an unusual end code now read as licensed NEC-5 reads them.
-  - A new opt-in checkbox on the hosted simulator, "bs2: C0 basis at the
-    feed", lets bs2's current bend at a point feed. On ordinary wires the
-    answer converges faster, toward the converged one. It is off unless you
-    tick it.
-
-  Full notes: [v0.135.0](https://github.com/stevenmburns/antennaknobs/releases/tag/v0.135.0).
+  Full notes: [v0.136.0](https://github.com/stevenmburns/antennaknobs/releases/tag/v0.136.0).
 </Card>
 
 ## The whole pitch, in one line
