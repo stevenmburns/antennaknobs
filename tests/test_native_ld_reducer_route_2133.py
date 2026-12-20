@@ -5,9 +5,15 @@ node, ...), the NEC wrappers made every `PortOnWire` a real port, including a
 port whose only branch is a plain `Load`. Each real port costs one structure
 deck per frequency for its column of Y. A load that connects to nothing else
 is a two-terminal impedance in series with the wire, which is what an LD card
-is, so it is now written as one in every deck and its port is dropped
-(`_multiport.split_native_loads`). `wire.efhw_autotransformer` goes from three
-decks per frequency to one, `wire.beverage` from two to one.
+is, so NEC-2, NEC-4.2 and PyNEC now write it as one in every deck and drop its
+port (`_multiport.split_native_loads`). `wire.efhw_autotransformer` goes from
+three decks per frequency to one, `wire.beverage` from two to one.
+
+NOT NEC-5. Its LD would sit on a knot, and its printout carries no current at
+a knot that has no source (the Wire Currents table is segment centres, which a
+tent basis cannot interpolate to a knot, AK#1629), so the load's own budget
+row could not be read back. NEC-5 keeps the old route, its decks byte-
+identical to main; a probe EX at each load knot is the follow-up.
 
 THE ANSWER MUST NOT MOVE, AND HOW FAR IT DOES. The reducer's Schur complement
 over a loaded port is exactly the solve NEC does with the load in its matrix,
@@ -21,15 +27,16 @@ so the two routes agree to roundoff, with one exception that is NEC's own:
     1.9e-5 on the EFHW). With the reducer's L and C scaled by that factor,
     the two routes agree to 4e-10. The new route is the one a NEC deck with
     the same LD card gives, which is what the native route already does;
-  * through a printout (the momwire drop-ins standing in for NEC-2, NEC-4.2
-    and NEC-5), five significant figures per Y entry bound the agreement:
-    measured 1.0e-5 to 4.5e-5 (dev mode, momwire 18cc9f63).
+  * through a printout (the momwire drop-ins standing in for NEC-2 and
+    NEC-4.2), five significant figures per Y entry bound the agreement:
+    measured 4.1e-5 and 4.4e-5 (dev mode, momwire 18cc9f63).
 
-THE BUDGET. PyNEC itemizes each stamped load as before, under the reducer's
-own label (``Load <port>``), from its segment current. The deck engines read
-the loss of an LD card in the deck's own loss line, as their native route
-does, so on NEC-2, NEC-4.2 and NEC-5 the load's row folds into "Wire loss";
-the efficiency is unchanged (gated below on the drop-ins).
+THE BUDGET. Every stamped load keeps its ``Load <port>`` row, under the
+reducer's own label. PyNEC reads it from its segment current; NEC-2 and
+NEC-4.2 from the printout's current at the LD's segment centre, and subtract
+it from the STRUCTURE LOSS line, so "Wire loss" stays wire loss and the
+efficiency does not move. P = 0.5 Re(Z_L) |I|^2 with peak phasors
+(`_multiport.lumped_load_power`, momwire#2457's convention).
 """
 
 from __future__ import annotations
@@ -57,7 +64,6 @@ from antennaknobs.network import (
 
 pytestmark = pytest.mark.filterwarnings("ignore")
 
-ROOT = Path(__file__).resolve().parents[1]
 BIN = Path(sys.executable).parent
 _HAVE_PYNEC = importlib.util.find_spec("PyNEC") is not None
 needs_pynec = pytest.mark.skipif(not _HAVE_PYNEC, reason="PyNEC is not installed")
@@ -215,7 +221,7 @@ def test_the_catalog_designs_that_gain():
             continue
         if net is None or not _network_needs_reducer(net):
             continue
-        native = _multiport.split_native_loads(net, (PortOnWire, PortAtVertex))[1]
+        native = _multiport.split_native_loads(net)[1]
         if native:
             gain[m.name.removeprefix("antennaknobs.designs.")] = sorted(
                 n for n, _b in native
@@ -247,38 +253,37 @@ def _efhw():
     return Builder
 
 
-def test_nec5_writes_the_loads_as_ld_cards_and_drives_one_port(stub_exe, monkeypatch):
-    from antennaknobs.engines.nec5 import NEC5Engine
+def test_nec5_keeps_the_old_route_for_want_of_a_knot_current(stub_exe):
+    """NEC-5 does NOT stamp (module docstring): an LD on a knot would leave
+    the load's budget row unreadable, because NEC-5 prints no current at a
+    knot without a source (AK#1629). So its ports, its reducer and its decks
+    are main's: every port a Y column, no LD 0 / LD 1 card, a probe EX at
+    each undriven port."""
+    from antennaknobs.engines.nec5 import _PROBE_VOLTS, NEC5Engine
 
     eng = NEC5Engine(_efhw()(), nec5_exe=stub_exe)
-    assert eng._real_port_names == ["ant"]
-    assert sorted(br.port for _i, _k, br in eng._loads) == ["choke", "load"]
-    deck = eng.deck([eng.builder.freq], sources=eng._real_port_sources([1.0]))
-    lds = [ln for ln in deck.splitlines() if ln.split()[0] == "LD" and ln[3] in "01"]
-    assert len(lds) == 2, deck
-    assert sum(ln.startswith("EX ") for ln in deck.splitlines()) == 1
-
-    # Each LD sits on the knot the old route drove that port at.
-    on_knot = {br.port: (i, k) for i, k, br in eng._loads}
-
-    monkeypatch.setattr(_multiport, "NATIVE_LOADS", False)
-    old = NEC5Engine(_efhw()(), nec5_exe=stub_exe)
-    assert old._real_port_names == ["ant", "load", "choke"]
-    assert old._loads == []
-    assert on_knot == {n: old._port_attach[n] for n in ("load", "choke")}
+    assert eng._use_reducer
+    assert eng._real_port_names == ["ant", "load", "choke"]
+    assert eng._loads == []
+    assert not hasattr(eng, "_bare_ports")
+    att = [eng._port_attach[n] for n in eng._real_port_names]
+    src = [
+        (i, 0, complex(1.0 if k == 0 else _PROBE_VOLTS), kn)
+        for k, (i, kn) in enumerate(att)
+    ]
+    deck = eng.deck([eng.builder.freq], sources=src)
+    cards = [ln.split()[:2] for ln in deck.splitlines()]
+    assert ["LD", "0"] not in cards and ["LD", "1"] not in cards, deck
+    assert sum(c[0] == "EX" for c in cards) == 3
 
 
-@pytest.mark.parametrize("engine", ["nec5", "nec2", "pynec"])
+@pytest.mark.parametrize("engine", ["nec2", "pynec"])
 def test_a_bare_ports_twin_measures_every_port(stub_exe, engine):
     """The station-deck writer measures the BARE antenna's Y at every real
     port and stamps the loads itself (`nec5_station._solver_y`), so an engine
     that stamps them as LD cards hands it a twin that does not, and stays as
     it was."""
-    if engine == "nec5":
-        from antennaknobs.engines.nec5 import NEC5Engine
-
-        eng = NEC5Engine(_efhw()(), nec5_exe=stub_exe)
-    elif engine == "nec2":
+    if engine == "nec2":
         from antennaknobs.engines.nec2 import NEC2Engine
 
         eng = NEC2Engine(_efhw()(), ground=None, nec2_exe=stub_exe)
@@ -418,16 +423,7 @@ def test_pynec_still_itemizes_each_stamped_load(monkeypatch):
 # ---------------------------------------------------------------------
 
 
-def _dropin(engine, monkeypatch):
-    if engine == "nec5":
-        from antennaknobs.engines.nec5 import NEC5Engine
-
-        launcher = BIN / "momwire-nec5-bs2"
-        if not launcher.is_file():
-            pytest.skip(f"{launcher.name} is not installed")
-        monkeypatch.setenv("MOMWIRE_NEC5_LAUNCHER", str(launcher))
-        shim = str(ROOT / ".github" / "scripts" / "nec5_dropin_shim.sh")
-        return lambda b: NEC5Engine(b, nec5_exe=shim)
+def _dropin(engine):
     name = {"nec2": "momwire-nec2c-bs2", "nec42": "momwire-nec42-bs2"}[engine]
     if not (BIN / name).is_file():
         pytest.skip(f"{name} is not installed")
@@ -440,31 +436,58 @@ def _dropin(engine, monkeypatch):
     return lambda b: NEC42Engine(b, ground=None, nec42_exe=str(BIN / name))
 
 
+# Five significant figures: a printed number is good to half a unit in its
+# fifth figure, at worst 5e-5 of itself (a leading 1).
+_FIGURE = 5e-5
+
+
 @pytest.mark.antenna_computation_check
-@pytest.mark.parametrize("engine", ["nec2", "nec42", "nec5"])
-def test_a_deck_engine_gives_the_same_z_in_fewer_decks(engine, monkeypatch):
-    """One deck per frequency where there were three, and the same Z to the
-    printout's precision. Five significant figures put up to 5e-5 relative
-    on each Y entry, and the old route combines nine of them through the
-    Schur complement; measured 1.0e-5 to 4.5e-5. The bound 2e-4 is four
-    roundings' worth, and an order under anything that moves the answer."""
-    make = _dropin(engine, monkeypatch)
+@pytest.mark.parametrize("design", ["wire.efhw_autotransformer", "wire.beverage"])
+@pytest.mark.parametrize("engine", ["nec2", "nec42"])
+def test_a_deck_engine_gives_the_same_answer_in_fewer_decks(
+    engine, design, monkeypatch
+):
+    """Fewer decks per frequency, and the same Z and budget to the printout's
+    precision, on momwire's NEC-2 / NEC-4.2 drop-ins.
+
+    Z: five figures put up to 5e-5 on each Y entry, and the old route combines
+    up to nine of them through the Schur complement; measured 4.1e-5 / 4.4e-5
+    on the EFHW, 8e-6 / 4.0e-5 on the beverage. The bound 2e-4 is four
+    roundings' worth, and an order under anything that moves the answer.
+
+    A ``Load <port>`` row: the new one is |I|^2 of a printed current, good to
+    2 * 5e-5; the old one is the reducer's, from a Y of printed entries, which
+    the Z bound above already prices at 2e-4. So 3e-4 (measured at most
+    4.3e-5).
+
+    "Wire loss": the printed loss line (5e-5 of itself) less the load rows
+    (3e-4 of theirs), against the old route's printed line (5e-5 of the wire
+    loss). Relative to the wire loss that is derived per design below:
+    1.4e-3 on the EFHW, whose choke burns four times the wire's loss (measured
+    1.1e-4), 4e-4 on the beverage (measured 8e-5)."""
+    make = _dropin(engine)
+    cls = importlib.import_module(f"antennaknobs.designs.{design}").Builder
     out = {}
     for native in (True, False):
         monkeypatch.setattr(_multiport, "NATIVE_LOADS", native)
-        eng = make(_efhw()())
+        eng = make(cls())
         z = complex(np.atleast_1d(eng.impedance())[0])
         runs = len(eng.io_runs)
         eng.solve_snapshot()
-        rows = dict(eng._excited_power_budget)
-        out[native] = (z, runs, eng._excited_efficiency, rows)
+        out[native] = (z, runs, eng._excited_efficiency, eng._excited_power_budget)
     (z_new, runs_new, eff_new, rows_new) = out[True]
     (z_old, runs_old, eff_old, rows_old) = out[False]
-    assert (runs_new, runs_old) == (1, 3)
+    assert runs_new == 1 and runs_old > 1
     assert abs(z_new - z_old) / abs(z_old) < 2e-4, (z_new, z_old)
-    # The budget: the loads' rows fold into the deck's own loss line, as on
-    # the native route, and the efficiency does not move (measured 6e-6).
-    assert "Load choke" in rows_old and "Load choke" not in rows_new
-    folded = rows_old["Wire loss"] + rows_old["Load choke"] + rows_old["Load load"]
-    assert rows_new["Wire loss"] == pytest.approx(folded, rel=1e-3)
+    # Same rows, same labels, same order.
+    assert [lab for lab, _w in rows_new] == [lab for lab, _w in rows_old]
+    new, old = dict(rows_new), dict(rows_old)
+    loads = [lab for lab in old if lab.startswith("Load ")]
+    assert loads
+    for lab in loads:
+        assert new[lab] == pytest.approx(old[lab], rel=3e-4, abs=1e-15), lab
+    p_loads = sum(old[lab] for lab in loads)
+    total = old["Wire loss"] + p_loads
+    bound = (_FIGURE * total + 3e-4 * p_loads) / old["Wire loss"] + _FIGURE
+    assert new["Wire loss"] == pytest.approx(old["Wire loss"], rel=bound)
     assert eff_new == pytest.approx(eff_old, rel=1e-4)

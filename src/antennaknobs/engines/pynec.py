@@ -1145,7 +1145,7 @@ class PyNECEngine(SimulationEngine):
             omega = 2.0 * np.pi * _multiport.frequency(self, wavelength) * 1e6
             for tag, seg, br in self._native_load_loc:
                 cur = self._port_current(sc, tag, seg)
-                w = float(0.5 * load_impedance(br, omega).real * abs(cur) ** 2)
+                w = _multiport.lumped_load_power(br, omega, cur)
                 budget = list(budget) + [(f"Load {br.port}", w)]
                 if p_in > 0.0:
                     efficiency = max(0.0, min(1.0, efficiency - w / p_in))
