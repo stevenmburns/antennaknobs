@@ -286,6 +286,13 @@ Those cards are recorded in `deck.ignored` rather than translated:
   says "Sommerfeld (NEC-5 GN 0)". A deck reads as NEC-5 when its `GN` card
   ends in NEC-5's `NOFILE`, when a source sits at a segment end, or when
   EZNEC's stamp says it wrote NEC-5.
+  Since v0.136.0 a NEC-2 `GN 0` deck with a wire at or below z = 0 (a wire
+  touching the ground, a buried run, or one crossing the surface) opens on
+  the Sommerfeld ground with the card's own soil, because the
+  reflection-coefficient ground cannot model a wire that reaches it. The
+  line says "GN 0, a wire reaches the ground", and the import note says why.
+  The deck still records `GN 0`, and a ground you choose wins, the
+  reflection-coefficient one included, which then refuses the deck as before.
   `GD` means different things in the two dialects. In a **NEC-5** deck a bare
   `GD` after `GE 1` *is* the ground: EZNEC's "Real, MININEC type", perfect for
   the currents and the card's ε<sub>r</sub> and σ for the pattern. It opens
