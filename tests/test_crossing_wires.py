@@ -58,7 +58,9 @@ def _refusal(tups, radius=R):
 
 _NOTE = (
     "For comparison: licensed NEC-5 solves such a crossing as two unconnected "
-    "wires, and licensed NEC-4.2 refuses it."
+    "wires unless it falls on the middle of a segment of both, where NEC-5 "
+    "(and momwire's razor2p) solves them as connected; licensed NEC-4.2 "
+    "refuses it."
 )
 
 
@@ -77,7 +79,9 @@ def test_a_crossing_between_both_wires_ends_is_refused():
         "each other, mark one of them as passing through: `passes_through=True` "
         "on its `WireSpec` in a design, or `CM antennaknobs: passes_through "
         "<tag>` in a NEC deck. For comparison: licensed NEC-5 solves such a "
-        "crossing as two unconnected wires, and licensed NEC-4.2 refuses it."
+        "crossing as two unconnected wires unless it falls on the middle of a "
+        "segment of both, where NEC-5 (and momwire's razor2p) solves them as "
+        "connected; licensed NEC-4.2 refuses it."
     )
 
 
@@ -148,7 +152,9 @@ def test_a_t_whose_bar_is_not_split_is_refused():
         "each other, mark one of them as passing through: `passes_through=True` "
         "on its `WireSpec` in a design, or `CM antennaknobs: passes_through "
         "<tag>` in a NEC deck. For comparison: licensed NEC-5 solves such a "
-        "crossing as two unconnected wires, and licensed NEC-4.2 refuses it."
+        "crossing as two unconnected wires unless it falls on the middle of a "
+        "segment of both, where NEC-5 (and momwire's razor2p) solves them as "
+        "connected; licensed NEC-4.2 refuses it."
     )
 
 

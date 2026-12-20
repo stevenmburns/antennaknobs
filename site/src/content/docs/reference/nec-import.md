@@ -211,7 +211,11 @@ crosses another away from a shared end, the deck itself says they are not
 connected: one passes straight through the other. That is rarely what was
 meant, and the answer can be far from the joined one, so antennaknobs refuses
 such a design before it solves and names the two wires. The message adds, for comparison, that licensed NEC-5 solves such a
-crossing as two unconnected wires and licensed NEC-4.2 refuses it. (Two wires count as
+crossing as two unconnected wires, except one that falls on the middle of a segment of both
+wires, which NEC-5 (and momwire's razor2p) solves as connected, and that licensed NEC-4.2
+refuses it. To keep an intended crossing unconnected in every engine, give one wire an odd
+segment count and the other an even one, so it falls mid-segment on one and on a segment end
+of the other. (Two wires count as
 touching when their closest approach is less than the sum of their radii.)
 
 - To join them, split both wires at the crossing so that the pieces share
