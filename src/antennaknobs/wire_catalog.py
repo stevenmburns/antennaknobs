@@ -722,10 +722,15 @@ PASSES_THROUGH_WAY_OUT = (
 )
 
 #: The refusal's note on the reference engines, for a wire that crosses
-#: another away from its ends. Only what each does with the deck.
+#: another away from its ends. Only what each does with the deck. NEC-5's
+#: exception was measured black-box (AK#2438 follow-up, 12-20): a crossing on
+#: the middle of a segment of both wires solves as joined there, and razor2p,
+#: its twin, agrees to 0.05 ohm; one off either middle solves as unconnected.
 REFERENCE_ENGINES_NOTE = (
     "For comparison: licensed NEC-5 solves such a crossing as two unconnected "
-    "wires, and licensed NEC-4.2 refuses it."
+    "wires unless it falls on the middle of a segment of both, where NEC-5 "
+    "(and momwire's razor2p) solves them as connected; licensed NEC-4.2 "
+    "refuses it."
 )
 
 
