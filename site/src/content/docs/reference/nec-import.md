@@ -227,6 +227,43 @@ touching when their closest approach is less than the sum of their radii.)
   The result then carries a note naming each crossing pair, and every deck
   antennaknobs writes keeps the card.
 
+### Wire grids in a Python design
+
+On the design path antennaknobs does the segmenting, so there are no segment
+ends to line up, and splitting every line of a dense grid at every crossing by
+hand is tedious. `wire_grid` and `join_crossings` do it, and state the intent
+for each crossing. Wires drawn without them are refused exactly as above.
+
+```python
+from antennaknobs import join_crossings, wire_grid
+
+
+def build_wires(self):
+    # A 3 x 3 mesh, 0.25 m pitch: 24 cell edges, every crossing a junction.
+    screen = wire_grid([0, 0.25, 0.5, 0.75], [0, 0.25, 0.5, 0.75], z=0.0)
+    return [*self.radiator(), *screen]
+```
+
+- `wire_grid(xs, ys, *, z=0.0, n_seg=None, spec=None, join=True)` lays a line
+  along y at every `x` and along x at every `y`, each spanning the grid.
+- `join_crossings(wires, *, join=True)` takes any straight `build_wires()`
+  entries.
+- A **joined** crossing cuts both wires there, so their pieces share an end:
+  the junction NEC makes. A wire end on another wire's middle (a T, such as a
+  grid's rim) cuts only the other wire.
+- An **unjoined** crossing is not cut. One wire's piece there gets
+  `passes_through=True`, so an exported deck carries the card. That wire needs
+  an explicit `WireSpec`. Keep such a crossing off a segment end of at least
+  one wire: where it falls on segment ends of both, the deck antennaknobs
+  writes reopens joined, as NEC reads it.
+- `join` is `True` (join every crossing), `False` (join none), or a function
+  `join(i, j, point)` that decides each crossing.
+- Each piece keeps its wire's spec. A wire at the design density
+  (`n_seg=None`) gives pieces at that density, and a whole-wire count is
+  shared among the pieces by length.
+- A wire that would be cut may not carry a feed or a name. Feed the grid from
+  a wire of its own that ends on a grid node.
+
 ## Loading, feedlines, and networks (`network=True`)
 
 `read_nec(self, name, network=True)` additionally translates the deck's

@@ -814,6 +814,43 @@ def crossing_wire_contacts(tups, labels, default_radius):
 
     ``labels`` names each entry (indexed only for a pair found). A wire's
     radius is its spec's, else ``default_radius``."""
+    for c in touching_pairs(tups, default_radius):
+        where, sentence = _contact_words(
+            labels[c.i],
+            labels[c.j],
+            (c.s * c.length_i, (1.0 - c.s) * c.length_i),
+            (c.t * c.length_j, (1.0 - c.t) * c.length_j),
+            c.point_i,
+            c.point_j,
+            c.reach,
+        )
+        yield WireContact(c.i, c.j, where, sentence)
+
+
+class TouchingPair(NamedTuple):
+    """The geometry of one `touching_pairs` contact: wire ``i`` and wire
+    ``j`` (``i < j``) come closest at fraction ``s`` along ``i`` (from its
+    ``p0``) and ``t`` along ``j``, at ``point_i`` and ``point_j``, closer than
+    ``reach``, the sum of their radii."""
+
+    i: int
+    j: int
+    s: float
+    t: float
+    point_i: tuple
+    point_j: tuple
+    length_i: float
+    length_j: float
+    reach: float
+
+
+def touching_pairs(tups, default_radius):
+    """The pairs `crossing_wire_contacts` judges, as bare geometry
+    (`TouchingPair`), in wire order: every non-parallel pair whose conductors
+    touch and that does not share an end. This is the one statement of the
+    touching rule; `crossing_wire_contacts` words it, and `wire_grid` (AK#2451)
+    cuts wires where it says. A wire's radius is its spec's, else
+    ``default_radius``."""
     import numpy as np
 
     n = len(tups)
@@ -869,16 +906,17 @@ def crossing_wire_contacts(tups, labels, default_radius):
                 for y in (p0[jj], p1[jj])
             ):
                 continue  # a shared end: the junction itself
-            where, sentence = _contact_words(
-                labels[i],
-                labels[jj],
-                (s[k] * length[i], (1.0 - s[k]) * length[i]),
-                (t[k] * length[jj], (1.0 - t[k]) * length[jj]),
-                pi[k],
-                pj[k],
-                radius[i] + radius[jj],
+            yield TouchingPair(
+                i,
+                jj,
+                float(s[k]),
+                float(t[k]),
+                tuple(float(x) for x in pi[k]),
+                tuple(float(x) for x in pj[k]),
+                float(length[i]),
+                float(length[jj]),
+                float(radius[i] + radius[jj]),
             )
-            yield WireContact(i, jj, where, sentence)
 
 
 def _contact_words(label_i, label_j, along_i, along_j, pi, pj, reach):
