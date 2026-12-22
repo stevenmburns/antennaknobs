@@ -29,6 +29,7 @@ are End-User Reports per the license, cited LLNL-CODE-746721.
 
 from __future__ import annotations
 
+import copy
 import hashlib
 import os
 import re
@@ -669,7 +670,6 @@ class NEC5Engine(SimulationEngine):
             # authored sources here would refuse a legitimate design and, on
             # the ones it did not refuse, put a second feed in every Y deck.
             self._init_reducer(network, wire_attachment)
-            self._loads = []
             return []
         sources = []
         for src in network.sources:
@@ -693,7 +693,7 @@ class NEC5Engine(SimulationEngine):
 
     # ---------- the multiport-Y route (#1280) ----------
 
-    def _init_reducer(self, network, wire_attachment):
+    def _init_reducer(self, network, wire_attachment, *, native_loads=True):
         """Port index map + the shared `NetworkReducer`, exactly the objects
         `PyNECEngine._init_network` builds.
 
@@ -705,14 +705,17 @@ class NEC5Engine(SimulationEngine):
         answers — reusing it means the Y route and the single-source route
         cannot disagree about where a port IS.
 
-        A PLAIN LOAD STAYS A PORT HERE (AK#2133), unlike on NEC-2, NEC-4.2 and
-        PyNEC, which write one nothing else touches as an LD card and drop its
-        port (`_multiport.split_native_loads`). NEC-5's LD would sit on a
-        KNOT, and its printout carries no current there to itemize the load's
-        power from: the Wire Currents table is segment centres, which a tent
-        basis cannot interpolate to a knot (AK#1629), and the only knot
-        currents are source rows. So the reducer keeps stamping the load, and
-        its row is the reducer's, as before.
+        A PLAIN LOAD NOTHING ELSE TOUCHES IS AN LD CARD (AK#2450), as on
+        NEC-2, NEC-4.2 and PyNEC (AK#2133, `_multiport.split_native_loads`):
+        it sits at its port's knot in every deck, the Y decks included, and
+        its port is no real port, so Y has one column fewer per such load.
+        Vertex ports are addressable here, so a load on one is stamped too.
+        Its budget row needs the knot's current, which the printout has only
+        as a source row (the Wire Currents table is segment centres, AK#1629),
+        so the single excitation deck carries a `_PROBE_VOLTS` EX at each
+        load's knot (`_real_port_sources`), in series with the LD, and the row
+        is read from it (`_load_rows`). ``native_loads=False`` stamps none:
+        the `_bare_ports` twin.
         """
         real = [
             n
@@ -763,10 +766,38 @@ class NEC5Engine(SimulationEngine):
                 "nothing for it to drive. Give the design a PortOnWire or "
                 "PortAtVertex terminal, or run it on bs2 or PyNEC."
             )
+        # AK#2450: the plain loads nothing else touches leave the reducer and
+        # become LD cards at their knots (`deck` writes `_loads`); what is
+        # left is the reducer's network and its real ports.
+        self._full_network = network
+        self._wire_attachment = wire_attachment
+        reduced, self._native_loads = _multiport.split_native_loads(
+            network, (PortOnWire, PortAtVertex), enabled=native_loads
+        )
+        stamped = {name for name, _br in self._native_loads}
+        real = [n for n in real if n not in stamped]
+        self._real_port_names = real
+        self._loads = [
+            (*self._port_attach[name], br) for name, br in self._native_loads
+        ]
+        self._port_attach = {n: self._port_attach[n] for n in real}
         # A self-tuning tuner (AK#1646, #1661) is tuned here, from this engine's
         # own port admittance; a plain network gets a plain reducer. Shared
         # with NEC-2 (AK#1678).
-        self._reducer = _multiport.make_port_reducer(self, network, real)
+        self._reducer = _multiport.make_port_reducer(self, reduced, real)
+
+    def _bare_ports(self):
+        """This engine, or, when it stamps plain loads as LD cards (AK#2450),
+        a twin that stamps none: every addressable port a real port and every
+        load the reducer's. The station-deck writer measures the bare
+        antenna's Y on it (`nec5_station._solver_y`)."""
+        if not (getattr(self, "_use_reducer", False) and self._native_loads):
+            return self
+        twin = copy.copy(self)
+        twin._init_reducer(
+            self._full_network, self._wire_attachment, native_loads=False
+        )
+        return twin
 
     def _compute_y_matrix(self, wavelength):
         """Multiport short-circuit Y at the real ports: one NEC-5 run per
@@ -840,7 +871,13 @@ class NEC5Engine(SimulationEngine):
         """EX cards driving every real port at its network-resolved voltage
         `V[i]`, in `_real_port_names` order (AK#1627). A port the network
         leaves at exactly 0 V gets no card: an unfed knot is already that
-        short, and NEC-5 would read a zero-amplitude EX as 1 V."""
+        short, and NEC-5 would read a zero-amplitude EX as 1 V.
+
+        Then one `_PROBE_VOLTS` EX at each stamped load's knot (AK#2450), in
+        series with its LD, whose ANTENNA INPUT PARAMETERS row is the load's
+        current (`_load_rows`). After the drives, so the drives' rows keep
+        their places. No Y deck carries one: there the load is simply part of
+        the structure."""
         sources = []
         for i, name in enumerate(self._real_port_names):
             v = complex(V[i])
@@ -852,7 +889,29 @@ class NEC5Engine(SimulationEngine):
                 "the network resolves every real port to 0 V, so there is "
                 "nothing to drive the structure with"
             )
+        sources.extend(
+            (idx, 0, complex(_PROBE_VOLTS), knot) for idx, knot, _br in self._loads
+        )
         return sources
+
+    def _load_rows(self, text, sources, freq_mhz):
+        """``[("Load <port>", watts), ...]`` for the stamped loads (AK#2450):
+        ½·Re(Z_L)·|I|² with I the current the probe EX at each load's knot
+        prints, the convention `_multiport.lumped_load_power` names. Rows are
+        matched to the deck's EX cards by tag and absolute segment first, so a
+        row read into the wrong load fails, with no tolerance."""
+        if not self._loads:
+            return []
+        rows = self._parse_input_parameters(text, current=True)[0]
+        self._check_source_rows(rows, sources)
+        probes = rows[len(rows) - len(self._loads) :]
+        omega = 2.0 * np.pi * freq_mhz * 1e6
+        return [
+            (f"Load {name}", _multiport.lumped_load_power(br, omega, cur))
+            for (name, br), (_tag, _seg, cur) in zip(
+                self._native_loads, probes, strict=True
+            )
+        ]
 
     def _drive_sources(self, freq_mhz):
         """The EX cards that excite this model at `freq_mhz`: its own feeds,
@@ -1763,13 +1822,21 @@ class NEC5Engine(SimulationEngine):
         and NEC-5's conductor loss is folded in on top."""
         f = self.builder.freq
         state = _multiport.reduced_state(self, f, impedances=True)
-        text = self._run(self.deck([f], sources=self._real_port_sources(state.V)))
+        sources = self._real_port_sources(state.V)
+        text = self._run(self.deck([f], sources=sources))
         currents = self._currents_from(self._parse_wire_currents(text)[0])
         budget = self._parse_power_budget(text)
-        # LOSSES ONLY (issue #1354), as on the native route.
+        # LOSSES ONLY (issue #1354), as on the native route. The loads the
+        # deck carries as LD cards (AK#2450) are inside NEC-5's WIRE LOSS
+        # line; each gets its row back from its probe, and the rows come out
+        # of that line, so "Wire loss" stays wire loss (`fold_wire_loss`).
         self._excited_efficiency, self._excited_power_budget = (
             _multiport.fold_wire_loss(
-                state.efficiency, state.p_in, state.budget, budget["wire_loss_w"]
+                state.efficiency,
+                state.p_in,
+                state.budget,
+                budget["wire_loss_w"],
+                self._load_rows(text, sources, f),
             )
         )
         self._excited_p_in = state.p_in

@@ -666,11 +666,14 @@ def test_pynec_reducer_drives_each_port_at_the_middle_of_its_piece(monkeypatch):
         assert np.linalg.norm(centre - point) <= 1e-9 * LENGTH
 
 
-def test_nec5_reads_each_ports_current_at_its_own_cut():
+def test_nec5_reads_each_ports_current_at_its_own_cut(monkeypatch):
     """The reducer attaches each port at the p1 knot of its piece, and every
     Y run carries an EX there for every port — 1 V on the driven one, a probe
     on the rest — so each port's current is the source row NEC-5 prints for
     that knot, at the second and third cuts as at the first (AK#1629)."""
+    # Every port a Y port, the 50 ohm loads' too: the subject is where a port
+    # is read, not AK#2450's stamping of a plain load as an LD card.
+    monkeypatch.setattr(_multiport, "NATIVE_LOADS", False)
     eng = NEC5Engine(_b(_LineFed, **CASES["k3"]), require_exe=False)
     assert eng._use_reducer
     assert eng._port_attach == {

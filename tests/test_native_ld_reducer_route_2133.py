@@ -9,11 +9,11 @@ is, so NEC-2, NEC-4.2 and PyNEC now write it as one in every deck and drop its
 port (`_multiport.split_native_loads`). `wire.efhw_autotransformer` goes from
 three decks per frequency to one, `wire.beverage` from two to one.
 
-NOT NEC-5. Its LD would sit on a knot, and its printout carries no current at
-a knot that has no source (the Wire Currents table is segment centres, which a
-tent basis cannot interpolate to a knot, AK#1629), so the load's own budget
-row could not be read back. NEC-5 keeps the old route, its decks byte-
-identical to main; a probe EX at each load knot is the follow-up.
+NEC-5 followed in AK#2450. Its LD sits on a knot, and its printout carries no
+current at a knot that has no source (the Wire Currents table is segment
+centres, which a tent basis cannot interpolate to a knot, AK#1629), so its
+excitation deck carries a probe EX at each load's knot to read the row from;
+`test_nec5_native_ld_probe_2450.py` holds that route.
 
 THE ANSWER MUST NOT MOVE, AND HOW FAR IT DOES. The reducer's Schur complement
 over a loaded port is exactly the solve NEC does with the load in its matrix,
@@ -251,30 +251,6 @@ def _efhw():
     from antennaknobs.designs.wire.efhw_autotransformer import Builder
 
     return Builder
-
-
-def test_nec5_keeps_the_old_route_for_want_of_a_knot_current(stub_exe):
-    """NEC-5 does NOT stamp (module docstring): an LD on a knot would leave
-    the load's budget row unreadable, because NEC-5 prints no current at a
-    knot without a source (AK#1629). So its ports, its reducer and its decks
-    are main's: every port a Y column, no LD 0 / LD 1 card, a probe EX at
-    each undriven port."""
-    from antennaknobs.engines.nec5 import _PROBE_VOLTS, NEC5Engine
-
-    eng = NEC5Engine(_efhw()(), nec5_exe=stub_exe)
-    assert eng._use_reducer
-    assert eng._real_port_names == ["ant", "load", "choke"]
-    assert eng._loads == []
-    assert not hasattr(eng, "_bare_ports")
-    att = [eng._port_attach[n] for n in eng._real_port_names]
-    src = [
-        (i, 0, complex(1.0 if k == 0 else _PROBE_VOLTS), kn)
-        for k, (i, kn) in enumerate(att)
-    ]
-    deck = eng.deck([eng.builder.freq], sources=src)
-    cards = [ln.split()[:2] for ln in deck.splitlines()]
-    assert ["LD", "0"] not in cards and ["LD", "1"] not in cards, deck
-    assert sum(c[0] == "EX" for c in cards) == 3
 
 
 @pytest.mark.parametrize("engine", ["nec2", "pynec"])

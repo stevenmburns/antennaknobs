@@ -68,8 +68,10 @@ def split_native_loads(network, addressable=(PortOnWire,), *, enabled=True):
     take over that port is the solve NEC does with the load in place. Several
     such loads on one port stack in series on both sides.
 
-    `addressable` is the port types the engine's LD card can address. NEC-5
-    does not call this at all (`NEC5Engine._init_reducer` says why). A floating or distributed gap, a virtual node, a
+    `addressable` is the port types the engine's LD card can address: NEC-5
+    passes `PortAtVertex` too, and reads each load's row from a probe EX at
+    its knot (AK#2450, `NEC5Engine._load_rows`). A floating or distributed
+    gap, a virtual node, a
     finite-Q or degenerate load (`_native_load_ok`) and a load inside a
     self-tuning tuner all stay the reducer's. So does everything when the
     split would leave no real port at all: the route then has nothing to
