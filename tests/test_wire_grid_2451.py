@@ -4,12 +4,14 @@ whether it is a junction, and the helper spells that as coincident wire ends
 same lines drawn without the helper are still refused by name.
 
 All geometry below is invented for the test: a 3 x 3 mesh, 0.25 m pitch, under
-a 146 MHz dipole.
+a 146 MHz dipole, and a few small sets of crossing wires.
 """
 
 from __future__ import annotations
 
 import itertools
+import math
+import warnings
 from types import MappingProxyType
 
 import pytest
@@ -21,15 +23,19 @@ from antennaknobs.wire_catalog import (
     PASSES_THROUGH_CARD,
     Wire,
     WireSpec,
+    as_wire,
     split_crossings,
 )
+from antennaknobs.wire_grid import UnjoinedOnSegmentEnds
 
 R = 0.001
 SPEC = WireSpec(radius=R)
 THROUGH = WireSpec(radius=R, passes_through=True)
 XS = YS = (0.0, 0.25, 0.5, 0.75)
-N_LINE = 6  # segments per whole grid line: 2 per cell edge
+N_LINE = 6  # segments per whole grid line: 2 per cell edge, on every crossing
+N_ODD = 5  # 0.15 m segments: the interior crossings fall mid-segment
 DIPOLE = Wire((0.375, -0.14, 0.25), (0.375, 0.89, 0.25), 21, ex=1 + 0j)
+ORIGIN = (0.0, 0.0, 0.0)
 
 
 def _labels(tups):
@@ -40,19 +46,27 @@ def _nodes(wires):
     return {tuple(p) for w in wires for p in (w.p0, w.p1)}
 
 
-def _lines(x_spec=SPEC, y_spec=SPEC, rim_spec=None):
+def _degree(wires):
+    out = {}
+    for w in wires:
+        for p in (w.p0, w.p1):
+            out[tuple(p)] = out.get(tuple(p), 0) + 1
+    return out
+
+
+def _lines(n=N_LINE, x_spec=SPEC, y_spec=SPEC, rim_spec=None):
     """The grid's eight whole lines, as a hand-written design draws them."""
     rim = rim_spec or x_spec
     xl = [
         Wire(
             (x, YS[0], 0.0),
             (x, YS[-1], 0.0),
-            N_LINE,
+            n,
             spec=rim if x in (XS[0], XS[-1]) else x_spec,
         )
         for x in XS
     ]
-    yl = [Wire((XS[0], y, 0.0), (XS[-1], y, 0.0), N_LINE, spec=y_spec) for y in YS]
+    yl = [Wire((XS[0], y, 0.0), (XS[-1], y, 0.0), n, spec=y_spec) for y in YS]
     return xl + yl
 
 
@@ -95,22 +109,26 @@ def _z(builder):
     return complex(MomwireEngine(builder, ground=None).impedance()[0])
 
 
+def _quiet(fn, *args, **kwargs):
+    """Call ``fn`` with `UnjoinedOnSegmentEnds` an error: a test that means
+    no crossing on segment ends of both wires says so."""
+    with warnings.catch_warnings():
+        warnings.simplefilter("error", UnjoinedOnSegmentEnds)
+        return fn(*args, **kwargs)
+
+
 # --------------------------------------------------------------------------
 # the shape the helper returns
 # --------------------------------------------------------------------------
 
 
 def test_a_joined_3x3_mesh_is_its_unit_cell_edges():
+    """Against `_hand_split`, built without the helper."""
     grid = wire_grid(XS, YS, n_seg=N_LINE, spec=SPEC)
     assert len(grid) == 24
     assert len(_nodes(grid)) == 16
-    # Every node is a junction of the edges that meet there: 4 at the 4
-    # interior nodes, 3 on the 8 rim nodes, 2 at the 4 corners.
-    degree = {}
-    for w in grid:
-        for p in (w.p0, w.p1):
-            degree[p] = degree.get(p, 0) + 1
-    assert sorted(degree.values()) == [2] * 4 + [3] * 8 + [4] * 4
+    # 4 at the 4 interior nodes, 3 on the 8 rim nodes, 2 at the 4 corners.
+    assert sorted(_degree(grid).values()) == [2] * 4 + [3] * 8 + [4] * 4
     assert {w.n_seg for w in grid} == {2}
     assert grid == _hand_split()
     allowed, refused = split_crossings(grid, _labels(grid), R)
@@ -121,14 +139,12 @@ def test_the_helper_splits_where_the_lines_cross_exactly():
     """Axis-aligned lines are cut at their own coordinates, bitwise, not at a
     computed fraction (0.25 is not 0.25000000000000006)."""
     grid = join_crossings(_lines())
-    xs = {p[0] for p in _nodes(grid)}
-    ys = {p[1] for p in _nodes(grid)}
-    assert xs == set(XS) and ys == set(YS)
+    assert {p[0] for p in _nodes(grid)} == set(XS)
+    assert {p[1] for p in _nodes(grid)} == set(YS)
 
 
 def test_the_design_density_is_kept_on_every_piece():
-    grid = wire_grid(XS, YS)
-    assert {w.n_seg for w in grid} == {None}
+    assert {w.n_seg for w in wire_grid(XS, YS)} == {None}
 
 
 def test_an_integer_count_is_shared_out_by_length():
@@ -137,11 +153,37 @@ def test_an_integer_count_is_shared_out_by_length():
     b = Wire((-0.5, 0.0, 0.0), (0.5, 0.0, 0.0), 10, spec=SPEC)
     out = join_crossings([a, b])
     assert [(w.p0, w.p1, w.n_seg) for w in out] == [
-        ((0.0, -0.1, 0.0), (0.0, 0.0, 0.0), 1),
-        ((0.0, 0.0, 0.0), (0.0, 0.9, 0.0), 9),
-        ((-0.5, 0.0, 0.0), (0.0, 0.0, 0.0), 5),
-        ((0.0, 0.0, 0.0), (0.5, 0.0, 0.0), 5),
+        ((0.0, -0.1, 0.0), ORIGIN, 1),
+        (ORIGIN, (0.0, 0.9, 0.0), 9),
+        ((-0.5, 0.0, 0.0), ORIGIN, 5),
+        (ORIGIN, (0.5, 0.0, 0.0), 5),
     ]
+
+
+@pytest.mark.parametrize(
+    ("xs", "n", "want"),
+    [
+        ((0.0, 0.25, 0.5, 0.75, 1.0), 10, [3, 3, 2, 2]),  # 2.5 each
+        ((0.0, 0.25, 0.5, 0.75), 5, [2, 2, 1]),  # 1.67 each
+        ((0.0, 0.1, 0.5, 1.0), 7, [1, 3, 3]),  # 0.7, 2.8, 3.5
+    ],
+)
+def test_a_count_that_does_not_divide_is_conserved(xs, n, want):
+    """Largest remainder: every line keeps exactly the count it was given,
+    where rounding each share would give 8 for 10 or 6 for 5."""
+    grid = wire_grid(xs, (0.0, 1.0), n_seg=n, spec=SPEC)
+    rows = [w for w in grid if w.p0[1] == w.p1[1]]
+    for y in (0.0, 1.0):
+        assert [w.n_seg for w in rows if w.p0[1] == y] == want
+    columns = [w for w in grid if w.p0[0] == w.p1[0]]
+    assert {w.n_seg for w in columns} == {n}  # not cut: ends on the rows
+
+
+def test_fewer_segments_than_pieces_is_refused_by_name():
+    with pytest.raises(
+        ValueError, match=r"^wire 5 carries 2 segments, fewer than its 3 pieces"
+    ):
+        wire_grid(XS, (0.0, 1.0), n_seg=2, spec=SPEC)
 
 
 def test_three_lines_through_one_point_share_one_node():
@@ -152,7 +194,52 @@ def test_three_lines_through_one_point_share_one_node():
     ]
     out = join_crossings(lines)
     assert len(out) == 6
-    assert len(_nodes(out)) == 7
+    assert _degree(out)[ORIGIN] == 6
+
+
+def test_three_nearly_concurrent_lines_share_one_node():
+    """Crossings 0.4 mm apart, inside the 2 mm reach: one node, not a sliver
+    triangle the crossing check would refuse."""
+    lines = [
+        Wire((-1.0, 0.0, 0.0), (1.0, 0.0, 0.0), 8, spec=SPEC),
+        Wire((0.0, -1.0, 0.0), (0.0, 1.0, 0.0), 8, spec=SPEC),
+        Wire((-1.0, -1.0004, 0.0), (1.0, 0.9996, 0.0), 8, spec=SPEC),
+    ]
+    out = join_crossings(lines)
+    assert len(out) == 6
+    assert _degree(out)[ORIGIN] == 6
+
+
+def test_lines_with_no_constant_coordinate_meet_at_the_midpoint():
+    a = Wire((0.0, 0.0, 0.0), (1.0, 1.0, 1.0), 8, spec=SPEC)
+    b = Wire((1.0, 0.0, 0.0), (0.0, 1.0, 1.0), 8, spec=SPEC)
+    out = join_crossings([a, b])
+    assert len(out) == 4
+    ((node, degree),) = [(p, d) for p, d in _degree(out).items() if d == 4]
+    assert math.dist(node, (0.5, 0.5, 0.5)) < 1e-12, node
+    assert [w.n_seg for w in out] == [4, 4, 4, 4]
+    assert split_crossings(out, _labels(out), R)[1] is None
+
+
+def test_a_stem_that_overshoots_its_bar_is_a_t():
+    """0.2 mm past the bar, inside the reach: the stem's end is the node and
+    only the bar is cut, so no 0.2 mm piece is made."""
+    stem = Wire((0.0, -1.0, 0.0), (0.0, 0.0002, 0.0), 10, spec=SPEC)
+    bar = Wire((-1.0, 0.0, 0.0), (1.0, 0.0, 0.0), 10, spec=SPEC)
+    out = join_crossings([stem, bar])
+    assert out[0] is stem
+    assert [(w.p0, w.p1, w.n_seg) for w in out[1:]] == [
+        ((-1.0, 0.0, 0.0), (0.0, 0.0002, 0.0), 5),
+        ((0.0, 0.0002, 0.0), (1.0, 0.0, 0.0), 5),
+    ]
+
+
+def test_two_junctions_too_close_to_be_two_are_refused_by_name():
+    bar = Wire((-1.0, 0.0, 0.0), (1.0, 0.0, 0.0), 10, spec=SPEC)
+    cross = Wire((0.0, -1.0, 0.0), (0.0, 1.0, 0.0), 10, spec=SPEC)
+    stem = Wire((0.0015, 0.0, 0.0), (0.3, 0.5, 0.0), 10, spec=SPEC)
+    with pytest.raises(ValueError, match=r"shorter than the 2 mm reach"):
+        join_crossings([bar, cross, stem])
 
 
 def test_a_spec_rides_on_every_piece():
@@ -169,18 +256,52 @@ def test_a_line_that_is_not_cut_comes_back_unchanged():
     assert out[-1] is feed
 
 
+def test_wire_grid_sorts_its_lines():
+    assert wire_grid(
+        (0.5, 0.0, 0.75, 0.25), (0.75, 0.25, 0.0, 0.5), n_seg=N_LINE, spec=SPEC
+    ) == (_hand_split())
+
+
+def test_wire_grid_refuses_coincident_lines_by_name():
+    with pytest.raises(
+        ValueError, match=r"^wire grid lines at x = 0 and x = 0 are 0 mm"
+    ):
+        wire_grid((0.0, 0.0, 1.0), YS, spec=SPEC)
+    with pytest.raises(ValueError, match=r"y = 0.25 and y = 0.2505 are 0.5 mm apart"):
+        wire_grid(XS, (0.0, 0.25, 0.2505, 0.75), spec=SPEC)
+
+
+def test_a_refusal_after_cutting_names_the_callers_wire():
+    """A stub whose end touches the bar's end without meeting it: the check
+    names the bar's piece by the caller's numbering."""
+    bar = Wire((-1.0, 0.0, 0.0), (1.0, 0.0, 0.0), 10, spec=SPEC)
+    cross = Wire((0.0, -1.0, 0.0), (0.0, 1.0, 0.0), 10, spec=SPEC)
+    stub = Wire((1.0005, 0.0, 0.0), (1.0005, 0.5, 0.0), 5, spec=SPEC)
+    with pytest.raises(
+        ValueError, match=r"^wire 1 \(piece 2 of 2\)'s end p1 and wire 3's end p0"
+    ):
+        join_crossings([bar, cross, stub])
+
+
 # --------------------------------------------------------------------------
 # unjoined crossings: passes_through, not a cut
 # --------------------------------------------------------------------------
 
 
 def test_join_false_marks_one_wire_of_every_crossing():
-    grid = wire_grid(XS, YS, n_seg=N_LINE, spec=SPEC, join=False)
+    grid = _quiet(wire_grid, XS, YS, n_seg=N_ODD, spec=SPEC, join=False)
     # Nothing is cut; the y-lines pass through, and so do the two rim x-lines,
     # whose middles the y-lines' ends touch (a T is a crossing too).
-    assert grid == _lines(x_spec=SPEC, y_spec=THROUGH, rim_spec=THROUGH)
+    assert grid == _lines(n=N_ODD, y_spec=THROUGH, rim_spec=THROUGH)
     allowed, refused = split_crossings(grid, _labels(grid), R)
     assert refused is None and len(allowed) == 4 + 8
+
+
+def test_an_unjoined_crossing_on_segment_ends_of_both_wires_warns():
+    """6 segments a line put every crossing on a segment end of both: the
+    deck written for it would reopen joined there."""
+    with pytest.warns(UnjoinedOnSegmentEnds, match=r"falls on a segment end of both"):
+        wire_grid(XS, YS, n_seg=N_LINE, spec=SPEC, join=False)
 
 
 def test_a_rule_joins_some_crossings_and_not_others():
@@ -190,7 +311,8 @@ def test_a_rule_joins_some_crossings_and_not_others():
     def join(i, j, p):
         return not (p[0] == 0.25 and p[1] in (0.25, 0.5))
 
-    grid = wire_grid(XS, YS, n_seg=N_LINE, spec=SPEC, join=join)
+    with pytest.warns(UnjoinedOnSegmentEnds):  # 0.125 m segments
+        grid = wire_grid(XS, YS, n_seg=N_LINE, spec=SPEC, join=join)
     through = [w for w in grid if w.spec.passes_through]
     assert [(w.p0, w.p1) for w in through] == [
         ((0.0, 0.25, 0.0), (0.5, 0.25, 0.0)),
@@ -201,9 +323,16 @@ def test_a_rule_joins_some_crossings_and_not_others():
     assert split_crossings(grid, _labels(grid), R)[1] is None
 
 
-def test_an_unjoined_crossing_on_a_wire_without_a_spec_is_refused_by_name():
-    with pytest.raises(ValueError, match=r"has no spec: give it one"):
-        wire_grid(XS, YS, n_seg=N_LINE, join=False)
+def test_the_wire_with_a_spec_is_the_one_marked():
+    with_spec = Wire((-0.5, 0.0, 0.0), (0.5, 0.0, 0.0), 5, spec=SPEC)
+    without = Wire((0.0, -0.5, 0.0), (0.0, 0.5, 0.0), 5)
+    out = _quiet(join_crossings, [with_spec, without], join=False)
+    assert out == [with_spec._replace(spec=THROUGH), without]
+
+
+def test_an_unjoined_crossing_on_wires_without_a_spec_is_refused_by_name():
+    with pytest.raises(ValueError, match=r"neither has a spec: give one of them"):
+        wire_grid(XS, YS, n_seg=N_ODD, join=False)
 
 
 def test_unjoined_where_another_junction_joins_them_anyway_is_refused():
@@ -218,9 +347,13 @@ def test_unjoined_where_another_junction_joins_them_anyway_is_refused():
 
 @pytest.mark.parametrize(
     ("field", "words"),
-    [({"ex": 1 + 0j}, "an excitation"), ({"name": "bar"}, "a name")],
+    [
+        ({"ex": 1 + 0j}, "an excitation"),
+        ({"name": "bar"}, "a name"),
+        ({"spec": THROUGH}, "passes_through=True, which would let its pieces"),
+    ],
 )
-def test_a_cut_wire_may_not_carry_a_feed_or_a_name(field, words):
+def test_a_cut_wire_may_not_carry_a_feed_a_name_or_a_pass(field, words):
     lines = _lines()
     lines[0] = lines[0]._replace(**field)
     with pytest.raises(ValueError, match=rf"^wire 1.* carries {words}"):
@@ -232,15 +365,25 @@ def test_a_cut_wire_may_not_carry_a_feed_or_a_name(field, words):
 # --------------------------------------------------------------------------
 
 
-def test_joined_solves_as_the_hand_split_grid():
+def test_joined_solves_as_the_hand_split_grid_in_another_order():
+    """The shape tests show the pieces equal `_hand_split`; this solves the
+    hand split listed in REVERSE wire order, so the agreement is not one list
+    solved twice."""
     helped = _z(_builder(wire_grid(XS, YS, n_seg=N_LINE, spec=SPEC)))
-    hand = _z(_builder(_hand_split()))
+    hand = _z(_builder(_hand_split()[::-1]))
     assert abs(helped - hand) <= 1e-10 * abs(hand), (helped, hand)
 
 
 def test_unjoined_solves_as_the_hand_flagged_lines():
-    helped = _z(_builder(wire_grid(XS, YS, n_seg=N_LINE, spec=SPEC, join=False)))
-    hand = _z(_builder(_lines(y_spec=THROUGH, rim_spec=THROUGH)))
+    """Crossings mid-segment (5 segments a line), the case a deck keeps.
+
+    Same wire order on purpose: with conductors passing through each other
+    the solve is order-sensitive at the 1e-6 level (measured 12-22: the hand
+    list reversed moves Z by 5e-5 ohm, 6e-7 relative), where the joined
+    screen agrees reversed to 1e-10. The helper's list equals the hand list
+    (`test_join_false_marks_one_wire_of_every_crossing`)."""
+    helped = _z(_builder(_quiet(wire_grid, XS, YS, n_seg=N_ODD, spec=SPEC, join=False)))
+    hand = _z(_builder(_lines(n=N_ODD, y_spec=THROUGH, rim_spec=THROUGH)))
     assert abs(helped - hand) <= 1e-10 * abs(hand), (helped, hand)
 
 
@@ -248,7 +391,9 @@ def test_joined_and_unjoined_are_different_antennas():
     """The two branches really ran: a screen of junctions is not a screen
     of crossovers."""
     joined = _z(_builder(wire_grid(XS, YS, n_seg=N_LINE, spec=SPEC)))
-    unjoined = _z(_builder(wire_grid(XS, YS, n_seg=N_LINE, spec=SPEC, join=False)))
+    unjoined = _z(
+        _builder(_quiet(wire_grid, XS, YS, n_seg=N_ODD, spec=SPEC, join=False))
+    )
     assert abs(joined - unjoined) > 1.0, (joined, unjoined)
 
 
@@ -266,7 +411,7 @@ def _rim(i, j, p):
     return p[0] in (XS[0], XS[-1]) or p[1] in (YS[0], YS[-1])
 
 
-@pytest.mark.parametrize(("n_line", "join"), [(N_LINE, True), (5, _rim)])
+@pytest.mark.parametrize(("n_line", "join"), [(N_LINE, True), (N_ODD, _rim)])
 def test_the_nec_export_reopens_as_the_same_grid(n_line, join):
     """The deck keeps every piece, count and passes_through flag, so it
     reopens as the grid it was written from.
@@ -277,10 +422,9 @@ def test_the_nec_export_reopens_as_the_same_grid(n_line, join):
 
     The unjoined case keeps its crossings off segment ends (5 segments on a
     0.75 m line): where an unjoined crossing falls on segment ends of BOTH
-    wires, the deck importer joins it as NEC would, card or not."""
-    from antennaknobs.wire_catalog import as_wire
-
-    grid = wire_grid(XS, YS, n_seg=n_line, spec=SPEC, join=join)
+    wires, the deck importer joins it as NEC would, card or not, and the
+    helper warns (`UnjoinedOnSegmentEnds`)."""
+    grid = _quiet(wire_grid, XS, YS, n_seg=n_line, spec=SPEC, join=join)
     builder = _builder(grid)
     deck = export_nec(builder, ground=None)
     assert (PASSES_THROUGH_CARD in deck) is (join is not True)
