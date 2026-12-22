@@ -76,9 +76,9 @@ def test_a_source_comparable_to_its_neighbours_is_not(via):
     assert _notes(PyNECEngine(_dipole(0.2, via=via), ground="free")) == []
 
 
-def test_the_threshold_is_a_step_of_two():
-    assert _notes(PyNECEngine(_dipole(ARM_SEG / 2), ground="free")) == []
-    assert len(_notes(PyNECEngine(_dipole(ARM_SEG / 2.1), ground="free"))) == 1
+def test_the_threshold_is_a_step_of_three():
+    assert _notes(PyNECEngine(_dipole(ARM_SEG / 3), ground="free")) == []
+    assert len(_notes(PyNECEngine(_dipole(ARM_SEG / 3.1), ground="free"))) == 1
 
 
 def test_a_gap_meshed_into_several_segments_is_not_noted():

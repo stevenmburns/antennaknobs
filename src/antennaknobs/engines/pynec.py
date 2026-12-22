@@ -228,8 +228,11 @@ def _shift_gain(g, shift_db):
 # fires past this neighbour : source length ratio. Over the catalog in free
 # space, PyNEC against momwire on R, the median absolute difference is 0.8 %
 # up to 1.3:1 (72 designs), 2.7 % from there to 2:1 (4), 3.0 % from 2:1 to 3:1
-# (13) and 7.7 % past 3:1 (14, more of them low than high).
-SOURCE_STEP_RATIO = 2.0
+# (13) and 7.7 % past 3:1 (14, more of them low than high). The bar is
+# 3:1: below it the median does not rise (2.7 % to 3.0 %), past it 9 of
+# the 14 differ by more than 5 %. At 2:1 the note fired on 27 of 97
+# catalog designs.
+SOURCE_STEP_RATIO = 3.0
 SOURCE_STEP_CATEGORY = "SourceSegmentStep"
 
 
