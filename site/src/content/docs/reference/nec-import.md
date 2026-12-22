@@ -250,17 +250,24 @@ def build_wires(self):
   entries.
 - A **joined** crossing cuts both wires there, so their pieces share an end:
   the junction NEC makes. A wire end on another wire's middle (a T, such as a
-  grid's rim) cuts only the other wire.
+  grid's rim, or a stem that overshoots its bar by less than the two
+  radii) cuts only the other wire, at that end. Crossings closer together
+  than the two radii share one node. The node takes a straight line's exact
+  coordinates, so the other wire may bend through it by up to the two radii
+  (a second grid layer drawn just above the first joins kinked down onto
+  it).
 - An **unjoined** crossing is not cut. One wire's piece there gets
   `passes_through=True`, so an exported deck carries the card. That wire needs
   an explicit `WireSpec`. Keep such a crossing off a segment end of at least
   one wire: where it falls on segment ends of both, the deck antennaknobs
-  writes reopens joined, as NEC reads it.
+  writes reopens joined, as NEC reads it, and the helper warns
+  (`UnjoinedOnSegmentEnds`).
 - `join` is `True` (join every crossing), `False` (join none), or a function
   `join(i, j, point)` that decides each crossing.
 - Each piece keeps its wire's spec. A wire at the design density
   (`n_seg=None`) gives pieces at that density, and a whole-wire count is
-  shared among the pieces by length.
+  shared among the pieces by length, at least one each, and still sums to
+  the count.
 - A wire that would be cut may not carry a feed or a name. Feed the grid from
   a wire of its own that ends on a grid node.
 
