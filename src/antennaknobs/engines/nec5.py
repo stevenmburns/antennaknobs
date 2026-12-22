@@ -280,6 +280,43 @@ class NEC5Error(RuntimeError):
     printout."""
 
 
+class NEC5LoadLossNotCounted(NEC5Error):
+    """The printout's WIRE LOSS is short of the stamped LD loads' own power
+    by more than its rounding (AK#2450): the binary is not counting LD loss
+    in that line, so the multiport-Y route's budget and efficiency, which
+    take the loads' loss from it, would be wrong."""
+
+
+# How far NEC-5's WIRE LOSS may fall short of the stamped loads' rows before
+# `_check_wire_loss_counts_loads` refuses (AK#2450). The line prints five
+# significant figures, good to half a unit in the fifth, at worst 5e-5 of
+# itself. A row is ½·Re(Z_L)·|I|² of a probe current printed to five figures
+# per component, so |I| is good to 5e-5 of itself and |I|² to 1e-4. The
+# rounding therefore bounds the shortfall by 5e-5·P_wire + 1e-4·ΣP_rows; the
+# factor 2 is margin, for the case in which every figure rounds the wrong way
+# at once. A binary that leaves LD loss out falls short by all of ΣP_rows.
+_WIRE_LOSS_FIGURE = 5e-5
+_ROW_FIGURES = 1e-4
+_ROUNDING_MARGIN = 2.0
+
+
+def _check_wire_loss_counts_loads(p_wire: float, rows) -> None:
+    """Refuse (`NEC5LoadLossNotCounted`) unless the printed WIRE LOSS
+    `p_wire` holds the stamped loads' `rows` to within the printout's
+    rounding (see `_WIRE_LOSS_FIGURE`): premise 3 of AK#2450, checked on
+    every run rather than assumed."""
+    p_rows = sum(w for _label, w in rows)
+    slack = _ROUNDING_MARGIN * (_WIRE_LOSS_FIGURE * p_wire + _ROW_FIGURES * p_rows)
+    if p_rows - p_wire > slack:
+        raise NEC5LoadLossNotCounted(
+            f"NEC-5's WIRE LOSS ({p_wire:.5g} W) is less than the "
+            f"{len(rows)} LD load(s) the deck carries burn on their own "
+            f"({p_rows:.5g} W), beyond the printout's rounding ({slack:.3g} W). "
+            "This binary is not counting lumped-load loss in WIRE LOSS, so the "
+            "budget's wire loss and the efficiency cannot be read from it."
+        )
+
+
 def _num(x) -> str:
     """NEC-5's deck spelling of a real: `%.6E`, at most 20 characters
     (`deck_numbers.field`, AK#2403)."""
@@ -780,6 +817,14 @@ class NEC5Engine(SimulationEngine):
         self._loads = [
             (*self._port_attach[name], br) for name, br in self._native_loads
         ]
+        # One probe per distinct knot: several loads on one port stack in
+        # series there, so they share its current (`_load_rows`). Two EX
+        # cards on one knot do print two identical rows (measured on the
+        # licensed binary and both drop-ins), but they are two sources in
+        # series, and nothing needs the second.
+        self._probe_knots = list(
+            dict.fromkeys((idx, knot) for idx, knot, _br in self._loads)
+        )
         self._port_attach = {n: self._port_attach[n] for n in real}
         # A self-tuning tuner (AK#1646, #1661) is tuned here, from this engine's
         # own port admittance; a plain network gets a plain reducer. Shared
@@ -790,7 +835,13 @@ class NEC5Engine(SimulationEngine):
         """This engine, or, when it stamps plain loads as LD cards (AK#2450),
         a twin that stamps none: every addressable port a real port and every
         load the reducer's. The station-deck writer measures the bare
-        antenna's Y on it (`nec5_station._solver_y`)."""
+        antenna's Y on it (`nec5_station._solver_y`).
+
+        A shallow copy, as NEC-2's and PyNEC's twins are: the twin's runs are
+        appended to THIS engine's `io_runs` and `run_log`, so a run count
+        taken here after a station export includes the bare-Y decks. Every
+        attribute `_init_reducer` writes is rebound on the twin, not mutated,
+        so the two are otherwise independent."""
         if not (getattr(self, "_use_reducer", False) and self._native_loads):
             return self
         twin = copy.copy(self)
@@ -873,9 +924,9 @@ class NEC5Engine(SimulationEngine):
         leaves at exactly 0 V gets no card: an unfed knot is already that
         short, and NEC-5 would read a zero-amplitude EX as 1 V.
 
-        Then one `_PROBE_VOLTS` EX at each stamped load's knot (AK#2450), in
-        series with its LD, whose ANTENNA INPUT PARAMETERS row is the load's
-        current (`_load_rows`). After the drives, so the drives' rows keep
+        Then one `_PROBE_VOLTS` EX at each knot that carries a stamped load
+        (AK#2450, `_probe_knots`), in series with its LD, whose ANTENNA INPUT
+        PARAMETERS row is the load's current (`_load_rows`). After the drives, so the drives' rows keep
         their places. No Y deck carries one: there the load is simply part of
         the structure."""
         sources = []
@@ -890,7 +941,7 @@ class NEC5Engine(SimulationEngine):
                 "nothing to drive the structure with"
             )
         sources.extend(
-            (idx, 0, complex(_PROBE_VOLTS), knot) for idx, knot, _br in self._loads
+            (idx, 0, complex(_PROBE_VOLTS), knot) for idx, knot in self._probe_knots
         )
         return sources
 
@@ -899,17 +950,26 @@ class NEC5Engine(SimulationEngine):
         ½·Re(Z_L)·|I|² with I the current the probe EX at each load's knot
         prints, the convention `_multiport.lumped_load_power` names. Rows are
         matched to the deck's EX cards by tag and absolute segment first, so a
-        row read into the wrong load fails, with no tolerance."""
+        row read into the wrong load fails, with no tolerance. Loads that
+        share a knot share its one probe (`_probe_knots`): in series, one
+        current."""
         if not self._loads:
             return []
         rows = self._parse_input_parameters(text, current=True)[0]
         self._check_source_rows(rows, sources)
-        probes = rows[len(rows) - len(self._loads) :]
+        probes = rows[len(rows) - len(self._probe_knots) :]
+        current_at = {
+            knot: cur
+            for knot, (_tag, _seg, cur) in zip(self._probe_knots, probes, strict=True)
+        }
         omega = 2.0 * np.pi * freq_mhz * 1e6
         return [
-            (f"Load {name}", _multiport.lumped_load_power(br, omega, cur))
-            for (name, br), (_tag, _seg, cur) in zip(
-                self._native_loads, probes, strict=True
+            (
+                f"Load {name}",
+                _multiport.lumped_load_power(br, omega, current_at[(idx, knot)]),
+            )
+            for (name, br), (idx, knot, _br) in zip(
+                self._native_loads, self._loads, strict=True
             )
         ]
 
@@ -1657,7 +1717,13 @@ class NEC5Engine(SimulationEngine):
     def power_budget(self):
         """Run at the builder's frequency and return the parsed POWER
         BUDGET (input_w, radiated_w, wire_loss_w, efficiency_pct —
-        conductor efficiency; ground absorption is not in this section)."""
+        conductor efficiency; ground absorption is not in this section).
+
+        The printout's own numbers, raw. On the multiport-Y route a plain
+        load stamped as an LD card (AK#2450) is part of the structure, so its
+        loss is inside ``wire_loss_w`` here; the itemized budget, with each
+        load its own row and "Wire loss" the conductor's, is
+        `solve_snapshot`'s."""
         f = self.builder.freq
         return self._parse_power_budget(
             self._run(self.deck([f], sources=self._drive_sources(f)))
@@ -1830,13 +1896,18 @@ class NEC5Engine(SimulationEngine):
         # deck carries as LD cards (AK#2450) are inside NEC-5's WIRE LOSS
         # line; each gets its row back from its probe, and the rows come out
         # of that line, so "Wire loss" stays wire loss (`fold_wire_loss`).
+        # That the line holds them is checked, not assumed: a binary whose
+        # WIRE LOSS leaves LD loss out refuses here instead of reading a
+        # clamped zero and an efficiency too high by the loads' share.
+        load_rows = self._load_rows(text, sources, f)
+        _check_wire_loss_counts_loads(budget["wire_loss_w"], load_rows)
         self._excited_efficiency, self._excited_power_budget = (
             _multiport.fold_wire_loss(
                 state.efficiency,
                 state.p_in,
                 state.budget,
                 budget["wire_loss_w"],
-                self._load_rows(text, sources, f),
+                load_rows,
             )
         )
         self._excited_p_in = state.p_in
