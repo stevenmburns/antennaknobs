@@ -223,6 +223,52 @@ def _shift_gain(g, shift_db):
     return g if g <= _NULL_GAIN_DB else g + shift_db
 
 
+# antennaknobs#1231: NEC-2 under-reads R when the source segment is much
+# shorter than a segment joined to it (the table on `PyNECEngine`). The note
+# fires past this neighbour : source length ratio. Over the catalog in free
+# space, PyNEC against momwire on R, the median absolute difference is 0.8 %
+# up to 1.3:1 (72 designs), 2.7 % from there to 2:1 (4), 3.0 % from 2:1 to 3:1
+# (13) and 7.7 % past 3:1 (14, more of them low than high).
+SOURCE_STEP_RATIO = 2.0
+SOURCE_STEP_CATEGORY = "SourceSegmentStep"
+
+
+def _worst_source_step(tups, sources):
+    """The largest neighbour : source segment-length ratio over ``sources``
+    (1-based ``(tag, segment)`` into ``tups``), as ``(ratio, tag, source_m,
+    neighbour_m)``, or None when no source has a neighbour.
+
+    A neighbour is any other segment with an end on one of the source
+    segment's two ends: the next segment of its own wire, or a segment of a
+    wire joined there."""
+    if not sources:
+        return None
+    p0 = np.array([t[0] for t in tups], dtype=float)
+    d = np.array([t[1] for t in tups], dtype=float) - p0
+    n = np.array([int(t[2]) for t in tups])
+    length2 = np.einsum("ij,ij->i", d, d)
+    seg_len = np.sqrt(length2) / n
+    worst = None
+    for tag, seg in sources:
+        i = tag - 1
+        own = float(seg_len[i])
+        for end in (seg - 1, seg):
+            point = p0[i] + d[i] * (end / n[i])
+            # The knot of every wire nearest this end of the source segment.
+            k = np.rint(np.einsum("ij,ij->i", point - p0, d) / length2 * n)
+            k = np.clip(k, 0, n).astype(int)
+            gap = np.linalg.norm(p0 + d * (k / n)[:, None] - point, axis=1)
+            for j in np.flatnonzero(gap <= 1e-3 * own):
+                # Segments k and k + 1 (1-based) share knot k.
+                for other in (int(k[j]), int(k[j]) + 1):
+                    if not 1 <= other <= n[j] or (j == i and other == seg):
+                        continue
+                    ratio = float(seg_len[j]) / own
+                    if worst is None or ratio > worst[0]:
+                        worst = (ratio, tag, own, float(seg_len[j]))
+    return worst
+
+
 class PyNECEngine(SimulationEngine):
     """nec2++ through PyNEC.
 
@@ -253,6 +299,9 @@ class PyNECEngine(SimulationEngine):
     segment" as the cause — the source simply has to be comparable to its
     neighbours. On a plain centre-fed dipole all three engines agree to
     0.12 % and every radiated fraction is ~1.00.
+
+    A source segment more than `SOURCE_STEP_RATIO` times shorter than a
+    neighbour adds a note to `advisories` (AK#1231).
 
     NOT CLAMPED, deliberately. The above-unity fraction is the only place
     this shows up as an obvious defect; clamping it would leave a deck
@@ -481,6 +530,47 @@ class PyNECEngine(SimulationEngine):
             self._init_network()
         else:
             self._build_geometry()
+
+    @property
+    def advisories(self):
+        """The mesh notes of `SimulationEngine.advisories`, then the
+        short-source-segment note (AK#1231)."""
+        note = self._source_step_note()
+        return super().advisories + ([] if note is None else [note])
+
+    def _source_segments(self):
+        """Every ``(tag, segment)`` this engine puts a voltage on."""
+        if not self._use_reducer:
+            return [(tag, seg) for tag, seg, _v in self.excitation_pairs or ()]
+        tag_of = {t[4]: tag for tag, t in enumerate(self.tups, start=1) if len(t) >= 5}
+        return [
+            (tag_of[self._port_wire_of[name]], seg)
+            for name in self._real_port_names
+            for seg, _w in self._port_drive_points[name]
+        ]
+
+    def _source_step_note(self):
+        worst = _worst_source_step(self.tups, self._source_segments())
+        if worst is None or worst[0] <= SOURCE_STEP_RATIO * (1 + 1e-6):
+            return None
+        ratio, tag, source_m, neighbour_m = worst
+        t = self.tups[tag - 1]
+        name = t[4] if len(t) >= 5 else None
+        where = f"wire {name!r}" if name else f"GW tag {tag}"
+        return {
+            "category": SOURCE_STEP_CATEGORY,
+            "text": (
+                f"The source segment on {where} is {source_m * 1000:.3g} mm long "
+                f"and the segment next to it is {neighbour_m * 1000:.3g} mm, a "
+                f"{ratio:.1f}:1 step. NEC-2 can under-read the input resistance at "
+                "such a step, and then reads gain high to match (measured on "
+                "one vertical over perfect ground: 2 % low at 2.2:1, 9 % at "
+                "4.9:1). momwire and NEC-5 do not share this. Make the source segment "
+                "comparable in length to its neighbours, or mesh the feed gap "
+                "into several segments with the source on the middle one. "
+                "Nothing was refused or remeshed (antennaknobs#1231)."
+            ),
+        }
 
     @staticmethod
     def nec_module():
