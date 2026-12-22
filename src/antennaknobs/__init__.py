@@ -65,6 +65,8 @@ __all__ = [
     "WireSpec",
     "Wire",
     "as_wire",
+    "wire_grid",
+    "join_crossings",
     "Composite",
     "Instance",
     "Cell",
@@ -114,6 +116,7 @@ from .simnec_import import read_ssn
 from .touchstone import read_touchstone
 from .measured import MeasuredTrace, read_measured
 from .network import Composite, Instance, Wire, WireSpec, as_wire
+from .wire_grid import join_crossings, wire_grid
 from .transform import Transform, TransformStack
 from .cell import Cell, Placement, flatten_placements
 from .module import (
