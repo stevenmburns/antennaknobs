@@ -435,3 +435,101 @@ def test_the_nec_export_reopens_as_the_same_grid(n_line, join):
     ]
     z, z2 = _z(builder), _z(reopened)
     assert abs(z - z2) <= 1e-3 * abs(z), (z, z2)
+
+
+# --------------------------------------------------------------------------
+# the issue's gate: elt_whip's hand mesh, rebuilt from whole lines
+# --------------------------------------------------------------------------
+
+
+def _elt_lines(b):
+    """`elt_whip`'s square ground mesh as WHOLE straight lines: every column
+    and row of the grid spanning its outline, the fine mesh's two lines each
+    way at half pitch, and each centre line under post feet as three lines
+    (its middle is meshed at the feet's finer density, which no proportional
+    share of one whole line reproduces). The posts' feet cut it as T's."""
+    from antennaknobs.designs.verticals import elt_whip
+
+    h, p, s = b.height, b.grid_pitch, 2
+    n = max(2, round(b.plane_radius / p))
+    extent = elt_whip._circle_extent if b.symmetric else elt_whip._column_extent
+    ecol = [extent(i, n) for i in range(n + 1)]
+
+    def row_extent(j):
+        return max((i for i in range(n + 1) if ecol[i] >= j), default=0)
+
+    def fine(k):
+        return math.copysign(p, k) if abs(k) == s else k * p / s
+
+    seg = min(max(1e-6, b.cage_radius), p / s)
+    feet = [
+        (float(w.p0[0]), float(w.p0[1]))
+        for w in map(as_wire, b.build_wires())
+        if w.name and w.name.startswith("post")
+    ]
+    on_axis = {
+        True: sorted({fx for fx, fy in feet if fy == 0.0}),
+        False: sorted({fy for fx, fy in feet if fx == 0.0}),
+    }
+
+    def family(k, along_x):
+        e = row_extent(abs(k)) if along_x else ecol[abs(k)]
+        per = s if abs(k) <= 1 else 1
+
+        def pt(t):
+            return (t, k * p, h) if along_x else (k * p, t, h)
+
+        fs = on_axis[along_x]
+        if e == 0:
+            return []
+        if k == 0 and fs:
+            knots = sorted({fine(m) for m in range(-s, s + 1)} | set(fs))
+            middle = sum(
+                max(1, round((bb - aa) / seg)) for aa, bb in itertools.pairwise(knots)
+            )
+            return [
+                Wire(pt(-e * p), pt(-p), per * (e - 1)),
+                Wire(pt(-p), pt(p), middle),
+                Wire(pt(p), pt(e * p), per * (e - 1)),
+            ]
+        return [Wire(pt(-e * p), pt(e * p), per * 2 * e)]
+
+    lines = [w for i in range(-n, n + 1) for w in family(i, along_x=False)]
+    lines += [w for j in range(-n, n + 1) for w in family(j, along_x=True)]
+    for u in (-1, 1):
+        lines.append(Wire((fine(u), -p, h), (fine(u), p, h), 2 * s))
+        lines.append(Wire((-p, fine(u), h), (p, fine(u), h), 2 * s))
+    return lines
+
+
+@pytest.mark.parametrize(
+    "params", [{}, {"symmetric": True, "num_posts": 4}], ids=["deck", "sym4"]
+)
+def test_elt_whips_ground_mesh_is_its_lines_joined(params):
+    """The helper rebuilds the design's 3,734 (sym4: 3,520) hand-emitted cell
+    edges bit-exactly, coordinates and segment counts, from about a hundred
+    whole lines plus the design's own posts, feed and cage, which come back
+    unchanged. Only the ORDER differs (line by line, not the design's
+    columns-then-rows-then-fine-mesh), and so do the wire numbers a refusal
+    or a deck's tags would name; the design keeps its own spelling.
+    The hex6 form is a triangular lattice with split radials, not attempted."""
+    from collections import Counter
+
+    from antennaknobs.designs.verticals import elt_whip
+
+    b = elt_whip.Builder(params={**elt_whip.Builder.default_params, **params})
+    h = b.height
+    ws = [as_wire(t) for t in b.build_wires()]
+
+    def flat(w):
+        return float(w.p0[2]) == h and float(w.p1[2]) == h
+
+    ground = [w for w in ws if flat(w)]
+    rest = [w for w in ws if not flat(w)]
+    out = join_crossings(_elt_lines(b) + rest, default_radius=b.wire_radius)
+
+    def key(w):
+        return (tuple(map(float, w.p0)), tuple(map(float, w.p1)), w.n_seg)
+
+    assert Counter(map(key, filter(flat, out))) == Counter(map(key, ground))
+    assert [w for w in out if not flat(w)] == rest
