@@ -1004,6 +1004,11 @@ def read_maa(
             )
         lh, cf = l_uh * 1e-6, c_pf * 1e-12
         if lh == 0 and cf == 0:
+            notes.append(
+                f"The load at {ld.pos.text} has L = 0 and C = 0 (no R, L or C "
+                "element at all), so it is not applied: the wire is solved as "
+                "unbroken there, a short. Give it its values if a load was meant."
+            )
             continue
         if lh and cf:
             # A parallel L||C trap. Q is the coil's: 4nec2's LD 6 reading,
