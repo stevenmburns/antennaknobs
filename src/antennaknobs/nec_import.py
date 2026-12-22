@@ -5921,6 +5921,16 @@ def _translate_network_cards(
                 r = card.f(4) or None
                 le = card.f(5) or None
                 c = card.f(6) or None
+            if ldtyp == 1 and r is None and le is None and c is None:
+                # Every branch of the parallel RLC is absent: Y = 0, no Z.
+                # Dropping it read as a short; momwire refuses it too.
+                raise card.error(
+                    f"LD 1 with R = L = C = 0 (tag {tag}, segments {sf} to {st}) "
+                    "is a parallel load with every element zero, which has no "
+                    "defined impedance, so the deck is refused rather than read "
+                    "as a short or an open. Delete the card if no load is meant, "
+                    "or give it its element values"
+                )
             if r is None and le is None and c is None and z is None:
                 continue  # zero-valued load — a no-op
             pin = ldtyp == 4 and abs(complex(card.f(4), card.f(5))) >= _VIRTUAL_PIN_OHMS

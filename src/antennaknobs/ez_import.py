@@ -2026,7 +2026,14 @@ def _laplace(dk: _Deck, k: int, ld: EzLoad) -> Callable[[float], complex]:
 def _rlc_load(dk: _Deck, k: int, ld: EzLoad) -> Callable[[float], complex]:
     m = dk.m
     if ld.rlc_type == "P" and not (ld.r or ld.l or ld.c):
-        raise EzUndefined(m.name, f"load {k}", "a parallel RLC load with no parts")
+        raise EzUndefined(
+            m.name,
+            f"load {k}",
+            "a parallel RLC load with no parts (R = L = C = 0), which has no "
+            "defined impedance, so the model is refused rather than read as a "
+            "short or an open; delete the load or give it its values",
+            None,
+        )
     t, R, L, C, F = ld.rlc_type, ld.r, ld.l, ld.c, ld.r_freq_mhz
 
     def z(f_hz: float) -> complex:
