@@ -1917,14 +1917,14 @@ momwire 0.89.0 added four switches for the shape an end-fed half-wave
 usually has: a counterpoise just above the ground, and a rod or vertical
 crossing it. momwire 0.94.0 turned the first two on by default, and 0.103.0
 turns the third on and adds a fifth, on by default on large decks. The
-fourth stays opt-in.
+fourth was retired in momwire 0.110.0.
 
 | option | tab | env | what it does |
 |---|---|---|---|
 | **factored rod columns** | B-spline, razor2p | `ANTENNAKNOBS_FACTORED_COLUMNS=1` | fills a buried rod's column of entries under a vertical from shared factors (momwire#1860) |
 | **shared near-ground tables** | B-spline, razor2p | `ANTENNAKNOBS_HEIGHT_SHEET_RECAL=1` | builds one table for a wire just above the ground and reads it from both parts of the fill |
 | **converged above-ground rule at a crossing** *(more accurate)* | B-spline | on by default | converges the above-ground part of a crossing; the older fixed-order rule was 0.5-5 % off on radial fields (momwire#2298, on by default since momwire 0.103.0) |
-| **table for wires crossing the ground** *(approximate)* | B-spline, razor2p | — | reads the crossing entries from one table per frequency; input impedance moves by about 0.1 Ω on an EFHW |
+| ~~table for wires crossing the ground~~ *(retired)* | — | — | retired in momwire 0.110.0 (momwire#1878): it was approximate, about 0.1 Ω on an EFHW; a request that asks for it gets the default |
 | **table for the entries across the ground** | B-spline, razor2p | on by default on large decks | reads the entries between wires above and below the ground from one table per frequency and adds them up directly; input impedance moves by at most 1e-8 relative, and decks under its size threshold take the direct fill (momwire#1173, momwire 0.103.0) |
 
 On an EFHW deck with a 3 m buried rod and a 4 m counterpoise 1 cm above
