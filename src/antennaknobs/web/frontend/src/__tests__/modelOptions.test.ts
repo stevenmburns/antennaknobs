@@ -128,7 +128,8 @@ describe("modelOptionsForRequest", () => {
         // momwire 0.94.0 (#1951) promoted the first two to on by default.
         "factored_columns",
         "height_sheet_recal",
-        "crossing_table",
+        // (`crossing_table`, momwire 0.89.0 #1860 L5, RETIRED at 0.110.0,
+        // momwire#1878: no longer served, so no longer sent.)
         "crossing_above_rule",
         // ADDED with momwire 0.103.0 (#1173): the crossing table, on by
         // default above its size scope, served ticked.
@@ -158,7 +159,6 @@ describe("modelOptionsForRequest", () => {
       // served default is ticked and the request says so (AK#2317).
       factored_columns: true,
       height_sheet_recal: true,
-      crossing_table: false,
       // momwire 0.103.0 (#2298): B1 corrects the fixed-order rule, on by
       // default and served ticked.
       crossing_above_rule: true,
@@ -256,7 +256,8 @@ describe("modelOptionsForRequest", () => {
     );
     // bs2 alone carries `rotational_symmetry` (#1029, momwire 0.60.0),
     // `pair_reuse` (#1809, momwire 0.87.0; `transmitted_anchors`, #1847,
-    // from 0.88.0 until 0.106.0, #2354), the four EFHW levers (#1860, 0.89.0) and
+    // from 0.88.0 until 0.106.0, #2354), the EFHW levers (#1860, 0.89.0; three since
+    // `crossing_table` was retired at 0.110.0, momwire#1878) and
     // `kcl_nullspace` (#1898, 0.91.0); the first two EFHW levers on by
     // default since momwire 0.94.0 (#1951, sent explicitly per AK#2317),
     // `kcl_nullspace` on by default since momwire 0.100.0 (#2190), and
@@ -266,7 +267,7 @@ describe("modelOptionsForRequest", () => {
     expect(stock("bs2")).toBe(
       BSPLINE_JSON.slice(0, -1) +
         ',"rotational_symmetry":false,"exact_kernel":"auto","pair_reuse":false' +
-        ',"factored_columns":true,"height_sheet_recal":true,"crossing_table":false' +
+        ',"factored_columns":true,"height_sheet_recal":true' +
         ',"crossing_above_rule":true,"kcl_nullspace":true,"crossing_cheb":true,"mixed_lu":false' +
         ',"feed_break":false}',
     );

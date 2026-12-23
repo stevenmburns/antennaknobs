@@ -194,7 +194,8 @@ describe.each(BSPLINE_FAMILY)("%s — the panel the schema draws", (name) => {
             // ADDED with momwire 0.89.0 (#1860), from its registry (AK#2233).
             "factored rod columns (faster)",
             "shared near-ground tables (faster)",
-            "table for wires crossing the ground (faster, approximate)",
+            // (momwire 0.89.0 #1860 L5 "table for wires crossing the ground"
+            // was RETIRED at 0.110.0, momwire#1878: crossing_cheb replaced it.)
             // RELABELLED with momwire 0.103.0 (#2298): it corrects the
             // fixed-order rule, so it reads more accurate, not faster.
             "converged above-ground rule at a crossing (more accurate)",
@@ -354,7 +355,8 @@ describe.each(BSPLINE_FAMILY)("%s — the panel the schema draws", (name) => {
             // ADDED with momwire 0.89.0 (#1860), from its registry (AK#2233).
             "factored rod columns (faster)",
             "shared near-ground tables (faster)",
-            "table for wires crossing the ground (faster, approximate)",
+            // (momwire 0.89.0 #1860 L5 "table for wires crossing the ground"
+            // was RETIRED at 0.110.0, momwire#1878: crossing_cheb replaced it.)
             // RELABELLED with momwire 0.103.0 (#2298): it corrects the
             // fixed-order rule, so it reads more accurate, not faster.
             "converged above-ground rule at a crossing (more accurate)",
@@ -438,7 +440,8 @@ describe("the backends that never had a bespoke panel", () => {
       // ADDED with momwire 0.89.0 (#1860), from its registry (AK#2233).
       "factored rod columns (faster)",
       "shared near-ground tables (faster)",
-      "table for wires crossing the ground (faster, approximate)",
+      // (momwire 0.89.0 #1860 L5 "table for wires crossing the ground"
+      // was RETIRED at 0.110.0, momwire#1878: crossing_cheb replaced it.)
       // ADDED with momwire 0.103.0 (#1173), from its registry.
       "table for the entries across the ground (faster)",
       // ADDED with momwire 0.98.0, from its registry.

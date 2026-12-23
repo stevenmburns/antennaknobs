@@ -301,17 +301,6 @@ export const SERVED_OPTION_SPECS: ModelOptionSpecs =
     "shown_when_value": null,
     "description": "Build one table for a wire just above the ground (a low counterpoise over a ground rod) and read it from both parts of the fill, instead of computing those entries twice. Results change only in the last digits."
   },
-  "crossing_table": {
-    "kind": "bool",
-    "label": "table for wires crossing the ground (faster, approximate)",
-    "default": false,
-    "auto_when_null": false,
-    "shown_when": null,
-    "gate_label": null,
-    "gate_on_value": null,
-    "shown_when_value": null,
-    "description": "Where a wire crosses the ground (an EFHW over a ground rod), read the entries near the crossing from one table per frequency instead of computing each. Coarser: input impedance moves by about 0.1 ohm on an EFHW and up to about 0.4 % on a fat vertical over a small buried screen, well under what a 10 % error in the ground's constants does. Results move by up to 5e-03 relative: compare against a solve with this off before trusting them."
-  },
   "crossing_above_rule": {
     "kind": "bool",
     "label": "converged above-ground rule at a crossing (more accurate)",

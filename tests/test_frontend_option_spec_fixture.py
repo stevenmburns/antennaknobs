@@ -119,7 +119,8 @@ def test_the_kwarg_tuples_match_what_the_server_measured():
         # registry (AK#2233), offered where the solver takes each.
         "factored_columns",
         "height_sheet_recal",
-        "crossing_table",
+        # (`crossing_table` sat here from 0.89.0 until momwire 0.110.0,
+        # momwire#1878 retired it: `crossing_cheb` is the default route.)
         "crossing_above_rule",
         # momwire#1898 (0.91.0): KCL elimination before the factor, a
         # registry pass-through feature (AK#2233).

@@ -83,7 +83,6 @@ SAMPLE = {
     "nec2_end_cap": False,
     "factored_columns": False,
     "height_sheet_recal": False,
-    "crossing_table": False,
     "crossing_above_rule": False,
     "kcl_nullspace": False,
     "crossing_cheb": False,
