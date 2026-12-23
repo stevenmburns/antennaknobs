@@ -7,7 +7,7 @@ unstructured by #744's refinement, which replaces either polar circle's uniform
 parameterisation with an explicit non-uniform angle list.
 
 The bridge between them is this property — a call restricted to ONE azimuth
-column returns exactly that column of the full grid — which lets the cuts path
+column returns that column of the full grid, to rounding — which lets the cuts path
 group its directions by azimuth and evaluate each group with the azimuth it
 belongs to. Nothing is interpolated and nothing is evaluated at an azimuth it
 does not belong to; the only cost is one call per distinct azimuth.
@@ -83,7 +83,7 @@ def _column(x, j, n_phi):
 
 
 @pytest.mark.parametrize("name", sorted(CASES))
-def test_one_azimuth_at_a_time_is_bit_identical_to_the_whole_grid(name, monkeypatch):
+def test_one_azimuth_at_a_time_is_the_whole_grid_to_rounding(name, monkeypatch):
     terrain = CASES[name]
     assert terrain.diffraction, "the default carries this; a False here tests nothing"
 
@@ -116,7 +116,12 @@ def test_one_azimuth_at_a_time_is_bit_identical_to_the_whole_grid(name, monkeypa
         axis=1,
     )
     assert sliced.shape == full.shape
-    assert np.array_equal(sliced, full), (
-        f"max|d| = {np.abs(sliced - full).max():.3e} at "
-        f"{np.unravel_index(np.abs(sliced - full).argmax(), full.shape)}"
-    )
+    # To rounding, not to the bit. `reflections` keeps a path only when some
+    # point of the call has it, so a one-column call does not carry the whole
+    # grid's paths (4 against 5 on some columns of hillside-45), and the sums
+    # come out a rounding apart once the source count grows. Measured
+    # (AK#2460): exact at 41 sources; 8.7e-19 off on gains near 1e-3 at the
+    # same invvee with each segment split in four on the old trapezoid, and
+    # 3.5e-18 off with bs2's 164 Gauss sources. One part in 1e12 of the
+    # grid's peak is a thousand times that and far below a printed digit.
+    np.testing.assert_allclose(sliced, full, rtol=0.0, atol=1e-12 * np.abs(full).max())
