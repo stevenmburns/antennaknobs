@@ -942,11 +942,22 @@ def _moment_segments(out: dict) -> tuple[np.ndarray, np.ndarray, np.ndarray]:
     currents (Nseg,) complex — the discrete moment set behind the far-field
     sum M(r̂) = Σ I·dr·e^{jk·r̂·mid}, shared by every pattern normaliser.
 
-    Prefers the finer-grained sample arrays (knot + segment-midpoint) when
-    the model produced them, so non-tent bases get their intra-segment
-    curvature integrated. Falls back to knot arrays for any backend that
-    only ships knot data (PyNEC).
+    A momwire solve whose far field integrates along each segment ships its
+    own point sources as ``far_sources`` (AK#2460, momwire#1664), and those
+    are the set: the engine's gain reads the same ones. Otherwise prefers the
+    finer-grained sample arrays (knot + segment-midpoint) when the model
+    produced them, so non-tent bases get their intra-segment curvature
+    integrated. Falls back to knot arrays for any backend that only ships
+    knot data (PyNEC).
     """
+    far = out.get("far_sources")
+    if far:
+        return (
+            np.asarray(far["mid"], dtype=np.float64).reshape(-1, 3),
+            np.asarray(far["dr"], dtype=np.float64).reshape(-1, 3),
+            np.asarray(far["i_re"], dtype=np.float64)
+            + 1j * np.asarray(far["i_im"], dtype=np.float64),
+        )
     mids, drs, i_mids = [], [], []
     for w in out["wires"]:
         if "sample_positions" in w:
