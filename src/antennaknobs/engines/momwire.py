@@ -3484,15 +3484,22 @@ class MomwireEngine(SimulationEngine):
             return dipoles
         return (np.asarray(mid, dtype=float), *_split_moments(moment))
 
-    @_captures_advisories
     def far_sources(self):
         """The solved far-field point sources ``(mid, dr, i_mid)``, or None
         when they are the per-segment trapezoid the knots of
         `current_distribution` already give (AK#2460). The web layer ships
         them beside the wires, so the server's cuts read what `gain_evaluator`
-        reads."""
-        self._raise_if_cancelled()
-        sim, coeffs, _z = self._solved_excited(self._wavelength_for(self.builder.freq))
+        reads.
+
+        Read off the solve this engine already ran at its frequency, as
+        `solved_gain_evaluator` reads it, and None before one: going through
+        `_solved_excited` again would rebuild the excitation, a Y fill when Z
+        is not shared (AK#1723), and reset the power bookkeeping."""
+        cached = getattr(self, "_solved_cache", None)
+        wavelength = self._wavelength_for(self.builder.freq)
+        if cached is None or cached[0][0] != float(wavelength):
+            return None
+        sim, coeffs, _z = cached[1]
         if not _offers_far_elements(sim):
             return None
         mid, dr, i_mid = self._far_sources(sim, coeffs)
