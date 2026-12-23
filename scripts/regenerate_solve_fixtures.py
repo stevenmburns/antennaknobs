@@ -237,6 +237,10 @@ def solve_design(spec: dict[str, Any]) -> dict:
     # fixtures are the same whichever momwire wrote them; the report's own
     # shape is pinned by tests/test_fill_report_2327.py.
     out.pop("fill_report", None)
+    # The far-field sources (AK#2460) likewise ride only on a momwire that
+    # hands them out (momwire#1664), which the recorded pointer's does not;
+    # their shape is pinned by tests/test_far_elements_2460.py.
+    out.pop("far_sources", None)
     return out
 
 

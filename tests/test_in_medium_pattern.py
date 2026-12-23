@@ -23,15 +23,20 @@ import math
 
 import numpy as np
 import pytest
+from momwire import BSplineSolver
 
 from antennaknobs import in_medium
-from antennaknobs.engines.momwire import EPS0, MomwireEngine
+from antennaknobs.engines.momwire import EPS0, MomwireEngine, _offers_far_elements
 from antennaknobs.web.server import (
     _attach_in_medium_fraction,
     _mag2_at_directions,
     _moment_segments,
     _pattern_cuts,
 )
+
+# The pattern reads momwire#1664's far sources where the installed momwire
+# hands them out (AK#2460), which moves the bs2 peaks pinned below.
+FAR_SOURCES = _offers_far_elements(BSplineSolver)
 
 SOIL = ("finite", 13.0, 0.005)
 AIR = ("finite", 1.0, 0.0)  # ε̃ = 1: a "ground" that is not one
@@ -369,8 +374,10 @@ def test_free_space_far_field_is_untouched():
     # CI's runner reads 1.9237984864486997 against 1.923798486448699 here,
     # which is the cross-machine bit-equality trap, not a change.
     # 1.923798486448699 until momwire 0.106.0's graded close-pair rule on the
-    # V's apex pair (momwire#2296), 1.8e-7 dB.
-    assert ff.max_gain == pytest.approx(1.9237983016446552, rel=1e-12)
+    # V's apex pair (momwire#2296), 1.8e-7 dB. 1.9237983016446552 where the
+    # installed momwire has no far sources to read (AK#2460, momwire#1664).
+    want = 1.9295849319772338 if FAR_SOURCES else 1.9237983016446552
+    assert ff.max_gain == pytest.approx(want, rel=1e-12)
 
 
 def test_an_above_ground_response_carries_no_in_medium_fraction():
@@ -417,7 +424,10 @@ def test_wholly_buried_dipole_is_served():
     # -21.42708041701554 until momwire 0.79's coarser below table (momwire#1510);
     # -21.426932754063152 until momwire 0.85's buried order-4 rung from 4
     # lengths (momwire#1765), 4e-6 dB.
-    assert ff.max_gain == pytest.approx(-21.426936918, abs=1e-6)
+    # -21.426936918 where the installed momwire has no far sources to read
+    # (AK#2460, momwire#1664), 3.3e-3 dB.
+    want = -21.42366992608689 if FAR_SOURCES else -21.426936918
+    assert ff.max_gain == pytest.approx(want, abs=1e-6)
 
 
 @pytest.mark.antenna_computation_check
@@ -435,7 +445,10 @@ def test_buried_radial_vertical_moves_less_than_the_retired_note_allowed():
     # 1.0e-4 dB.
     # -2.8960119407438563 until momwire 0.106.0's graded close-pair and
     # touching-image rules (momwire#2296, #2367), 1.1e-5 dB.
-    assert ff.max_gain == pytest.approx(-2.8960012595810674, abs=1e-6)
+    # -2.8960012595810674 where the installed momwire has no far sources to
+    # read (AK#2460, momwire#1664), 1.2e-2 dB.
+    want = -2.8844028561181476 if FAR_SOURCES else -2.8960012595810674
+    assert ff.max_gain == pytest.approx(want, abs=1e-6)
     assert abs(ff.max_gain - imaged_peak_dbi) < 0.46
 
 
@@ -453,7 +466,10 @@ def test_elevated_buried_counterpoise_is_served():
     # #2298), 7.5e-5 dB.
     # -0.2610342719399562 until momwire 0.106.0 (momwire#2296 close pairs,
     # #2354 the crossing serve on this detached screen), 4.3e-6 dB.
-    assert ff.max_gain == pytest.approx(-0.2610299547343755, abs=1e-6)
+    # -0.2610299547343755 where the installed momwire has no far sources to
+    # read (AK#2460, momwire#1664), 4.2e-3 dB.
+    want = -0.2568761462471312 if FAR_SOURCES else -0.2610299547343755
+    assert ff.max_gain == pytest.approx(want, abs=1e-6)
 
 
 @pytest.mark.antenna_computation_check

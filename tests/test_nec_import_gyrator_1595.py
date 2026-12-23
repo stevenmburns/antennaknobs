@@ -24,8 +24,10 @@ from pathlib import Path
 
 import numpy as np
 import pytest
+from momwire import BSplineSolver
 
 from antennaknobs.engines import MomwireEngine
+from antennaknobs.engines.momwire import _offers_far_elements
 from antennaknobs.far_field import pattern_metrics
 from antennaknobs.file_designs import builder_from_file
 from antennaknobs.nec_import import _collapse_gyrator_drives, parse_nec
@@ -73,6 +75,15 @@ ORACLE_Z = (
 PEAK_DBI = 6.5744
 NULL_DBI = -29.945
 FRONT_TO_BACK_DB = 34.8489
+# Re-recorded 2026-12-22 for AK#2460: where the installed momwire hands out
+# its far sources (momwire#1664, the current integrated along each segment),
+# the pattern reads them, and bs2's peak moves 0.06 dB. Both dialects move
+# together and still agree bitwise. The figures above stay for a momwire
+# without them.
+if _offers_far_elements(BSplineSolver):
+    PEAK_DBI = 6.6361
+    NULL_DBI = -29.8336
+    FRONT_TO_BACK_DB = 34.8049
 
 # The gyrator card as EZNEC wrote it, and the source it drives.
 GYRATOR_NT = "NT 3,2,1,1,0.,0.,0.,1.,0.,0."
