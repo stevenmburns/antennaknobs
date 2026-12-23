@@ -71,6 +71,19 @@ decks from the bad, so no bar is applied: the accelerated lanes are for
 large problems the dense solver cannot hold, and a number you intend to
 quote comes from the dense `bs2` lane (decision 2026-09-10).
 
+Since antennaknobs v0.138.0 the app no longer picks `arrayblock` by itself
+for array designs either: dense `bs2` is faster on every catalog array.
+Measured on momwire 0.110.0 (8 threads, over the Sommerfeld ground), the
+twelve catalog arrays the app used to start on `arrayblock` solve 1.3–3.4×
+faster on dense `bs2` (bowtie4x4: 0.52 s against 1.71 s), and without its
+ACA/GMRES noise of up to 6e-5 in Z ([momwire#2484](https://github.com/stevenmburns/momwire/issues/2484)).
+`arrayblock` pays once its lattice FFT engages, which takes 16 or more
+identical elements at one height on a regular grid, and then only on large
+arrays: on a grid of half-wave dipoles it overtakes dense `bs2` from about
+2,500 unknowns (8×8) in free space, 4.9× faster at 16×16. Over Sommerfeld
+ground the gain is 1.2–1.6×, because the ground fill, which the FFT does
+not touch, dominates the time.
+
 And one **formulation twin**:
 
 - **`razor2p`** — a tent basis tested by NEC-5's own razor-blade rule

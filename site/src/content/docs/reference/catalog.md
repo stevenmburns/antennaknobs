@@ -224,8 +224,9 @@ whole shape with a `Drone` — see
 
 ## Arrays
 
-Phased / stacked arrays of the elements above — the `arrayblock` solver's
-showcase (see [the solver guide](/reference/solver/)):
+Phased / stacked arrays of the elements above. They solve on dense `bs2` by
+default; the `arrayblock` solver pays only on much larger arrays of identical
+elements (see [the solver guide](/reference/solver/#basis-functions)):
 
 <!-- catalog:begin arrays -->
 | Design | Notes |
