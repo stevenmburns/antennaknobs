@@ -1254,7 +1254,8 @@ the two-point testing-path rule (momwire#316), reproduces NEC-5's testing
 track the licensed engine closely (0.003–0.007 Ω, momwire#603). Its limit
 is `bs2`'s, reached more slowly — it does not converge somewhere
 NEC-5-specific. Its older spellings `razor-2p` (deprecated with momwire
-0.97.0, still read) and `razor-nec5` (retired: refused with the name to use)
+0.97.0, still read) and `razor-nec5` (retired: refused with the name to use),
+and plain `razor`, refused with `bs1`,
 are covered under [Engine names](#engine-names).
 
 The class's other quadrature — the default, converged Gauss-Legendre lane
@@ -1292,6 +1293,7 @@ form momwire's NEC launchers take, is dialect then basis (`nec5-bs2`,
 | `sinusoidal-galerkin` | `sg` |
 | `razor-2p` | `razor2p` |
 | `razor-nec5` | retired: refused, with "use 'razor2p'" |
+| `razor` | retired: refused, with "use 'bs1'" (since momwire 0.109.0) |
 
 `sinusoidal`, `pulse`, `hmatrix` and `arrayblock` are unchanged. The old
 spellings are still read wherever an engine is named — `--engine`, a kept
@@ -1932,6 +1934,24 @@ Sommerfeld ground, an 11-point sweep through the app on an 8-core laptop went
 from 14.4 to 12.0 s on nec5-razor2p and from 27.2 to 23.9 s on nec5-bs2
 with the first two switches on.
 
+## More accurate at feeds, loads and ports (opt-in)
+
+One momwire switch changes `bs2`'s answer on purpose, toward the converged
+one. It is off by default.
+
+| option | tab | env | what it does |
+|---|---|---|---|
+| **bs2: C0 basis at feeds, loads and ports** *(more accurate)* | B-spline | none: on only when you tick it | lets `bs2`'s current bend at a point feed, a lumped load or a TL / NT end, as a real gap's charge does, instead of holding it smooth there (momwire#2407) |
+
+A feed or load at a segment's centre then has that segment solved as two
+halves. The answer moves most at a high-impedance point, such as a trap or a
+full-wave feed. A load over a range of segments and a distributed load are
+left smooth, and segments only a few radii long, a buried wire's above all,
+are not helped. `bs1` takes the switch and ignores it. Because it moves the
+answer by more than the last digits, `ANTENNAKNOBS_FEED_BREAK` does not turn
+it on; tick it per request, or pass `features={"feed_break": True}` from
+Python.
+
 **Last digits or approximate.** momwire's own feature list records, for each
 switch, the largest change in input impedance its author measured with it on.
 At or under one part in a million (a five-figure printout reads the same) a
@@ -1943,8 +1963,9 @@ unconverged route is labelled *more accurate* instead: its bound is the older
 route's error, and unticking it gives that older answer.
 
 A tab shows each box only where the installed momwire has the switch and
-certifies it on this platform. Today that means Linux with the avx2
-accelerator, which is what the hosted app runs. These switches come from
+certifies it on this platform. For most of them that means Linux with the
+avx2 accelerator, which is what the hosted app runs; the C0 basis box is
+certified on every platform `bs2` runs on (since momwire 0.110.0). These switches come from
 momwire's feature list itself, so a new one appears on its tab without an
 antennaknobs change.
 
