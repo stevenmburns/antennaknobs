@@ -29,38 +29,33 @@ import { Card, CardGrid, LinkCard } from "@astrojs/starlight/components";
 {/* What's-new box: refresh as part of the release ritual (bump the version,
     swap the highlights) — a stale "new" box is worse than none. */}
 
-<Card title="New in v0.136.0" icon="star">
-  **Deck import: a GN 0 deck that reaches the ground now opens.** A NEC-2 deck
-  on the reflection-coefficient ground (`GN 0`) with a wire touching the
-  ground, buried, or crossing the surface used to be refused. It now opens on
-  the Sommerfeld ground with the card's own soil, and the import note says so.
-  A ground you choose still wins.
+<Card title="New in v0.137.0" icon="star">
+  **Patterns match momwire's printouts.** On the default B-spline engine and
+  on sinusoidal, the app's pattern now sums the current integrated along
+  each segment, the same sources momwire prints. On coarse meshes the gain
+  moves: on a nine-segment arc the peak went from −0.96 to 2.85 dB, which is
+  what the printout says. razor2p, bs1 and pulse are unchanged.
 
-  **Plain loads are LD cards on every NEC engine.** A load with nothing else
-  on its port is now written as an LD card on the NEC-2, NEC-4.2, NEC-5 and
-  PyNEC routes, instead of costing a full port and one extra structure deck
-  per frequency. On NEC-2 and NEC-4.2 each load gets its own power row again,
-  so "Wire loss" is wire loss only. Efficiency does not move.
+  **NEC-5 plain loads are LD cards on the multiport route.** A load with
+  nothing else on its port no longer costs a port there. A WIRE LOSS table
+  that would leave the load's loss out is refused.
 
-  **Each solver tab shows its solve cost.** Catalog designs mark every
-  engine tab instant, seconds or slow, measured on the reference box, and
-  say when an engine cannot serve the design.
+  **Import notes:** a deck with an all-zero load names it instead of passing
+  it through, and on PyNEC a source segment more than three times shorter
+  than its neighbours gets a note, because the catalog shows that is where
+  the answer starts to move.
 
-  **Knob sweeps refine themselves.** A Refine checkbox adds points where the
-  R or X curve bends, and a density preset (x1/4 to x4) scales a converged
-  mesh in one click.
+  **On momwire 0.110.0:**
+  - Far field: bs2 and sinusoidal integrate the solved current along each
+    segment. Pattern gain moves by about +0.05 to +0.09 dB, toward EZNEC's
+    on most decks; impedances and currents do not move.
+  - Sommerfeld ground: better digits where a wire comes close to its
+    image.
+  - A solve warns when the matrix's condition costs printed digits.
+  - The approximate "table for wires crossing the ground" option is
+    retired; requests that ask for it get the default fill.
 
-  **On momwire 0.109.0:**
-  - The opt-in "bs2: C0 basis" checkbox now covers lumped loads and TL/NT
-    ends as well as feeds. It is still off unless you tick it.
-  - Every engine reports a lumped load's power the same way.
-  - NEC-5 dialect: the power budget holds when a source sits at a network
-    end, as licensed NEC-5 does.
-  - Every RP, NE and NH card of a run is printed, as licensed NEC-4.2 prints
-    them.
-  - Plain `razor` is refused by name, with `bs1` as its replacement.
-
-  Full notes: [v0.136.0](https://github.com/stevenmburns/antennaknobs/releases/tag/v0.136.0).
+  Full notes: [v0.137.0](https://github.com/stevenmburns/antennaknobs/releases/tag/v0.137.0).
 </Card>
 
 ## The whole pitch, in one line
