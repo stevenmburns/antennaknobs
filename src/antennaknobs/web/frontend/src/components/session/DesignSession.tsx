@@ -1091,8 +1091,8 @@ function DesignSessionBody({
   // `result` the moment the real solve lands; only consulted while result is
   // null (i.e. right after an antenna switch).
   const [preview, setPreview] = useState<SolveResponse | null>(null);
-  // The server's per-design solver recommendation ("arrayblock" for grid
-  // arrays, "sinusoidal" for benchmark-sized meshes, null otherwise) — used
+  // The server's per-design solver recommendation ("sinusoidal" for
+  // benchmark-sized meshes, a restricted design's first backend, else null) — used
   // by the withhold gate and to pick the right warning copy.
   const recommendedBackend = (() => {
     // normalizeBackend resolves against the SERVED roster, so a

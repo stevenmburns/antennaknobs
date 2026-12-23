@@ -5071,13 +5071,6 @@ def _recommended_backend(cls) -> str | None:
     """Recommend a default solver for the design, or None to let the UI keep
     its own default (the dense B-spline path).
 
-    Returns "arrayblock" for true grid arrays — multiple electrically separate
-    elements with at least one repeated shape — where the element-aware block
-    solver is dramatically faster than the dense default (e.g. bowtiearray2x4:
-    ~1 s vs ~8 s). Single-element designs, and multi-element designs whose
-    elements are all distinct (Yagi-style), keep the dense default so their
-    basis/results are unchanged.
-
     Returns "sinusoidal" for benchmark-class meshes — thousands of explicit
     segments in one connected structure (e.g. verticals.elt_whip: 4,392
     segments in 4,067 junction-split pieces ⇒ ~12,700 b-spline bases) —
@@ -5086,6 +5079,15 @@ def _recommended_backend(cls) -> str | None:
     development machine's memory, while the sinusoidal solver answers in
     seconds. The frontend withholds the solve and warns when the selected
     solver conflicts with this recommendation (`comboInappropriate`).
+
+    Grid arrays are no longer recommended "arrayblock" (Steve, 2026-12-23).
+    Measured on momwire 0.110.0 (momwire#2484), dense bs2 beat it on all 12
+    catalog designs the old rule picked, 1.3-3.4x faster over Sommerfeld
+    ground and without its ACA/GMRES noise (up to 6e-5 in Z): bowtie4x4
+    1.71 s against 0.52 s. arrayblock pays only once its lattice FFT engages
+    on a large array of identical same-height elements (about 2,500+
+    unknowns in free space), which no catalog design is; it stays a tab a
+    user can pick.
 
     Detection is geometry-only (no solve) and any failure falls back to None.
 
@@ -5096,51 +5098,18 @@ def _recommended_backend(cls) -> str | None:
     call site.
     """
     try:
-        from momwire.array_block import wire_to_element
-
         builder = _build_builder(cls, {})
         # B-spline basis estimate without meshing: explicit segments plus
         # degree (2) boundary bases per wire piece — the junction-split
         # inflation exactly (issue momwire#138: those extra bases are the
         # physics of junction current discontinuities, not overhead).
         # Designs that defer segmentation to the app (nseg None) raise on
-        # int() and fall through to the array detection below.
-        try:
-            wires = builder.build_wires()
-            est_basis = sum(int(w[2]) for w in wires) + 2 * len(wires)
-            if est_basis > _SINUSOIDAL_RECOMMEND_MIN_BASIS:
-                return "sinusoidal"
-        except Exception:  # noqa: BLE001 — designs that defer segmentation raise on int(); fall through to the array detection below
-            pass
-        eng = _make_momwire_engine({}, builder)
-        polylines = [np.asarray(p, dtype=float) for p in eng._polylines]
+        # int() and get no recommendation.
+        wires = builder.build_wires()
+        est_basis = sum(int(w[2]) for w in wires) + 2 * len(wires)
     except Exception:  # noqa: BLE001 — the recommendation is geometry-only and advisory; any failure means 'no recommendation'
         return None
-    if len(polylines) < 2:
-        return None
-    wire_elem, n_elem = wire_to_element(polylines)
-    # array-block only pays off for a genuine grid array: several elements where
-    # ONE shape repeats many times (so per-shape block reuse dominates). Require
-    # at least 4 elements — below that the speedup is marginal and 2-element
-    # symmetric things (a split dipole, a 1x2) are ambiguous.
-    if n_elem < 4:
-        return None
-    # Signature each element by its points recentred on its own centroid, then
-    # require repetition to *dominate*: at least half the elements must be
-    # duplicates of another (len(sigs) * 2 <= n_elem). The earlier test
-    # (len(sigs) < n_elem) fired on a single repeated pair, which wrongly tagged
-    # Yagis (their equal-length directors collapse to one signature while the
-    # driven element and reflector stay distinct) as arrays.
-    sigs = set()
-    for e in range(n_elem):
-        pts = np.vstack(
-            [polylines[w] for w in range(len(polylines)) if wire_elem[w] == e]
-        )
-        pts = pts - pts.mean(axis=0)
-        key = np.round(pts / 1e-4).astype(np.int64)
-        key = key[np.lexsort(key.T)]
-        sigs.add(key.tobytes())
-    return "arrayblock" if len(sigs) * 2 <= n_elem else None
+    return "sinusoidal" if est_basis > _SINUSOIDAL_RECOMMEND_MIN_BASIS else None
 
 
 # Presentation fields a variant's explicit ui_params may move per-variant

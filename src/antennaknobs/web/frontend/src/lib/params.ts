@@ -182,8 +182,8 @@ export type ExampleDescriptor = {
    *  band-snap-on-example-change effect; null = no preferred freq. */
   default_freq: number | null;
   default_design_freq: number | null;
-  /** Recommended solver backend for this design (e.g. "arrayblock" for grid
-   *  arrays). The active slot's backend is seeded from this on selection
+  /** Recommended solver backend for this design (e.g. "sinusoidal" for a
+   *  benchmark-class mesh). The active slot's backend is seeded from this on selection
    *  unless the user has manually picked a backend. null = keep the UI
    *  default. Typed as a plain string because the server may name a backend
    *  this UI has retired (e.g. "triangular"); run it through

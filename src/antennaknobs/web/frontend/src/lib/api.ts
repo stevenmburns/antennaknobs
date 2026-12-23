@@ -326,8 +326,8 @@ export type SolveResponse = {
    *  prefer them over the example fields when present. */
   multi_feed?: boolean;
   default_view?: Projection;
-  /** Recommended solver backend for this design (e.g. "arrayblock" for grid
-   *  arrays). Carried on the geometry preview so the frontend can seed the
+  /** Recommended solver backend for this design (e.g. "sinusoidal" for a
+   *  benchmark-class mesh). Carried on the geometry preview so the frontend can seed the
    *  backend from it and *then* fire the first solve, instead of the descriptor
    *  racing the preview. Absent / null = no recommendation. Plain string —
    *  may name a retired backend; normalizeBackend before use. */

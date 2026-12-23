@@ -283,8 +283,8 @@ class AntennaExample:
     # if the geometry can't be built (the real solve surfaces that error). Takes
     # the same req dict as momwire_solve.
     count_basis: Optional[Callable[[dict], Optional[int]]] = None
-    # Recommended default solver backend for this design (e.g. "arrayblock" for
-    # grid arrays, where it's far faster than the dense default). None lets the
+    # Recommended default solver backend for this design (e.g. "sinusoidal"
+    # for a benchmark-class mesh, where every dense solver takes minutes). None lets the
     # UI keep its own default. Surfaced in the /examples schema; the frontend
     # seeds the active slot's backend from it on antenna selection.
     default_backend: Optional[str] = None
