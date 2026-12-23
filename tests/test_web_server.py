@@ -1534,8 +1534,8 @@ def test_geometry_endpoint_returns_wires_without_solving(client: TestClient):
 
 
 def test_examples_carry_default_backend(client: TestClient):
-    # Every example exposes default_backend (str | null). Grid arrays recommend
-    # the array-block accelerator; benchmark-sized meshes recommend the
+    # Every example exposes default_backend (str | null). Benchmark-sized
+    # meshes recommend the
     # sinusoidal solver (see _SINUSOIDAL_RECOMMEND_MIN_BASIS); backend-
     # restricted designs (requires_backends) get their allowlist's first
     # entry (the fit-based recommendation could name a backend the design
@@ -1548,8 +1548,11 @@ def test_examples_carry_default_backend(client: TestClient):
         if e["requires_backends"] is not None:
             assert e["default_backend"] == e["requires_backends"][0]
         else:
-            assert e["default_backend"] in (None, "arrayblock", "sinusoidal")
-    assert by_name["arrays.bowtiearray2x4"]["default_backend"] == "arrayblock"
+            assert e["default_backend"] in (None, "sinusoidal")
+    # Grid arrays keep the dense default: dense bs2 beat arrayblock on every
+    # catalog array it used to be recommended for (momwire#2484, 2026-12-23).
+    assert by_name["arrays.bowtiearray2x4"]["default_backend"] is None
+    assert by_name["arrays.bowtie16x1"]["default_backend"] is None
     assert by_name["verticals.elt_whip"]["default_backend"] == "sinusoidal"
     # A plain single-element design keeps the default.
     assert by_name["specialty.bowtie"]["default_backend"] is None
@@ -2003,9 +2006,12 @@ def test_solve_response_carries_z0_ohms_for_array_design():
 def test_geometry_preview_carries_default_backend(client: TestClient):
     # The frontend seeds its solver from the preview's default_backend (and
     # then fires the first solve), so the recommendation must ride on the
-    # /geometry response — array-block for a grid array, None otherwise.
+    # /geometry response — sinusoidal for a benchmark-class mesh, None
+    # otherwise (grid arrays included, momwire#2484).
+    big = client.post("/geometry", json={"geometry": "verticals.elt_whip"}).json()
+    assert big["default_backend"] == "sinusoidal"
     arr = client.post("/geometry", json={"geometry": "arrays.bowtiearray2x4"}).json()
-    assert arr["default_backend"] == "arrayblock"
+    assert arr["default_backend"] is None
     dip = client.post("/geometry", json={"geometry": "dipoles.invvee"}).json()
     assert dip["default_backend"] is None
 

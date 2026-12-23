@@ -510,8 +510,9 @@ export function backendSupportsTerrain(b: BackendEntry): boolean {
 // (array-block / H-matrix) on a single-element design is pure overhead, and
 // on a benchmark-class mesh (thousands of segments) every dense-family solver
 // is minutes per solve where sinusoidal (or PyNEC) is seconds. `rec` is the
-// server's recommended backend (array-block for grid arrays, a cheap dense-free
-// momwire solver for huge meshes, else null) — read through its own roster
+// server's recommended backend (a cheap dense-free momwire solver for huge
+// meshes, else null; grid arrays are no longer recommended array-block,
+// momwire#2484) — read through its own roster
 // flags so the policy follows the registry instead of a name list.
 export function comboInappropriate(
   b: BackendEntry,
