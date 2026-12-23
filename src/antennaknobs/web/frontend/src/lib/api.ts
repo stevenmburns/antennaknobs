@@ -91,6 +91,16 @@ export type SolveResponse = {
   /** What the matrix fill did (AK#2327). Absent on an engine, or a momwire,
    *  that cannot report it. */
   fill_report?: FillReport;
+  /** The far-field point sources the server's cuts sum (AK#2460), present
+   *  when the solve's far field integrates along each segment
+   *  (momwire#1664). Opaque to the client: it rides back to the server in
+   *  the full-body /cuts fallback, which re-sends the whole response. */
+  far_sources?: {
+    mid: [number, number, number][];
+    dr: [number, number, number][];
+    i_re: number[];
+    i_im: number[];
+  };
   geometry: string;
   /** Which backend actually produced this response ("momwire" | "pynec" | "opennec").
    *  Not a strict union — kept a plain string so a retired/renamed backend

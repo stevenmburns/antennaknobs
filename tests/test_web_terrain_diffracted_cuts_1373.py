@@ -305,7 +305,12 @@ def test_post_cuts_composes_the_diffracted_field_both_shapes(ws_client):
             "ground_terrain",
             "measurement_freq_mhz",
             "directivity_norm",
+            # The client re-sends the whole response; a solve whose far
+            # field integrates along each segment carries its sources here
+            # (AK#2460), and the backstop must read them too.
+            "far_sources",
         )
+        if k in result
     }
     by_id = ws_client.post(
         "/cuts", json={**base, "solve_id": result["solve_id"], "diffraction": True}
