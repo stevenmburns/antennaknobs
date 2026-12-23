@@ -39,7 +39,8 @@ TABS = {
     "nec2_far_approx": ("sinusoidal",),
     "factored_columns": ("bs2", "razor2p"),
     "height_sheet_recal": ("bs2", "razor2p"),
-    "crossing_table": ("bs2", "razor2p"),
+    # (`crossing_table`, momwire#1860 L5, bs2 and razor2p, RETIRED at
+    # momwire 0.110.0, momwire#1878: no longer in FEATURES, so not offered.)
     "crossing_above_rule": ("bs2",),
     "kcl_nullspace": ("bs2",),
     "crossing_cheb": ("bs2", "razor2p"),
@@ -202,3 +203,26 @@ def test_another_tab_drops_it():
         )
         assert name not in eng._feature_kwargs
         assert name not in eng._solver_kwargs
+
+
+def test_a_retired_feature_is_offered_nowhere_and_hosted_drops_it(monkeypatch):
+    """momwire retires a feature by moving it from ``FEATURES`` to
+    ``RETIRED`` (momwire#1878: `crossing_table` at 0.110.0), and every caller
+    then gets its one answer, the default route. The switches here derive
+    from ``FEATURES`` (AK#2233), so a retired feature leaves the roster with
+    no change in this repo; a saved slot still holding its value sends
+    nothing, because the frontend sends only the served kwargs; and a hosted
+    request that names it has the key dropped like any unknown one."""
+    _features = pytest.importorskip(
+        "momwire._features", reason="this momwire has no feature registry"
+    )
+    retired = getattr(_features, "RETIRED", {})
+    if not retired:
+        pytest.skip("this momwire has retired no feature")
+    monkeypatch.setattr(adapter, "_HOSTED", True)
+    rows = adapter.backend_roster(have_pynec=False)
+    for name in retired:
+        assert name not in FEATURE_SWITCHES
+        assert name not in adapter.model_option_specs()
+        assert all(name not in r["model_kwargs"] for r in rows), name
+        assert adapter.sanitize_model_options({"model_options": {name: True}}) is None
