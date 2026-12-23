@@ -962,6 +962,33 @@ def _z_fill_shareable(solver) -> bool:
     )
 
 
+def _offers_far_elements(sim) -> bool:
+    """Whether the solver ``sim`` hands out the far-field sum's own point
+    sources, `far_elements` (momwire#1664). A live probe of the instance,
+    never a version compare."""
+    return callable(getattr(sim, "far_elements", None))
+
+
+def _split_moments(moment):
+    """``(dr, i_mid)`` with ``i_mid[:, None] * dr == moment`` to rounding: the
+    pattern code's (direction, current) form of a complex moment.
+
+    A source on a straight segment is a complex amplitude times a real vector
+    along the segment, so the moment's real and imaginary parts are parallel
+    and either one, normalised, is the direction. The larger is taken (the
+    smaller can be rounding dust), and ``i_mid`` is the moment projected on
+    it: ``dr`` is unit length and ``i_mid`` is I·dl in A·m. Every reader of
+    the pair uses the product or ``|i_mid|·|dr|``, which is |I·dl| whatever
+    the split. A zero moment splits as zeros."""
+    moment = np.asarray(moment, dtype=np.complex128)
+    re, im = moment.real, moment.imag
+    take_re = np.linalg.norm(re, axis=1) >= np.linalg.norm(im, axis=1)
+    u = np.where(take_re[:, None], re, im)
+    n = np.linalg.norm(u, axis=1)
+    dr = np.divide(u, n[:, None], out=np.zeros_like(u), where=n[:, None] > 0)
+    return dr, np.einsum("nc,nc->n", moment, dr)
+
+
 def _takes_kwarg(solver_cls, name) -> bool:
     """Whether ``solver_cls``'s constructor names keyword ``name``."""
     try:
@@ -3425,6 +3452,53 @@ class MomwireEngine(SimulationEngine):
             np.concatenate(i_mids, axis=0),
         )
 
+    def _far_sources(self, sim, coeffs):
+        """``(mid, dr, i_mid)``: the point sources the far-field sum reads.
+
+        momwire#1664 moved momwire's own far readout, for the families whose
+        current curves inside a segment (bs2 and the other degree >= 2
+        splines, sinusoidal, Sinusoidal-Galerkin), from one trapezoid element
+        per segment to the solved current integrated along it at Gauss
+        points, and hands those sources out as `far_elements`. The pattern
+        here reads the same sources, or the app and momwire's printout of one
+        deck disagree (AK#2460: 3.8 dB at the peak of a nine-segment arc on
+        bs2).
+
+        `far_elements` answers in the caller's wires, the numbering
+        `currents_at_knots` answers in, and the solver is built on
+        `self._polylines`. A family that keeps the trapezoid answers one
+        source per segment; `_segment_dipoles` is then used, the same
+        trapezoid bit for bit. So is a momwire without `far_elements`.
+
+        Per source, not per segment, is what every consumer wants: the buried
+        split (`below_surface_mask`), the transmitted factors and the image
+        act on each source's own point, as momwire's `_far_moments` does.
+        momwire picks a CLIFF's medium per segment (`segment_mids`); nothing
+        here models a cliff, and the faceted terrain is AK's own model, read
+        at the sources' points."""
+        dipoles = self._segment_dipoles(sim, coeffs)
+        if not _offers_far_elements(sim):
+            return dipoles
+        mid, moment = sim.far_elements(np.asarray(coeffs))
+        if mid.shape[0] == dipoles[0].shape[0]:
+            return dipoles
+        return (np.asarray(mid, dtype=float), *_split_moments(moment))
+
+    @_captures_advisories
+    def far_sources(self):
+        """The solved far-field point sources ``(mid, dr, i_mid)``, or None
+        when they are the per-segment trapezoid the knots of
+        `current_distribution` already give (AK#2460). The web layer ships
+        them beside the wires, so the server's cuts read what `gain_evaluator`
+        reads."""
+        self._raise_if_cancelled()
+        sim, coeffs, _z = self._solved_excited(self._wavelength_for(self.builder.freq))
+        if not _offers_far_elements(sim):
+            return None
+        mid, dr, i_mid = self._far_sources(sim, coeffs)
+        n_seg = sum(int(np.sum(e)) for e in self._edge_segments)
+        return None if mid.shape[0] == n_seg else (mid, dr, i_mid)
+
     def _below_plane_medium(self, freq_hz):
         """ε̃ = ε_r − jσ/(ωε₀) of the half-space under the plane — the SAME
         constants the matrix fill was given, so the pattern and the currents
@@ -3733,7 +3807,7 @@ class MomwireEngine(SimulationEngine):
         efficiency (read only by the p_in ≤ 0 fallback)."""
         k = 2.0 * np.pi / wavelength
         freq_hz = self.builder.freq * 1e6
-        mid, dr, i_mid = self._segment_dipoles(sim, coeffs)
+        mid, dr, i_mid = self._far_sources(sim, coeffs)
 
         # Issue #1341: informational, not a caveat — `_evaluate_M_perp`
         # places the currents below the plane through the interface. The
