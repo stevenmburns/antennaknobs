@@ -184,8 +184,11 @@ def test_the_scanner_actually_finds_things():
     assert SRC.is_dir() and (SRC / "network.py").exists()
 
 
-def test_the_adapter_uses_the_public_wire_to_element():
-    """The specific regression #932 fixed, pinned directly."""
+def test_the_adapter_never_imports_the_private_wire_to_element():
+    """The specific regression #932 fixed, pinned directly. The adapter no
+    longer calls `wire_to_element` at all since its array recommendation was
+    dropped (momwire#2484); this keeps the private spelling from coming back
+    if a caller returns."""
     import momwire.array_block as ab
 
     assert ab.wire_to_element is ab._wire_to_element, (
@@ -193,7 +196,6 @@ def test_the_adapter_uses_the_public_wire_to_element():
     )
     adapter = (SRC / "web" / "adapter.py").read_text()
     assert "import _wire_to_element" not in adapter
-    assert "from momwire.array_block import wire_to_element" in adapter
 
 
 def test_the_engine_uses_the_public_interface_geometry_names():
