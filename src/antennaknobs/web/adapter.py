@@ -3687,6 +3687,20 @@ def _pack_wires(currents) -> list[dict]:
     ]
 
 
+def _pack_far_sources(sources) -> dict:
+    """The far-field point sources `MomwireEngine.far_sources` answered, in
+    the response (AK#2460). The full-body `/cuts` fallback re-sends the whole
+    response, so the sources ride with it and a cut off a lost solve id reads
+    what the live one read."""
+    mid, dr, i_mid = sources
+    return {
+        "mid": mid.tolist(),
+        "dr": dr.tolist(),
+        "i_re": i_mid.real.tolist(),
+        "i_im": i_mid.imag.tolist(),
+    }
+
+
 def _branch_ports(branch) -> tuple[str, ...]:
     """The port names a network branch joins: a two-port's ``a`` and ``b``,
     an admittance block's ``ports``. A one-port (``port``) joins nothing."""
@@ -5457,6 +5471,12 @@ def _make_example(name: str, cls, *, defer_hints: bool = False) -> AntennaExampl
         fill_report = eng.fill_report()
         if fill_report is not None:
             out["fill_report"] = fill_report
+        # The sources the server's cuts sum (AK#2460), when they are not the
+        # trapezoid the wires' knots give. Before the snapshot below, which
+        # releases the held Z; this reads only the cached solve.
+        far = eng.far_sources()
+        if far is not None:
+            out["far_sources"] = _pack_far_sources(far)
         sink = _SOLVED_METRICS_SINK.get()
         if sink is not None:
             # Last: the snapshot releases the engine's held Z (AK#1727).
