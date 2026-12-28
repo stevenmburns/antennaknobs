@@ -23,7 +23,12 @@
 // this chart's, ruling 4), show / hide (global, ruling 2), CSV export and
 // delete. One that cannot draw on this chart stays listed, greyed, with why.
 // Any pin makes the legend show, on a one-curve chart too: the pins section
-// is where they are controlled.
+// is where they are controlled. A pin's whole row (swatch and label too) is
+// its show / hide toggle, so a finger finds it on a phone.
+//
+// The Current along wire view (AK#2467) uses the same legend: its live solve
+// is the entry, its kept curves are the pins, under their own heading and
+// with no CSV (`pinsHead`, an absent `onCsv`).
 
 export type ChartLegendEntry = {
   key: string;
@@ -51,7 +56,8 @@ export type ChartLegendPin = {
   z0Note: string | null;
   onToggle: () => void;
   onDelete: () => void;
-  onCsv: () => void;
+  /** Absent: the pin has no CSV export, and no button for one. */
+  onCsv?: () => void;
 };
 
 export type ChartLegendData = {
@@ -61,6 +67,9 @@ export type ChartLegendData = {
   /** The chart is an R / X plot, where a pin draws R dashed and X dotted
    *  (whatever the live curves' count; `rx` is about those). */
   pinsRx?: boolean;
+  /** The pins section's heading, when its pins are not sweeps ("pinned,
+   *  dashed" otherwise). */
+  pinsHead?: string;
   capRefusal: string | null;
   /** The skipped engines' note (lib/chartCells.ts skippedNote), or absent
    *  / null: nothing was skipped. Not a refusal: no error ink. */
@@ -192,6 +201,7 @@ export function ChartLegend({ legend }: { legend: ChartLegendData }) {
         <PinRows
           pins={legend.pins}
           rx={!!legend.pinsRx}
+          head={legend.pinsHead ?? null}
           {...(legend.onKeepPins ? { onKeep: legend.onKeepPins } : {})}
           keepBlocked={legend.keepPinsBlocked ?? null}
         />
@@ -205,18 +215,20 @@ export function ChartLegend({ legend }: { legend: ChartLegendData }) {
 function PinRows({
   pins,
   rx,
+  head,
   onKeep,
   keepBlocked,
 }: {
   pins: ChartLegendPin[];
   rx: boolean;
+  head: string | null;
   onKeep?: () => void;
   keepBlocked: string | null;
 }) {
   return (
-    <div className="chart-legend-pins" role="group" aria-label="Pinned sweeps">
+    <div className="chart-legend-pins" role="group" aria-label={head ? head : "Pinned sweeps"}>
       <div className="chart-legend-head">
-        <span>pinned{rx ? " · R dashed, X dotted" : ", dashed"}</span>
+        <span>{head ?? `pinned${rx ? " · R dashed, X dotted" : ", dashed"}`}</span>
         {onKeep && (
           <button
             type="button"
@@ -246,31 +258,35 @@ function PinRows({
               data-drawable={p.reason === null ? "1" : "0"}
               title={p.cell ? `${p.label} (${p.cell})` : p.label}
             >
-              <input
-                type="checkbox"
-                checked={p.enabled}
-                aria-label={`Show pin ${p.label}`}
-                onChange={p.onToggle}
-              />
-              <span
-                className="chart-legend-swatch chart-legend-pin-swatch"
-                style={{ borderColor: p.color }}
-                aria-hidden="true"
-              />
-              <span className="chart-legend-label">
-                {p.label}
-                {p.z0Note && <span className="chart-legend-z0"> · {p.z0Note}</span>}
-                {p.reason && <span className="chart-legend-pin-why">: {p.reason}</span>}
-              </span>
-              <button
-                type="button"
-                className="chart-legend-pin-btn"
-                aria-label={`Export pin ${p.label} as CSV`}
-                title="Save this pin as CSV: x, R, X and the SWR at its own Z0"
-                onClick={p.onCsv}
-              >
-                csv
-              </button>
+              <label className="chart-legend-pin-toggle">
+                <input
+                  type="checkbox"
+                  checked={p.enabled}
+                  aria-label={`Show pin ${p.label}`}
+                  onChange={p.onToggle}
+                />
+                <span
+                  className="chart-legend-swatch chart-legend-pin-swatch"
+                  style={{ borderColor: p.color }}
+                  aria-hidden="true"
+                />
+                <span className="chart-legend-label">
+                  {p.label}
+                  {p.z0Note && <span className="chart-legend-z0"> · {p.z0Note}</span>}
+                  {p.reason && <span className="chart-legend-pin-why">: {p.reason}</span>}
+                </span>
+              </label>
+              {p.onCsv && (
+                <button
+                  type="button"
+                  className="chart-legend-pin-btn"
+                  aria-label={`Export pin ${p.label} as CSV`}
+                  title="Save this pin as CSV: x, R, X and the SWR at its own Z0"
+                  onClick={p.onCsv}
+                >
+                  csv
+                </button>
+              )}
               <button
                 type="button"
                 className="chart-legend-pin-btn"

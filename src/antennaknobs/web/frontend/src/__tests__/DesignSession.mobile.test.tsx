@@ -38,3 +38,14 @@ describe("the session's mobile tree", () => {
     expect(screen.getByRole("button", { name: "All views" })).toBeTruthy();
   });
 });
+
+describe("the Current along wire view on a phone page (AK#2467)", () => {
+  it("renders whole, with its controls, not as the rail's miniature", async () => {
+    const { container } = await mountReady({ mobile: true, pinned: ["currents", "antenna"] });
+    const page = container.querySelector(".mobile-screen .current-along");
+    expect(page).not.toBeNull();
+    expect(page!.classList).toContain("current-along-fill");
+    expect(container.querySelector(".current-along-thumb")).toBeNull();
+    expect(screen.getByRole("button", { name: "Keep curve" })).toBeTruthy();
+  });
+});

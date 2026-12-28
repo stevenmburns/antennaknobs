@@ -23,6 +23,7 @@ export function useCurrentAlong({
   geometry,
   solveId,
   buildRequest,
+  context = null,
 }: {
   active: boolean;
   geometry: string;
@@ -30,11 +31,15 @@ export function useCurrentAlong({
    *  one is in flight. */
   solveId: string | null;
   buildRequest: () => SolveRequest;
+  /** The slot and density of the solve on screen, as the session spells
+   *  them; kept with that solve's curve. */
+  context?: string | null;
 }): CurrentAlongViewData {
   const [got, setGot] = useState<{
     geometry: string;
     solveId: string;
     payload: CurrentAlongPayload;
+    context: string | null;
   } | null>(null);
   const [error, setError] = useState<{ solveId: string; text: string } | null>(null);
   // Only this solve's failure: the next solve asks again.
@@ -44,6 +49,7 @@ export function useCurrentAlong({
   useEffect(() => {
     if (!active || !solveId || have === solveId || failed) return;
     const controller = new AbortController();
+    const asked = context;
     const t = setTimeout(() => {
       apiFetch("/current_along", {
         method: "POST",
@@ -68,7 +74,7 @@ export function useCurrentAlong({
             return;
           }
           setError(null);
-          setGot({ geometry, solveId, payload: data.current_along });
+          setGot({ geometry, solveId, payload: data.current_along, context: asked });
         })
         .catch(() => {});
     }, 250);
@@ -90,5 +96,6 @@ export function useCurrentAlong({
     loading: active && solveId !== null && have !== solveId && !failed,
     stale: shown !== null && shown.solveId !== solveId,
     error: failed?.text ?? null,
+    context: shown?.context ?? null,
   };
 }

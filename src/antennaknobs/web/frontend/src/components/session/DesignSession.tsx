@@ -345,6 +345,7 @@ import { useMobileCarousel } from "./useMobileCarousel";
 import { useOptimizer } from "./useOptimizer";
 import { useEngineFiles } from "./useEngineFiles";
 import { useCurrentAlong } from "./useCurrentAlong";
+import { useKeptCurves } from "./useKeptCurves";
 import { useSchematic } from "./useSchematic";
 import type { StationContext } from "../results/StationPanel";
 import type { BlocksContext, BlocksDraft, DraftKeeper } from "../results/BlocksPanel";
@@ -4097,7 +4098,11 @@ function DesignSessionBody({
     geometry,
     solveId: ownResult?.solve_id ?? null,
     buildRequest,
+    context: `slot ${activeSlot}, N=${nLabel}`,
   });
+  // Its kept curves: the session's, so a phone's swipe to the slot or the
+  // density page and back finds them where they were.
+  const keptCurves = useKeptCurves();
   // Hoisted JSX shared between the desktop tree below and the mobile tree
   // (Phase B). These close over the session's locals, so they are consts /
   // a closure rather than components — zero prop surface, identical DOM.
@@ -4728,8 +4733,16 @@ function DesignSessionBody({
   // square shrank its labels to a few pixels; and Design with blocks, whose
   // outline and 3-D / Python pane sit side by side (Steve, 2026-11-30: the
   // square left inches of the stage's width unused, focused or not).
+  // The views that lay themselves out over the whole stage (`fill`), rather
+  // than in the size x size square a chart draws in. Current along wire is
+  // one (AK#2467): three stacked panels, its controls and its legend need the
+  // page, and in the square it fell to its rail miniature on every stage.
   const fillsStage = (v: View) =>
-    v === "antenna" || v === "files" || v === "schematic" || v === "blocks";
+    v === "antenna" ||
+    v === "files" ||
+    v === "schematic" ||
+    v === "blocks" ||
+    v === "currents";
 
   // One output view: the per-view overlays plus the main <ViewPanel>. A
   // closure (not a component) so the ~30 captured locals need no props. The
@@ -5819,6 +5832,7 @@ function DesignSessionBody({
       blocks={blocksContext}
       files={files}
       currentAlong={currentAlong}
+      keptCurves={keptCurves}
       fillRefusal={fillRefusal}
       sweepFill={primaryFreq.stale ? null : primaryFreq.fillReport}
     />

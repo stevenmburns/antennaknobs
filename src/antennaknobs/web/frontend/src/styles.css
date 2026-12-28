@@ -5741,6 +5741,16 @@ div.opt-bands-readout {
   flex: 1 1 auto;
   min-width: 0;
 }
+/* The pin's show / hide toggle spans its swatch and label: the whole row
+   answers a tap. */
+.chart-legend-pin-toggle {
+  display: flex;
+  flex: 1 1 auto;
+  align-items: center;
+  gap: var(--space-1);
+  min-width: 0;
+  cursor: pointer;
+}
 .chart-legend-z0,
 .chart-legend-pin-why {
   color: var(--muted);
@@ -5957,13 +5967,46 @@ div.opt-bands-readout {
 .current-along-feed { stroke: #ff5f5f; }
 .current-along-port { stroke: var(--muted); }
 .current-along-junction { stroke: var(--muted-2, var(--muted)); stroke-dasharray: 1 3; }
-.current-along-axis { font-size: 12px; color: var(--muted); text-align: center; }
-.current-along-legend {
-  margin: 0;
-  padding: 0 0 0 var(--space-4, 8px);
-  list-style: none;
-  font-size: 12px;
+/* The legend floats over the plots' upper right, as an analysis chart's
+   does over its canvas. */
+.current-along-plots {
+  position: relative;
 }
+.current-along-wire {
+  color: var(--muted);
+}
+/* Touch-sized on a phone: the wire picker, the buttons and the legend's
+   rows answer a finger. */
+@media (pointer: coarse), (max-width: 700px) {
+  .current-along-controls select,
+  .current-along-controls button {
+    min-height: 36px;
+    font-size: 15px;
+  }
+  .current-along-db input {
+    width: 20px;
+    height: 20px;
+  }
+  .current-along .chart-legend,
+  .current-along .chart-legend-chip {
+    font-size: 13px;
+  }
+  .current-along .chart-legend-chip {
+    min-height: 32px;
+  }
+  .current-along .chart-legend-pin {
+    min-height: 36px;
+  }
+  .current-along .chart-legend-pin input {
+    width: 20px;
+    height: 20px;
+  }
+  .current-along .chart-legend-pin-btn {
+    min-width: 32px;
+    min-height: 32px;
+  }
+}
+.current-along-axis { font-size: 12px; color: var(--muted); text-align: center; }
 
 /* The error boundary's panel (AK#1851): what a render error shows instead of
    a blank page. */

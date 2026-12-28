@@ -2,9 +2,10 @@
 // the CLI's `current convergence`, so the two read the same numbers) and the
 // panel: its wire picker, its three panels, the curves it keeps, and the
 // pulse basis drawn as its staircase.
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { fireEvent, render, screen } from "@testing-library/react";
 import { CurrentAlongChart } from "../components/charts/CurrentAlongChart";
+import { useKeptCurves } from "../components/session/useKeptCurves";
 import {
   amplitude,
   type CurrentAlongPayload,
@@ -84,6 +85,11 @@ const result = (p: CurrentAlongPayload | null, more: Partial<CurrentAlongViewDat
   ...more,
 });
 
+afterEach(() => vi.unstubAllGlobals());
+
+const legendRows = () => [...document.querySelectorAll(".chart-legend-row")].map((r) => r.textContent);
+const keptRows = () => [...document.querySelectorAll(".chart-legend-pin")].map((r) => r.textContent?.replace(/×$/, ""));
+
 function series(panel: string): { key: string; xs: number[]; ys: (number | null)[] }[] {
   const el = document.querySelector(`svg[data-panel="${panel}"]`);
   if (!el) throw new Error(`no ${panel} panel`);
@@ -150,21 +156,95 @@ describe("the panel", () => {
     expect(series("amplitude")[0].ys[0]).toBeCloseTo(1);
   });
 
-  it("keeps a curve and draws the next solve beside it, against the reference", () => {
+  it("keeps a curve and draws the next solve beside it, dashed, against the reference", () => {
+    const { rerender } = render(
+      <CurrentAlongChart data={result(payload("bs2", 61), { context: "slot A, N=31" })} size={400} fill={true} />,
+    );
+    fireEvent.click(screen.getByRole("button", { name: "Keep curve" }));
+    rerender(<CurrentAlongChart data={result(payload("razor2p", 40, 1.1), { context: "slot B, N=15" })} size={400} fill={true} />);
+    expect(series("amplitude")).toHaveLength(2);
+    // The legend reads first: the live solve's entry, the kept curve's pin,
+    // each with its rel L2 against the reference, the reference marked.
+    expect(legendRows()).toEqual(["this solve: razor2p, 40 seg (slot B, N=15) · rel L2 0.100"]);
+    expect(keptRows()).toEqual(["bs2, 61 seg (slot A, N=31) · reference"]);
+    expect(document.querySelector(".current-along")!.getAttribute("data-reference")).toBe("bs2, 61 seg (slot A, N=31)");
+    const dashes = [...document.querySelectorAll('svg[data-panel="amplitude"] polyline')].map((l) => l.getAttribute("stroke-dasharray"));
+    expect(dashes).toEqual(["6 4", null]);
+  });
+
+  it("hides and shows a kept curve from its legend row, and deletes it", () => {
     const { rerender } = render(<CurrentAlongChart data={result(payload("bs2", 61))} size={400} fill={true} />);
     fireEvent.click(screen.getByRole("button", { name: "Keep curve" }));
+    // Kept twice over the same solve is one curve.
+    expect((screen.getByRole("button", { name: "Keep curve" }) as HTMLButtonElement).disabled).toBe(true);
     rerender(<CurrentAlongChart data={result(payload("razor2p", 40, 1.1))} size={400} fill={true} />);
+    const toggle = screen.getByLabelText("Show pin bs2, 61 seg · reference") as HTMLInputElement;
+    // The whole row is the toggle: tapping the label hides the curve.
+    fireEvent.click(screen.getByText("bs2, 61 seg · reference"));
+    expect(toggle.checked).toBe(false);
+    expect(series("amplitude")).toHaveLength(1);
+    // Hidden, it is no longer the reference: the live solve is.
+    expect(legendRows()).toEqual(["this solve: razor2p, 40 seg · reference"]);
+    expect(keptRows()).toEqual(["bs2, 61 seg"]);
+    fireEvent.click(screen.getByLabelText("Show pin bs2, 61 seg"));
     expect(series("amplitude")).toHaveLength(2);
-    const items = [...screen.getByRole("list", { name: "Curves" }).querySelectorAll("li")].map((li) => li.textContent);
-    expect(items).toEqual(["bs2 N=61 — reference", "razor2p N=40 (this solve) — rel L2 0.100"]);
-    expect(document.querySelector(".current-along")!.getAttribute("data-reference")).toBe("bs2 N=61");
-    // A kept curve of another axis is held, not drawn, and said so.
+    fireEvent.click(screen.getByRole("button", { name: "Delete pin bs2, 61 seg · reference" }));
+    expect(keptRows()).toEqual([]);
+    expect(series("amplitude")).toHaveLength(1);
+    // No CSV button: a kept curve is not a sweep.
+    expect(screen.queryByRole("button", { name: /as CSV/ })).toBeNull();
+  });
+
+  it("lists a kept curve of another axis greyed with why, and draws it not", () => {
+    const { rerender } = render(<CurrentAlongChart data={result(payload("bs2", 61))} size={400} fill={true} />);
+    fireEvent.click(screen.getByRole("button", { name: "Keep curve" }));
     const moved = { ...payload("bs2", 31), wires: [wire(1, "dip", 12, () => [1, 0])] };
     rerender(<CurrentAlongChart data={result(moved)} size={400} fill={true} />);
     expect(series("amplitude")).toHaveLength(1);
-    expect(screen.getByText(/1 kept curve is of another design/)).toBeTruthy();
+    const row = document.querySelector(".chart-legend-pin")!;
+    expect(row.classList).toContain("is-greyed");
+    expect(row.getAttribute("data-drawable")).toBe("0");
+    expect(row.textContent).toMatch(/its s is not this solve's/);
     fireEvent.click(screen.getByRole("button", { name: "Clear" }));
-    expect(screen.queryByText(/kept curve/)).toBeNull();
+    expect(document.querySelector(".chart-legend-pin")).toBeNull();
+  });
+
+  it("keeps its curves in the session: unmounted and mounted again, the view still has them", () => {
+    // The session owns the store; the view comes and goes, as a phone's
+    // page swipe or a view switch takes it away and brings it back.
+    function Session({ shown, p }: { shown: boolean; p: CurrentAlongPayload }) {
+      const keptCurves = useKeptCurves();
+      return shown ? <CurrentAlongChart data={result(p)} keptCurves={keptCurves} size={400} fill={true} /> : <div />;
+    }
+    const { rerender } = render(<Session shown={true} p={payload("bs2", 61)} />);
+    fireEvent.click(screen.getByRole("button", { name: "Keep curve" }));
+    rerender(<Session shown={false} p={payload("bs2", 61)} />);
+    expect(document.querySelector(".current-along")).toBeNull();
+    rerender(<Session shown={true} p={payload("razor2p", 40, 1.1)} />);
+    expect(keptRows()).toEqual(["bs2, 61 seg · reference"]);
+    expect(series("amplitude")).toHaveLength(2);
+  });
+
+  it("names a single design wire in words instead of a greyed-out picker", () => {
+    const one = { ...payload("bs2", 31), wires: [wire(1, "wires 1–3", 10, () => [1, 0])] };
+    render(<CurrentAlongChart data={result(one)} size={400} fill={true} />);
+    expect(screen.queryByLabelText("Wire")).toBeNull();
+    expect(screen.getByTestId("one-wire").textContent).toBe("1 wire: wires 1–3");
+  });
+
+  it("folds the legend to its chip on a phone, and opens it on a tap", () => {
+    vi.stubGlobal("matchMedia", () => ({ matches: true, addEventListener() {}, removeEventListener() {} }));
+    const { rerender } = render(<CurrentAlongChart data={result(payload("bs2", 61))} size={360} fill={true} />);
+    fireEvent.click(screen.getByRole("button", { name: "Keep curve" }));
+    rerender(<CurrentAlongChart data={result(payload("razor2p", 40))} size={360} fill={true} />);
+    const chip = screen.getByRole("button", { name: /^Show the legend/ });
+    expect(chip.textContent).toBe("1 curve · 1 pin ▾");
+    expect(document.querySelector(".chart-legend")).toBeNull();
+    fireEvent.click(chip);
+    expect(keptRows()).toHaveLength(1);
+    // The controls stay on the page while the legend is folded or open.
+    expect(screen.getByRole("button", { name: "Keep curve" })).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Clear" })).toBeTruthy();
   });
 
   it("draws the pulse basis as its staircase: two samples at a knot, a step between", () => {
@@ -201,9 +281,17 @@ describe("the panel", () => {
     expect(screen.getByText(/server answered 500/)).toBeTruthy();
   });
 
-  it("draws a thumbnail as the live amplitude alone", () => {
+  it("draws a thumbnail as the live amplitude alone, only at a rail miniature's size", () => {
     render(<CurrentAlongChart data={result(payload("bs2", 31))} size={120} fill={false} />);
     expect(document.querySelectorAll("svg.current-along-panel")).toHaveLength(1);
     expect(screen.queryByLabelText("Wire")).toBeNull();
+  });
+
+  it("draws in full in a chart square too, not only over a whole stage", () => {
+    // `fill` is the stage layout, not "full or miniature": a page-sized
+    // square is the whole view (the phone-page miniature, AK#2467).
+    render(<CurrentAlongChart data={result(payload("bs2", 31))} size={390} fill={false} />);
+    expect(screen.getByLabelText("Wire")).toBeTruthy();
+    expect(document.querySelectorAll("svg.current-along-panel")).toHaveLength(3);
   });
 });
