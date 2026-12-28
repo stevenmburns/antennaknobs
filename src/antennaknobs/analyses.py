@@ -32,9 +32,11 @@ the decided spec, ``docs/design/sweep-framework-spec.md``:
 - an analysis's ``group`` is the heading a long list shows it under
   (AK#1907): the design's list order sets the groups' order and the order
   inside each, and the generic analyses go last, under `GENERAL` (`grouped`);
-- `convergence`, `band_swr`, `knob` and `patterns` are the library: generic
-  analyses any design composes. `offered` is a design's own list plus the
-  library's `convergence` and `band_swr`, on every design.
+- `convergence`, `current_convergence`, `band_swr`, `knob` and `patterns`
+  are the library: generic analyses any design composes. `offered` is a
+  design's own list plus the library's `convergence`, `current_convergence`
+  and `band_swr`, on every design. `Currents` (AK#2467) is the density
+  ladder's view of I(s) along each wire.
 
 Every value prints back as the Python that constructs it (`to_code`), and
 ``eval`` of that text with ``an`` in scope equals the original: that is what
@@ -554,6 +556,58 @@ class Table(View):
 class Knobs(View):
     """The held knobs' values against the swept value (a `Hold`'s
     solution at each point)."""
+
+
+#: How a `Currents` view scales each curve (AK#2467): as solved at the
+#: design's source, or over its own current at port 0's feed (shape alone).
+CURRENT_NORMALIZATIONS = ("source", "feed")
+
+
+@dataclass(frozen=True)
+class Currents(View):
+    """I(s) along each design wire at every rung of the density ladder
+    (AK#2467): amplitude, phase (unwrapped along s) and the difference from
+    a reference curve, one curve per (cell, rung), and the relative L2 error
+    against the reference versus N, whose log-log slope is the order of
+    convergence in current. s is arc length on the design's own wires, so
+    every rung and basis shares it (`current_convergence`).
+
+    ``normalize`` is ``"source"`` (as solved) or ``"feed"`` (each curve over
+    its current at port 0's feed). ``reference`` names the reference cell,
+    by its label or its basis (``"razor2p"``); None is the first bs2 cell,
+    else the first cell; its finest rung is the reference. ``db`` draws the
+    amplitude in dB. ``points`` is the common grid per wire, on which the
+    error is read (each rung's own mesh knots are drawn as well)."""
+
+    normalize: str = "source"
+    reference: str | None = None
+    db: bool = False
+    points: int = 256
+
+    def __post_init__(self):
+        if self.normalize not in CURRENT_NORMALIZATIONS:
+            raise ValueError(
+                "Currents: normalize is one of "
+                f"{', '.join(map(repr, CURRENT_NORMALIZATIONS))}, got "
+                f"{self.normalize!r}"
+            )
+        if self.reference is not None and not (
+            isinstance(self.reference, str) and self.reference
+        ):
+            raise TypeError(
+                "Currents: reference names a cell (its label or its basis), got "
+                f"{self.reference!r}"
+            )
+        if not isinstance(self.db, bool):
+            raise TypeError(f"Currents: db is True or False, got {self.db!r}")
+        if (
+            isinstance(self.points, bool)
+            or not isinstance(self.points, int)
+            or not 2 <= self.points <= 4096
+        ):
+            raise ValueError(
+                f"Currents: points is a whole number from 2 to 4096, got {self.points!r}"
+            )
 
 
 # ── metrics (AK#1828, sweep-framework step 8) ──────────────────────────────
@@ -1829,6 +1883,19 @@ def convergence(**kw) -> Analysis:
     )
 
 
+def current_convergence(**kw) -> Analysis:
+    """The density ladder read in CURRENT (AK#2467): does I(s) along each
+    wire stop moving as the mesh refines, as well as the feed impedance?"""
+    return Analysis(
+        **{
+            "name": "current convergence",
+            "sweep": Sweep(DENSITY),
+            "views": (Currents(),),
+            **kw,
+        }
+    )
+
+
 def band_swr(**kw) -> Analysis:
     """SWR across the design's measurement range, with a 2:1 threshold."""
     return Analysis(
@@ -1952,7 +2019,11 @@ def offered_with_origin(builder) -> tuple[tuple[Analysis, str], ...]:
     by name is the design's."""
     own = tuple(builder.build_analyses())
     names = {a.name for a in own}
-    generic = tuple(a for a in (convergence(), band_swr()) if a.name not in names)
+    generic = tuple(
+        a
+        for a in (convergence(), current_convergence(), band_swr())
+        if a.name not in names
+    )
     origin = {id(a): DESIGN_ORIGIN for a in own}
     origin.update({id(a): GENERIC_ORIGIN for a in generic})
     return tuple(
@@ -1962,7 +2033,8 @@ def offered_with_origin(builder) -> tuple[tuple[Analysis, str], ...]:
 
 def offered(builder) -> tuple[Analysis, ...]:
     """A design's analyses: its own ``build_analyses()``, then the library's
-    generic ones, `convergence` and `band_swr`, on every design. A design's
+    generic ones, `convergence`, `current_convergence` and `band_swr`, on
+    every design. A design's
     own analysis shadows a generic one of the same name. In `grouped` order:
     each group together, the design's own order kept inside it. Nothing is
     offered conditionally (Steve, AK#1935: no magical cases): a sweep of a
@@ -1977,9 +2049,12 @@ def offered(builder) -> tuple[Analysis, ...]:
 #: ones, unless a design lists one of them under a group of its own.
 GENERAL = "General"
 
-#: A list this long or shorter is shown without headings: one heading per
-#: entry or two is noise, and it keeps most of the catalog as it was.
-GROUPS_FROM = 4
+#: A list this long or longer is shown with its headings (`shows_groups`):
+#: one heading per entry or two is noise, and it keeps most of the catalog as
+#: it was. Counted with the generic analyses, which are three since
+#: `current_convergence` joined them (AK#2467): five is two of the design's
+#: own, the threshold four was when there were two generics.
+GROUPS_FROM = 5
 
 
 def group_of(analysis: Analysis) -> str:
@@ -2542,8 +2617,8 @@ def _render(node, indent: int = 0) -> str:
 def to_code(value, indent: int = 0) -> str:
     """``value`` as the Python that constructs it, ``an`` being this module.
     An `Analysis` prints as whichever of ``an.Analysis(...)`` or a library
-    call (``an.convergence(...)``, ``an.band_swr(...)``, ``an.patterns(...)``,
-    ``an.knob(...)``) is shortest: each passes only what differs from its own
+    call (``an.convergence(...)``, ``an.current_convergence(...)``,
+    ``an.band_swr(...)``, ``an.patterns(...)``, ``an.knob(...)``) is shortest: each passes only what differs from its own
     defaults, so ``eval`` of any of them is the same value. ``indent`` is the
     column the text starts at (a study file's list, unit 4): its lines are
     wrapped to fit the width from there."""
@@ -2553,7 +2628,7 @@ def to_code(value, indent: int = 0) -> str:
     # printed by name, as the spec spells it (``sweep=None``).
     positional = ("name",) if value.sweep is None else None
     forms = [_call("an.Analysis", value, _defaults(Analysis), positional=positional)]
-    for fn in (convergence, band_swr, patterns):
+    for fn in (convergence, current_convergence, band_swr, patterns):
         base = fn()
         forms.append(_call(f"an.{fn.__name__}", value, _fields(base), positional=()))
     base = knob(value.name)
@@ -2602,6 +2677,7 @@ _DATA_CLASSES = {
         Map,
         Table,
         Knobs,
+        Currents,
         Elevation,
         Azimuth,
         PatternTable,

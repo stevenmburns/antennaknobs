@@ -1,6 +1,7 @@
-// Analysis groups in the picker (AK#1907): a design listing more than three
-// analyses in more than one group shows each group under its heading (an
-// <optgroup>), in the served order; three or fewer, or one group, show none.
+// Analysis groups in the picker (AK#1907): a design listing more than four
+// analyses (three of them the generic ones since AK#2467) in more than one
+// group shows each group under its heading (an <optgroup>), in the served
+// order; four or fewer, or one group, show none.
 // The order within a group is the served order.
 import { describe, it, expect } from "vitest";
 import { render, screen, within } from "@testing-library/react";
@@ -57,9 +58,14 @@ describe("analysisGroups", () => {
     ]);
   });
 
-  it("shows no headings for three analyses or fewer", () => {
-    const three = [entry("convergence", "General"), entry("band SWR", "General"), entry("height", "X")];
-    expect(analysisGroups(three)).toEqual([{ group: null, entries: three }]);
+  it("shows no headings for four analyses or fewer", () => {
+    const four = [
+      entry("convergence", "General"),
+      entry("current convergence", "General"),
+      entry("band SWR", "General"),
+      entry("height", "X"),
+    ];
+    expect(analysisGroups(four)).toEqual([{ group: null, entries: four }]);
   });
 
   it("shows no headings for one group, or from an older server", () => {

@@ -3,7 +3,8 @@
 Steve (2026-10-06): "I don't like the magical cases". A design's list marks
 each analysis as the design's own ("this design": its ``build_analyses()``,
 one inherited from a parent Builder included) or generic ("every design":
-the library's convergence and band SWR, offered on every design and nowhere
+the library's convergence, current convergence (AK#2467) and band SWR,
+offered on every design and nowhere
 conditionally). The gates: `offered_with_origin` tags them, a design's own
 analysis of a generic's name is the design's; ``analyze --list`` prints the
 marker and heads the generic ones ``[General]`` even on a short list that
@@ -43,7 +44,11 @@ def test_an_inherited_build_analyses_is_the_designs_own():
 
 def test_a_design_with_none_of_its_own_is_offered_only_the_generics():
     got = _origins(get_builder("dipoles.koch_dipole")())
-    assert got == {"convergence": "generic", "band SWR": "generic"}
+    assert got == {
+        "convergence": "generic",
+        "current convergence": "generic",
+        "band SWR": "generic",
+    }
 
 
 def test_heading_puts_the_generics_under_general_on_any_list():
@@ -67,12 +72,13 @@ def short_own(monkeypatch):
 def test_cli_list_marks_each_line_and_heads_the_generics(short_own):
     lines = analysis_run.list_lines(short_own)
     names = [ln.split("  ")[0].strip() for ln in lines if not ln.startswith(("[", " "))]
-    assert names == ["my band", "convergence", "band SWR"]
+    assert names == ["my band", "convergence", "current convergence", "band SWR"]
     # The design's own first and unheaded, then [General] over the generics.
     assert lines[0].startswith("my band") and lines[1] == "[General]"
     row = {ln.split("  ")[0].strip(): ln for ln in lines if not ln.startswith("[")}
     assert row["my band"].split()[2:4] == ["this", "design"]
     assert "  every design  " in row["convergence"]
+    assert "  every design  " in row["current convergence"]
     assert "  every design  " in row["band SWR"]
 
 

@@ -174,6 +174,38 @@ _GAIN_BLOCK = 4_000_000
 EPS0 = 8.854_187_817e-12
 
 
+def _is_pulse(solver) -> bool:
+    """Whether ``solver`` is the pulse family (`HarringtonSolver` is a
+    `PulseSolver`): one constant current per segment."""
+    pulse = getattr(momwire, "PulseSolver", None)
+    return isinstance(solver, type) and pulse is not None and issubclass(solver, pulse)
+
+
+def basis_name(solver, solver_kwargs) -> str:
+    """The roster name (`momwire_bases`) of ``solver`` with ``solver_kwargs``:
+    an alias first (``bs1`` is bs2 at degree 1), then the roster entry whose
+    class it is and whose bound kwargs it carries; else the class's name. A
+    bs2 at a degree with no name of its own says its degree."""
+    from ..momwire_bases import ALIASES, BASES
+
+    kw = dict(solver_kwargs or {})
+
+    def binds(bound) -> bool:
+        return all(kw.get(k) == v for k, v in bound.items())
+
+    for alias, (roster, extra) in ALIASES.items():
+        b = BASES[roster]
+        if solver is b.solver and binds({**b.bound, **extra}):
+            return alias
+    for name, b in BASES.items():
+        if solver is b.solver and binds(b.bound):
+            degree = kw.get("degree")
+            if name == "bs2" and degree not in (None, 2):
+                return f"bs2 degree {degree}"
+            return name
+    return getattr(solver, "__name__", str(solver))
+
+
 def _polyline_knots(polyline, npe_list):
     """Concatenated per-edge knot positions (shared corners deduped).
     Mirrors momwire/web/server.py:_polyline_knots."""
@@ -1898,6 +1930,10 @@ class MomwireEngine(SimulationEngine):
         # the tests/fixtures/delta_looparray_with_tls oracle; no catalog design
         # uses build_tls anymore).
         wires = builder.build_wires()
+        # The design's own tuples, before any coercion or split: the axis
+        # `current_convergence` measures each wire on (AK#2467), kept so a
+        # reader needs no second build_wires (a sandbox run on a .py design).
+        self._design_tups = tuple(wires)
         # Read before the coercion so a vertex-only wire keeps its count
         # (`_parity_exempt_names`), then meshed: a split port names its piece.
         network = builder.build_network()
@@ -3411,6 +3447,63 @@ class MomwireEngine(SimulationEngine):
                     knot_currents=np.ascontiguousarray(knot_currents[w_idx]),
                 )
             )
+        return out
+
+    @_captures_advisories
+    def solved_currents(self):
+        """The solve at the builder's frequency as `current_convergence`
+        reads it (AK#2467): the polylines it was built on, their edge counts,
+        the feeds by polyline arc length, the basis's roster name, and the
+        basis evaluated at any arc length (``currents_at_knots`` with an
+        ``s_array``, exact for every family but pulse). The pulse family also
+        hands over each polyline's segment currents, its coefficients, since
+        its ``currents_at_knots`` reads the staircase as an interpolation.
+        Off the solve `impedance` already ran on the plain path (the cache
+        in `_solved_excited`), so a ladder rung costs no second solve."""
+        from ..current_convergence import SolvedCurrents
+
+        self._raise_if_cancelled()
+        sim, coeffs, _z = self._solved_excited(self._wavelength_for(self.builder.freq))
+        coeffs = np.asarray(coeffs)
+        names = self._feed_names
+        return SolvedCurrents(
+            tups=self._design_tups,
+            polylines=[np.asarray(p, dtype=float) for p in self._polylines],
+            edge_segments=[[int(n) for n in e] for e in self._edge_segments],
+            feeds=[
+                (names[k] if k < len(names) else None, int(pl), float(arc))
+                for k, (pl, arc, *_v) in enumerate(self._feeds)
+            ],
+            basis=basis_name(self._solver, self._solver_kwargs),
+            evaluate=lambda s_arrays: sim.currents_at_knots(coeffs, s_array=s_arrays),
+            segment_currents=(
+                self._pulse_segment_currents(sim, coeffs)
+                if _is_pulse(self._solver)
+                else None
+            ),
+        )
+
+    def _pulse_segment_currents(self, sim, coeffs):
+        """Each polyline's pulse amplitudes: one coefficient per segment, in
+        polyline order. Checked against momwire's own knot reading (an
+        interior knot the mean of its two pulses, an end its one pulse), so a
+        change in its coefficient layout is refused rather than drawn."""
+        counts = [int(sum(e)) for e in self._edge_segments]
+        if coeffs.size != sum(counts):
+            raise ValueError(
+                f"pulse basis: {coeffs.size} coefficients for {sum(counts)} "
+                "segments; the staircase cannot be read off them"
+            )
+        bounds = np.concatenate([[0], np.cumsum(counts)])
+        out = [coeffs[bounds[k] : bounds[k + 1]] for k in range(len(counts))]
+        for seg, knots in zip(out, sim.currents_at_knots(coeffs), strict=True):
+            mine = np.concatenate([seg[:1], 0.5 * (seg[:-1] + seg[1:]), seg[-1:]])
+            scale = max(float(np.max(np.abs(mine))), 1e-300)
+            if not np.allclose(mine, knots, rtol=0, atol=1e-9 * scale):
+                raise ValueError(
+                    "pulse basis: momwire's knot currents are not the means of "
+                    "its coefficients; the staircase cannot be read off them"
+                )
         return out
 
     @_captures_advisories
