@@ -933,7 +933,13 @@ def _convergence_rungs(rng, npoints, markers=()):
 
 
 def _convergence_rows(
-    antenna_builder, factory, rungs, knob="nominal_nsegs", fills=None
+    antenna_builder,
+    factory,
+    rungs,
+    knob="nominal_nsegs",
+    fills=None,
+    currents=None,
+    current_points=None,
 ):
     """One engine's ladder: ``(rows, fed_lengths, nports)``, one cold solve
     per rung with ``knob`` set to it. ``rows`` are ``(rung, N achieved, Z at
@@ -943,7 +949,12 @@ def _convergence_rows(
 
     ``fills`` (AK#2327): a list given gets each rung's fill report, read off
     that rung's own solve (``engine.fill_report()``), or None for an engine
-    that keeps none."""
+    that keeps none.
+
+    ``currents`` (AK#2467): a list given gets each rung's currents on the
+    design's axis (`current_convergence.read_rung`, ``current_points`` on
+    its common grid), read off that rung's own solve, or the reason it
+    cannot be read."""
     rows = []
     lens = []
     nports = 1
@@ -956,6 +967,18 @@ def _convergence_rows(
         if fills is not None:
             report = getattr(eng, "fill_report", None)
             fills.append(report() if callable(report) else None)
+        if currents is not None:
+            from . import current_convergence as cc
+
+            currents.append(
+                cc.read_rung(
+                    eng,
+                    antenna_builder,
+                    rung=n,
+                    n_achieved=rows[-1][1],
+                    points=current_points or cc.DEFAULT_POINTS,
+                )
+            )
         # Optional: an engine that cannot say (a test stub) gives no reason.
         fed_segments = getattr(eng, "fed_segments", None)
         fed = fed_segments() if fed_segments is not None else None

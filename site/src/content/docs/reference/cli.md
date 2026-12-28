@@ -260,7 +260,7 @@ python -m antennaknobs analyze --builder dipoles.invvee --analysis height --code
 how many curves it draws, and its views. *this design* is the design's own
 (its `build_analyses()`, or one it inherits from the design it is built on);
 *every design* is one of the library's generic analyses, which every design
-is offered (`convergence` and `band SWR`; nothing is offered only where a
+is offered (`convergence`, `current convergence` and `band SWR`; nothing is offered only where a
 design happens to declare something). Under each line go the reasons it
 cannot run here, if any:
 
@@ -276,9 +276,9 @@ cannot run here, if any:
 A long list is grouped. An analysis may name a `group=`, the heading it is
 listed under; the design's list order sets the groups' order (the first is
 the most important) and the order inside each, and the generic analyses
-every design gets (`convergence`, `band SWR`) go last under `General`,
-unless the design lists one under a group of its own. Where a design offers
-more than three analyses in more than one group, `--list` prints each group
+every design gets (`convergence`, `current convergence`, `band SWR`) go last
+under `General`, unless the design lists one under a group of its own. Where
+a design offers more than four analyses in more than one group, `--list` prints each group
 as a `[Tuning]` line above its analyses; a shorter list prints no group
 headings, but still a `[General]` line above the generic ones, so a short
 list says which of its analyses every design has. Names, `--analysis` and
@@ -311,7 +311,8 @@ measurement planes, designs, named knob settings, and a second knob's values
 [States](#states)).
 
 Every design also offers the library's generic analyses: `convergence` (a
-density ladder) and `band SWR`, on every design, with nothing offered only
+density ladder), `current convergence` (the same ladder read as the current
+along each wire, [below](#current-convergence)) and `band SWR`, on every design, with nothing offered only
 where a design happens to declare something. A design's own analysis of the
 same name replaces the generic one. The inverted
 vee's `convergence` is the density ladder on three engines over average
@@ -341,6 +342,44 @@ legend keeps the gap:
 ```text
 nec5: refused: engine 'nec5' needs a licensed NEC-5 console binary ...
 ```
+
+### Current convergence
+
+`current convergence` runs the density ladder and compares the CURRENT along
+each wire at every rung, not only the feed impedance: a feed impedance can
+settle while the current distribution is still moving. Each wire is measured
+by arc length s on the design's own wires, so every rung and every basis
+shares one axis however the solver splits or merges them, and the finest rung
+of the reference (the first bs2 cell, or the cell `an.Currents(reference=...)`
+names) is the yardstick:
+
+```bash
+python -m antennaknobs analyze --builder dipoles.invvee:dipole \
+    --analysis "current convergence" --engine momwire:bs2 \
+    --fn currents.png --csv currents.csv
+```
+
+It prints each design wire (its length, where the feed, the other ports and
+the junctions sit on s), then one table per cell: the relative L2 error of
+I(s) against the reference at each rung, over all wires and per wire, and the
+fitted slope of that error against the segment count, the order of
+convergence in current. The chart draws, per wire, |I(s)|, its phase
+unwrapped along s, and |I - I_ref| / max |I_ref|, one curve per rung, with the
+feed, ports and junctions marked, and the error against N on log-log axes
+below. `--csv` writes one row per sample: `s_m`, `I_re`, `I_im`, `I_abs`,
+`I_phase_deg`, and the table's errors on every row.
+
+A design wire is a chain of the design's own wires: it continues through a
+bend, an arc's chord joints and a loop's corners, and straight on through a
+junction (a T's bar is one wire, its stem another). On a loop, s starts at the
+first wire's start. The view is `an.Currents(normalize="source")`, the current
+as solved at the source; `normalize="feed"` divides each curve by its own
+current at the feed, which compares shape alone. The pulse basis is drawn as
+its true staircase, one constant per segment. Only momwire's bases are read
+(the basis is evaluated at any s); a NEC engine's cell is refused by name.
+Cross engines to compare bases:
+`an.current_convergence(cross=an.Cross(engines=("momwire:bs2", "momwire:razor2p")))`.
+The workbench lists it and points here; it is drawn from the command line.
 
 ### Frequency analyses
 

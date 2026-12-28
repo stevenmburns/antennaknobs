@@ -241,8 +241,9 @@ export const GENERAL = "General";
 export const entryLabel = (a: AnalysisEntry): string => a.study?.name ?? a.name;
 
 /** A list this long or shorter shows no group headings (AK#1907): the
- *  server's `analyses.GROUPS_FROM` less one, which the CLI's listing uses. */
-export const GROUPS_AFTER = 3;
+ *  server's `analyses.GROUPS_FROM` less one, which the CLI's listing uses.
+ *  Four since the generic analyses became three (AK#2467). */
+export const GROUPS_AFTER = 4;
 
 /** `entries` under their headings (AK#1907): `[{group, entries}]`, the
  *  groups in the order the list first names them and each group's entries in

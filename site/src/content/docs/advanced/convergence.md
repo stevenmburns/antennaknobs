@@ -384,6 +384,30 @@ knowing before you trust a curve:
   fraction of an ohm. Judge convergence by where the curves end up, not by
   their shape at coarse N.
 
+## Is the current converged too?
+
+A flat impedance curve says the feed has settled, not that the current
+along the wires has. A loop or a fat bend can carry a current that is still
+moving while the feed impedance reads the same to the last digit. The
+`current convergence` analysis runs the same ladder and compares I(s) along
+each wire, rung against rung, on one axis per wire (arc length on the
+design's own wires, so the solver's splits and merges do not matter):
+
+```bash
+python -m antennaknobs analyze --builder dipoles.invvee:dipole \
+    --analysis "current convergence" --engine momwire:bs2 --fn currents.png
+```
+
+Its table gives, per rung, the relative L2 error of the current against the
+finest rung, and the slope of that error against the segment count on
+log-log axes: the order of convergence *in current*. On a thin half-wave
+dipole and a full-wave 12-sided loop (invented test geometry, 8 to 64
+segments per quarter wave against the finest rung), momwire bs2 measured
+slopes of -1.35 and -1.56, and momwire razor2p -1.49 and -2.86. The finest
+rung is a yardstick for convergence, not the truth: it sits closest to
+itself by construction. See [the CLI reference](/reference/cli/#current-convergence)
+for the chart, the CSV and the options.
+
 ## A working recipe
 
 1. Solve at the defaults (bs2, N=15). For most of the catalog you are

@@ -48,7 +48,7 @@ const KNOB = "\u0001knob";
  *  parts, the obvious first:
  *   - what runs here: the chart's own frequency sweep, then the analyses the
  *     chart can run (the design's and the library's), in the served order,
- *     each group under its heading when the design lists more than three
+ *     each group under its heading when the design lists more than four
  *     analyses in more than one group (AK#1907, `analysisGroups`), and the
  *     generic ones under General however short the list (AK#1935); each
  *     option's tooltip says "this design" or "every design";

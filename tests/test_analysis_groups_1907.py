@@ -4,7 +4,7 @@ The gates: ``an.Analysis(group=...)`` round-trips through ``to_code`` and
 ``to_data``; ``offered`` holds each group together in the order the design
 first names it, the order inside a group unchanged, and the generic
 analyses last under ``General``; ``/analyses`` serves the heading; the CLI's
-listing prints it only where the workbench shows it (more than three
+listing prints it only where the workbench shows it (more than four
 analyses, more than one group); and every catalog design with a long list
 groups it. Nothing here solves.
 """
@@ -27,7 +27,7 @@ INVVEE_GROUPS = [
     ),
     ("Height & ground", ["height", "height states", "height patterns"]),
     ("Accuracy", ["convergence"]),
-    ("General", ["band SWR"]),
+    ("General", ["current convergence", "band SWR"]),
 ]
 
 
@@ -114,11 +114,13 @@ def test_offered_keeps_the_design_order_within_each_group():
         assert names == sorted(names, key=own.index)
 
 
-def test_three_or_fewer_show_no_headings():
-    assert not an.shows_groups([_a("a", "X"), _a("b", "Y"), _a("c")])
+def test_four_or_fewer_show_no_headings():
+    # Four since the generic analyses became three (AK#2467): a design's
+    # own one plus the three is still a short list, as one plus two was.
+    assert not an.shows_groups([_a("a", "X"), _a("b", "Y"), _a("c"), _a("d")])
     # Long, but one group: a heading would say nothing.
-    assert not an.shows_groups([_a(n) for n in "abcde"])
-    assert an.shows_groups([_a("a", "X"), _a("b"), _a("c"), _a("d")])
+    assert not an.shows_groups([_a(n) for n in "abcdef"])
+    assert an.shows_groups([_a("a", "X"), _a("b"), _a("c"), _a("d"), _a("e")])
 
 
 def _catalog():
@@ -131,7 +133,7 @@ def _catalog():
 
 
 def test_every_long_catalog_list_is_grouped():
-    """A design offering more than three analyses names its groups: the
+    """A design offering more than four analyses names its groups: the
     census AK#1907 asked for, kept as a rule for the next design."""
     long = {}
     for name, cls in _catalog():

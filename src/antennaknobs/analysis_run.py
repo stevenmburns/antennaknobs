@@ -100,6 +100,7 @@ _RUNS = (
     an.Map,
     an.MetricPlot,
     an.Knobs,
+    an.Currents,
     *an.PATTERN_VIEWS,
 )
 # The views drawn as panels of one figure (`_views_figure`).
@@ -148,6 +149,8 @@ def _misfit(v: an.View, a: an.Analysis) -> str | None:
             "second knob as a family (an.Cross(step=...)) to draw curves"
         )
     density = any(s.knob == an.DENSITY for s in a.sweeps)
+    if isinstance(v, an.Currents) and (pair or not density):
+        return _CURRENTS_OFF_DENSITY
     if isinstance(v, an.MetricPlot):
         fill = isinstance(v.metric, an.FillMetric)
         if density and not fill:
@@ -171,6 +174,14 @@ _DENSITY_METRIC = (
 _FILL_OFF_DENSITY = (
     "the MetricPlot of a fill metric: it is drawn on the density ladder "
     "(an.convergence()), one point per rung"
+)
+
+
+# I(s) along the wires is read off each rung's own solve, which only the
+# ladder's route keeps (AK#2467).
+_CURRENTS_OFF_DENSITY = (
+    "the Currents view: it is drawn on the density ladder "
+    "(an.current_convergence()), one curve per rung"
 )
 
 
@@ -1205,17 +1216,31 @@ def run(
     if density:
         rungs, ladder, _marked, drawn = density_rungs(s)
         per, fed, fills = {}, {}, {}
+        current_view = next(
+            (v for v in a.views if isinstance(v, an.Currents) and _draws(v, a)), None
+        )
+        read: dict[str, list] = {}
         for p in prepared:
             reports: list = []
+            rung_currents: list = []
+            # Asked for only by a Currents view: a ladder without one is the
+            # call it always was.
+            capture = (
+                {"currents": rung_currents, "current_points": current_view.points}
+                if current_view is not None
+                else {}
+            )
             try:
                 rows, lens, n = sw._convergence_rows(
-                    p.builder, p.factory, rungs, p.knobs[0], fills=reports
+                    p.builder, p.factory, rungs, p.knobs[0], fills=reports, **capture
                 )
             except (ValueError, NotImplementedError) as e:
                 refused[p.label] = str(e)
                 continue
             per[p.label], fed[p.label] = rows, lens
             fills[p.label] = reports
+            if current_view is not None:
+                read[p.label] = rung_currents
             nports = max(nports, n)
             out["curves"][p.label] = ([r[0] for r in rows], [r[2] for r in rows])
             curves.append((p.label, [r[1] for r in rows], [r[2] for r in rows]))
@@ -1224,7 +1249,8 @@ def run(
             raise SystemExit(f"analysis {a.name!r}: every curve was refused")
         estimates, reasons = sw._convergence_estimates(per, fed, ladder)
         out["estimates"] = estimates
-        if csv is not None:
+        z_drawn = any(_has(a, cls) for cls in _Z_VIEWS)
+        if csv is not None and (z_drawn or current_view is None):
             csv.write(
                 "nominal_N" if knob == "nominal_nsegs" else knob,
                 [sweep_csv.density_curve(n, r, z0) for n, r in per.items()],
@@ -1259,6 +1285,16 @@ def run(
             # the segments it achieved, as the R/X ladder is drawn.
             out["metrics"] = _fill_metric_curves(a, fill_plots, per, fills, builder)
             plots = fill_plots
+        if current_view is not None:
+            out["currents"] = _run_currents(
+                a,
+                current_view,
+                read,
+                builder,
+                csv=csv,
+                z_csv=z_drawn,
+                fn=_views_fn(fn, "-currents") if z_drawn or fill_plots else fn,
+            )
     else:
         log = s.spacing == "log"
         if frequency:
@@ -2529,6 +2565,169 @@ def _views_figure(curves, views, *, xlabel, log_x, title, z0, threshold, refused
         if len(curves) > 1 or refused:
             ax.legend(frameon=False, fontsize=7)
     fig.suptitle(title, fontsize=11)
+    fig.tight_layout()
+
+
+# ── currents along the wires (AK#2467) ───────────────────────────────────
+
+
+def _run_currents(
+    a: an.Analysis,
+    v: an.Currents,
+    read: dict[str, list],
+    builder,
+    *,
+    csv: CsvOut | None,
+    z_csv: bool,
+    fn: str | None,
+):
+    """The `Currents` view of a density ladder: each cell's rungs on the
+    design's axis, compared with the reference (`current_convergence.
+    compare`); the error table printed, the long CSV written (to ``csv``'s
+    path, or beside it when that holds the impedance columns), and the
+    chart drawn to ``fn``. Returns the `Comparison`, or None when no cell
+    read its currents (each cell's reason printed)."""
+    import matplotlib.pyplot as plt
+
+    from . import current_convergence as cc
+    from .core import save_or_show
+
+    cells, why = [], {}
+    for label, rungs in read.items():
+        bad = [r for r in rungs if isinstance(r, str)]
+        if bad:
+            why[label] = bad[0]
+            continue
+        cells.append(cc.CellCurrents(label, rungs))
+    freq = getattr(builder, "freq", None)
+    at = f" at {freq:g} MHz" if isinstance(freq, (int, float)) else ""
+    print(f"current along each wire (port 0's excitation{at}):")
+    try:
+        cmp = cc.compare(cells, reference=v.reference, normalize=v.normalize)
+    except cc.CurrentsRefused as e:
+        for label, reason in {**why, "currents": str(e)}.items():
+            print(f"{label}: refused: {reason}")
+        return None
+    cmp.refused.update(why)
+    for line in cc.table_lines(cmp, cells):
+        print(line)
+    if csv is not None:
+        target = csv
+        if z_csv:
+            if csv.path == "-":
+                raise SystemExit(
+                    f"analysis {a.name!r}: --csv - holds one table, and this "
+                    "analysis writes the impedance columns and the currents; "
+                    "give a file path"
+                )
+            target = CsvOut(_views_fn(csv.path, "-currents"))
+        target.write_rows(cc.CSV_HEADER, cc.csv_rows(cmp, cells))
+    _currents_figure(cmp, cells, v)
+    save_or_show(plt, fn)
+    return cmp
+
+
+#: The most design wires the currents chart draws, a row each.
+_CURRENT_ROWS = 4
+
+
+def _currents_figure(cmp, cells, v: an.Currents) -> None:
+    """One row per design wire (the first `_CURRENT_ROWS`): |I(s)| (dB with
+    ``v.db``), its phase unwrapped along s, and |I - I_ref| / max |I_ref|;
+    one curve per (cell, rung), the pulse basis as its staircase, the feed,
+    other ports and junctions marked on s. Below them, the relative L2
+    error against N achieved, log-log, one line per cell."""
+    import matplotlib.pyplot as plt
+
+    from . import current_convergence as cc
+
+    by_label = {c.label: c for c in cells}
+    ref_curves = cmp.curves[cmp.reference][-1]
+    ref_ports = by_label[cmp.reference].rungs[-1].ports
+    rows = min(len(cmp.wires), _CURRENT_ROWS)
+    fig = plt.figure(figsize=(13, 2.8 * rows + 3.2))
+    grid = fig.add_gridspec(rows + 1, 3)
+    colors = plt.rcParams["axes.prop_cycle"].by_key()["color"]
+    for wi in range(rows):
+        w = cmp.wires[wi]
+        L = float(cmp.lengths[wi])
+        amp, ph, diff = (fig.add_subplot(grid[wi, k]) for k in range(3))
+        g = np.linspace(0.0, 1.0, ref_curves[wi].grid.size) * L
+        peak = float(np.max(np.abs(ref_curves[wi].grid))) or 1.0
+        for ci, (label, curves) in enumerate(cmp.curves.items()):
+            color = colors[ci % len(colors)]
+            rungs = by_label[label].rungs
+            for k, (r, cs) in enumerate(zip(rungs, curves, strict=True)):
+                c = cs[wi]
+                shade = 0.35 + 0.65 * (k + 1) / len(rungs)
+                name = f"{label} N={r.n_achieved}"
+                mag = np.abs(c.current)
+                if v.db:
+                    mag = 20 * np.log10(np.maximum(mag, 1e-300))
+                amp.plot(c.u * L, mag, color=color, alpha=shade, lw=1, label=name)
+                ph.plot(
+                    c.u * L, cc.phase_deg(c.current), color=color, alpha=shade, lw=1
+                )
+                diff.plot(
+                    g,
+                    np.abs(c.grid - ref_curves[wi].grid) / peak,
+                    color=color,
+                    alpha=shade,
+                    lw=1,
+                )
+        for axis in (amp, ph, diff):
+            for u in w.junctions:
+                axis.axvline(u * L, color="0.6", ls=":", lw=0.8)
+            for k, p in enumerate(ref_ports):
+                if p.wire == wi:
+                    axis.axvline(
+                        p.u * L, color="red" if k == 0 else "0.3", ls="--", lw=0.8
+                    )
+            axis.set_xlim(0, L)
+            axis.grid(True, alpha=0.3)
+        unit = "" if cmp.normalize == "source" else " / I_feed"
+        amp.set_ylabel(
+            f"wire {w.number} {w.name}\n|I{unit}|" + (" (dB)" if v.db else "")
+        )
+        ph.set_ylabel("phase (deg)")
+        diff.set_ylabel("|I - I_ref| / max|I_ref|")
+        if wi == 0:
+            amp.set_title("amplitude")
+            ph.set_title("phase, unwrapped along s")
+            diff.set_title(f"difference from {cmp.reference} N={cmp.ref_n_achieved}")
+            amp.legend(fontsize=6, ncol=2)
+        if wi == rows - 1:
+            for axis in (amp, ph, diff):
+                axis.set_xlabel("s (m)")
+    summary = fig.add_subplot(grid[rows, :])
+    for ci, (label, errs) in enumerate(cmp.errors.items()):
+        pts = [(n, e) for _r, n, e, *_ in errs if e > 0]
+        if not pts:
+            continue
+        slope = cmp.slopes.get(label)
+        tag = f" (slope {slope:.2f})" if slope is not None else ""
+        summary.loglog(
+            [n for n, _ in pts],
+            [e for _, e in pts],
+            "o-",
+            color=colors[ci % len(colors)],
+            label=f"{label}{tag}",
+        )
+    summary.set_xlabel("segments achieved (log)")
+    summary.set_ylabel("rel L2 of I(s) (log)")
+    summary.set_title(
+        f"current convergence against {cmp.reference} N={cmp.ref_n_achieved}"
+    )
+    summary.grid(True, which="both", alpha=0.3)
+    if cmp.errors:
+        summary.legend(fontsize=8)
+    if len(cmp.wires) > rows:
+        fig.text(
+            0.01,
+            0.005,
+            f"the first {rows} of {len(cmp.wires)} wires are drawn; the CSV holds all",
+            fontsize=8,
+        )
     fig.tight_layout()
 
 

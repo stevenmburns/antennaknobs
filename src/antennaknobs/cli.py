@@ -2156,7 +2156,11 @@ def cli(arguments=None):
         "N_ach and dGamma on a density study. A pattern (sweep=None) writes its "
         "cuts instead: cut, angle_deg, and a gain_dBi column per cell, one block "
         "of rows per cut; a pattern of only an.PatternTable writes the table, a "
-        "row per cell with its metric columns. Full precision. `-` writes to "
+        "row per cell with its metric columns. A Currents view (current "
+        "convergence, AK#2467) writes I(s) instead, one row per sample of each "
+        "wire at each rung: s_m, I_re, I_im, |I|, phase and the error columns "
+        "(beside the impedance CSV, as <stem>-currents.csv, when the analysis "
+        "also draws impedance). Full precision. `-` writes to "
         "stdout and sends the printed tables to stderr. A two-sweep map has no "
         "such form and refuses.",
     )
