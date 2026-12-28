@@ -728,3 +728,25 @@ def test_an_unexpected_failure_is_the_views_refusal_not_the_solves(monkeypatch, 
     assert r.json()["current_along"] == {
         "refused": "the currents could not be placed: IndexError"
     }
+
+
+def test_a_failed_re_solve_is_the_routes_refusal(monkeypatch):
+    """On a miss the route solves again; a solve that raises answers the
+    view's refusal, never a server error."""
+    from fastapi.testclient import TestClient
+
+    body = {
+        "geometry": "dipoles.invvee",
+        "measurement_freq_mhz": 28.29,
+        "design_freq_mhz": 28.29,
+        "momwire_model": "bs2",
+    }
+
+    def boom(*a, **k):
+        raise RuntimeError("the solver fell over")
+
+    monkeypatch.setattr(server, "_solve_uncached", boom)
+    r = TestClient(server.app).post("/current_along", json=body)
+    assert r.status_code == 200
+    got = r.json()["current_along"]
+    assert "refused" in got and "fell over" in got["refused"]

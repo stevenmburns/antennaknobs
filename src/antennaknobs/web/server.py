@@ -4872,6 +4872,9 @@ async def current_along_endpoint(req: dict, request: Request):
                 )
     except (Superseded, momwire.SolveAborted):
         return {"superseded": True}
+    except Exception as exc:  # noqa: BLE001 — a failed re-solve is the view's refusal, as /engine_io answers one
+        why = user_designs.format_solve_error(exc)
+        return {"solve_id": key, "current_along": {"refused": why}}
     along = out.pop("_current_along", None)
     if along is None:
         return {
