@@ -85,10 +85,44 @@ const result = (p: CurrentAlongPayload | null, more: Partial<CurrentAlongViewDat
   ...more,
 });
 
-afterEach(() => vi.unstubAllGlobals());
+afterEach(() => {
+  vi.unstubAllGlobals();
+  vi.restoreAllMocks();
+});
 
 const legendRows = () => [...document.querySelectorAll(".chart-legend-row")].map((r) => r.textContent);
 const keptRows = () => [...document.querySelectorAll(".chart-legend-pin")].map((r) => r.textContent?.replace(/×$/, ""));
+
+const panelHeights = () =>
+  [...document.querySelectorAll("svg.current-along-panel")].map((e) => Number(e.getAttribute("height")));
+
+/** A laid-out plots box (jsdom lays nothing out): its size, its caption's
+ *  height, and a ResizeObserver that reports at once. */
+function measurePlots(height: number, width: number, axis: number) {
+  vi.spyOn(HTMLElement.prototype, "clientHeight", "get").mockImplementation(function (this: HTMLElement) {
+    return this.classList.contains("current-along-plots") ? height : 0;
+  });
+  vi.spyOn(HTMLElement.prototype, "clientWidth", "get").mockImplementation(function (this: HTMLElement) {
+    return this.classList.contains("current-along-plots") ? width : 0;
+  });
+  vi.spyOn(HTMLElement.prototype, "offsetHeight", "get").mockImplementation(function (this: HTMLElement) {
+    return this.classList.contains("current-along-axis") ? axis : 0;
+  });
+  vi.stubGlobal(
+    "ResizeObserver",
+    class {
+      cb: () => void;
+      constructor(cb: () => void) {
+        this.cb = cb;
+      }
+      observe() {
+        this.cb();
+      }
+      unobserve() {}
+      disconnect() {}
+    },
+  );
+}
 
 function series(panel: string): { key: string; xs: number[]; ys: (number | null)[] }[] {
   const el = document.querySelector(`svg[data-panel="${panel}"]`);
@@ -245,6 +279,24 @@ describe("the panel", () => {
     // The controls stay on the page while the legend is folded or open.
     expect(screen.getByRole("button", { name: "Keep curve" })).toBeTruthy();
     expect(screen.getByRole("button", { name: "Clear" })).toBeTruthy();
+  });
+
+  it("splits a phone page's measured free height among its panels, so nothing runs under the dots", () => {
+    vi.stubGlobal("matchMedia", () => ({ matches: true, addEventListener() {}, removeEventListener() {} }));
+    measurePlots(200, 374, 15);
+    render(<CurrentAlongChart data={result(payload("bs2", 61))} size={316} fill={true} />);
+    const hs = panelHeights();
+    // 200 - 15 caption - 3x16 labels - 2x4 bare feet - 22 tick row = 107; 35 each.
+    expect(hs).toEqual([35 + 16 + 4, 35 + 16 + 4, 35 + 16 + 22]);
+    expect(hs.reduce((a, b) => a + b, 0)).toBeLessThanOrEqual(200 - 15);
+    expect(document.querySelector('svg[data-panel="amplitude"]')?.getAttribute("width")).toBe("374");
+  });
+
+  it("keeps the desktop's square split whatever the box measures", () => {
+    measurePlots(200, 374, 15);
+    render(<CurrentAlongChart data={result(payload("bs2", 61))} size={400} fill={true} />);
+    expect(panelHeights()).toEqual([112, 112, 112]);
+    expect(document.querySelector('svg[data-panel="amplitude"]')?.getAttribute("width")).toBe("400");
   });
 
   it("draws the pulse basis as its staircase: two samples at a knot, a step between", () => {

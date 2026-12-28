@@ -1,4 +1,4 @@
-import { useId, useState } from "react";
+import { useEffect, useId, useState } from "react";
 import { type KeptCurve, type KeptCurves, useKeptCurves } from "../session/useKeptCurves";
 import { ChartLegend, type ChartLegendData, type ChartLegendPin } from "../results/ChartLegend";
 import { useIsMobile } from "../hooks";
@@ -50,6 +50,8 @@ const COLORS = [
 ];
 
 const M = { l: 56, r: 12, t: 16, b: 22 };
+/** A compact panel's foot when it carries no x tick labels. */
+const COMPACT_FOOT = 4;
 
 type Series = {
   key: string;
@@ -85,6 +87,7 @@ function Panel({
   width,
   height,
   xLabel,
+  compact = false,
 }: {
   name: string;
   yLabel: string;
@@ -94,10 +97,14 @@ function Panel({
   width: number;
   height: number;
   xLabel: boolean;
+  /** A phone page's panels: no foot under a panel without x labels, and two
+   *  y ticks once the plot is too short for four. */
+  compact?: boolean;
 }) {
   const all = series.flatMap((s) => s.ys.filter((y): y is number => y !== null && Number.isFinite(y)));
   const w = Math.max(10, width - M.l - M.r);
-  const h = Math.max(10, height - M.t - M.b);
+  const b = compact && !xLabel ? COMPACT_FOOT : M.b;
+  const h = Math.max(10, height - M.t - b);
   let lo = all.length ? Math.min(...all) : 0;
   let hi = all.length ? Math.max(...all) : 1;
   if (!(hi > lo)) {
@@ -109,7 +116,7 @@ function Panel({
   const xd = { lo: 0, hi: length > 0 ? length : 1 };
   const x = (v: number) => M.l + ((v - xd.lo) / (xd.hi - xd.lo)) * w;
   const y = (v: number) => M.t + (1 - (v - yd.lo) / (yd.hi - yd.lo)) * h;
-  const yt = axisTicks(yd, 4, false);
+  const yt = axisTicks(yd, compact && h < 60 ? 2 : 4, false);
   const xt = axisTicks(xd, 6);
   return (
     <svg
@@ -205,6 +212,33 @@ const THUMB = 240;
 
 const NOT_THIS_AXIS = "another design or knob setting: its s is not this solve's";
 
+interface PlotsBox {
+  plots: number;
+  axis: number;
+  width: number;
+}
+
+/** The plots box's size and its axis caption's height, watched; null until
+ *  the box has laid out (a zero box, as jsdom gives, keeps the square). */
+function usePlotsBox(el: HTMLDivElement | null): PlotsBox | null {
+  const [h, setH] = useState<PlotsBox | null>(null);
+  useEffect(() => {
+    if (!el) return;
+    const update = () => {
+      const plots = el.clientHeight;
+      const width = el.clientWidth;
+      if (plots <= 0 || width <= 0) return;
+      const axis = el.querySelector<HTMLElement>(".current-along-axis")?.offsetHeight ?? 0;
+      setH((p) => (p && p.plots === plots && p.axis === axis && p.width === width ? p : { plots, axis, width }));
+    };
+    update();
+    const ro = new ResizeObserver(update);
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, [el]);
+  return el ? h : null;
+}
+
 export function CurrentAlongChart({
   data,
   size,
@@ -227,6 +261,9 @@ export function CurrentAlongChart({
   const [wireIdx, setWireIdx] = useState(0);
   const [mode, setMode] = useState<Normalize>("source");
   const [db, setDb] = useState(false);
+  const measure = fill && isMobile;
+  const [plotsEl, setPlotsEl] = useState<HTMLDivElement | null>(null);
+  const measured = usePlotsBox(measure ? plotsEl : null);
   const payload = data?.payload ?? null;
   const live = curveOf(payload, "live", data?.context ?? null);
   const refused = payload && "refused" in payload ? payload.refused : null;
@@ -307,8 +344,21 @@ export function CurrentAlongChart({
     onOpen: setLegendOpen,
   };
   const unscaled = mode === "feed" ? curves.filter((c) => !c.iFeed).map(describe) : [];
+  // A phone page sizes the three panels from the plots box's measured free
+  // height: its controls wrap to two rows and the dots row sits under the
+  // stage (cleared by the fill's bottom padding), neither of which the
+  // square's `size` knows about. The desktop keeps the square's split.
+  // The three plot areas share what is left once the y labels, the two bare
+  // feet and the difference panel's tick row are taken; below a floor they
+  // overflow and the page scrolls.
   const head = 64;
-  const panelH = Math.max(80, (size - head) / 3);
+  const square = Math.max(80, (size - head) / 3);
+  const plotH = measured
+    ? Math.max(24, Math.floor((measured.plots - measured.axis - 3 * M.t - 2 * COMPACT_FOOT - M.b) / 3))
+    : 0;
+  const panelH = measured ? plotH + M.t + COMPACT_FOOT : square;
+  const diffH = measured ? plotH + M.t + M.b : square;
+  const panelW = measured ? measured.width : size;
   const markers = live ? markersOf(live, w) : ref ? markersOf(ref, w) : [];
   const unit = mode === "feed" ? " / I_feed" : "";
   const canKeep =
@@ -375,7 +425,7 @@ export function CurrentAlongChart({
       {curves.length === 0 && !refused && !loading && !data?.error && kept.length === 0 && (
         <p className="fill-note">No currents yet: solve on a momwire slot.</p>
       )}
-      <div className="current-along-plots">
+      <div className={`current-along-plots${measure ? " current-along-plots-measured" : ""}`} ref={setPlotsEl}>
         {(legend.entries.length > 0 || pins.length > 0) && <ChartLegend legend={legend} />}
         {wire && curves.length > 0 && (
           <>
@@ -385,9 +435,10 @@ export function CurrentAlongChart({
               series={amp}
               length={wire.length_m}
               markers={markers}
-              width={size}
+              width={panelW}
               height={panelH}
               xLabel={false}
+              compact={!!measured}
             />
             <Panel
               name="phase"
@@ -395,9 +446,10 @@ export function CurrentAlongChart({
               series={ph}
               length={wire.length_m}
               markers={markers}
-              width={size}
+              width={panelW}
               height={panelH}
               xLabel={false}
+              compact={!!measured}
             />
             <Panel
               name="difference"
@@ -405,9 +457,10 @@ export function CurrentAlongChart({
               series={diff}
               length={wire.length_m}
               markers={markers}
-              width={size}
-              height={panelH}
+              width={panelW}
+              height={diffH}
               xLabel={true}
+              compact={!!measured}
             />
             <div className="current-along-axis">s (m) along wire {wire.number}, from its start</div>
           </>
