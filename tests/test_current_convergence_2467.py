@@ -609,3 +609,26 @@ def test_the_payload_says_why_when_it_cannot_read_the_currents(monkeypatch):
     assert adapter._current_along(eng, b) == {
         "refused": "solved wire 1, edge 1 lies on no wire of the design"
     }
+
+
+def test_an_unexpected_failure_is_the_views_refusal_not_the_solves(monkeypatch):
+    """The view is optional: a bug placing the currents refuses it and the
+    solve still answers."""
+
+    def boom(*a, **k):
+        raise IndexError("an index the mapping did not expect")
+
+    monkeypatch.setattr(adapter, "_current_along", boom)
+    # its own frequency: the solve keeps answers to a request it has seen
+    out = server.solve(
+        {
+            "geometry": "dipoles.invvee",
+            "measurement_freq_mhz": 28.31,
+            "design_freq_mhz": 28.31,
+            "momwire_model": "bs2",
+        }
+    )
+    assert out["current_along"] == {
+        "refused": "the currents could not be placed: IndexError"
+    }
+    assert out["z_in_re"] > 0
