@@ -13,8 +13,9 @@ each with its one-line summary, its Python, its problems, and a
   ``antennaknobs analyze`` sweeps (`analysis_run.knob_xs`,
   `analysis_run.density_rungs`), so a picked analysis and the CLI solve one
   ladder. ``views`` are the ones the chart draws of a knob sweep ("Rx",
-  "Smith", "Table", and "Metric" for an `analyses.MetricPlot`, AK#1828), in
-  the analysis's order; ``metric`` is the first MetricPlot as the chart
+  "Smith", "Table", "Metric" for an `analyses.MetricPlot`, AK#1828, and
+  "Currents" for an `analyses.Currents` on the density ladder, AK#2467, whose
+  ``/param_sweep`` then asks ``currents: true``), in the analysis's order; ``metric`` is the first MetricPlot as the chart
   draws it, ``{name, unit, relative_to, relative_unit, spec}`` (``spec`` the
   metric as data, which ``/param_sweep`` reads off each point), or None;
 - ``{runs: True, kind: "frequency", range, level, points, freqs, views,
@@ -182,14 +183,16 @@ _FREQUENCY_VIEWS = {
     an.Table: "Table",
 }
 # A knob sweep's: R/X against the knob, its Smith trail, the numbers, a
-# metric against the knob (AK#1828), and a held sweep's knobs (AK#1757 step
-# 6; `an.Analysis` refuses Knobs without a hold).
+# metric against the knob (AK#1828), a held sweep's knobs (AK#1757 step
+# 6; `an.Analysis` refuses Knobs without a hold), and on the density ladder
+# I(s) along each wire per rung (AK#2467, `_currents_misfit`).
 _KNOB_VIEWS = {
     an.Rx: "Rx",
     an.Smith: "Smith",
     an.Table: "Table",
     an.MetricPlot: "Metric",
     an.Knobs: "Knobs",
+    an.Currents: "Currents",
 }
 
 
@@ -217,6 +220,17 @@ def _frequency_view(v: an.View) -> str | None:
 
 def _knob_view(v: an.View) -> str | None:
     return _served_view(v, _KNOB_VIEWS)
+
+
+def _currents_misfit(v: an.View, a: an.Analysis) -> str | None:
+    """Why a Currents view does not draw on ``a``: it reads each rung's own
+    solve, so it is drawn on the density ladder only, as the CLI draws it
+    (`analysis_run._CURRENTS_OFF_DENSITY`). None for any other view."""
+    return ar._misfit(v, a) if isinstance(v, an.Currents) else None
+
+
+def _knob_draws(v: an.View, a: an.Analysis) -> bool:
+    return _knob_view(v) is not None and _currents_misfit(v, a) is None
 
 
 def _is_frequency(a: an.Analysis) -> bool:
@@ -259,8 +273,8 @@ def gaps(a: an.Analysis, builder=None) -> list[str]:
         if not any(_frequency_view(v) for v in a.views):
             out += [_view_gap(v, "frequency") for v in a.views]
     # A knob analysis the chart can show none of (only Swr, say) is refused.
-    elif not any(_knob_view(v) for v in a.views):
-        out += [_view_gap(v, "knob") for v in a.views]
+    elif not any(_knob_draws(v, a) for v in a.views):
+        out += [_currents_misfit(v, a) or _view_gap(v, "knob") for v in a.views]
     return out
 
 
@@ -935,6 +949,8 @@ def workbench(a: an.Analysis, builder, req: Mapping, *, hosted: bool = False) ->
                 for v in a.views
                 if (n := _knob_view(v))
                 and not (n == "Metric" and run["density"] and not _fill_metric_first(a))
+                # I(s) per rung (AK#2467): read off the ladder's own solves.
+                and not (n == "Currents" and not run["density"])
             )
         ),
         "metric": (

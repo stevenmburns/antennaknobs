@@ -820,3 +820,106 @@ def test_currents_ride_only_a_plain_density_density_stream(client, extra):
     r = client.post("/param_sweep", json=body)
     assert r.status_code == 422, r.text
     assert "currents" in r.json()["detail"]
+
+
+# ── the app's chart: offered, and the CLI's numbers (AK#2467 part 2) ─────
+
+
+def _workbench(design: str, a: an.Analysis) -> dict:
+    from antennaknobs.web import analyses_offer as ao
+    from antennaknobs.web.examples import example_for
+
+    req = {"geometry": design, "variant": "default"}
+    b = ao.builder_for(example_for(design).builder_cls, req)
+    return ao.workbench(a, b, req)
+
+
+def test_the_workbench_offers_the_currents_view_on_the_density_ladder():
+    w = _workbench("dipoles.invvee", an.current_convergence())
+    assert w["runs"] is True and w["kind"] == "knob", w
+    assert w["views"] == ["Currents"]
+    assert w["values"] == list(ar.density_rungs(an.Sweep(an.DENSITY))[0])
+
+
+def test_the_workbench_refuses_the_currents_view_off_the_ladder_as_the_cli_does():
+    alone = an.Analysis("x", an.Sweep("base", lo=6.5, hi=7.5), views=(an.Currents(),))
+    w = _workbench("dipoles.invvee", alone)
+    assert w["runs"] is False
+    assert ar._CURRENTS_OFF_DENSITY in w["why"]
+    beside = an.Analysis(
+        "y", an.Sweep("base", lo=6.5, hi=7.5), views=(an.Rx(), an.Currents())
+    )
+    assert _workbench("dipoles.invvee", beside)["views"] == ["Rx"]
+
+
+def _generator():
+    import importlib.util
+    from pathlib import Path
+
+    path = Path(__file__).resolve().parent.parent / "scripts"
+    spec = importlib.util.spec_from_file_location(
+        "gen_current_convergence_fixture",
+        path / "gen_current_convergence_fixture.py",
+    )
+    mod = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(mod)
+    return mod
+
+
+def _app_rel_l2(rungs: list[dict]) -> list[tuple[int, float]]:
+    """The app's arithmetic (lib/currentAlong.ts relL2) over streamed rungs:
+    each against the finest, on the served common grid (``grid_index``), by
+    the trapezoid in s."""
+
+    def on_grid(p):
+        out = []
+        for w in p["wires"]:
+            v = np.array(w["currents_re"]) + 1j * np.array(w["currents_im"])
+            out.append(
+                (
+                    np.linspace(0, 1, len(w["grid_index"])) * w["length_m"],
+                    v[w["grid_index"]],
+                )
+            )
+        return out
+
+    def trap(y, x):
+        return float(np.sum(0.5 * (y[1:] + y[:-1]) * np.diff(x)))
+
+    ref = on_grid(rungs[-1]["current_along"])
+    den = sum(trap(np.abs(v) ** 2, s) for s, v in ref)
+    out = []
+    for r in rungs:
+        mine = on_grid(r["current_along"])
+        num = sum(
+            trap(np.abs(a - b) ** 2, s)
+            for (s, a), (_s, b) in zip(mine, ref, strict=True)
+        )
+        out.append((r["current_along"]["segments"], math.sqrt(num / den)))
+    return out
+
+
+#: The served payload's six significant digits, against the CLI's doubles.
+_SIG6 = 1e-4
+
+
+def test_the_fixture_is_the_cli_today_and_the_app_reads_the_cli_numbers():
+    """The frontend fixture's CLI numbers are a fresh `analyze` run's, and
+    the app's arithmetic over a fresh `/param_sweep` stream of the same
+    design, cell and ladder reads them: every rung's rel L2 and the slope."""
+    gen = _generator()
+    doc = json.loads(gen.OUT.read_text())
+    fresh = gen.cli()
+    assert doc["ladder"] == gen.ladder()
+    assert [r["N"] for r in doc["cli"]["rows"]] == doc["ladder"]
+    for want, got in zip(doc["cli"]["rows"], fresh["rows"], strict=True):
+        assert want["N_ach"] == got["N_ach"]
+        assert want["rel_L2"] == pytest.approx(got["rel_L2"], rel=1e-9, abs=1e-15)
+    assert doc["cli"]["slope"] == pytest.approx(fresh["slope"], rel=1e-9)
+    for rungs in (doc["rungs"], gen.stream(doc["ladder"])):
+        app = _app_rel_l2(rungs)
+        for (n_ach, e), row in zip(app, fresh["rows"], strict=True):
+            assert n_ach == row["N_ach"]
+            assert e == pytest.approx(row["rel_L2"], rel=_SIG6, abs=1e-12)
+        slope = cc.order([(0, n, e) for n, e in app])
+        assert slope == pytest.approx(fresh["slope"], abs=1e-3)
