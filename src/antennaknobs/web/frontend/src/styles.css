@@ -5950,11 +5950,11 @@ div.opt-bands-readout {
   padding-bottom: calc(var(--space-4, 8px) + var(--stage-readout-h, 0px));
   overflow: auto;
 }
-/* On a phone page the dots row (.mobile-dots: bottom var(--space-4), ~40 px
-   touch targets) sits over the slide's foot; clear it, or it covers the
-   difference panel's lower edge. */
+/* On a phone page the dots row (.mobile-dots: bottom var(--space-4), 53 px
+   with its touch padding) sits over the slide's foot; the fill stops above
+   it, and the chart splits what is left among its three panels. */
 .mobile-screen .current-along-fill {
-  padding-bottom: calc(var(--space-4, 8px) + 48px + var(--stage-readout-h, 0px));
+  padding-bottom: calc(var(--space-4, 8px) + 56px + var(--stage-readout-h, 0px));
 }
 .current-along-fill.stale .current-along-panel {
   opacity: 0.55;
@@ -5977,6 +5977,16 @@ div.opt-bands-readout {
    does over its canvas. */
 .current-along-plots {
   position: relative;
+}
+/* A phone page: the plots take the fill's free height (the chart measures
+   it and splits it three ways), and the panels stack without the inline
+   baseline gap an svg leaves under itself. */
+.current-along-plots-measured {
+  flex: 1 1 0;
+  min-height: 0;
+}
+.current-along-plots-measured .current-along-panel {
+  display: block;
 }
 .current-along-wire {
   color: var(--muted);
