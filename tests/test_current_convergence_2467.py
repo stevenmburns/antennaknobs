@@ -15,6 +15,7 @@ from __future__ import annotations
 import csv
 import io
 import itertools
+import json
 import math
 from types import MappingProxyType
 
@@ -750,3 +751,72 @@ def test_a_failed_re_solve_is_the_routes_refusal(monkeypatch):
     assert r.status_code == 200
     got = r.json()["current_along"]
     assert "refused" in got and "fell over" in got["refused"]
+
+
+# ── the in-app current convergence: the density ladder's own solves ──────
+
+
+def _density_stream(client, req: dict, values: list, **extra) -> list[dict]:
+    r = client.post(
+        "/param_sweep",
+        json={**req, "param": "n_per_wire", "values": values, **extra},
+    )
+    assert r.status_code == 200, r.text
+    return [json.loads(line) for line in r.text.splitlines() if line.strip()]
+
+
+def test_the_ladder_reads_each_rungs_currents_off_its_own_solve(fills, client):
+    """`/param_sweep` with ``currents`` on the density ladder: each rung's
+    record carries the payload `/current_along` serves, read off that
+    rung's one solve; the ladder fills once per rung, as it does without
+    the currents."""
+    req = _invvee(28.52)
+    fills.clear()
+    plain = _density_stream(client, req, [5, 9, 15])
+    n_plain = len(fills)
+    fills.clear()
+    recs = _density_stream(client, _invvee(28.53), [5, 9, 15], currents=True)
+    rungs = [r for r in recs if "value" in r]
+    assert recs[-1].get("done") is True and "current_along" not in plain[0]
+    assert len(fills) == n_plain == len(rungs) == 3
+    for r in rungs:
+        ca = r["current_along"]
+        assert ca["basis"] == "bs2" and ca["segments"] == r["n_seg"]
+        (w,) = ca["wires"]
+        assert len(w["grid_index"]) == ca["points"]
+    segs = [r["current_along"]["segments"] for r in rungs]
+    assert segs == sorted(segs) and len(set(segs)) == 3
+
+
+def test_a_ladder_on_an_engine_without_a_basis_says_so_without_a_solve_more(
+    monkeypatch,
+):
+    backend = next(iter(server._BACKEND_NAME))
+    monkeypatch.setattr(server, "_external_backend", lambda _r: backend)
+    calls: list[int] = []
+
+    def z_only(req, cancel=None):
+        calls.append(1)
+        return 50 + 0j, None, {"n_seg": 21, "fed_seg_m": 0.1}
+
+    monkeypatch.setattr(server, "_solve_z_only", z_only)
+    z, _f, mesh, payload = server._solve_z_and_currents(_invvee(28.54))
+    assert calls == [1] and z == 50
+    assert "read off a momwire basis" in payload["refused"]
+    assert payload["refused"].startswith(server._BACKEND_NAME[backend])
+
+
+@pytest.mark.parametrize(
+    "extra",
+    [
+        {"param": "base", "values": [6.5, 7.0]},
+        {"currents": "yes"},
+        {"metric": an.to_data(an.FILL_TIME)},
+    ],
+)
+def test_currents_ride_only_a_plain_density_density_stream(client, extra):
+    body = {**_invvee(28.55), "param": "n_per_wire", "values": [5, 9]}
+    body.update({"currents": True, **extra})
+    r = client.post("/param_sweep", json=body)
+    assert r.status_code == 422, r.text
+    assert "currents" in r.json()["detail"]
