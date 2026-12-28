@@ -22,6 +22,7 @@ import momwire
 import numpy as np
 import pytest
 
+import antennaknobs.web.server as server
 from antennaknobs import AntennaBuilder, WireSpec
 from antennaknobs import analyses as an
 from antennaknobs import analyses_text as at
@@ -30,6 +31,7 @@ from antennaknobs import current_convergence as cc
 from antennaknobs.engines.momwire import MomwireEngine, basis_name
 from antennaknobs.network import Wire
 from antennaknobs.sweep_csv import CsvOut
+from antennaknobs.web import adapter
 
 sw = ar._sweep_module()
 
@@ -536,3 +538,74 @@ def test_a_cell_on_an_engine_without_a_basis_is_refused_by_name(capsys):
 
     r = cc.read_rung(Opaque(Dipole()), Dipole(), rung=8, n_achieved=17)
     assert isinstance(r, str) and "read off a momwire basis" in r
+
+
+# ── the web payload ──────────────────────────────────────────────────────
+
+
+def test_the_solve_serves_the_current_along_each_design_wire():
+    """`current_along` on a momwire solve: per design wire its samples on s
+    (``sample_arc``) with the basis that produced them, the common grid's
+    indices, the junctions and the ports, port 0's current at the feed."""
+    out = server.solve(
+        {
+            "geometry": "dipoles.invvee",
+            "measurement_freq_mhz": 28.47,
+            "design_freq_mhz": 28.47,
+            "momwire_model": "bs2",
+        }
+    )
+    ca = out["current_along"]
+    assert ca["basis"] == "bs2" and ca["staircase"] is False
+    assert ca["points"] == cc.DEFAULT_POINTS
+    assert ca["segments"] == sum(len(w["knot_positions"]) - 1 for w in out["wires"])
+    (w,) = ca["wires"]
+    s = np.asarray(w["sample_arc"])
+    assert s[0] == 0 and s[-1] == pytest.approx(w["length_m"])
+    assert np.all(np.diff(s) >= 0)
+    assert len(w["currents_re"]) == len(w["currents_im"]) == s.size
+    assert len(w["grid_index"]) == ca["points"]
+    np.testing.assert_allclose(
+        s[w["grid_index"]], np.linspace(0, w["length_m"], ca["points"]), atol=1e-12
+    )
+    (port,) = ca["ports"]
+    assert port["wire"] == 0 and port["s"] == pytest.approx(w["length_m"] / 2)
+    i_feed = complex(*ca["i_feed"])
+    z = complex(out["z_in_re"], out["z_in_im"])
+    assert abs(i_feed * z - 1) < 1e-6  # the current a 1 V source drives
+
+
+def test_the_payload_spends_fewer_points_per_wire_on_a_big_design():
+    class Many(AntennaBuilder):
+        default_params = MappingProxyType(
+            {"freq": F, "design_freq": F, "nominal_nsegs": 4}
+        )
+
+        def build_wires(self):
+            return [
+                _w((0, -5, 0), (0, 5, 0), (1 + 0j) if k == 0 else None, n=3)
+                if k == 0
+                else _w((k * 0.5, -1, 0), (k * 0.5, 1, 0), n=3)
+                for k in range(40)
+            ]
+
+    b = Many()
+    eng = MomwireEngine(b)
+    eng.impedance()
+    ca = adapter._current_along(eng, b)
+    assert ca["points"] == adapter._CURRENT_ALONG_BUDGET // 40
+    assert len(ca["wires"]) == 40
+
+
+def test_the_payload_says_why_when_it_cannot_read_the_currents(monkeypatch):
+    b = Dipole()
+    eng = MomwireEngine(b)
+    eng.impedance()
+
+    def refuse(*a, **k):
+        raise cc.CurrentsRefused("solved wire 1, edge 1 lies on no wire of the design")
+
+    monkeypatch.setattr(cc, "capture", refuse)
+    assert adapter._current_along(eng, b) == {
+        "refused": "solved wire 1, edge 1 lies on no wire of the design"
+    }
