@@ -5494,8 +5494,16 @@ def _make_example(name: str, cls, *, defer_hints: bool = False) -> AntennaExampl
             ]
             out["feeds"] = _pack_feeds(zs, drives)
         # I(s) along each design wire (AK#2467), off the solve above; before
-        # the snapshot below, which releases the held Z.
-        out["current_along"] = _current_along(eng, builder)
+        # the snapshot below, which releases the held Z. An optional view:
+        # whatever goes wrong placing the currents is its refusal, never the
+        # solve's failure.
+        try:
+            out["current_along"] = _current_along(eng, builder)
+        except Exception as exc:
+            _logger.warning("current_along failed", exc_info=True)
+            out["current_along"] = {
+                "refused": f"the currents could not be placed: {type(exc).__name__}"
+            }
         # What the fill did (AK#2327): read after every solver this request
         # built has finished, and absent on a momwire that cannot say.
         fill_report = eng.fill_report()
