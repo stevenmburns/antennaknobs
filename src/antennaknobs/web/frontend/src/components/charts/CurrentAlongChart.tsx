@@ -1,8 +1,8 @@
 import { useId, useState } from "react";
-import type { SolveResponse } from "../../lib/api";
 import {
   amplitude,
   type CurrentCurve,
+  type CurrentAlongViewData,
   curveOf,
   difference,
   type Normalize,
@@ -17,7 +17,9 @@ import { axisTicks, formatTick } from "../../lib/sweepAxis";
 // The "Current along wire" view (AK#2467): the solve's current along one
 // design wire, against arc length s on the design's own wire, in three
 // panels sharing s: amplitude, phase (unwrapped along s) and the difference
-// from a reference curve. The solve on screen is one curve; "Keep curve"
+// from a reference curve. The data is fetched per solve while the view is on
+// the stage (`useCurrentAlong`, POST /current_along), never carried by the
+// solve. The solve on screen is one curve; "Keep curve"
 // holds it, so the next solve (another density, another solver slot) draws
 // beside it on the same axis, which is how a mesh or basis comparison is
 // built here. The reference is the kept-or-live bs2 curve with the most
@@ -180,11 +182,11 @@ function markersOf(c: CurrentCurve, w: number): Marker[] {
 }
 
 export function CurrentAlongChart({
-  result,
+  data,
   size,
   fill,
 }: {
-  result: SolveResponse | null;
+  data: CurrentAlongViewData | null;
   size: number;
   fill: boolean;
 }) {
@@ -193,9 +195,10 @@ export function CurrentAlongChart({
   const [wireIdx, setWireIdx] = useState(0);
   const [mode, setMode] = useState<Normalize>("source");
   const [db, setDb] = useState(false);
-  const payload = result?.current_along;
+  const payload = data?.payload ?? null;
   const live = curveOf(payload, "live");
   const refused = payload && "refused" in payload ? payload.refused : null;
+  const loading = !!data?.loading;
   // Kept curves of another axis (another design, a knob moved) are held but
   // not drawn: their s is not this solve's.
   const onAxis = live ? kept.filter((k) => sameAxis(k, live)) : kept;
@@ -223,7 +226,7 @@ export function CurrentAlongChart({
             xLabel={false}
           />
         ) : (
-          <span className="metric-plot-empty">{refused ?? "no currents yet"}</span>
+          <span className="metric-plot-empty">{refused ?? (loading ? "Reading the currents…" : "Current along wire")}</span>
         )}
       </div>
     );
@@ -252,7 +255,11 @@ export function CurrentAlongChart({
     !!live && kept.length < MAX_KEPT && !kept.some((k) => k.label === live.label && sameAxis(k, live));
 
   return (
-    <div className="current-along current-along-fill" data-reference={ref?.label ?? ""}>
+    <div
+      className={`current-along current-along-fill${data?.stale ? " stale" : ""}`}
+      data-reference={ref?.label ?? ""}
+      aria-busy={loading}
+    >
       <div className="current-along-controls">
         <label htmlFor={`${id}-wire`}>Wire</label>
         <select
@@ -283,11 +290,19 @@ export function CurrentAlongChart({
         </button>
       </div>
       {!live && refused && (
-        <p className="fill-refusal" role="status">
+        <p className="fill-refusal" role="alert">
           {refused}
         </p>
       )}
-      {curves.length === 0 && !refused && <p className="fill-note">No currents yet: solve on a momwire slot.</p>}
+      {loading && (
+        <p className="fill-note" role="status">
+          {live ? "Reading this solve's currents; the curve shown is the last solve's." : "Reading the currents…"}
+        </p>
+      )}
+      {data?.error && <p className="fill-refusal">{data.error}</p>}
+      {curves.length === 0 && !refused && !loading && !data?.error && (
+        <p className="fill-note">No currents yet: solve on a momwire slot.</p>
+      )}
       {wire && curves.length > 0 && (
         <>
           <Panel

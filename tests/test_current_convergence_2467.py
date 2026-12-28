@@ -543,36 +543,138 @@ def test_a_cell_on_an_engine_without_a_basis_is_refused_by_name(capsys):
 # ── the web payload ──────────────────────────────────────────────────────
 
 
-def test_the_solve_serves_the_current_along_each_design_wire():
-    """`current_along` on a momwire solve: per design wire its samples on s
-    (``sample_arc``) with the basis that produced them, the common grid's
-    indices, the junctions and the ports, port 0's current at the feed."""
-    out = server.solve(
-        {
-            "geometry": "dipoles.invvee",
-            "measurement_freq_mhz": 28.47,
-            "design_freq_mhz": 28.47,
-            "momwire_model": "bs2",
-        }
-    )
-    ca = out["current_along"]
+def _invvee(mhz: float) -> dict:
+    # Each test its own frequency: the server's caches are process-wide.
+    return {
+        "geometry": "dipoles.invvee",
+        "measurement_freq_mhz": mhz,
+        "design_freq_mhz": mhz,
+        "momwire_model": "bs2",
+    }
+
+
+@pytest.fixture
+def fills(monkeypatch):
+    """Count bs2's Z fills (`_compute_Z_operator`), as AK#1723's test does."""
+    from momwire.bspline import BSplineSolver
+
+    calls: list[int] = []
+    real = BSplineSolver._compute_Z_operator
+
+    def spy(self, *a, **k):
+        calls.append(1)
+        return real(self, *a, **k)
+
+    monkeypatch.setattr(BSplineSolver, "_compute_Z_operator", spy)
+    return calls
+
+
+@pytest.fixture
+def client():
+    from fastapi.testclient import TestClient
+
+    with TestClient(server.app) as c:
+        yield c
+
+
+def test_the_solve_response_carries_no_current_along():
+    """The payload runs to hundreds of kB on a many-wire design and the app
+    re-solves on every knob move: it is kept under the solve_id, never sent."""
+    out = server.solve(_invvee(28.47))
+    assert "current_along" not in out and "_current_along" not in out
+    assert out["solve_id"] in server._CURRENT_ALONG_CACHE
+    # A cache hit neither: the cached response was stored without it.
+    again = server.solve(_invvee(28.47))
+    assert again["cache_hit"] and "current_along" not in again
+
+
+def test_the_route_answers_from_the_solve_with_no_fill(fills, client):
+    """`/current_along` for the solve on screen is a lookup: per design wire
+    its samples on s (``sample_arc``) with the basis that produced them, the
+    common grid's indices, the junctions and the ports, port 0's current at
+    the feed; and nothing filled."""
+    req = _invvee(28.41)
+    out = server.solve(req)
+    assert fills, "the solve itself fills"
+    fills.clear()
+    r = client.post("/current_along", json={**req, "solve_id": out["solve_id"]})
+    assert r.status_code == 200
+    got = r.json()
+    assert fills == []
+    assert got["solve_id"] == out["solve_id"]
+    ca = got["current_along"]
     assert ca["basis"] == "bs2" and ca["staircase"] is False
     assert ca["points"] == cc.DEFAULT_POINTS
     assert ca["segments"] == sum(len(w["knot_positions"]) - 1 for w in out["wires"])
     (w,) = ca["wires"]
     s = np.asarray(w["sample_arc"])
-    assert s[0] == 0 and s[-1] == pytest.approx(w["length_m"])
+    assert s[0] == 0 and s[-1] == pytest.approx(w["length_m"], rel=5e-6)
     assert np.all(np.diff(s) >= 0)
     assert len(w["currents_re"]) == len(w["currents_im"]) == s.size
     assert len(w["grid_index"]) == ca["points"]
     np.testing.assert_allclose(
-        s[w["grid_index"]], np.linspace(0, w["length_m"], ca["points"]), atol=1e-12
+        s[w["grid_index"]], np.linspace(0, w["length_m"], ca["points"]), rtol=5e-6
     )
     (port,) = ca["ports"]
     assert port["wire"] == 0 and port["s"] == pytest.approx(w["length_m"] / 2)
     i_feed = complex(*ca["i_feed"])
     z = complex(out["z_in_re"], out["z_in_im"])
-    assert abs(i_feed * z - 1) < 1e-6  # the current a 1 V source drives
+    assert abs(i_feed * z - 1) < 1e-5  # the current a 1 V source drives
+    # Rounded for the chart: six significant digits, no more.
+    for v in [*w["currents_re"], *w["currents_im"], *w["sample_arc"]]:
+        assert v == float(f"{v:.6g}")
+
+
+def test_a_miss_solves_again_and_a_moved_body_solves_nothing(fills, client):
+    req = _invvee(28.43)
+    sid = server.solve(req)["solve_id"]
+    kept = server._CURRENT_ALONG_CACHE.pop(sid)
+    fills.clear()
+    r = client.post("/current_along", json={**req, "solve_id": sid}).json()
+    assert r["solve_id"] == sid and fills, "an aged-out payload is solved again"
+    assert server._CURRENT_ALONG_CACHE[sid] == kept
+    # A body that has moved on since the solve on screen: another antenna's
+    # currents must not land under its name, so nothing runs.
+    server._CURRENT_ALONG_CACHE.pop(sid)
+    fills.clear()
+    moved = client.post(
+        "/current_along", json={**_invvee(28.44), "solve_id": sid}
+    ).json()
+    assert moved == {"solve_id": sid, "moved": True}
+    assert fills == []
+
+
+def test_the_payload_cache_holds_a_byte_budget_and_refuses_a_nan(monkeypatch):
+    monkeypatch.setattr(
+        server, "_CURRENT_ALONG_CACHE", type(server._CURRENT_ALONG_CACHE)()
+    )
+    monkeypatch.setattr(server, "_CURRENT_ALONG_CACHE_BYTES", 250)
+    for k in range(4):
+        server._remember_current_along(f"sid-{k}", {"basis": "bs2", "pad": [0.5] * 20})
+    # About 100 bytes each: the oldest go, the newest stays whatever its size.
+    assert list(server._CURRENT_ALONG_CACHE) == ["sid-2", "sid-3"]
+    server._remember_current_along("big", {"pad": [0.5] * 500})
+    assert list(server._CURRENT_ALONG_CACHE) == ["big"]
+    server._remember_current_along("nan", {"i_feed": [math.nan, 0.0]})
+    assert b"not finite numbers" in server._CURRENT_ALONG_CACHE["nan"]
+
+
+def test_an_engine_without_a_basis_is_refused_without_a_solve(monkeypatch, client):
+    name = next(iter(server._BACKEND_NAME.values()))
+    backend = next(iter(server._BACKEND_NAME))
+    monkeypatch.setattr(server, "_external_backend", lambda _b: backend)
+    req = {**_invvee(28.45), "solver": name}
+    r = client.post("/current_along", json=req).json()
+    assert "read off a momwire basis" in r["current_along"]["refused"]
+
+
+def test_a_solve_outside_the_server_reads_no_currents(monkeypatch):
+    """A sweep point, an optimizer eval: `momwire_solve` without the box open
+    computes nothing for the view."""
+    calls: list[int] = []
+    monkeypatch.setattr(adapter, "_current_along", lambda *a: calls.append(1))
+    out = server.example_for("dipoles.invvee").momwire_solve(_invvee(28.46))
+    assert out["z_in_re"] > 0 and calls == []
 
 
 def test_the_payload_spends_fewer_points_per_wire_on_a_big_design():
@@ -611,7 +713,7 @@ def test_the_payload_says_why_when_it_cannot_read_the_currents(monkeypatch):
     }
 
 
-def test_an_unexpected_failure_is_the_views_refusal_not_the_solves(monkeypatch):
+def test_an_unexpected_failure_is_the_views_refusal_not_the_solves(monkeypatch, client):
     """The view is optional: a bug placing the currents refuses it and the
     solve still answers."""
 
@@ -619,16 +721,10 @@ def test_an_unexpected_failure_is_the_views_refusal_not_the_solves(monkeypatch):
         raise IndexError("an index the mapping did not expect")
 
     monkeypatch.setattr(adapter, "_current_along", boom)
-    # its own frequency: the solve keeps answers to a request it has seen
-    out = server.solve(
-        {
-            "geometry": "dipoles.invvee",
-            "measurement_freq_mhz": 28.31,
-            "design_freq_mhz": 28.31,
-            "momwire_model": "bs2",
-        }
-    )
-    assert out["current_along"] == {
+    req = _invvee(28.31)
+    out = server.solve(req)
+    assert out["z_in_re"] > 0
+    r = client.post("/current_along", json={**req, "solve_id": out["solve_id"]})
+    assert r.json()["current_along"] == {
         "refused": "the currents could not be placed: IndexError"
     }
-    assert out["z_in_re"] > 0

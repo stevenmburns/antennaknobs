@@ -36,6 +36,9 @@ PRIORITY = {
     # The Files view's re-run (AK#1428): one solve, asked for only when the
     # solve's own printout has aged out of the server's cache.
     "engine_io": 1,
+    # The Current along wire view's re-solve (AK#2467): one solve, asked for
+    # only when the solve's payload has aged out of the server's cache.
+    "current_along": 1,
     # A network deck's download measures the antenna with one solve
     # (AK#2403 stage 3): one click, one solve, like the dwell kinds.
     "deck_export": 1,
@@ -76,6 +79,7 @@ SAME_KIND_SUPERSEDES = frozenset(
         "norm_check",
         "pattern",
         "engine_io",
+        "current_along",
         "pattern_cell",
     }
 )

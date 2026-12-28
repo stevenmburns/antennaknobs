@@ -1905,6 +1905,36 @@ def _remember_engine_io(solve_id: str, solver: str, runs: list[dict]) -> None:
         _ENGINE_IO_CACHE.popitem(last=False)
 
 
+# The "Current along wire" payload of a momwire solve (AK#2467), keyed by the
+# same solve_id and held as the JSON bytes it is served as. Kept OUT of the
+# solve response and _SOLVE_CACHE: it runs from tens of kB to most of a MB on a
+# many-wire design, the hosted app re-solves on every knob move, and only the
+# Current along wire view reads it, through /current_along. As many entries as
+# _SOLVE_CACHE, so a solve answered from that cache still finds its payload,
+# within a byte budget; a miss solves again (see /current_along).
+_CURRENT_ALONG_CACHE: "OrderedDict[str, bytes]" = OrderedDict()
+_CURRENT_ALONG_CACHE_MAX = _SOLVE_CACHE_MAX
+_CURRENT_ALONG_CACHE_BYTES = 64 * 1024 * 1024
+
+
+def _remember_current_along(solve_id: str, payload: dict) -> None:
+    try:
+        blob = json.dumps(payload, separators=(",", ":"), allow_nan=False).encode()
+    except ValueError:
+        # A NaN current (an undriven solve's Z) has no JSON; the view says so.
+        blob = json.dumps(
+            {"refused": "the currents of this solve are not finite numbers"}
+        ).encode()
+    _CURRENT_ALONG_CACHE[solve_id] = blob
+    _CURRENT_ALONG_CACHE.move_to_end(solve_id)
+    total = sum(len(b) for b in _CURRENT_ALONG_CACHE.values())
+    while len(_CURRENT_ALONG_CACHE) > 1 and (
+        len(_CURRENT_ALONG_CACHE) > _CURRENT_ALONG_CACHE_MAX
+        or total > _CURRENT_ALONG_CACHE_BYTES
+    ):
+        total -= len(_CURRENT_ALONG_CACHE.popitem(last=False)[1])
+
+
 # Per-frequency sweep impedance cache (issue #744). /sweep deliberately
 # bypasses _SOLVE_CACHE — a sweep point is a Z, not a whole solve response,
 # and caching 41 full responses per drag would blow that cache out — so
@@ -1989,6 +2019,7 @@ def _evict_user_design_caches() -> dict[str, int]:
         n_cuts += _CUTS_SRC_CACHE.pop(key, None) is not None
         n_io += _ENGINE_IO_CACHE.pop(key, None) is not None
         n_io += _PATTERN_IO_CACHE.pop(key, None) is not None
+        _CURRENT_ALONG_CACHE.pop(key, None)
     design_keys = _USER_CACHE_KEYS["sweep"]
     if design_keys:
         for key in [k for k in _SWEEP_Z_CACHE if k[0] in design_keys]:
@@ -2575,12 +2606,16 @@ def _solve_uncached(req: dict, cancel=None) -> dict:
     else:
         ex = example_for(geometry)
         # Imported here for the adapter <-> examples cycle (see /sweep).
-        from .adapter import capture_solved_metrics
+        from .adapter import capture_current_along, capture_solved_metrics
 
-        with capture_solved_metrics() as kept:
+        with capture_solved_metrics() as kept, capture_current_along() as along:
             out = ex.momwire_solve(req, cancel=cancel)
         out["solver"] = "momwire"
         _keep_solved_metrics(req, kept)
+        if along:
+            # Popped by the caller, which knows the solve_id it is kept under
+            # (`_remember_current_along`).
+            out["_current_along"] = along[-1]
     _attach_derived_em_fields(out)
     _attach_gain_norm(out)
     _attach_in_medium_fraction(out)
@@ -2914,6 +2949,8 @@ def solve(req: dict, cancel=None) -> dict:
         # the (larger) solve cache without a re-solve.
         out["solve_id"] = key
         _remember_cuts_source(key, out)
+        if key in _CURRENT_ALONG_CACHE:
+            _CURRENT_ALONG_CACHE.move_to_end(key)
         _attach_request_cuts(out, req)
         return out
     out = _solve_uncached(req, cancel=cancel)
@@ -2921,6 +2958,9 @@ def solve(req: dict, cancel=None) -> dict:
     # before it is cached or sent, and wait under the same solve_id for the
     # Files view to ask.
     runs = out.pop("_engine_runs", None)
+    along = out.pop("_current_along", None)
+    if along is not None:
+        _remember_current_along(key, along)
     out["cache_hit"] = False
     out["solve_id"] = key
     if runs is not None:
@@ -4766,6 +4806,7 @@ async def engine_io_endpoint(req: dict, request: Request):
             "error": user_designs.format_solve_error(exc),
         }
     runs = out.pop("_engine_runs", None) or []
+    out.pop("_current_along", None)
     solver = str(out.get("solver", solver))
     _remember_engine_io(key, solver, runs)
     if _is_user_geometry(body):
@@ -4778,6 +4819,69 @@ async def engine_io_endpoint(req: dict, request: Request):
         "label": _ENGINE_IO_LABELS.get(solver, solver),
         "runs": list(runs) + pattern_runs,
     }
+
+
+@app.post("/current_along")
+async def current_along_endpoint(req: dict, request: Request):
+    """The current along each design wire for the solve the client is showing
+    (AK#2467, the Current along wire view): the solve request, plus the
+    ``solve_id`` of the solve on screen.
+
+    A momwire solve leaves the payload in ``_CURRENT_ALONG_CACHE`` under its
+    solve_id, so the usual answer is a lookup and nothing is solved or filled.
+    On a miss (evicted, a restarted server, a solve the cache answered after
+    its payload aged out) the body is solved again, uncached, on the session's
+    lane, but only while it still describes that solve; a body that has moved
+    on answers ``moved`` and solves nothing, as /engine_io does, so another
+    antenna's currents never land under this solve's name.
+
+    Answers ``{"solve_id", "current_along"}``, the payload being the view's
+    data or ``{"refused": why}``; ``{"superseded": true}`` when a newer request
+    overtook the re-solve."""
+    body = {k: v for k, v in req.items() if k != "solve_id"}
+    key = _canonical_solve_key(body)
+    asked = req.get("solve_id")
+    wanted = asked if isinstance(asked, str) and asked else key
+
+    def answer(solve_id: str, blob: bytes) -> Response:
+        head = json.dumps({"solve_id": solve_id})[:-1].encode()
+        return Response(
+            content=head + b',"current_along":' + blob + b"}",
+            media_type="application/json",
+        )
+
+    blob = _CURRENT_ALONG_CACHE.get(wanted)
+    if blob is not None:
+        _CURRENT_ALONG_CACHE.move_to_end(wanted)
+        return answer(wanted, blob)
+    if wanted != key:
+        return {"solve_id": wanted, "moved": True}
+    backend = _external_backend(body)
+    if backend is not None:
+        why = (
+            f"{_BACKEND_NAME[backend]}: I(s) is read off a momwire basis at any "
+            "arc length, and this engine has none"
+        )
+        return {"solve_id": key, "current_along": {"refused": why}}
+    session, lane_gen = _lane_key(body)
+    try:
+        async with _solve_turn(body, session, "current_along", lane_gen) as token:
+            async with cancel_on_disconnect(request, token):
+                out = await run_in_threadpool(
+                    _shed, _solve_uncached, body, cancel=token
+                )
+    except (Superseded, momwire.SolveAborted):
+        return {"superseded": True}
+    along = out.pop("_current_along", None)
+    if along is None:
+        return {
+            "solve_id": key,
+            "current_along": {"refused": "this solve read no currents"},
+        }
+    _remember_current_along(key, along)
+    if _is_user_geometry(body):
+        _USER_CACHE_KEYS["solve"].add(key)  # issue #1312: a refresh evicts it
+    return answer(key, _CURRENT_ALONG_CACHE[key])
 
 
 _SOURCE_LANGUAGE = {
