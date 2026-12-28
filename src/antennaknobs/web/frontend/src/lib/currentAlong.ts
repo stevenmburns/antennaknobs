@@ -65,6 +65,9 @@ export type CurrentAlongViewData = {
   loading: boolean;
   stale: boolean;
   error: string | null;
+  /** The slot and density the shown solve was asked with ("slot A, N=15"),
+   *  as the session spells them, or null. */
+  context?: string | null;
 };
 
 /** One curve the view draws: a solve's payload under a label. */
@@ -78,12 +81,18 @@ export type CurrentCurve = {
   wires: CurrentAlongWire[];
   ports: CurrentAlongPort[];
   iFeed: [number, number] | null;
+  /** The slot and density it was solved with, or null. */
+  context?: string | null;
 };
 
 export type Normalize = "source" | "feed";
 
 /** The curve a solve's payload is, or null for a refusal or none. */
-export function curveOf(p: CurrentAlongPayload | null | undefined, key: string): CurrentCurve | null {
+export function curveOf(
+  p: CurrentAlongPayload | null | undefined,
+  key: string,
+  context: string | null = null,
+): CurrentCurve | null {
   if (!p || "refused" in p) return null;
   return {
     key,
@@ -95,6 +104,7 @@ export function curveOf(p: CurrentAlongPayload | null | undefined, key: string):
     wires: p.wires,
     ports: p.ports,
     iFeed: p.i_feed,
+    context,
   };
 }
 

@@ -1,4 +1,7 @@
 import { useId, useState } from "react";
+import { type KeptCurve, type KeptCurves, useKeptCurves } from "../session/useKeptCurves";
+import { ChartLegend, type ChartLegendData, type ChartLegendPin } from "../results/ChartLegend";
+import { useIsMobile } from "../hooks";
 import {
   amplitude,
   type CurrentCurve,
@@ -21,8 +24,11 @@ import { axisTicks, formatTick } from "../../lib/sweepAxis";
 // the stage (`useCurrentAlong`, POST /current_along), never carried by the
 // solve. The solve on screen is one curve; "Keep curve"
 // holds it, so the next solve (another density, another solver slot) draws
-// beside it on the same axis, which is how a mesh or basis comparison is
-// built here. The reference is the kept-or-live bs2 curve with the most
+// beside it on the same axis, dashed, which is how a mesh or basis comparison
+// is built here. The legend reads first, as the pattern charts' does
+// (ChartLegend, over the plots' upper right; a chip on a phone): the live
+// solve as its entry, each kept curve as a pin with show / hide and delete,
+// every row with its rel L2 against the reference, the reference marked. The reference is the kept-or-live bs2 curve with the most
 // segments, else the curve with the most (`pickReference`), as the CLI's
 // `current convergence` reads its finest bs2 rung. The pulse basis is drawn
 // as served, a staircase. SVG, so tests read each curve off its data
@@ -45,7 +51,13 @@ const COLORS = [
 
 const M = { l: 56, r: 12, t: 16, b: 22 };
 
-type Series = { key: string; color: string; xs: readonly number[]; ys: readonly (number | null)[] };
+type Series = {
+  key: string;
+  color: string;
+  dashed?: boolean;
+  xs: readonly number[];
+  ys: readonly (number | null)[];
+};
 type Marker = { s: number; kind: "feed" | "port" | "junction"; label: string };
 
 /** The runs of consecutive values, each as its (x, y) pairs: a blank phase
@@ -153,6 +165,7 @@ function Panel({
               key={n}
               fill="none"
               stroke={s.color}
+              {...(s.dashed ? { strokeDasharray: "6 4" } : {})}
               points={seg.map(([a, b]) => `${x(a)},${y(b)}`).join(" ")}
             />
           ))}
@@ -181,36 +194,55 @@ function markersOf(c: CurrentCurve, w: number): Marker[] {
   ];
 }
 
+/** Basis, segments and, when the session said, the slot and density. */
+function describe(c: CurrentCurve): string {
+  return `${c.basis}, ${c.segments} seg${c.context ? ` (${c.context})` : ""}`;
+}
+
+/** Thumbnail size, below which a non-stage render is the rail's miniature
+ *  (FillPanel's rule): the amplitude alone, no controls. */
+const THUMB = 240;
+
+const NOT_THIS_AXIS = "another design or knob setting: its s is not this solve's";
+
 export function CurrentAlongChart({
   data,
   size,
   fill,
+  keptCurves,
 }: {
   data: CurrentAlongViewData | null;
   size: number;
   fill: boolean;
+  /** The session's kept curves (`useKeptCurves`), which outlive this view;
+   *  absent, the chart holds its own, for as long as it is mounted. */
+  keptCurves?: KeptCurves | null;
 }) {
   const id = useId();
-  const [kept, setKept] = useState<CurrentCurve[]>([]);
+  const { isMobile } = useIsMobile();
+  const own = useKeptCurves();
+  const store = keptCurves ?? own;
+  const kept = store.kept;
+  const [legendOpen, setLegendOpen] = useState<boolean | null>(null);
   const [wireIdx, setWireIdx] = useState(0);
   const [mode, setMode] = useState<Normalize>("source");
   const [db, setDb] = useState(false);
   const payload = data?.payload ?? null;
-  const live = curveOf(payload, "live");
+  const live = curveOf(payload, "live", data?.context ?? null);
   const refused = payload && "refused" in payload ? payload.refused : null;
   const loading = !!data?.loading;
-  // Kept curves of another axis (another design, a knob moved) are held but
-  // not drawn: their s is not this solve's.
-  const onAxis = live ? kept.filter((k) => sameAxis(k, live)) : kept;
-  const hidden = kept.length - onAxis.length;
-  const curves = live ? [...onAxis, live] : onAxis;
+  // Kept curves of another axis (another design, a knob moved) stay listed,
+  // greyed with why, and are not drawn: their s is not this solve's.
+  const onAxis = (k: KeptCurve) => !live || sameAxis(k.curve, live);
+  const drawnKept = kept.filter((k) => k.enabled && onAxis(k));
+  const curves = live ? [...drawnKept.map((k) => k.curve), live] : drawnKept.map((k) => k.curve);
   const ref = pickReference(curves);
-  const wires = (live ?? onAxis[0])?.wires ?? [];
+  const wires = (live ?? kept.find(onAxis)?.curve)?.wires ?? [];
   const w = Math.min(wireIdx, Math.max(0, wires.length - 1));
   const wire = wires[w];
 
-  if (!fill) {
-    // A thumbnail: the live amplitude alone, no controls.
+  if (!fill && size < THUMB) {
+    // The rail's miniature: the live amplitude alone, no controls.
     const got = live ? samples(live, 0, "source") : null;
     return (
       <div className="current-along current-along-thumb" style={{ width: size, height: size }}>
@@ -232,132 +264,156 @@ export function CurrentAlongChart({
     );
   }
 
-  const color = (c: CurrentCurve) =>
-    c.key === "live" ? COLORS[0] : COLORS[(1 + kept.indexOf(c)) % COLORS.length];
+  const colorOf = new Map<string, string>([["live", COLORS[0]], ...kept.map((k) => [k.curve.key, k.color] as [string, string])]);
   const amp: Series[] = [];
   const ph: Series[] = [];
   const diff: Series[] = [];
   for (const c of curves) {
     const got = samples(c, w, mode);
     if (!got) continue;
-    amp.push({ key: c.key, color: color(c), xs: got.s, ys: amplitude(got.re, got.im, db) });
-    ph.push({ key: c.key, color: color(c), xs: got.s, ys: phaseDeg(got.re, got.im) });
+    const color = colorOf.get(c.key) ?? COLORS[0];
+    const dashed = c.key !== "live";
+    amp.push({ key: c.key, color, dashed, xs: got.s, ys: amplitude(got.re, got.im, db) });
+    ph.push({ key: c.key, color, dashed, xs: got.s, ys: phaseDeg(got.re, got.im) });
     const d = ref ? difference(c, ref, w, mode) : null;
-    if (d) diff.push({ key: c.key, color: color(c), xs: d.s, ys: d.d });
+    if (d) diff.push({ key: c.key, color, dashed, xs: d.s, ys: d.d });
   }
-  const unscaled = mode === "feed" ? curves.filter((c) => !c.iFeed).map((c) => c.label) : [];
+  const tag = (c: CurrentCurve): string => {
+    if (c === ref) return " · reference";
+    const e = ref ? relL2(c, ref, mode) : null;
+    return e !== null ? ` · rel L2 ${e.toPrecision(3)}` : "";
+  };
+  const pins: ChartLegendPin[] = kept.map((k) => ({
+    id: k.curve.key,
+    label: `${describe(k.curve)}${k.enabled && onAxis(k) ? tag(k.curve) : ""}`,
+    cell: "",
+    color: k.color,
+    enabled: k.enabled,
+    reason: onAxis(k) ? null : NOT_THIS_AXIS,
+    z0Note: null,
+    onToggle: () => store.toggle(k.curve.key),
+    onDelete: () => store.remove(k.curve.key),
+  }));
+  const legend: ChartLegendData = {
+    entries: live
+      ? [{ key: "live", label: `this solve: ${describe(live)}${tag(live)}`, color: COLORS[0], refused: null }]
+      : refused
+        ? [{ key: "live", label: "this solve", color: null, refused }]
+        : [],
+    pins,
+    pinsHead: "kept, dashed",
+    capRefusal: null,
+    open: legendOpen ?? !isMobile,
+    onOpen: setLegendOpen,
+  };
+  const unscaled = mode === "feed" ? curves.filter((c) => !c.iFeed).map(describe) : [];
   const head = 64;
-  const legend = 22 * Math.min(curves.length, 4) + 8;
-  const panelH = Math.max(80, (size - head - legend) / 3);
+  const panelH = Math.max(80, (size - head) / 3);
   const markers = live ? markersOf(live, w) : ref ? markersOf(ref, w) : [];
   const unit = mode === "feed" ? " / I_feed" : "";
   const canKeep =
-    !!live && kept.length < MAX_KEPT && !kept.some((k) => k.label === live.label && sameAxis(k, live));
+    !!live &&
+    kept.length < MAX_KEPT &&
+    !kept.some((k) => describe(k.curve) === describe(live) && sameAxis(k.curve, live));
+  const keep = () => {
+    if (!live) return;
+    const used = new Set(kept.map((k) => k.color));
+    const color = COLORS.slice(1).find((c) => !used.has(c)) ?? COLORS[1 + (kept.length % (COLORS.length - 1))];
+    store.keep(live, color);
+  };
 
   return (
     <div
       className={`current-along current-along-fill${data?.stale ? " stale" : ""}`}
-      data-reference={ref?.label ?? ""}
+      data-reference={ref ? describe(ref) : ""}
+      data-live={live ? describe(live) : ""}
       aria-busy={loading}
+      style={fill ? undefined : { width: size, minHeight: size }}
     >
       <div className="current-along-controls">
-        <label htmlFor={`${id}-wire`}>Wire</label>
-        <select
-          id={`${id}-wire`}
-          aria-label="Wire"
-          value={w}
-          onChange={(e) => setWireIdx(Number(e.target.value))}
-          disabled={wires.length < 2}
-        >
-          {wires.map((x, i) => (
-            <option key={x.number} value={i}>
-              {`${x.number} ${x.name}${x.closed ? " (loop)" : ""}`}
-            </option>
-          ))}
-        </select>
+        {wires.length > 1 ? (
+          <>
+            <label htmlFor={`${id}-wire`}>Wire</label>
+            <select id={`${id}-wire`} aria-label="Wire" value={w} onChange={(e) => setWireIdx(Number(e.target.value))}>
+              {wires.map((x, i) => (
+                <option key={x.number} value={i}>
+                  {`${x.number} ${x.name}${x.closed ? " (loop)" : ""}`}
+                </option>
+              ))}
+            </select>
+          </>
+        ) : wire ? (
+          <span className="current-along-wire" data-testid="one-wire">
+            {`1 wire: ${wire.name}${wire.closed ? " (loop)" : ""}`}
+          </span>
+        ) : null}
         <select aria-label="Scale" value={mode} onChange={(e) => setMode(e.target.value as Normalize)}>
           <option value="source">as solved</option>
           <option value="feed">÷ I at the feed</option>
         </select>
-        <label>
+        <label className="current-along-db">
           <input type="checkbox" checked={db} onChange={(e) => setDb(e.target.checked)} /> dB
         </label>
-        <button type="button" disabled={!canKeep} onClick={() => live && setKept([...kept, { ...live, key: `kept-${kept.length}-${live.label}` }])}>
+        <button type="button" disabled={!canKeep} onClick={keep}>
           Keep curve
         </button>
-        <button type="button" disabled={kept.length === 0} onClick={() => setKept([])}>
+        <button type="button" disabled={kept.length === 0} onClick={store.clear}>
           Clear
         </button>
       </div>
-      {!live && refused && (
-        <p className="fill-refusal" role="alert">
-          {refused}
-        </p>
-      )}
       {loading && (
         <p className="fill-note" role="status">
           {live ? "Reading this solve's currents; the curve shown is the last solve's." : "Reading the currents…"}
         </p>
       )}
       {data?.error && <p className="fill-refusal">{data.error}</p>}
-      {curves.length === 0 && !refused && !loading && !data?.error && (
-        <p className="fill-note">No currents yet: solve on a momwire slot.</p>
-      )}
-      {wire && curves.length > 0 && (
-        <>
-          <Panel
-            name="amplitude"
-            yLabel={`|I${unit}|${db ? " (dB)" : mode === "source" ? " (A)" : ""}`}
-            series={amp}
-            length={wire.length_m}
-            markers={markers}
-            width={size}
-            height={panelH}
-            xLabel={false}
-          />
-          <Panel
-            name="phase"
-            yLabel="phase (deg), unwrapped along s"
-            series={ph}
-            length={wire.length_m}
-            markers={markers}
-            width={size}
-            height={panelH}
-            xLabel={false}
-          />
-          <Panel
-            name="difference"
-            yLabel={ref ? `|I − I_ref| / max|I_ref|, ref ${ref.label}` : "difference"}
-            series={diff}
-            length={wire.length_m}
-            markers={markers}
-            width={size}
-            height={panelH}
-            xLabel={true}
-          />
-          <div className="current-along-axis">s (m) along wire {wire.number}, from its start</div>
-          <ul className="current-along-legend" aria-label="Curves">
-            {curves.map((c) => {
-              const e = ref ? relL2(c, ref, mode) : null;
-              return (
-                <li key={c.key} data-curve={c.label} style={{ color: color(c) }}>
-                  {c.label}
-                  {c.key === "live" ? " (this solve)" : ""}
-                  {c === ref ? " — reference" : e !== null ? ` — rel L2 ${e.toPrecision(3)}` : ""}
-                </li>
-              );
-            })}
-          </ul>
-        </>
-      )}
-      {hidden > 0 && (
-        <p className="fill-note">
-          {hidden} kept curve{hidden === 1 ? " is" : "s are"} of another design or knob setting, and not drawn.
+      {!live && refused && (
+        <p className="fill-refusal" role="alert">
+          {refused}
         </p>
       )}
-      {unscaled.length > 0 && (
-        <p className="fill-note">No gap feed to divide by on {unscaled.join(", ")}.</p>
+      {curves.length === 0 && !refused && !loading && !data?.error && kept.length === 0 && (
+        <p className="fill-note">No currents yet: solve on a momwire slot.</p>
       )}
+      <div className="current-along-plots">
+        {(legend.entries.length > 0 || pins.length > 0) && <ChartLegend legend={legend} />}
+        {wire && curves.length > 0 && (
+          <>
+            <Panel
+              name="amplitude"
+              yLabel={`|I${unit}|${db ? " (dB)" : mode === "source" ? " (A)" : ""}`}
+              series={amp}
+              length={wire.length_m}
+              markers={markers}
+              width={size}
+              height={panelH}
+              xLabel={false}
+            />
+            <Panel
+              name="phase"
+              yLabel="phase (deg), unwrapped along s"
+              series={ph}
+              length={wire.length_m}
+              markers={markers}
+              width={size}
+              height={panelH}
+              xLabel={false}
+            />
+            <Panel
+              name="difference"
+              yLabel={ref ? `|I − I_ref| / max|I_ref|, ref ${describe(ref)}` : "difference"}
+              series={diff}
+              length={wire.length_m}
+              markers={markers}
+              width={size}
+              height={panelH}
+              xLabel={true}
+            />
+            <div className="current-along-axis">s (m) along wire {wire.number}, from its start</div>
+          </>
+        )}
+      </div>
+      {unscaled.length > 0 && <p className="fill-note">No gap feed to divide by on {unscaled.join(", ")}.</p>}
     </div>
   );
 }

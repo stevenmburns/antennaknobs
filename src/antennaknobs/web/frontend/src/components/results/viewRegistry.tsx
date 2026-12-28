@@ -20,6 +20,7 @@ import { CombinedPatternChart } from "../charts/CombinedPatternChart";
 import { CurrentCanvas } from "../charts/CurrentCanvas";
 import { CurrentAlongChart } from "../charts/CurrentAlongChart";
 import type { CurrentAlongViewData } from "../../lib/currentAlong";
+import type { KeptCurves } from "../session/useKeptCurves";
 import { FarFieldChart } from "../charts/FarFieldChart";
 import { type RxAxis, ZParamChart } from "../charts/ZParamChart";
 import { KnobsChart } from "../charts/KnobsChart";
@@ -148,6 +149,9 @@ export type ViewRenderProps = {
    *  the stage. Optional: thumbnails omit it, and the thumb draws a
    *  placeholder. */
   currentAlong?: CurrentAlongViewData | null;
+  /** Its kept curves, held by the session so a swipe or a view switch
+   *  keeps them (AK#2467). Optional: thumbnails omit it. */
+  keptCurves?: KeptCurves | null;
   /** The Fill view's refusal and sweep reports (AK#2327). The solve's own
    *  report rides on `result`. Optional: thumbnails omit them. */
   fillRefusal?: FillReport | null;
@@ -385,7 +389,14 @@ export const VIEW_RENDERERS: Record<View, (p: ViewRenderProps) => ReactElement> 
       fill={p.fill}
     />
   ),
-  currents: (p) => <CurrentAlongChart data={p.currentAlong ?? null} size={p.size} fill={p.fill} />,
+  currents: (p) => (
+    <CurrentAlongChart
+      data={p.currentAlong ?? null}
+      keptCurves={p.keptCurves ?? null}
+      size={p.size}
+      fill={p.fill}
+    />
+  ),
   // The analysis chart (AK#1757 step 5): a frequency sweep on its Swr, S11
   // or Smith view (the old standalone views, unit 3), or a knob sweep as R/X
   // against the knob (docs/design/z-vs-param-view.md) or as its trail on the
