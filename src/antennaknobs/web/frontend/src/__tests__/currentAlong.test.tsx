@@ -5,10 +5,10 @@
 import { describe, expect, it } from "vitest";
 import { fireEvent, render, screen } from "@testing-library/react";
 import { CurrentAlongChart } from "../components/charts/CurrentAlongChart";
-import type { SolveResponse } from "../lib/api";
 import {
   amplitude,
   type CurrentAlongPayload,
+  type CurrentAlongViewData,
   type CurrentAlongWire,
   curveOf,
   difference,
@@ -75,7 +75,14 @@ const PULSE: CurrentAlongPayload = {
   i_feed: null,
 };
 
-const result = (p: CurrentAlongPayload) => ({ current_along: p }) as unknown as SolveResponse;
+const result = (p: CurrentAlongPayload | null, more: Partial<CurrentAlongViewData> = {}): CurrentAlongViewData => ({
+  payload: p,
+  solveId: p ? "s1" : null,
+  loading: false,
+  stale: false,
+  error: null,
+  ...more,
+});
 
 function series(panel: string): { key: string; xs: number[]; ys: (number | null)[] }[] {
   const el = document.querySelector(`svg[data-panel="${panel}"]`);
@@ -130,7 +137,7 @@ describe("the arithmetic", () => {
 
 describe("the panel", () => {
   it("draws amplitude, phase and difference for the picked wire, with the feed marked", () => {
-    render(<CurrentAlongChart result={result(payload("bs2", 31))} size={400} fill={true} />);
+    render(<CurrentAlongChart data={result(payload("bs2", 31))} size={400} fill={true} />);
     expect(["amplitude", "phase", "difference"].map((p) => series(p).length)).toEqual([1, 1, 1]);
     const markers = JSON.parse(document.querySelector('svg[data-panel="amplitude"]')!.getAttribute("data-markers")!);
     expect(markers).toEqual([{ s: 5, kind: "feed", label: "feed, s = 5.000 m" }]);
@@ -144,16 +151,16 @@ describe("the panel", () => {
   });
 
   it("keeps a curve and draws the next solve beside it, against the reference", () => {
-    const { rerender } = render(<CurrentAlongChart result={result(payload("bs2", 61))} size={400} fill={true} />);
+    const { rerender } = render(<CurrentAlongChart data={result(payload("bs2", 61))} size={400} fill={true} />);
     fireEvent.click(screen.getByRole("button", { name: "Keep curve" }));
-    rerender(<CurrentAlongChart result={result(payload("razor2p", 40, 1.1))} size={400} fill={true} />);
+    rerender(<CurrentAlongChart data={result(payload("razor2p", 40, 1.1))} size={400} fill={true} />);
     expect(series("amplitude")).toHaveLength(2);
     const items = [...screen.getByRole("list", { name: "Curves" }).querySelectorAll("li")].map((li) => li.textContent);
     expect(items).toEqual(["bs2 N=61 — reference", "razor2p N=40 (this solve) — rel L2 0.100"]);
     expect(document.querySelector(".current-along")!.getAttribute("data-reference")).toBe("bs2 N=61");
     // A kept curve of another axis is held, not drawn, and said so.
     const moved = { ...payload("bs2", 31), wires: [wire(1, "dip", 12, () => [1, 0])] };
-    rerender(<CurrentAlongChart result={result(moved)} size={400} fill={true} />);
+    rerender(<CurrentAlongChart data={result(moved)} size={400} fill={true} />);
     expect(series("amplitude")).toHaveLength(1);
     expect(screen.getByText(/1 kept curve is of another design/)).toBeTruthy();
     fireEvent.click(screen.getByRole("button", { name: "Clear" }));
@@ -161,7 +168,7 @@ describe("the panel", () => {
   });
 
   it("draws the pulse basis as its staircase: two samples at a knot, a step between", () => {
-    render(<CurrentAlongChart result={result(PULSE)} size={400} fill={true} />);
+    render(<CurrentAlongChart data={result(PULSE)} size={400} fill={true} />);
     const [amp] = series("amplitude");
     expect(amp.xs).toEqual([0, 5, 5, 10]);
     expect(amp.ys).toEqual([0.4, 0.4, 0.9, 0.9]);
@@ -178,12 +185,24 @@ describe("the panel", () => {
   });
 
   it("says why when the server could not put the currents on the design's axis", () => {
-    render(<CurrentAlongChart result={result({ refused: "solved wire 2 lies on no wire" })} size={400} fill={true} />);
-    expect(screen.getByRole("status").textContent).toBe("solved wire 2 lies on no wire");
+    render(<CurrentAlongChart data={result({ refused: "solved wire 2 lies on no wire" })} size={400} fill={true} />);
+    expect(screen.getByRole("alert").textContent).toBe("solved wire 2 lies on no wire");
+  });
+
+  it("says it is reading while the solve's currents are fetched, the last curve kept up dimmed", () => {
+    const { rerender } = render(<CurrentAlongChart data={result(null, { loading: true })} size={400} fill={true} />);
+    expect(screen.getByRole("status").textContent).toBe("Reading the currents…");
+    expect(document.querySelector("svg.current-along-panel")).toBeNull();
+    rerender(<CurrentAlongChart data={result(payload("bs2", 31), { loading: true, stale: true })} size={400} fill={true} />);
+    expect(screen.getByRole("status").textContent).toMatch(/the curve shown is the last solve's/);
+    expect(document.querySelector(".current-along-fill.stale")).not.toBeNull();
+    expect(series("amplitude")).toHaveLength(1);
+    rerender(<CurrentAlongChart data={result(null, { error: "The currents could not be fetched (the server answered 500)." })} size={400} fill={true} />);
+    expect(screen.getByText(/server answered 500/)).toBeTruthy();
   });
 
   it("draws a thumbnail as the live amplitude alone", () => {
-    render(<CurrentAlongChart result={result(payload("bs2", 31))} size={120} fill={false} />);
+    render(<CurrentAlongChart data={result(payload("bs2", 31))} size={120} fill={false} />);
     expect(document.querySelectorAll("svg.current-along-panel")).toHaveLength(1);
     expect(screen.queryByLabelText("Wire")).toBeNull();
   });

@@ -5940,6 +5940,9 @@ div.opt-bands-readout {
   padding-bottom: calc(var(--space-4, 8px) + var(--stage-readout-h, 0px));
   overflow: auto;
 }
+.current-along-fill.stale .current-along-panel {
+  opacity: 0.55;
+}
 .current-along-controls {
   display: flex;
   flex-wrap: wrap;

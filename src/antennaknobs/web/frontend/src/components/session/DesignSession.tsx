@@ -344,6 +344,7 @@ import { MobileDots } from "./MobileDots";
 import { useMobileCarousel } from "./useMobileCarousel";
 import { useOptimizer } from "./useOptimizer";
 import { useEngineFiles } from "./useEngineFiles";
+import { useCurrentAlong } from "./useCurrentAlong";
 import { useSchematic } from "./useSchematic";
 import type { StationContext } from "../results/StationPanel";
 import type { BlocksContext, BlocksDraft, DraftKeeper } from "../results/BlocksPanel";
@@ -4088,6 +4089,15 @@ function DesignSessionBody({
     buildRequest,
     reloadNonce,
   });
+  // The Current along wire view (AK#2467): fetched per solve, and only while
+  // it is the view on the stage, as the Files view's texts are. The solve
+  // response never carries it.
+  const currentAlong = useCurrentAlong({
+    active: active && view === "currents",
+    geometry,
+    solveId: ownResult?.solve_id ?? null,
+    buildRequest,
+  });
   // Hoisted JSX shared between the desktop tree below and the mobile tree
   // (Phase B). These close over the session's locals, so they are consts /
   // a closure rather than components — zero prop surface, identical DOM.
@@ -5808,6 +5818,7 @@ function DesignSessionBody({
       station={stationContext}
       blocks={blocksContext}
       files={files}
+      currentAlong={currentAlong}
       fillRefusal={fillRefusal}
       sweepFill={primaryFreq.stale ? null : primaryFreq.fillReport}
     />

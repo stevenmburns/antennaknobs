@@ -3687,6 +3687,39 @@ def _pack_wires(currents) -> list[dict]:
     ]
 
 
+# The "Current along wire" payload (AK#2467) is kept out of the solve
+# response and served on request (`/current_along`). A caller that wants it
+# opens `capture_current_along()` around `momwire_solve`, which then leaves
+# the payload in the box, as `capture_solved_metrics` does its thunk; without
+# the box open nothing is computed, so a sweep or optimizer solve pays
+# nothing for it.
+_CURRENT_ALONG_SINK: ContextVar[list | None] = ContextVar(
+    "_CURRENT_ALONG_SINK", default=None
+)
+
+
+@contextmanager
+def capture_current_along() -> Iterator[list]:
+    """Collect the `current_along` payload of each `momwire_solve` run
+    inside the block (normally one). See `_CURRENT_ALONG_SINK`."""
+    box: list = []
+    token = _CURRENT_ALONG_SINK.set(box)
+    try:
+        yield box
+    finally:
+        _CURRENT_ALONG_SINK.reset(token)
+
+
+#: Significant digits of the payload's floats: past what a chart can draw,
+#: and the error it reads (a part in 10^5 at the finest) is the CLI's job,
+#: which keeps full precision.
+_CURRENT_ALONG_DIGITS = 6
+
+
+def _sig(values) -> list[float]:
+    return [float(f"{v:.{_CURRENT_ALONG_DIGITS}g}") for v in np.asarray(values).ravel()]
+
+
 #: The most samples the "Current along wire" payload carries over all
 #: wires' common grids (AK#2467): 256 per wire up to 16 wires, fewer per wire
 #: past that, never under `_CURRENT_ALONG_MIN_POINTS`. Each rung's own knots
@@ -3729,19 +3762,23 @@ def _current_along(eng, builder) -> dict:
                 "name": w.name,
                 "length_m": w.length,
                 "closed": w.closed,
-                "junctions_s": [u * w.length for u in w.junctions],
-                "sample_arc": (c.u * w.length).tolist(),
-                "currents_re": c.current.real.tolist(),
-                "currents_im": c.current.imag.tolist(),
+                "junctions_s": _sig([u * w.length for u in w.junctions]),
+                "sample_arc": _sig(c.u * w.length),
+                "currents_re": _sig(c.current.real),
+                "currents_im": _sig(c.current.imag),
                 "grid_index": c.on_grid.tolist(),
             }
             for w, c in zip(r.wires, r.curves, strict=True)
         ],
         "ports": [
-            {"name": p.name, "wire": p.wire, "s": p.u * r.wires[p.wire].length}
+            {
+                "name": p.name,
+                "wire": p.wire,
+                "s": _sig([p.u * r.wires[p.wire].length])[0],
+            }
             for p in r.ports
         ],
-        "i_feed": None if r.i_feed is None else [r.i_feed.real, r.i_feed.imag],
+        "i_feed": None if r.i_feed is None else _sig([r.i_feed.real, r.i_feed.imag]),
     }
 
 
@@ -5493,17 +5530,24 @@ def _make_example(name: str, cls, *, defer_hints: bool = False) -> AntennaExampl
                 (f[2], "V") for f in (getattr(eng, "_feeds", None) or [])
             ]
             out["feeds"] = _pack_feeds(zs, drives)
-        # I(s) along each design wire (AK#2467), off the solve above; before
-        # the snapshot below, which releases the held Z. An optional view:
-        # whatever goes wrong placing the currents is its refusal, never the
-        # solve's failure.
-        try:
-            out["current_along"] = _current_along(eng, builder)
-        except Exception as exc:
-            _logger.warning("current_along failed", exc_info=True)
-            out["current_along"] = {
-                "refused": f"the currents could not be placed: {type(exc).__name__}"
-            }
+        # I(s) along each design wire (AK#2467), off the solve above, for a
+        # caller that opened `capture_current_along`; before the snapshot
+        # below, which releases the held Z. Never in the response: it runs to
+        # hundreds of kB on a many-wire design. An optional view: whatever
+        # goes wrong placing the currents is its refusal, never the solve's
+        # failure.
+        along = _CURRENT_ALONG_SINK.get()
+        if along is not None:
+            try:
+                along.append(_current_along(eng, builder))
+            except Exception as exc:
+                _logger.warning("current_along failed", exc_info=True)
+                along.append(
+                    {
+                        "refused": "the currents could not be placed: "
+                        f"{type(exc).__name__}"
+                    }
+                )
         # What the fill did (AK#2327): read after every solver this request
         # built has finished, and absent on a momwire that cannot say.
         fill_report = eng.fill_report()

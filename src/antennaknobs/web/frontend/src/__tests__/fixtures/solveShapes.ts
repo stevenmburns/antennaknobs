@@ -32,11 +32,11 @@ export const invveeShape = {
       ],
       "knot_currents_re": [
         0.0,
-        -0.0016756751718291169
+        -0.001675289908379537
       ],
       "knot_currents_im": [
         0.0,
-        -0.0001877073442100926
+        -0.00018905979915486765
       ]
     }
   ],
@@ -57,12 +57,12 @@ export const invveeShape = {
       ] as [number, number, number]
     }
   ],
-  "z_in_re": 55.17909843057784,
-  "z_in_im": -9.474451838332964,
+  "z_in_re": 55.178419630360715,
+  "z_in_im": -9.521690585171072,
   "design_freq_mhz": 28.47,
   "measurement_freq_mhz": 28.481,
   "lambda_design_m": 10.53011794871795,
-  "solve_ms": 4.828856326639652,
+  "solve_ms": 6.521443836390972,
   "kernel": "reduced",
   "ground": false,
   "height_m": 0.0,
@@ -75,67 +75,25 @@ export const invveeShape = {
   "default_view": "yz" as Projection,
   "radiation_efficiency": 1.0,
   "power_budget": [],
-  "input_power_w": 0.008801903198545718,
-  "current_along": {
-    "basis": "bs2",
-    "segments": 41,
-    "staircase": false,
-    "points": 256,
-    "wires": [
-      {
-        "number": 1,
-        "name": "wires 1\u20133",
-        "length_m": 5.117110817179487,
-        "closed": false,
-        "junctions_s": [],
-        "sample_arc": [
-          0.0,
-          0.020067101243841125
-        ],
-        "currents_re": [
-          -5.204170427930421e-18,
-          0.0002988057155381518
-        ],
-        "currents_im": [
-          -5.421010862427522e-19,
-          3.2991712951245034e-05
-        ],
-        "grid_index": [
-          0,
-          1
-        ]
-      }
-    ],
-    "ports": [
-      {
-        "name": null,
-        "wire": 0,
-        "s": 2.5585554085897435
-      }
-    ],
-    "i_feed": [
-      0.017603806397091436,
-      0.0030226375679265325
-    ]
-  },
+  "input_power_w": 0.008799486072186034,
   "solver": "momwire",
   "k_meas_m_inv": 0.5969176207020584,
   "ground_eps_im": -0.0,
-  "directivity_norm": 606.7962916442525,
+  "directivity_norm": 606.9629722093969,
   "cache_hit": false,
-  "solve_id": "3f1c501deed7528102dc8004a69053b7",
+  "solve_id": "c61d045c1507f2842dc2579c49ccca60",
   "cuts": {
     "az_elev_deg": 15.0,
     "elev_az_deg": 0.0,
     "n_dir": 180,
     "floor_dbi": -999.0,
     "azimuth": [
-      1.913,
-      1.906
+      1.907,
+      1.901
     ],
     "elevation": [
-      1.93,
-      1.929
+      1.924,
+      1.923
     ],
     "diffraction": false
   }
@@ -163,11 +121,11 @@ export const doubletLadderTunerShape = {
       ],
       "knot_currents_re": [
         0.0,
-        0.0008717682601388032
+        0.0008685875604828514
       ],
       "knot_currents_im": [
         0.0,
-        -0.0005018032356969849
+        -0.0004960829403459348
       ]
     }
   ],
@@ -188,12 +146,12 @@ export const doubletLadderTunerShape = {
       ] as [number, number, number]
     }
   ],
-  "z_in_re": 50.99586397709629,
-  "z_in_im": 9.913241713464664,
+  "z_in_re": 51.31067762129089,
+  "z_in_im": 9.663598555302398,
   "design_freq_mhz": 7.1,
   "measurement_freq_mhz": 7.15,
   "lambda_design_m": 42.22428985915493,
-  "solve_ms": 5.418706685304642,
+  "solve_ms": 6.574232829734683,
   "kernel": "reduced",
   "ground": false,
   "height_m": 0.0,
@@ -204,87 +162,45 @@ export const doubletLadderTunerShape = {
   "design_z0_ohms": 50.0,
   "multi_feed": false,
   "default_view": "yz" as Projection,
-  "radiation_efficiency": 0.9265974114611218,
+  "radiation_efficiency": 0.919896718955422,
   "power_budget": [
     {
       "label": "TL li\u2192feed",
-      "watts": 0.0002863798826177079,
+      "watts": 0.00035133688923586794,
       "path": "",
       "key": "TL li\u2192feed"
     },
     {
       "label": "TwoPort rig\u2192m",
-      "watts": 1.734723475976807e-18,
+      "watts": 0.0,
       "path": "tuner",
       "key": "tuner: TwoPort rig\u2192m"
     }
   ],
-  "input_power_w": 0.009447700771264889,
+  "input_power_w": 0.009410759973648803,
   "plane": "rig",
   "planes": [
     "rig",
     "li"
   ],
-  "current_along": {
-    "basis": "bs2",
-    "segments": 55,
-    "staircase": false,
-    "points": 256,
-    "wires": [
-      {
-        "number": 1,
-        "name": "feed",
-        "length_m": 26.800601259402818,
-        "closed": false,
-        "junctions_s": [],
-        "sample_arc": [
-          0.0,
-          0.10510039709569732
-        ],
-        "currents_re": [
-          -1.0842021724855044e-18,
-          -0.0002006456168272714
-        ],
-        "currents_im": [
-          6.505213034913027e-19,
-          0.00011597286720748193
-        ],
-        "grid_index": [
-          0,
-          1
-        ]
-      }
-    ],
-    "ports": [
-      {
-        "name": "feed",
-        "wire": 0,
-        "s": 13.400300629701407
-      }
-    ],
-    "i_feed": [
-      -0.008739800545196269,
-      0.0035132367649185203
-    ]
-  },
   "solver": "momwire",
   "k_meas_m_inv": 0.14985291906954523,
   "ground_eps_im": -0.0,
-  "directivity_norm": 35.62829110978764,
+  "directivity_norm": 35.76814564810112,
   "cache_hit": false,
-  "solve_id": "3543ed82edb7408332d2ec091c67a3de",
+  "solve_id": "6227dedce17ac72c6cd97fe045051119",
   "cuts": {
     "az_elev_deg": 15.0,
     "elev_az_deg": 0.0,
     "n_dir": 180,
     "floor_dbi": -999.0,
     "azimuth": [
-      2.131,
-      2.122
+      2.094,
+      2.085
     ],
     "elevation": [
-      2.131,
-      2.131
+      2.094,
+      2.094
     ],
     "diffraction": false
   }
@@ -312,11 +228,11 @@ export const invveeCatenaryShape = {
       ],
       "knot_currents_re": [
         0.0,
-        -0.0025515978390434103
+        -0.0025498046377418425
       ],
       "knot_currents_im": [
         0.0,
-        0.0003692431250598881
+        0.0003695242879135081
       ]
     }
   ],
@@ -337,12 +253,12 @@ export const invveeCatenaryShape = {
       ] as [number, number, number]
     }
   ],
-  "z_in_re": 51.68232454388795,
-  "z_in_im": 4.43156666454498,
+  "z_in_re": 51.67888907217749,
+  "z_in_im": 4.438900085884954,
   "design_freq_mhz": 28.47,
   "measurement_freq_mhz": 28.489,
   "lambda_design_m": 10.53011794871795,
-  "solve_ms": 12.966330163180828,
+  "solve_ms": 17.63199595734477,
   "kernel": "reduced",
   "ground": false,
   "height_m": 0.0,
@@ -353,16 +269,16 @@ export const invveeCatenaryShape = {
   "design_z0_ohms": 50.0,
   "multi_feed": false,
   "default_view": "yz" as Projection,
-  "radiation_efficiency": 0.9780758145023152,
+  "radiation_efficiency": 0.9780749565980728,
   "power_budget": [
     {
       "label": "wire loss (I\u00b2R)",
-      "watts": 0.0002105571520831365,
+      "watts": 0.00021057409320054813,
       "path": "",
       "key": "wire loss (I\u00b2R)"
     }
   ],
-  "input_power_w": 0.009603875688124033,
+  "input_power_w": 0.009604272581829335,
   "wire_length_m": 4.996458847072652,
   "wire_weight_g": 55.310799437094246,
   "rig": {
@@ -391,66 +307,24 @@ export const invveeCatenaryShape = {
       "group": "rigging"
     }
   ],
-  "current_along": {
-    "basis": "bs2",
-    "segments": 29,
-    "staircase": false,
-    "points": 256,
-    "wires": [
-      {
-        "number": 1,
-        "name": "wires 1\u201329",
-        "length_m": 4.996458847072652,
-        "closed": false,
-        "junctions_s": [],
-        "sample_arc": [
-          0.0,
-          0.019593956263030007
-        ],
-        "currents_re": [
-          -3.469446951953614e-18,
-          0.0003221259702767985
-        ],
-        "currents_im": [
-          5.421010862427522e-19,
-          -4.741382291395616e-05
-        ],
-        "grid_index": [
-          0,
-          1
-        ]
-      }
-    ],
-    "ports": [
-      {
-        "name": null,
-        "wire": 0,
-        "s": 2.498229423536326
-      }
-    ],
-    "i_feed": [
-      0.019207751376248063,
-      -0.001646993076473674
-    ]
-  },
   "solver": "momwire",
   "k_meas_m_inv": 0.5970852883038147,
   "ground_eps_im": -0.0,
-  "directivity_norm": 556.4381766741265,
+  "directivity_norm": 556.4151820321242,
   "cache_hit": false,
-  "solve_id": "8d41fc06a3da67197b8091fb670f5c07",
+  "solve_id": "a5318d631e94bb828ec14a7de8c2eebf",
   "cuts": {
     "az_elev_deg": 15.0,
     "elev_az_deg": 0.0,
     "n_dir": 180,
     "floor_dbi": -999.0,
     "azimuth": [
-      1.803,
-      1.797
+      1.791,
+      1.785
     ],
     "elevation": [
-      1.822,
-      1.821
+      1.811,
+      1.809
     ],
     "diffraction": false
   }

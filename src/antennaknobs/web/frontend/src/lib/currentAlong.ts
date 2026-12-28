@@ -1,6 +1,8 @@
 // The "Current along wire" view's data (AK#2467): the solve's current along
-// each DESIGN wire, as `SolveResponse.current_along` serves it
-// (`web/adapter._current_along`, `antennaknobs.current_convergence`). s is arc
+// each DESIGN wire, as POST /current_along serves it for a solve_id
+// (`web/adapter._current_along`, `antennaknobs.current_convergence`); never
+// part of the solve response, which it would swell by up to most of a MB on a
+// many-wire design. Floats arrive rounded to six significant digits. s is arc
 // length on the design's own wires, so a curve kept from one solve and a
 // curve from the next (another mesh, another basis) share the axis.
 //
@@ -42,6 +44,28 @@ export type CurrentAlongPayload =
       i_feed: [number, number] | null;
     }
   | { refused: string };
+
+/** POST /current_along's answer: the payload for `solve_id`; or `moved`
+ *  (that solve's payload is gone and the request has changed since, so
+ *  nothing ran: the newer solve asks for its own); or `superseded` (a newer
+ *  request overtook the re-solve). */
+export type CurrentAlongReply = {
+  solve_id?: string;
+  current_along?: CurrentAlongPayload;
+  moved?: boolean;
+  superseded?: boolean;
+};
+
+/** What the view is handed: the payload of the solve it shows, or of the
+ *  last one while the next is being fetched (`stale`), and whether a fetch
+ *  is out. `error` is the reason a fetch failed outright. */
+export type CurrentAlongViewData = {
+  payload: CurrentAlongPayload | null;
+  solveId: string | null;
+  loading: boolean;
+  stale: boolean;
+  error: string | null;
+};
 
 /** One curve the view draws: a solve's payload under a label. */
 export type CurrentCurve = {
