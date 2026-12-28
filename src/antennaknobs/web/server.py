@@ -3408,6 +3408,41 @@ def _solve_z_only(
     )
 
 
+#: What a density rung on an engine with no momwire basis answers for its
+#: currents (AK#2467): no solve is added to say so.
+_NO_BASIS_CURRENTS = (
+    "I(s) is read off a momwire basis at any arc length, and this engine has none"
+)
+
+
+def _solve_z_and_currents(req: dict, cancel=None):
+    """`_solve_z_only` and the current along each design wire read off THAT
+    solve (AK#2467, the in-app current convergence): momwire leaves the
+    payload in the `adapter.capture_current_along` box, so a rung costs its
+    one solve and nothing more. Returns ``(z, feeds_z, mesh, payload)``; the
+    payload is ``{"refused": why}`` on an engine with no momwire basis, and
+    for currents that are not finite numbers (no JSON for them)."""
+    from .adapter import capture_current_along
+
+    backend = _external_backend(req)
+    if backend is not None:
+        z, feeds_z, mesh = _solve_z_only(req, cancel=cancel)
+        return (
+            z,
+            feeds_z,
+            mesh,
+            {"refused": f"{_BACKEND_NAME[backend]}: {_NO_BASIS_CURRENTS}"},
+        )
+    with capture_current_along() as box:
+        z, feeds_z, mesh = _solve_z_only(req, cancel=cancel)
+    payload = box[-1] if box else {"refused": "this solve read no currents"}
+    try:
+        json.dumps(payload, allow_nan=False)
+    except ValueError:
+        payload = {"refused": "the currents of this solve are not finite numbers"}
+    return z, feeds_z, mesh, payload
+
+
 def _solve_z_and_metric(req: dict, metric, cancel=None):
     """`_solve_z_only` and the metric ``metric`` read off THAT solve
     (AK#1828): momwire files its solved state (`adapter.
@@ -3454,6 +3489,7 @@ async def _solve_points(
     metric,
     clock: _SweepClock,
     state: dict,
+    currents: bool = False,
 ) -> AsyncIterator[dict]:
     """The point loop shared by ``/param_sweep`` (and ``/converge``) and
     ``/map``: for each ``(tag, req_v)`` of ``points``, one solve of ``req_v``
@@ -3468,7 +3504,11 @@ async def _solve_points(
     budget (``clock``) and after an opened deck's busy / over-budget record
     (the next point would be too). It ends with ``state["dropped"]`` set, and
     the caller sends no ``{done}``, when the client went away or the lane
-    dropped the turn: what landed is then not the run."""
+    dropped the turn: what landed is then not the run.
+
+    With ``currents`` (a density ladder's, AK#2467) each record also carries
+    ``current_along``, the payload `/current_along` serves, read off the
+    point's own solve (`_solve_z_and_currents`)."""
     for tag, req_v in points:
         if await request.is_disconnected():
             state["dropped"] = True
@@ -3476,6 +3516,7 @@ async def _solve_points(
         if clock.spent():
             return
         m_value = m_why = None
+        along = None
         try:
             # Reject points past the size cap (a density sweep is exactly
             # where someone pushes N high); surfaced per point below.
@@ -3483,7 +3524,11 @@ async def _solve_points(
             # One lane turn per point (see /sweep).
             async with _solve_turn(req_v, session, kind, gen) as token:
                 async with cancel_on_disconnect(request, token):
-                    if metric is None:
+                    if metric is None and currents:
+                        z, feeds_z, mesh, along = await run_in_threadpool(
+                            _shed, _solve_z_and_currents, req_v, cancel=token
+                        )
+                    elif metric is None:
                         z, feeds_z, mesh = await run_in_threadpool(
                             _shed, _solve_z_only, req_v, cancel=token
                         )
@@ -3550,6 +3595,8 @@ async def _solve_points(
         if feeds_z is not None:
             record["feeds_z_re"] = [float(z_.real) for z_ in feeds_z]
             record["feeds_z_im"] = [float(z_.imag) for z_ in feeds_z]
+        if along is not None:
+            record["current_along"] = along
         yield record
 
 
@@ -3563,6 +3610,7 @@ def _param_sweep_stream(
     advisories: bool,
     metric=None,
     refine: dict | None = None,
+    currents: bool = False,
 ) -> StreamingResponse:
     """The body shared by ``/param_sweep`` and its ``/converge`` alias: one
     solve per value, ``param`` overridden, streamed as NDJSON.
@@ -3581,7 +3629,8 @@ def _param_sweep_stream(
     ``param`` alongside) on ``/param_sweep``, ``"n_per_wire"`` on the alias,
     whose records keep their old shape. ``metric`` (AK#1828): each record
     also carries ``metric``, that metric read off the point's own solve, or
-    ``metric_error`` naming why it could not be.
+    ``metric_error`` naming why it could not be. ``currents`` (AK#2467, a
+    density ladder): each record also carries ``current_along``.
     """
     from .param_sweep import gap_fed_advisory, request_at
 
@@ -3621,6 +3670,7 @@ def _param_sweep_stream(
             metric=metric,
             clock=clock,
             state=state,
+            currents=currents,
         ):
             if refine is not None:
                 _note_solved(solved, record)
@@ -3788,6 +3838,12 @@ async def param_sweep_endpoint(req: dict, request: Request):
     points after the given values where R or X bends sharply, each record
     marked ``refined: true``, within the budget and the sweep clock.
 
+    An optional ``currents: true`` (AK#2467, the in-app current convergence)
+    on the density ladder adds ``current_along`` to each record, the payload
+    `/current_along` serves, read off that rung's own solve: the ladder's
+    solves are its only solves, and nothing rides the live solve. Not with a
+    hold or a metric.
+
     An unknown parameter or a non-numeric value is a 422 before any solve.
     """
     from antennaknobs import analyses as an
@@ -3825,10 +3881,22 @@ async def param_sweep_endpoint(req: dict, request: Request):
                 status_code=422,
                 detail="a fill metric is drawn on the density ladder, with no hold",
             )
+    currents = req.get("currents", False)
+    if currents not in (True, False):
+        raise HTTPException(status_code=422, detail="currents is true or false")
+    if currents and (
+        param != DENSITY or req.get("hold") is not None or metric is not None
+    ):
+        # I(s) per rung is a convergence look: each rung's own solve.
+        raise HTTPException(
+            status_code=422,
+            detail="currents are read on the density ladder, with no hold or metric",
+        )
     base = {
         k: v
         for k, v in req.items()
-        if k not in ("param", "values", "metric", "metrics", "hold", "refine")
+        if k
+        not in ("param", "values", "metric", "metrics", "hold", "refine", "currents")
     }
     if req.get("hold") is not None:
         return _held_sweep_stream(
@@ -3843,6 +3911,7 @@ async def param_sweep_endpoint(req: dict, request: Request):
         advisories=True,
         metric=metric,
         refine=refine,
+        currents=currents,
     )
 
 
