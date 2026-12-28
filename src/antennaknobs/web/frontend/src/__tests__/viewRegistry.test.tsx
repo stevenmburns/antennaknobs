@@ -47,6 +47,7 @@ const EVERY_VIEW: Record<View, true> = {
   blocks: true,
   files: true,
   fill: true,
+  currents: true,
   zparam: true,
   zparam2: true,
   zparam3: true,
@@ -99,6 +100,8 @@ describe("view metadata", () => {
       ["blocks", "Design with blocks"],
       ["files", "Files"],
       ["fill", "Fill"],
+      // Current along wire (AK#2467).
+      ["currents", "Current along wire"],
     ]);
   });
 
@@ -122,7 +125,7 @@ describe("view metadata", () => {
   // exactly right.
   it("marks every pre-run view stale while optimizing, and only those", () => {
     const stale = VIEWS.filter((v) => v.staleWhileOptimizing).map((v) => v.id);
-    expect(stale.sort()).toEqual(["antenna", "azimuth", "combined", "elevation", "fill"]);
+    expect(stale.sort()).toEqual(["antenna", "azimuth", "combined", "currents", "elevation", "fill"]);
     expect(VIEW_META.zparam.staleWhileOptimizing).toBe(false);
     expect(VIEW_META.schematic.staleWhileOptimizing).toBe(false);
   });
@@ -133,12 +136,13 @@ describe("view metadata", () => {
   // Fill view's map. The analysis chart's default is the
   // session's, by what it shows (open on the Smith chart it opens on,
   // minimized on a knob sweep's R/X plot).
-  it("starts the readout minimized only on the Station, Files and Fill views", () => {
+  it("starts the readout minimized only on the Station, Files, Fill and Current along wire views", () => {
     expect(VIEWS.filter((v) => v.readoutStartsCollapsed).map((v) => v.id)).toEqual([
       "station",
       "blocks",
       "files",
       "fill",
+      "currents",
     ]);
   });
 });
@@ -183,6 +187,7 @@ const MARKERS: Record<View, string> = {
   blocks: ".blocks-thumb",
   files: ".files-fill",
   fill: ".fill-panel-fill",
+  currents: ".current-along",
   zparam: "canvas.zparam",
   zparam2: "canvas.zparam",
   zparam3: "canvas.zparam",

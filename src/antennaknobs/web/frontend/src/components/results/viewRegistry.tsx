@@ -18,6 +18,7 @@ import { AnalysisPatternChart, type PatternCellTrace } from "../charts/AnalysisP
 import { MetricPlotChart } from "../charts/MetricPlotChart";
 import { CombinedPatternChart } from "../charts/CombinedPatternChart";
 import { CurrentCanvas } from "../charts/CurrentCanvas";
+import { CurrentAlongChart } from "../charts/CurrentAlongChart";
 import { FarFieldChart } from "../charts/FarFieldChart";
 import { type RxAxis, ZParamChart } from "../charts/ZParamChart";
 import { KnobsChart } from "../charts/KnobsChart";
@@ -379,6 +380,7 @@ export const VIEW_RENDERERS: Record<View, (p: ViewRenderProps) => ReactElement> 
       fill={p.fill}
     />
   ),
+  currents: (p) => <CurrentAlongChart result={p.result} size={p.size} fill={p.fill} />,
   // The analysis chart (AK#1757 step 5): a frequency sweep on its Swr, S11
   // or Smith view (the old standalone views, unit 3), or a knob sweep as R/X
   // against the knob (docs/design/z-vs-param-view.md) or as its trail on the

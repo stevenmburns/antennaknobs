@@ -1,0 +1,190 @@
+// The "Current along wire" view (AK#2467): the payload's arithmetic (it is
+// the CLI's `current convergence`, so the two read the same numbers) and the
+// panel: its wire picker, its three panels, the curves it keeps, and the
+// pulse basis drawn as its staircase.
+import { describe, expect, it } from "vitest";
+import { fireEvent, render, screen } from "@testing-library/react";
+import { CurrentAlongChart } from "../components/charts/CurrentAlongChart";
+import type { SolveResponse } from "../lib/api";
+import {
+  amplitude,
+  type CurrentAlongPayload,
+  type CurrentAlongWire,
+  curveOf,
+  difference,
+  phaseDeg,
+  pickReference,
+  relL2,
+  sameAxis,
+  samples,
+} from "../lib/currentAlong";
+
+const P = 5;
+
+/** A wire of length `L` whose current is `f(s)` at the grid's 5 points. */
+function wire(n: number, name: string, L: number, f: (s: number) => [number, number]): CurrentAlongWire {
+  const s = [0, 0.25, 0.5, 0.75, 1].map((u) => u * L);
+  return {
+    number: n,
+    name,
+    length_m: L,
+    closed: false,
+    junctions_s: [],
+    sample_arc: s,
+    currents_re: s.map((x) => f(x)[0]),
+    currents_im: s.map((x) => f(x)[1]),
+    grid_index: [0, 1, 2, 3, 4],
+  };
+}
+
+function payload(basis: string, segments: number, k = 1): CurrentAlongPayload {
+  return {
+    basis,
+    segments,
+    staircase: false,
+    points: P,
+    wires: [
+      wire(1, "dip", 10, (s) => [k * Math.sin((Math.PI * s) / 10), 0]),
+      wire(2, "stem", 3, (s) => [0, k * (1 - s / 3)]),
+    ],
+    ports: [{ name: "feed", wire: 0, s: 5 }],
+    i_feed: [k, 0],
+  };
+}
+
+/** A pulse wire of 2 segments: one constant each, the knot sampled twice. */
+const PULSE: CurrentAlongPayload = {
+  basis: "pulse",
+  segments: 2,
+  staircase: true,
+  points: 3,
+  wires: [
+    {
+      number: 1,
+      name: "dip",
+      length_m: 10,
+      closed: false,
+      junctions_s: [],
+      sample_arc: [0, 5, 5, 10],
+      currents_re: [0.4, 0.4, 0.9, 0.9],
+      currents_im: [0, 0, 0, 0],
+      grid_index: [0, 2, 3],
+    },
+  ],
+  ports: [],
+  i_feed: null,
+};
+
+const result = (p: CurrentAlongPayload) => ({ current_along: p }) as unknown as SolveResponse;
+
+function series(panel: string): { key: string; xs: number[]; ys: (number | null)[] }[] {
+  const el = document.querySelector(`svg[data-panel="${panel}"]`);
+  if (!el) throw new Error(`no ${panel} panel`);
+  return JSON.parse(el.getAttribute("data-series") ?? "[]");
+}
+
+describe("the arithmetic", () => {
+  it("scales as solved or over the feed current", () => {
+    const c = curveOf(payload("bs2", 31, 2), "a")!;
+    expect(samples(c, 0, "source")!.re[2]).toBeCloseTo(2);
+    expect(samples(c, 0, "feed")!.re[2]).toBeCloseTo(1);
+    const none = curveOf({ ...payload("bs2", 31), i_feed: null }, "b")!;
+    expect(samples(none, 0, "feed")).toBeNull();
+    expect(curveOf({ refused: "no" }, "x")).toBeNull();
+  });
+
+  it("reads the error the CLI reads: 0 against itself, the scale difference otherwise", () => {
+    const a = curveOf(payload("bs2", 61), "a")!;
+    const b = curveOf(payload("razor2p", 40, 1.1), "b")!;
+    expect(relL2(a, a, "source")).toBe(0);
+    expect(relL2(b, a, "source")).toBeCloseTo(0.1, 12);
+    // Shape alone: over the feed current the two are one curve.
+    expect(relL2(b, a, "feed")).toBeCloseTo(0, 12);
+    const d = difference(b, a, 0, "source")!;
+    expect(Math.max(...d.d)).toBeCloseTo(0.1, 12);
+  });
+
+  it("compares nothing across axes", () => {
+    const a = curveOf(payload("bs2", 61), "a")!;
+    const moved = curveOf({ ...payload("bs2", 61), wires: [wire(1, "dip", 12, () => [1, 0])] }, "m")!;
+    expect(sameAxis(a, moved)).toBe(false);
+    expect(relL2(moved, a, "source")).toBeNull();
+  });
+
+  it("picks the bs2 curve with the most segments, else the most", () => {
+    const c = (b: string, n: number) => curveOf(payload(b, n), `${b}${n}`)!;
+    expect(pickReference([c("razor2p", 200), c("bs2", 31), c("bs2", 61)])!.label).toBe("bs2 N=61");
+    expect(pickReference([c("razor2p", 40), c("pulse", 81)])!.label).toBe("pulse N=81");
+    expect(pickReference([])).toBeNull();
+  });
+
+  it("unwraps the phase through ±180° and leaves a zero blank", () => {
+    const ang = [170, 178, -176, -170].map((d) => (d * Math.PI) / 180);
+    const ph = phaseDeg([0, ...ang.map(Math.cos)], [0, ...ang.map(Math.sin)]);
+    expect(ph[0]).toBeNull();
+    expect(ph.slice(1).map((v) => Math.round(v!))).toEqual([170, 178, 184, 190]);
+    expect(amplitude([3], [4])).toEqual([5]);
+    expect(amplitude([1], [0], true)).toEqual([0]);
+  });
+});
+
+describe("the panel", () => {
+  it("draws amplitude, phase and difference for the picked wire, with the feed marked", () => {
+    render(<CurrentAlongChart result={result(payload("bs2", 31))} size={400} fill={true} />);
+    expect(["amplitude", "phase", "difference"].map((p) => series(p).length)).toEqual([1, 1, 1]);
+    const markers = JSON.parse(document.querySelector('svg[data-panel="amplitude"]')!.getAttribute("data-markers")!);
+    expect(markers).toEqual([{ s: 5, kind: "feed", label: "feed, s = 5.000 m" }]);
+    expect(series("amplitude")[0].xs).toEqual([0, 2.5, 5, 7.5, 10]);
+    // The wire picker lists every design wire and redraws on the pick.
+    const pick = screen.getByLabelText("Wire") as HTMLSelectElement;
+    expect([...pick.options].map((o) => o.text)).toEqual(["1 dip", "2 stem"]);
+    fireEvent.change(pick, { target: { value: "1" } });
+    expect(series("amplitude")[0].xs).toEqual([0, 0.75, 1.5, 2.25, 3]);
+    expect(series("amplitude")[0].ys[0]).toBeCloseTo(1);
+  });
+
+  it("keeps a curve and draws the next solve beside it, against the reference", () => {
+    const { rerender } = render(<CurrentAlongChart result={result(payload("bs2", 61))} size={400} fill={true} />);
+    fireEvent.click(screen.getByRole("button", { name: "Keep curve" }));
+    rerender(<CurrentAlongChart result={result(payload("razor2p", 40, 1.1))} size={400} fill={true} />);
+    expect(series("amplitude")).toHaveLength(2);
+    const items = [...screen.getByRole("list", { name: "Curves" }).querySelectorAll("li")].map((li) => li.textContent);
+    expect(items).toEqual(["bs2 N=61 — reference", "razor2p N=40 (this solve) — rel L2 0.100"]);
+    expect(document.querySelector(".current-along")!.getAttribute("data-reference")).toBe("bs2 N=61");
+    // A kept curve of another axis is held, not drawn, and said so.
+    const moved = { ...payload("bs2", 31), wires: [wire(1, "dip", 12, () => [1, 0])] };
+    rerender(<CurrentAlongChart result={result(moved)} size={400} fill={true} />);
+    expect(series("amplitude")).toHaveLength(1);
+    expect(screen.getByText(/1 kept curve is of another design/)).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "Clear" }));
+    expect(screen.queryByText(/kept curve/)).toBeNull();
+  });
+
+  it("draws the pulse basis as its staircase: two samples at a knot, a step between", () => {
+    render(<CurrentAlongChart result={result(PULSE)} size={400} fill={true} />);
+    const [amp] = series("amplitude");
+    expect(amp.xs).toEqual([0, 5, 5, 10]);
+    expect(amp.ys).toEqual([0.4, 0.4, 0.9, 0.9]);
+    // One polyline through both samples at s = 5: a vertical riser, no ramp.
+    const pts = document
+      .querySelector('svg[data-panel="amplitude"] polyline')!
+      .getAttribute("points")!
+      .split(" ")
+      .map((p) => p.split(",").map(Number));
+    expect(pts).toHaveLength(4);
+    expect(pts[1][0]).toBe(pts[2][0]);
+    expect(pts[1][1]).not.toBe(pts[2][1]);
+    expect(pts[0][1]).toBe(pts[1][1]);
+  });
+
+  it("says why when the server could not put the currents on the design's axis", () => {
+    render(<CurrentAlongChart result={result({ refused: "solved wire 2 lies on no wire" })} size={400} fill={true} />);
+    expect(screen.getByRole("status").textContent).toBe("solved wire 2 lies on no wire");
+  });
+
+  it("draws a thumbnail as the live amplitude alone", () => {
+    render(<CurrentAlongChart result={result(payload("bs2", 31))} size={120} fill={false} />);
+    expect(document.querySelectorAll("svg.current-along-panel")).toHaveLength(1);
+    expect(screen.queryByLabelText("Wire")).toBeNull();
+  });
+});
