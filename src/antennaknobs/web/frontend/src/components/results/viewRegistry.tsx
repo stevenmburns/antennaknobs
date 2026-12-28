@@ -20,6 +20,7 @@ import { CombinedPatternChart } from "../charts/CombinedPatternChart";
 import { CurrentCanvas } from "../charts/CurrentCanvas";
 import { CurrentAlongChart } from "../charts/CurrentAlongChart";
 import type { CurrentAlongViewData } from "../../lib/currentAlong";
+import type { CurrentLadder } from "../../lib/currentLadder";
 import type { KeptCurves } from "../session/useKeptCurves";
 import { FarFieldChart } from "../charts/FarFieldChart";
 import { type RxAxis, ZParamChart } from "../charts/ZParamChart";
@@ -174,6 +175,9 @@ export type ViewRenderProps = {
   /** A knob analysis's MetricPlot (AK#1828): the metric and its curves,
    *  one per drawn cell, which the knob chart's Metric view draws. */
   chartMetric?: { metric: MetricSpec; series: readonly MetricSeries[] } | null;
+  /** A knob analysis's Currents view on the density ladder (AK#2467): every
+   *  cell's rungs' I(s), which the knob chart's Currents view draws. */
+  chartCurrents?: CurrentLadder | null;
   /** The analysis chart's other curves, one per further engine x ground
    *  cell (AK#1757 step 5 unit 4), drawn beside its own on whichever view it
    *  shows; and its legend, which names every cell, refused ones with their
@@ -402,13 +406,31 @@ export const VIEW_RENDERERS: Record<View, (p: ViewRenderProps) => ReactElement> 
   // against the knob (docs/design/z-vs-param-view.md) or as its trail on the
   // Smith chart. The live R/X ride on the current-value guide; liveZ wins
   // while an optimizer run is proposing points, as on the Smith chart.
-  zparam: (p) => withLegend(p, analysisChart(p)),
+  zparam: (p) => currentsChart(p) ?? withLegend(p, analysisChart(p)),
   // A duplicated chart (AK#1757 step 5 unit 4) draws exactly as the chart:
   // the session hands each its own props.
-  zparam2: (p) => withLegend(p, analysisChart(p)),
-  zparam3: (p) => withLegend(p, analysisChart(p)),
-  zparam4: (p) => withLegend(p, analysisChart(p)),
+  zparam2: (p) => currentsChart(p) ?? withLegend(p, analysisChart(p)),
+  zparam3: (p) => currentsChart(p) ?? withLegend(p, analysisChart(p)),
+  zparam4: (p) => currentsChart(p) ?? withLegend(p, analysisChart(p)),
 };
+
+// The knob chart's Currents view (AK#2467): the density ladder's I(s), one
+// curve per (cell, rung), with its own legend (the Current along wire view's,
+// which names every rung), so the chart's cell legend is not laid over it.
+function currentsChart(p: ViewRenderProps): ReactElement | null {
+  const z = p.zparam ?? DEFAULT_ZPARAM;
+  if (z.view !== "Currents" || !p.chartCurrents || p.chartFrequency || p.chartPattern || p.chartMap) return null;
+  // The stage passes the axis handlers; a rail thumbnail does not.
+  return (
+    <CurrentAlongChart
+      data={null}
+      size={p.size}
+      fill={false}
+      ladder={p.chartCurrents}
+      thumb={!p.onZparamAxisChange}
+    />
+  );
+}
 
 // The legend over a multi-curve chart; a one-curve chart is returned as it
 // is, so its DOM is the chart's as before crosses.

@@ -15,7 +15,19 @@ import {
   sameAxis,
   samples,
 } from "../../lib/currentAlong";
+import {
+  cellErrors,
+  cellName,
+  cellRefusal,
+  type CurrentLadder,
+  type LadderCurve,
+  ladderCurves,
+  ladderReference,
+  order,
+  rungAlpha,
+} from "../../lib/currentLadder";
 import { axisTicks, formatTick } from "../../lib/sweepAxis";
+import { cellColor } from "./palette";
 
 // The "Current along wire" view (AK#2467): the solve's current along one
 // design wire, against arc length s on the design's own wire, in three
@@ -33,6 +45,14 @@ import { axisTicks, formatTick } from "../../lib/sweepAxis";
 // `current convergence` reads its finest bs2 rung. The pulse basis is drawn
 // as served, a staircase. SVG, so tests read each curve off its data
 // attributes.
+//
+// The analysis chart's Currents view (`ladder`, AK#2467 part 2) draws the
+// same panels from the density ladder instead: one curve per (cell, rung),
+// each cell (solver slot × ground slot) in its legend colour and its rungs
+// from faint (coarsest) to full (finest), against the finest rung of the
+// first bs2 cell (lib/currentLadder.ts, the CLI's rule), with a fourth panel
+// below: each cell's rel L2 against N achieved, log-log, and its fitted
+// slope. The legend, the wire picker and the phone layout are this view's.
 
 /** The most curves kept, the sweep pins' cap. */
 export const MAX_KEPT = 8;
@@ -212,6 +232,116 @@ const THUMB = 240;
 
 const NOT_THIS_AXIS = "another design or knob setting: its s is not this solve's";
 
+/** The summary panel's ticks on a log axis: 1, 2 and 5 times each power of
+ *  ten inside the domain (only the powers when those are many enough). */
+function logTicks(lo: number, hi: number): number[] {
+  const out: number[] = [];
+  for (let k = Math.floor(lo) - 1; k <= Math.ceil(hi) + 1; k++) {
+    for (const m of [1, 2, 5]) {
+      const t = Math.log10(m) + k;
+      if (t >= lo - 1e-9 && t <= hi + 1e-9) out.push(t);
+    }
+  }
+  const powers = out.filter((t) => Math.abs(t - Math.round(t)) < 1e-9);
+  return powers.length >= 2 ? powers : out;
+}
+
+type Summary = { key: string; label: string; color: string; pts: { n: number; e: number }[]; slope: number | null };
+
+/** Each cell's rel L2 against N achieved, log-log, one line per cell, with
+ *  its fitted slope named (the CLI's summary panel). The reference rung's
+ *  zero is not a point. */
+function SummaryPanel({
+  series,
+  refLabel,
+  width,
+  height,
+}: {
+  series: readonly Summary[];
+  refLabel: string;
+  width: number;
+  height: number;
+}) {
+  const w = Math.max(10, width - M.l - M.r);
+  const h = Math.max(10, height - M.t - M.b);
+  const all = series.flatMap((s) => s.pts);
+  const ns = all.map((p) => Math.log10(p.n));
+  const es = all.map((p) => Math.log10(p.e));
+  const span = (v: number[]) => {
+    let lo = v.length ? Math.min(...v) : 0;
+    let hi = v.length ? Math.max(...v) : 1;
+    if (!(hi > lo)) {
+      lo -= 0.5;
+      hi += 0.5;
+    }
+    const pad = 0.05 * (hi - lo);
+    return { lo: lo - pad, hi: hi + pad };
+  };
+  const xd = span(ns);
+  const yd = span(es);
+  const x = (n: number) => M.l + ((Math.log10(n) - xd.lo) / (xd.hi - xd.lo)) * w;
+  const y = (e: number) => M.t + (1 - (Math.log10(e) - yd.lo) / (yd.hi - yd.lo)) * h;
+  // Each N achieved once, and none within 28 px of the last kept: two
+  // cells' rungs land a segment or two apart.
+  const nTicks: number[] = [];
+  for (const n of [...new Set(all.map((p) => p.n))].sort((a, b) => a - b)) {
+    if (nTicks.length === 0 || x(n) - x(nTicks[nTicks.length - 1]) >= 28) nTicks.push(n);
+  }
+  const yt = logTicks(yd.lo, yd.hi);
+  return (
+    <svg
+      className="current-along-panel current-along-summary"
+      data-panel="summary"
+      data-series={JSON.stringify(series.map((s) => ({ key: s.key, xs: s.pts.map((p) => p.n), ys: s.pts.map((p) => p.e) })))}
+      data-slopes={JSON.stringify(Object.fromEntries(series.map((s) => [s.key, s.slope])))}
+      width={width}
+      height={height}
+      role="img"
+      aria-label="rel L2 of I(s) against N achieved, log-log"
+    >
+      <g className="metric-plot-grid">
+        {yt.map((t) => (
+          <line key={`y${t}`} x1={M.l} x2={M.l + w} y1={y(10 ** t)} y2={y(10 ** t)} />
+        ))}
+        {nTicks.map((n) => (
+          <line key={`x${n}`} x1={x(n)} x2={x(n)} y1={M.t} y2={M.t + h} />
+        ))}
+      </g>
+      <g className="metric-plot-ticks">
+        {yt.map((t) => (
+          <text key={`y${t}`} x={M.l - 5} y={y(10 ** t)} textAnchor="end" dominantBaseline="middle">
+            {(10 ** t).toPrecision(1)}
+          </text>
+        ))}
+        {nTicks.map((n) => (
+          <text key={`x${n}`} x={x(n)} y={M.t + h + 14} textAnchor="middle">
+            {n}
+          </text>
+        ))}
+      </g>
+      <text className="metric-plot-label" x={M.l} y={M.t - 4} textAnchor="start">
+        {"rel L2 against N achieved (log-log)"}
+        <title>{`rel L2 of I(s) against ${refLabel}`}</title>
+      </text>
+      {series.map((s) => (
+        <g key={s.key} className="metric-plot-curve">
+          <polyline fill="none" stroke={s.color} points={s.pts.map((p) => `${x(p.n)},${y(p.e)}`).join(" ")} />
+          {s.pts.map((p) => (
+            <circle key={p.n} cx={x(p.n)} cy={y(p.e)} r={2.5} fill={s.color} />
+          ))}
+        </g>
+      ))}
+      <g className="current-along-slopes">
+        {series.map((s, i) => (
+          <text key={s.key} x={M.l + w - 6} y={M.t + 12 + 13 * i} fill={s.color} textAnchor="end">
+            {`${s.label}: ${s.slope === null ? "slope —" : `slope ${s.slope.toFixed(2)}`}`}
+          </text>
+        ))}
+      </g>
+    </svg>
+  );
+}
+
 interface PlotsBox {
   plots: number;
   axis: number;
@@ -244,6 +374,8 @@ export function CurrentAlongChart({
   size,
   fill,
   keptCurves,
+  ladder,
+  thumb,
 }: {
   data: CurrentAlongViewData | null;
   size: number;
@@ -251,6 +383,12 @@ export function CurrentAlongChart({
   /** The session's kept curves (`useKeptCurves`), which outlive this view;
    *  absent, the chart holds its own, for as long as it is mounted. */
   keptCurves?: KeptCurves | null;
+  /** The analysis chart's density ladder (AK#2467 part 2): drawn instead of
+   *  the live solve and its kept curves, one curve per (cell, rung). */
+  ladder?: CurrentLadder | null;
+  /** The ladder drawn as the rail's miniature: the analysis chart says so,
+   *  since its stage can be smaller than a thumbnail on a phone. */
+  thumb?: boolean;
 }) {
   const id = useId();
   const { isMobile } = useIsMobile();
@@ -261,34 +399,58 @@ export function CurrentAlongChart({
   const [wireIdx, setWireIdx] = useState(0);
   const [mode, setMode] = useState<Normalize>("source");
   const [db, setDb] = useState(false);
-  const measure = fill && isMobile;
+  // The ladder's reference cell, by key; null: the CLI's (the first bs2).
+  const [refCell, setRefCell] = useState<string | null>(null);
+  const lad = ladder ?? null;
+  // A phone page sizes the panels from the measured free height; so does the
+  // ladder's box on a phone, which is the analysis chart's square.
+  const measure = (fill || !!lad) && isMobile;
   const [plotsEl, setPlotsEl] = useState<HTMLDivElement | null>(null);
   const measured = usePlotsBox(measure ? plotsEl : null);
-  const payload = data?.payload ?? null;
+  const payload = lad ? null : (data?.payload ?? null);
   const live = curveOf(payload, "live", data?.context ?? null);
   const refused = payload && "refused" in payload ? payload.refused : null;
-  const loading = !!data?.loading;
+  const loading = lad ? lad.running : !!data?.loading;
   // Kept curves of another axis (another design, a knob moved) stay listed,
   // greyed with why, and are not drawn: their s is not this solve's.
   const onAxis = (k: KeptCurve) => !live || sameAxis(k.curve, live);
-  const drawnKept = kept.filter((k) => k.enabled && onAxis(k));
-  const curves = live ? [...drawnKept.map((k) => k.curve), live] : drawnKept.map((k) => k.curve);
-  const ref = pickReference(curves);
-  const wires = (live ?? kept.find(onAxis)?.curve)?.wires ?? [];
+  const drawnKept = lad ? [] : kept.filter((k) => k.enabled && onAxis(k));
+  const rungs: LadderCurve[] = lad ? ladderCurves(lad.cells) : [];
+  const ladRef = lad ? ladderReference(rungs, refCell) : null;
+  const readCells = lad ? lad.cells.filter((c) => rungs.some((r) => r.cell === c)) : [];
+  const curves = lad
+    ? rungs.map((r) => r.curve)
+    : live
+      ? [...drawnKept.map((k) => k.curve), live]
+      : drawnKept.map((k) => k.curve);
+  const ref = lad ? (ladRef?.curve ?? null) : pickReference(curves);
+  const wires = (lad ? rungs[0]?.curve : (live ?? kept.find(onAxis)?.curve))?.wires ?? [];
   const w = Math.min(wireIdx, Math.max(0, wires.length - 1));
   const wire = wires[w];
 
-  if (!fill && size < THUMB) {
-    // The rail's miniature: the live amplitude alone, no controls.
-    const got = live ? samples(live, 0, "source") : null;
+  // A ladder rung's colour: its cell's, faint (coarsest) to full (finest).
+  const rungColor = (r: LadderCurve) => cellColor(r.cell.colorIndex ?? 0, rungAlpha(r.rung, r.of));
+
+  if (lad ? !!thumb : !fill && size < THUMB) {
+    // The rail's miniature: the live amplitude alone (the ladder's every
+    // rung), no controls.
+    const thumbCurves: { c: CurrentCurve; color: string }[] = lad
+      ? rungs.map((r) => ({ c: r.curve, color: rungColor(r) }))
+      : live
+        ? [{ c: live, color: COLORS[0] }]
+        : [];
+    const thumbSeries: Series[] = thumbCurves.flatMap(({ c, color }) => {
+      const got = samples(c, 0, "source");
+      return got ? [{ key: c.key, color, xs: got.s, ys: amplitude(got.re, got.im) }] : [];
+    });
     return (
       <div className="current-along current-along-thumb" style={{ width: size, height: size }}>
-        {got && live ? (
+        {thumbSeries.length > 0 ? (
           <Panel
             name="amplitude"
             yLabel="|I|"
-            series={[{ key: "live", color: COLORS[0], xs: got.s, ys: amplitude(got.re, got.im) }]}
-            length={live.wires[0].length_m}
+            series={thumbSeries}
+            length={thumbCurves[0].c.wires[0].length_m}
             markers={[]}
             width={size}
             height={size}
@@ -301,7 +463,11 @@ export function CurrentAlongChart({
     );
   }
 
-  const colorOf = new Map<string, string>([["live", COLORS[0]], ...kept.map((k) => [k.curve.key, k.color] as [string, string])]);
+  const colorOf = new Map<string, string>(
+    lad
+      ? rungs.map((r) => [r.curve.key, rungColor(r)] as [string, string])
+      : [["live", COLORS[0]], ...kept.map((k) => [k.curve.key, k.color] as [string, string])],
+  );
   const amp: Series[] = [];
   const ph: Series[] = [];
   const diff: Series[] = [];
@@ -309,7 +475,7 @@ export function CurrentAlongChart({
     const got = samples(c, w, mode);
     if (!got) continue;
     const color = colorOf.get(c.key) ?? COLORS[0];
-    const dashed = c.key !== "live";
+    const dashed = !lad && c.key !== "live";
     amp.push({ key: c.key, color, dashed, xs: got.s, ys: amplitude(got.re, got.im, db) });
     ph.push({ key: c.key, color, dashed, xs: got.s, ys: phaseDeg(got.re, got.im) });
     const d = ref ? difference(c, ref, w, mode) : null;
@@ -320,7 +486,7 @@ export function CurrentAlongChart({
     const e = ref ? relL2(c, ref, mode) : null;
     return e !== null ? ` · rel L2 ${e.toPrecision(3)}` : "";
   };
-  const pins: ChartLegendPin[] = kept.map((k) => ({
+  const pins: ChartLegendPin[] = (lad ? [] : kept).map((k) => ({
     id: k.curve.key,
     label: `${describe(k.curve)}${k.enabled && onAxis(k) ? tag(k.curve) : ""}`,
     cell: "",
@@ -331,12 +497,34 @@ export function CurrentAlongChart({
     onToggle: () => store.toggle(k.curve.key),
     onDelete: () => store.remove(k.curve.key),
   }));
+  // The ladder's legend: each (cell, rung) by name with its rel L2, a cell
+  // the chart or its engine refuses as one refused row, and a cell still
+  // solving by its name alone.
+  const ladderEntries = (l: CurrentLadder): ChartLegendData["entries"] =>
+    l.cells.flatMap((cell): ChartLegendData["entries"] => {
+      const why = cellRefusal(cell);
+      if (why) return [{ key: cell.key, label: cellName(cell, rungs), color: null, refused: why }];
+      const mine = rungs.filter((r) => r.cell === cell);
+      if (mine.length === 0) {
+        return [
+          { key: cell.key, label: cellName(cell, rungs), color: cellColor(cell.colorIndex ?? 0), refused: null },
+        ];
+      }
+      return mine.map((r) => ({
+        key: r.curve.key,
+        label: `${cellName(cell, rungs)} N=${cell.rungs[r.rung]?.value ?? "?"} · ${r.curve.segments} seg${tag(r.curve)}`,
+        color: rungColor(r),
+        refused: null,
+      }));
+    });
   const legend: ChartLegendData = {
-    entries: live
-      ? [{ key: "live", label: `this solve: ${describe(live)}${tag(live)}`, color: COLORS[0], refused: null }]
-      : refused
-        ? [{ key: "live", label: "this solve", color: null, refused }]
-        : [],
+    entries: lad
+      ? ladderEntries(lad)
+      : live
+        ? [{ key: "live", label: `this solve: ${describe(live)}${tag(live)}`, color: COLORS[0], refused: null }]
+        : refused
+          ? [{ key: "live", label: "this solve", color: null, refused }]
+          : [],
     pins,
     pinsHead: "kept, dashed",
     capRefusal: null,
@@ -351,15 +539,47 @@ export function CurrentAlongChart({
   // The three plot areas share what is left once the y labels, the two bare
   // feet and the difference panel's tick row are taken; below a floor they
   // overflow and the page scrolls.
+  // The ladder adds a fourth panel, the summary, with its own tick row.
   const head = 64;
-  const square = Math.max(80, (size - head) / 3);
+  const nPanels = lad ? 4 : 3;
+  const ticked = lad ? 2 : 1;
+  const square = Math.max(80, (size - head) / nPanels);
   const plotH = measured
-    ? Math.max(24, Math.floor((measured.plots - measured.axis - 3 * M.t - 2 * COMPACT_FOOT - M.b) / 3))
+    ? Math.max(
+        lad ? 40 : 24,
+        Math.floor(
+          (measured.plots - measured.axis - nPanels * M.t - 2 * COMPACT_FOOT - ticked * M.b) / nPanels,
+        ),
+      )
     : 0;
   const panelH = measured ? plotH + M.t + COMPACT_FOOT : square;
   const diffH = measured ? plotH + M.t + M.b : square;
   const panelW = measured ? measured.width : size;
   const markers = live ? markersOf(live, w) : ref ? markersOf(ref, w) : [];
+  const refName =
+    lad && ladRef
+      ? `${cellName(ladRef.cell, rungs)} N=${ladRef.cell.rungs[ladRef.rung]?.value ?? "?"} (${ladRef.curve.segments} seg)`
+      : ref
+        ? describe(ref)
+        : "";
+  // Each cell's rel L2 against N achieved and its order (the CLI's table).
+  const summary: Summary[] =
+    lad && ladRef
+      ? lad.cells.flatMap((cell) => {
+          if (cellRefusal(cell) || !rungs.some((r) => r.cell === cell)) return [];
+          const errs = cellErrors(rungs, cell, ladRef, mode);
+          return [
+            {
+              key: cell.key,
+              label: cellName(cell, rungs),
+              color: cellColor(cell.colorIndex ?? 0),
+              pts: errs.filter((p): p is { n: number; e: number } => p.e !== null && p.e > 0),
+              slope: order(errs),
+            },
+          ];
+        })
+      : [];
+  const ladStale = !!lad?.cells.some((c) => c.stale);
   const unit = mode === "feed" ? " / I_feed" : "";
   const canKeep =
     !!live &&
@@ -374,11 +594,21 @@ export function CurrentAlongChart({
 
   return (
     <div
-      className={`current-along current-along-fill${data?.stale ? " stale" : ""}`}
-      data-reference={ref ? describe(ref) : ""}
+      className={`current-along ${lad && !fill ? "current-along-ladder" : "current-along-fill"}${
+        data?.stale || ladStale ? " stale" : ""
+      }`}
+      data-reference={refName}
       data-live={live ? describe(live) : ""}
       aria-busy={loading}
-      style={fill ? undefined : { width: size, minHeight: size }}
+      // The ladder takes the chart's square; a phone's page width as well,
+      // the panels being wider than tall there.
+      style={
+        fill
+          ? undefined
+          : lad
+            ? { width: isMobile ? "100%" : size, height: size }
+            : { width: size, minHeight: size }
+      }
     >
       <div className="current-along-controls">
         {wires.length > 1 ? (
@@ -404,14 +634,38 @@ export function CurrentAlongChart({
         <label className="current-along-db">
           <input type="checkbox" checked={db} onChange={(e) => setDb(e.target.checked)} /> dB
         </label>
-        <button type="button" disabled={!canKeep} onClick={keep}>
-          Keep curve
-        </button>
-        <button type="button" disabled={kept.length === 0} onClick={store.clear}>
-          Clear
-        </button>
+        {lad && readCells.length > 1 && (
+          <select
+            aria-label="Reference"
+            value={ladRef && refCell === ladRef.cell.key ? refCell : ""}
+            onChange={(e) => setRefCell(e.target.value || null)}
+          >
+            <option value="">ref: first bs2 (as analyze)</option>
+            {readCells.map((c) => (
+              <option key={c.key} value={c.key}>{`ref: ${cellName(c, rungs)}`}</option>
+            ))}
+          </select>
+        )}
+        {!lad && (
+          <>
+            <button type="button" disabled={!canKeep} onClick={keep}>
+              Keep curve
+            </button>
+            <button type="button" disabled={kept.length === 0} onClick={store.clear}>
+              Clear
+            </button>
+          </>
+        )}
       </div>
-      {loading && (
+      {lad && loading && (
+        <p className="fill-note" role="status">
+          {curves.length > 0 ? "Solving the ladder: more rungs to come." : "Solving the ladder…"}
+        </p>
+      )}
+      {lad && !loading && curves.length === 0 && !lad.cells.some((c) => cellRefusal(c)) && (
+        <p className="fill-note">No currents yet: run the ladder on a momwire slot.</p>
+      )}
+      {!lad && loading && (
         <p className="fill-note" role="status">
           {live ? "Reading this solve's currents; the curve shown is the last solve's." : "Reading the currents…"}
         </p>
@@ -422,7 +676,7 @@ export function CurrentAlongChart({
           {refused}
         </p>
       )}
-      {curves.length === 0 && !refused && !loading && !data?.error && kept.length === 0 && (
+      {!lad && curves.length === 0 && !refused && !loading && !data?.error && kept.length === 0 && (
         <p className="fill-note">No currents yet: solve on a momwire slot.</p>
       )}
       <div className={`current-along-plots${measure ? " current-along-plots-measured" : ""}`} ref={setPlotsEl}>
@@ -453,7 +707,7 @@ export function CurrentAlongChart({
             />
             <Panel
               name="difference"
-              yLabel={ref ? `|I − I_ref| / max|I_ref|, ref ${describe(ref)}` : "difference"}
+              yLabel={ref ? `|I − I_ref| / max|I_ref|, ref ${refName}` : "difference"}
               series={diff}
               length={wire.length_m}
               markers={markers}
@@ -463,6 +717,9 @@ export function CurrentAlongChart({
               compact={!!measured}
             />
             <div className="current-along-axis">s (m) along wire {wire.number}, from its start</div>
+            {lad && summary.length > 0 && (
+              <SummaryPanel series={summary} refLabel={refName} width={panelW} height={diffH} />
+            )}
           </>
         )}
       </div>
