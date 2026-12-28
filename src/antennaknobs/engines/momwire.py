@@ -3458,12 +3458,19 @@ class MomwireEngine(SimulationEngine):
         ``s_array``, exact for every family but pulse). The pulse family also
         hands over each polyline's segment currents, its coefficients, since
         its ``currents_at_knots`` reads the staircase as an interpolation.
-        Off the solve `impedance` already ran on the plain path (the cache
-        in `_solved_excited`), so a ladder rung costs no second solve."""
+        Read off the solve this engine already ran at its frequency, as
+        `far_sources` reads it: going through `_solved_excited` again would
+        rebuild the excitation, a Y fill when Z is not shared (AK#1723).
+        Solved here only when nothing is cached."""
         from ..current_convergence import SolvedCurrents
 
         self._raise_if_cancelled()
-        sim, coeffs, _z = self._solved_excited(self._wavelength_for(self.builder.freq))
+        wavelength = self._wavelength_for(self.builder.freq)
+        cached = getattr(self, "_solved_cache", None)
+        if cached is not None and cached[0][0] == float(wavelength):
+            sim, coeffs, _z = cached[1]
+        else:
+            sim, coeffs, _z = self._solved_excited(wavelength)
         coeffs = np.asarray(coeffs)
         names = self._feed_names
         return SolvedCurrents(
