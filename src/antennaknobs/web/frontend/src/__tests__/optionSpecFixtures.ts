@@ -378,6 +378,17 @@ export const SERVED_OPTION_SPECS: ModelOptionSpecs =
     "shown_when_value": null,
     "description": "Lets bs2's current bend at a point feed, a lumped load or a TL / NT end, as a real gap's charge does, instead of holding it smooth there. Such a point at a segment's centre has that segment solved as two halves. The answer moves toward the converged one, most at a high-impedance point such as a trap or a full-wave feed; it is not an approximation. A load over a range of segments, and a distributed load, are left smooth. Segments only a few radii long, in a buried wire above all, are not helped. The older route this replaces is off by up to 7e-01 relative; tick it for the more accurate answer, unless you are comparing with that route."
   },
+  "bend_exact_kernel": {
+    "kind": "bool",
+    "label": "exact kernel at bends (more accurate)",
+    "default": true,
+    "auto_when_null": false,
+    "shown_when": null,
+    "gate_label": null,
+    "gate_on_value": null,
+    "shown_when_value": null,
+    "description": "Gives segment pairs that meet at a bend, where one segment's centre sits inside its fat neighbour, the exact kernel of the wire's surface instead of the thin-wire series, as straight neighbours already get (razor2p and bs2). Moves the answer toward the converged one on curved wire meshed in short segments (loops, arcs, helices of thick wire); a straight wire is unchanged. It acts where the exact kernel does. On by default; turning it off gives the older answer. The older route this replaces is off by up to 5e-01 relative; leave it on unless you are comparing with that route."
+  },
   "rotational_symmetry": {
     "kind": "bool",
     "label": "rotational symmetry (radial screens)",

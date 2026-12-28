@@ -208,6 +208,9 @@ describe.each(BSPLINE_FAMILY)("%s — the panel the schema draws", (name) => {
             // ADDED with momwire 0.108.0 (#2407), from its registry: a
             // correction, labelled more accurate, unticked by default.
             "bs2: C0 basis at feeds, loads and ports (more accurate)",
+            // ADDED with momwire 0.111.0 (#2519), from its registry: a
+            // correction, on by default, so drawn ticked.
+            "exact kernel at bends (more accurate)",
           ]
         : []),
     ]);
@@ -369,6 +372,9 @@ describe.each(BSPLINE_FAMILY)("%s — the panel the schema draws", (name) => {
             // ADDED with momwire 0.108.0 (#2407), from its registry: a
             // correction, labelled more accurate, unticked by default.
             "bs2: C0 basis at feeds, loads and ports (more accurate)",
+            // ADDED with momwire 0.111.0 (#2519), from its registry: a
+            // correction, on by default, so drawn ticked.
+            "exact kernel at bends (more accurate)",
           ]
         : []),
       // ADDED DELIBERATELY, and it is why this list is asserted rather than
@@ -446,6 +452,8 @@ describe("the backends that never had a bespoke panel", () => {
       "table for the entries across the ground (faster)",
       // ADDED with momwire 0.98.0, from its registry.
       "mixed-precision solve (faster)",
+      // ADDED with momwire 0.111.0 (#2519), from its registry, ticked.
+      "exact kernel at bends (more accurate)",
     ]);
     // `degree` and `n_qp_source` are ACCEPTED by RazorSolver and deliberately
     // not exposed; a renderer driven by acceptance would draw both.

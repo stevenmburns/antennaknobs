@@ -66,7 +66,7 @@ describe("modelOptionsForRequest", () => {
     expect(result).not.toHaveProperty("feed_model");
   });
 
-  it("bs2 sends the twenty-three b-spline kwargs, feed_model among them", () => {
+  it("bs2 sends the twenty-four b-spline kwargs, feed_model among them", () => {
     const model = {
       degree: 1,
       n_qp_pair: 5,
@@ -137,6 +137,9 @@ describe("modelOptionsForRequest", () => {
         // ADDED with momwire 0.108.0 (#2407): the C0 basis break at a feed,
         // bs2 alone; a correction, still opt-in, so `false` by default.
         "feed_break",
+        // ADDED with momwire 0.111.0 (#2519): the exact kernel at bends; a
+        // correction, on by default, so `true` at stock settings.
+        "bend_exact_kernel",
         "use_singular_enrichment",
       ].sort(),
     );
@@ -169,6 +172,8 @@ describe("modelOptionsForRequest", () => {
       mixed_lu: false,
       // momwire 0.108.0 (#2407): opt-in, served unticked.
       feed_break: false,
+      // momwire 0.111.0 (#2519): on by default, served ticked.
+      bend_exact_kernel: true,
     });
     // Not set in the model literal above, so it carries the SERVED default —
     // which is the value this family was already solving with.
@@ -263,13 +268,14 @@ describe("modelOptionsForRequest", () => {
     // `kcl_nullspace` on by default since momwire 0.100.0 (#2190), and
     // `crossing_above_rule` and `crossing_cheb` since momwire 0.103.0;
     // `feed_break` (#2407, momwire 0.108.0) off by default;
+    // `bend_exact_kernel` (#2519, momwire 0.111.0) on by default;
     // the accelerators' stock payload is exactly the family's, unchanged.
     expect(stock("bs2")).toBe(
       BSPLINE_JSON.slice(0, -1) +
         ',"rotational_symmetry":false,"exact_kernel":"auto","pair_reuse":false' +
         ',"factored_columns":true,"height_sheet_recal":true' +
         ',"crossing_above_rule":true,"kcl_nullspace":true,"crossing_cheb":true,"mixed_lu":false' +
-        ',"feed_break":false}',
+        ',"feed_break":false,"bend_exact_kernel":true}',
     );
     expect(stock("hmatrix")).toBe(BSPLINE_JSON);
     expect(stock("arrayblock")).toBe(BSPLINE_JSON);
