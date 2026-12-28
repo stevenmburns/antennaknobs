@@ -8,6 +8,7 @@ export type View =
   | "blocks"
   | "files"
   | "fill"
+  | "currents"
   | "zparam"
   | ChartCopyView;
 
@@ -169,6 +170,17 @@ export const VIEWS: ViewMeta[] = [
   {
     id: "fill",
     label: "Fill",
+    defaultPinned: false,
+    staleWhileOptimizing: true,
+    readoutStartsCollapsed: true,
+  },
+  // Current along wire (AK#2467): I(s) along each design wire, the solve on
+  // screen beside the curves kept from earlier solves. Unpinned. Stale while
+  // optimizing: it draws the pre-run solve. Its readout starts minimized, as
+  // the card would cover the panels.
+  {
+    id: "currents",
+    label: "Current along wire",
     defaultPinned: false,
     staleWhileOptimizing: true,
     readoutStartsCollapsed: true,

@@ -1,3 +1,4 @@
+import type { CurrentAlongPayload } from "./currentAlong";
 import type { FillReport } from "./fillReport";
 import type { GroundModel, SoilParams } from "./ground";
 import type { Projection } from "./view";
@@ -91,6 +92,10 @@ export type SolveResponse = {
   /** What the matrix fill did (AK#2327). Absent on an engine, or a momwire,
    *  that cannot report it. */
   fill_report?: FillReport;
+  /** The current along each design wire (AK#2467), which the "Current along
+   *  wire" view draws; or the reason it cannot be read. Absent on an engine
+   *  other than momwire. */
+  current_along?: CurrentAlongPayload;
   /** The far-field point sources the server's cuts sum (AK#2460), present
    *  when the solve's far field integrates along each segment
    *  (momwire#1664). Opaque to the client: it rides back to the server in

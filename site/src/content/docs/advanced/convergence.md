@@ -408,6 +408,16 @@ rung is a yardstick for convergence, not the truth: it sits closest to
 itself by construction. See [the CLI reference](/reference/cli/#current-convergence)
 for the chart, the CSV and the options.
 
+In the app, the **Current along wire** view draws the same curves for the
+solve on screen: amplitude, phase and the difference from a reference,
+against s along the wire you pick, with the feed and the junctions marked.
+**Keep curve** holds the current solve; change the density or the slot's
+solver and the next solve draws beside it, each curve with its relative L2
+error against the reference (the bs2 curve with the most segments, else the
+curve with the most). A curve kept from another design, or from the same
+design with a knob moved, is held but not drawn: its s is not this solve's.
+The pulse basis draws as the staircase it is.
+
 ## A working recipe
 
 1. Solve at the defaults (bs2, N=15). For most of the catalog you are
