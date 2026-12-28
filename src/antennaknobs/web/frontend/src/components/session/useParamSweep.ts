@@ -217,7 +217,7 @@ export function useParamSweep({
     const controller = new AbortController();
     paramSweepAbortRef.current = controller;
 
-    const { param, values, label, metric, metrics, refine } = paramSweepReq;
+    const { param, values, label, metric, metrics, refine, currents } = paramSweepReq;
     const hold = paramSweepReq.hold ?? null;
     const body = {
       ...buildRequest(),
@@ -230,6 +230,8 @@ export function useParamSweep({
       ...(hold ? { hold: hold.spec } : {}),
       // Adaptive refinement (AK#1917): absent unless asked for.
       ...(refine ? { refine } : {}),
+      // I(s) per rung (AK#2467): absent unless the Currents view asks.
+      ...(currents ? { currents: true } : {}),
       _gen: seqRef.current,
       _approved: approvedComboRef.current,
     };
@@ -248,6 +250,7 @@ export function useParamSweep({
         ? { metrics: metrics.map(() => [] as (number | null)[]), metric_errors: metrics.map(() => null) }
         : {}),
       ...(hold ? { held: Object.fromEntries(hold.knobs.map((k) => [k, [] as number[]])), gaps: [] } : {}),
+      ...(currents ? { current_along: [] } : {}),
     };
     const publish = () => {
       if (controller.signal.aborted) return;
@@ -287,6 +290,7 @@ export function useParamSweep({
           ? { held: Object.fromEntries(Object.entries(acc.held).map(([k, v]) => [k, v.slice()])) }
           : {}),
         ...(acc.gaps ? { gaps: acc.gaps.slice() } : {}),
+        ...(acc.current_along ? { current_along: acc.current_along.slice() } : {}),
         ...(acc.error ? { error: acc.error } : {}),
         ...(acc.errorStatus ? { errorStatus: acc.errorStatus } : {}),
         ...(acc.partial ? { partial: true } : {}),
@@ -414,6 +418,14 @@ export function useParamSweep({
               const w = ws[j];
               if (typeof w === "string") acc.metric_errors![j] ??= w;
             });
+          }
+          // The rung's I(s) (AK#2467), aligned with `values`; a record
+          // without one says so rather than shifting the rungs after it.
+          if (acc.current_along) {
+            const ca = pt.current_along;
+            acc.current_along.push(
+              ca && typeof ca === "object" ? ca : { refused: "the server read no currents at this rung" },
+            );
           }
           // A held point's knobs, aligned with `values`.
           if (acc.held) {

@@ -120,6 +120,7 @@ import {
 import { ChartScaleContext } from "../charts/chartScale";
 import { cellColor, sweepPinColor } from "../charts/palette";
 import { metricCaption, metricSeries } from "../../lib/metricPlot";
+import type { CurrentLadder } from "../../lib/currentLadder";
 import type { ExtraCurve, PinCurve } from "../charts/curves";
 import type { ChartLegendData, ChartLegendPin } from "../results/ChartLegend";
 import {
@@ -5682,6 +5683,30 @@ function DesignSessionBody({
         metricSpec.relativeTo !== null,
       ),
     };
+    // A knob analysis's Currents view (AK#2467): every cell's rungs' I(s),
+    // read off its own ladder, in its legend colour; a cell the chart refuses
+    // (a ground no slot holds) or whose engine declines the design by name.
+    const chartCurrents: CurrentLadder | null =
+      m.state.kind === "knob" && chartView(m.now) === "Currents"
+        ? {
+            running: runners.some((r) => r.param.running),
+            cells: m.plan.cells.map((c) => {
+              const k = m.drawn.indexOf(c);
+              const d = k >= 0 ? sweepData(runners[k]) : null;
+              const ok = d && d.param === m.runs[k]?.param.req.param ? d : null;
+              const refused = c.refused ?? engineRefusal(ok?.error ?? null) ?? ok?.error ?? null;
+              const along = ok?.current_along ?? [];
+              return {
+                key: c.key,
+                label: caption(c),
+                colorIndex: k >= 0 ? k : null,
+                refused,
+                rungs: along.map((payload, j) => ({ value: ok!.values[j], payload })),
+                stale: !!ok?.stale,
+              };
+            }),
+          }
+        : null;
     const chartCurves = curves.length > 0 ? curves : undefined;
     // A pattern's cells as its view draws them (AK#1757 step 7): a trace per
     // drawn cell in its legend colour, and a table row per cell, a refused
@@ -5740,6 +5765,7 @@ function DesignSessionBody({
         },
       },
       chartMetric: chartMetricRender,
+      chartCurrents,
       ...(chartCurves ? { chartCurves } : {}),
       chartLegend: legend,
       chartCellLabels: m.drawn.map(caption),
@@ -5754,6 +5780,7 @@ function DesignSessionBody({
       chartPattern,
       chartMap,
       chartMetric: chartMetricRender,
+      chartCurrents,
       ...(chartCurves ? { chartCurves } : {}),
       chartCellLabels: m.drawn.map(caption),
       ...(chartPins.length > 0 ? { chartPins } : {}),

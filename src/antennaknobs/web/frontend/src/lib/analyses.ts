@@ -32,7 +32,9 @@ import {
  *  the knob, its Smith trail, the numbers (AK#1757 step 5 unit 5), and a
  *  metric against the knob (AK#1828, `an.MetricPlot`), and a held sweep's
  *  knobs against the knob (AK#1757 step 6). */
-export type KnobView = "Rx" | "Smith" | "Table" | "Metric" | "Knobs";
+/** "Currents" is I(s) along each wire per rung of the density ladder
+ *  (AK#2467), served only for that sweep. */
+export type KnobView = "Rx" | "Smith" | "Table" | "Metric" | "Knobs" | "Currents";
 
 /** A MetricPlot as /analyses serves it (AK#1828): the metric's name and
  *  unit, the cell its curves are drawn relative to (null: none) and the unit
@@ -485,7 +487,7 @@ function parseListed(o: Record<string, unknown>): Required<ListedCross> {
 }
 
 const FREQUENCY_VIEWS: readonly FrequencyView[] = ["Swr", "S11", "Smith", "Rx", "Table"];
-const KNOB_VIEWS: readonly KnobView[] = ["Rx", "Smith", "Table", "Metric", "Knobs"];
+const KNOB_VIEWS: readonly KnobView[] = ["Rx", "Smith", "Table", "Metric", "Knobs", "Currents"];
 
 /** A served hold, else null (absent, or junk: the analysis then runs as a
  *  plain knob sweep would be wrong, so a malformed one is dropped with the

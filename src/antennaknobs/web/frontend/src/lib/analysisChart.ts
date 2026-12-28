@@ -368,6 +368,9 @@ export type AnalysisChartState = {
     /** Every MetricPlot it declares, when it declares several (AK#2327):
      *  the metric picker's choices, `metric` the first. */
     metrics?: MetricSpec[];
+    /** It lists a Currents view on the density ladder (AK#2467): the chart
+     *  offers "Currents", and its sweep reads I(s) off every rung. */
+    currents?: boolean;
   } | null;
   /** The dwell switch: re-run after the knobs settle. Null until the viewer
    *  flips it, and then the kind's default (`chartDwell`). */
@@ -538,12 +541,22 @@ export function chartViews(c: AnalysisChartState): readonly ChartView[] {
     // A picked MetricPlot adds "Metric" (AK#1828), a picked hold "Knobs"
     // (AK#1757 step 6).
     const base = chartHold(c) ? HELD_VIEWS : KNOB_VIEWS;
-    const own = chartMetric(c) ? [...base, "Metric" as const] : base;
+    const metricViews = chartMetric(c) ? [...base, "Metric" as const] : base;
+    // A picked Currents view (AK#2467): I(s) per rung of the ladder.
+    const own = chartCurrents(c) ? [...metricViews, "Currents" as const] : metricViews;
     // Any knob can be drawn as a family of patterns over its values
     // (AK#1935): the pattern views follow the knob sweep's.
     return familyOffered(c) ? [...own, ...familyPatternViews(c).map((_, k) => patternViewId(k))] : own;
   }
   return c.frequency?.views ?? FREQUENCY_VIEWS;
+}
+
+/** Whether the chart draws I(s) per rung (AK#2467): the picked analysis
+ *  lists a Currents view and the chart still runs its density ladder. */
+export function chartCurrents(c: AnalysisChartState): boolean {
+  return (
+    c.kind === "knob" && pickedName(c) !== null && !!c.picked?.currents && c.knob.spec.param === DENSITY
+  );
 }
 
 /** The hold the chart runs (AK#1757 step 6): the picked analysis's, while
@@ -560,6 +573,8 @@ export function chartView(c: AnalysisChartState): ChartView {
     // view with its hold (step 6): off either, R/X again.
     if (c.knob.view === "Metric" && !chartMetric(c)) return "Rx";
     if (c.knob.view === "Knobs" && !chartHold(c)) return "Rx";
+    // ...and the Currents view with the ladder that reads them (AK#2467).
+    if (c.knob.view === "Currents" && !chartCurrents(c)) return "Rx";
     return c.knob.view;
   }
   return c.frequency?.view ?? "Smith";
@@ -658,11 +673,19 @@ export function pickKnob(
   metrics?: readonly MetricSpec[],
 ): AnalysisChartState {
   const held = name === null ? null : (hold ?? null);
+  // The Currents view (AK#2467) only on the density ladder it reads.
+  const currents = name !== null && !!views?.includes("Currents") && spec.param === DENSITY;
   // The metric view only with a metric to draw (AK#1828), the Knobs view
   // only with a hold (AK#1757 step 6).
-  const own = views?.filter((v) => (v !== "Metric" || !!metric) && (v !== "Knobs" || !!held));
+  const own = views?.filter(
+    (v) => (v !== "Metric" || !!metric) && (v !== "Knobs" || !!held) && (v !== "Currents" || currents),
+  );
   const was =
-    (c.knob.view === "Metric" && !metric) || (c.knob.view === "Knobs" && !held) ? "Rx" : c.knob.view;
+    (c.knob.view === "Metric" && !metric) ||
+    (c.knob.view === "Knobs" && !held) ||
+    (c.knob.view === "Currents" && !currents)
+      ? "Rx"
+      : c.knob.view;
   // A metric analysis that leads with its MetricPlot opens on it: the view
   // is new with the pick, so staying on the old one would hide it.
   const leads = !!metric && own?.[0] === "Metric";
@@ -682,6 +705,7 @@ export function pickKnob(
             spec,
             ...(metric ? { metric } : {}),
             ...(metric && metrics && metrics.length > 1 ? { metrics: [...metrics] } : {}),
+            ...(currents ? { currents: true } : {}),
           },
     knob: { ...c.knob, spec, xLog: null, view, hold: held },
   };
@@ -880,6 +904,11 @@ export function chartRunInputs(
 } {
   const dwell = chartDwell(c, env.dwellDefaults);
   const metric = chartMetric(c);
+  // I(s) per rung (AK#2467). The server reads currents or a metric off a
+  // rung, not both: on the Currents view the currents, else the metric.
+  const currents = chartCurrents(c);
+  const onCurrents = currents && chartView(c) === "Currents";
+  const metrics = onCurrents ? [] : chartMetrics(c);
   const f = c.kind === "frequency" ? c.frequency : null;
   const shown = env.resident && f !== null;
   const pv = c.kind === "pattern" ? (c.pattern?.views ?? []) : [];
@@ -909,11 +938,12 @@ export function chartRunInputs(
         // Read off every point while the chart can show it (AK#1828), so
         // flipping to the Metric view needs no second sweep; with several,
         // all of them (AK#2327), so the picker needs none either.
-        ...(chartMetrics(c).length > 1
-          ? { metrics: chartMetrics(c).map((m) => m.spec) }
-          : metric
+        ...(metrics.length > 1
+          ? { metrics: metrics.map((m) => m.spec) }
+          : metric && !onCurrents
             ? { metric: metric.spec }
             : {}),
+        ...(currents && (onCurrents || metrics.length === 0) ? { currents: true } : {}),
         // A held pick's hold rides with every curve's request (step 6).
         ...(chartHold(c) ? { hold: chartHold(c) } : {}),
         // Adaptive refinement (AK#1917): a plain knob sweep's only (the

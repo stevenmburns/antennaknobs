@@ -6364,3 +6364,20 @@ div.opt-bands-readout {
 }
 .blocks-3d-canvas:active { cursor: grabbing; }
 .blocks-3d-hint { font-size: var(--text-xs); }
+/* The analysis chart's Currents view (AK#2467): the ladder's panels in the
+   chart's square, scrolling inside it when a phone's square is short. */
+.current-along-ladder {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: var(--space-3, 6px);
+  box-sizing: border-box;
+  overflow: auto;
+}
+/* Each cell's slope, over its lines: haloed in the background so it reads. */
+.current-along-slopes text {
+  font-size: 11px;
+  paint-order: stroke;
+  stroke: var(--bg);
+  stroke-width: 3px;
+}

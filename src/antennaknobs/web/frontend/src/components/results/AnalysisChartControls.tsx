@@ -275,6 +275,8 @@ const VIEW_LABEL: Record<string, string> = {
   // A knob analysis's MetricPlot (AK#1828).
   Metric: "Metric",
   Knobs: "Knobs",
+  // I(s) along each wire per rung of the density ladder (AK#2467).
+  Currents: "Currents",
 };
 
 /** The chart's view, and on the Smith chart its measured overlay: what the

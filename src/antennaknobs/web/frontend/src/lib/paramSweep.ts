@@ -13,6 +13,7 @@ import {
 import { axisTicks, formatTick, type AxisDomain } from "./sweepAxis";
 import { isGroup, type SchemaItem, type SchemaParamSpec } from "./params";
 import type { HoldRun } from "./analyses";
+import type { CurrentAlongPayload } from "./currentAlong";
 
 /** The density parameter: the request's `n_per_wire` (segments per λ/4 at the
  *  design frequency), the same name on the wire as in the request. */
@@ -78,6 +79,10 @@ export type ParamSweepRequest = {
    *  where R or X bends, at geometric midpoints on a `log` ladder. Absent:
    *  none, and the request is exactly what it was before refinement. */
   refine?: { log: boolean };
+  /** I(s) along each design wire off every rung's own solve (AK#2467, the
+   *  density ladder's Currents view): each record then carries
+   *  `current_along`. Absent: none, and the request is what it was. */
+  currents?: boolean;
 };
 
 /** A held point the optimizer did not converge at: drawn as a GAP at its x,
@@ -155,6 +160,10 @@ export type ParamSweepData = {
   /** How many of the points adaptive refinement added (AK#1917): set only
    *  on a refined sweep, whose points are kept sorted by `values`. */
   refined?: number;
+  /** With `currents` asked for (AK#2467): each point's I(s) along the design
+   *  wires, read off its own solve, aligned with `values`; a point whose
+   *  engine has no momwire basis carries the server's refusal. */
+  current_along?: CurrentAlongPayload[];
 };
 
 /** The gaps strictly between two drawn x values: a line between them would
