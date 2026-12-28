@@ -3687,6 +3687,64 @@ def _pack_wires(currents) -> list[dict]:
     ]
 
 
+#: The most samples the "Current along wire" payload carries over all
+#: wires' common grids (AK#2467): 256 per wire up to 16 wires, fewer per wire
+#: past that, never under `_CURRENT_ALONG_MIN_POINTS`. Each rung's own knots
+#: ride on top, as many as it has segments.
+_CURRENT_ALONG_BUDGET = 4096
+_CURRENT_ALONG_MIN_POINTS = 17
+
+
+def _current_along(eng, builder) -> dict:
+    """The solve's current along each DESIGN wire, as the "Current along
+    wire" panel draws it (AK#2467; `current_convergence`): per wire its
+    number, name, length, whether it is a loop, its junctions on s
+    (``junctions_s``), and the samples, ``sample_arc`` (s in metres from the
+    wire's start) with ``currents_re`` / ``currents_im`` in the wire's own
+    direction and ``grid_index``, the sample each point of the common grid
+    (``points`` uniform in s, ends included) reads; the ports on s, port 0
+    first; port 0's current ``i_feed`` (None without a gap feed); the basis
+    by its roster name, the segments solved, and ``staircase`` for the pulse
+    basis, whose samples step at every knot. ``{"refused": why}`` when the
+    currents cannot be put on the design's axis."""
+    from antennaknobs import current_convergence as cc
+
+    n_wires = max(1, len(cc.design_wires(eng._design_tups)))
+    points = max(
+        _CURRENT_ALONG_MIN_POINTS,
+        min(cc.DEFAULT_POINTS, _CURRENT_ALONG_BUDGET // n_wires),
+    )
+    segments = sum(int(sum(e)) for e in eng._edge_segments)
+    r = cc.read_rung(eng, builder, rung=0, n_achieved=segments, points=points)
+    if isinstance(r, str):
+        return {"refused": r}
+    return {
+        "basis": r.basis,
+        "segments": segments,
+        "staircase": r.staircase,
+        "points": points,
+        "wires": [
+            {
+                "number": w.number,
+                "name": w.name,
+                "length_m": w.length,
+                "closed": w.closed,
+                "junctions_s": [u * w.length for u in w.junctions],
+                "sample_arc": (c.u * w.length).tolist(),
+                "currents_re": c.current.real.tolist(),
+                "currents_im": c.current.imag.tolist(),
+                "grid_index": c.on_grid.tolist(),
+            }
+            for w, c in zip(r.wires, r.curves, strict=True)
+        ],
+        "ports": [
+            {"name": p.name, "wire": p.wire, "s": p.u * r.wires[p.wire].length}
+            for p in r.ports
+        ],
+        "i_feed": None if r.i_feed is None else [r.i_feed.real, r.i_feed.imag],
+    }
+
+
 def _pack_far_sources(sources) -> dict:
     """The far-field point sources `MomwireEngine.far_sources` answered, in
     the response (AK#2460). The full-body `/cuts` fallback re-sends the whole
@@ -5435,6 +5493,9 @@ def _make_example(name: str, cls, *, defer_hints: bool = False) -> AntennaExampl
                 (f[2], "V") for f in (getattr(eng, "_feeds", None) or [])
             ]
             out["feeds"] = _pack_feeds(zs, drives)
+        # I(s) along each design wire (AK#2467), off the solve above; before
+        # the snapshot below, which releases the held Z.
+        out["current_along"] = _current_along(eng, builder)
         # What the fill did (AK#2327): read after every solver this request
         # built has finished, and absent on a momwire that cannot say.
         fill_report = eng.fill_report()
