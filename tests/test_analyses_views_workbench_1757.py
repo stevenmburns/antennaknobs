@@ -44,6 +44,10 @@ REL = 1e-9
 # "auto" now takes the exact kernel at a C0 gap (node gap or vertex feed),
 # toward the extended-kernel answer; the apex rows moved by 2e-5 (e.g.
 # 52.7595 - 26.2548j -> 52.7585 - 26.2587j). Generator: see below.
+# Regenerated at momwire 0.111.0 (momwire#2519): bs2 takes the exact kernel
+# at bends by default (`bend_exact_kernel`). Only the apex curve moved; its X
+# went, off -> on, -26.258708 -> -26.258871, -13.442089 -> -13.442252 and
+# -0.608495 -> -0.608660. With the keyword False the old pins come back.
 ORACLE = (
     Path(__file__).resolve().parent.parent
     / "src/antennaknobs/web/frontend/src/__tests__/fixtures/tableOracle1757.json"

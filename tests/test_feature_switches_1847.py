@@ -49,6 +49,9 @@ TABS = {
     # momwire#2407 (0.108.0): the C0 basis break at a feed, bs2 only, a
     # correction rather than an approximation, still opt-in.
     "feed_break": ("bs2",),
+    # momwire#2519 (0.111.0): the exact kernel at bends, a correction, on by
+    # default.
+    "bend_exact_kernel": ("bs2", "razor2p"),
 }
 
 
