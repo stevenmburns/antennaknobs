@@ -29,33 +29,30 @@ import { Card, CardGrid, LinkCard } from "@astrojs/starlight/components";
 {/* What's-new box: refresh as part of the release ritual (bump the version,
     swap the highlights) — a stale "new" box is worse than none. */}
 
-<Card title="New in v0.137.0" icon="star">
-  **Patterns match momwire's printouts.** On the default B-spline engine and
-  on sinusoidal, the app's pattern now sums the current integrated along
-  each segment, the same sources momwire prints. On coarse meshes the gain
-  moves: on a nine-segment arc the peak went from −0.96 to 2.85 dB, which is
-  what the printout says. razor2p, bs1 and pulse are unchanged.
+<Card title="New in v0.138.0" icon="star">
+  **See the current along each wire.** The new **Current along wire** view
+  draws a solve's current, its amplitude and phase, along the wire you pick,
+  with the feed and the junctions marked. **Keep curve** holds a solve; change
+  the density or the slot's engine and the next solve draws beside it, with
+  its relative L2 difference from the reference. It works on a phone, with
+  the same legend as the pattern charts. On the command line, the
+  `current convergence` analysis runs the density ladder and reports the
+  order of convergence *in current*, not only in impedance. See
+  [Is the current converged too?](/advanced/convergence/#is-the-current-converged-too)
 
-  **NEC-5 plain loads are LD cards on the multiport route.** A load with
-  nothing else on its port no longer costs a port there. A WIRE LOSS table
-  that would leave the load's loss out is refused.
+  **Bends on fat wires are more accurate by default.** bs2 and razor2p now
+  use the exact ring kernel where a fat wire bends, not only along straight
+  runs. On thin wire nothing visible moves (an inverted V's apex moves
+  3 parts in a million); on fat bent tubing and arcs the answer moves
+  toward its converged value. The **exact kernel at bends** checkbox in the
+  slot's gear menu turns it off.
 
-  **Import notes:** a deck with an all-zero load names it instead of passing
-  it through, and on PyNEC a source segment more than three times shorter
-  than its neighbours gets a note, because the catalog shows that is where
-  the answer starts to move.
+  **Arrays solve on dense bs2 again.** The app no longer picks `arrayblock`
+  by itself; choose it in the slot when a large, regular array pays for it.
 
-  **On momwire 0.110.0:**
-  - Far field: bs2 and sinusoidal integrate the solved current along each
-    segment. Pattern gain moves by about +0.05 to +0.09 dB, toward EZNEC's
-    on most decks; impedances and currents do not move.
-  - Sommerfeld ground: better digits where a wire comes close to its
-    image.
-  - A solve warns when the matrix's condition costs printed digits.
-  - The approximate "table for wires crossing the ground" option is
-    retired; requests that ask for it get the default fill.
+  **On momwire 0.111.0.**
 
-  Full notes: [v0.137.0](https://github.com/stevenmburns/antennaknobs/releases/tag/v0.137.0).
+  Full notes: [v0.138.0](https://github.com/stevenmburns/antennaknobs/releases/tag/v0.138.0).
 </Card>
 
 ## The whole pitch, in one line
