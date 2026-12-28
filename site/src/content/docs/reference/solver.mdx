@@ -228,8 +228,11 @@ basis (**`bs2`**, degree 2, from momwire 0.76.0) and **`razor2p`** (from momwire
 0.77.0) have an **exact ring kernel**: between segments that share a line it integrates the current's
 ring around the tube exactly — across a radius step on that line too, each
 ring on its own wire's surface, from momwire 0.78 — with no expansion, and stays put as the mesh
-goes finer. Where a straight run bends, that pair goes back to the extended
-(or reduced) kernel, a step of about 1e-4 of the answer on a 50 mm wire.
+goes finer. Where a fat wire bends, the near pairs across the bend get the
+exact kernel too, on `bs2` and `razor2p`, by default since antennaknobs
+v0.138.0 (momwire 0.111.0); before that they went back to the extended (or
+reduced) kernel, an error that on fat bent tubing reached tens of percent.
+The **exact kernel at bends** checkbox in the slot's gear menu turns it off.
 
 It is **`auto` by default on `bs2` and `razor2p`**: it engages on its own when some
 segment is shorter than **3 radii**, and otherwise the solve is exactly what it
