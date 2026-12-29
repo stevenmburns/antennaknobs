@@ -3,6 +3,7 @@ import type { SolveRequest } from "../../lib/api";
 import type { BackendEntry } from "../../lib/backends";
 import { closingAdvisories } from "../../lib/sweep";
 import {
+  meshStepOf,
   paramFeedZinf,
   paramZinf,
   paramZinfReason,
@@ -264,6 +265,7 @@ export function useParamSweep({
         ...(acc.metric_errors ? { metric_errors: acc.metric_errors.slice() } : {}),
         ...(acc.n_seg ? { n_seg: acc.n_seg.slice() } : {}),
         ...(acc.fed_seg_m ? { fed_seg_m: acc.fed_seg_m.slice() } : {}),
+        ...(acc.mesh_step ? { mesh_step: acc.mesh_step.slice() } : {}),
         z_re: acc.z_re.slice(),
         z_im: acc.z_im.slice(),
         // Spread-conditional, not `: undefined` — see runSweep's setSweep.
@@ -402,6 +404,14 @@ export function useParamSweep({
           }
           acc.z_re.push(pt.z_re);
           acc.z_im.push(pt.z_im);
+          // The rung's mesh steps (AK#2472), aligned with `values`: kept
+          // from the first record that carries them, null where one does
+          // not, so the rungs after it never shift.
+          const step = meshStepOf(pt.mesh_step);
+          if (step !== null && !acc.mesh_step) {
+            acc.mesh_step = acc.values.slice(0, -1).map(() => null);
+          }
+          acc.mesh_step?.push(step);
           // The metric read off this point's solve (AK#1828), or why not; a
           // held point's, off the solve at its optimum (AK#1757 step 6).
           if (acc.metric) {

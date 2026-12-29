@@ -7,6 +7,8 @@ import {
   guideLabel,
   type HeldGap,
   isDensity,
+  type MeshStep,
+  meshStepText,
   nearestIndex,
   nudgeClear,
   rangeWithRef,
@@ -34,6 +36,15 @@ import { cellColor, PIN_DASH, plotColors } from "./palette";
 /** A pinned sweep's X on the R/X plot: dotted, where its R is dashed (the
  *  live curves draw R solid and X dashed). */
 const PIN_X_DASH = [2, 3];
+
+/** A curve's marked rungs as `x:wire 4: 1→3`, one per rung with a mesh step
+ *  (AK#2472), for the canvas's data attribute. */
+function stepEntries(xs: readonly number[], steps: readonly (MeshStep[] | null)[]): string[] {
+  return xs.flatMap((x, i) => {
+    const text = meshStepText(steps[i]);
+    return text ? [`${formatParam(x)}:${text}`] : [];
+  });
+}
 import { RxRangePopover } from "./RxRangePopover";
 
 // The Z-vs-parameter chart (docs/design/z-vs-param-view.md): the feed R and X
@@ -158,6 +169,14 @@ export function ZParamChart({
       : [],
   );
   const multi = curves.length > 0;
+  // A density ladder's mesh steps (AK#2472): the rungs where a wire's solved
+  // count changed model, each curve's own, drawn as a quiet dashed rule and
+  // a tick on the x axis, and named in the hover.
+  const ownSteps: readonly (MeshStep[] | null)[] = d?.mesh_step ?? [];
+  const stepsAttr = [
+    ...stepEntries(xs, ownSteps),
+    ...others.flatMap((o) => stepEntries(o.d.values, o.d.mesh_step ?? []).map((e) => `${o.c.key}@${e}`)),
+  ].join(";");
   // No dots on a phone (lines only), small ones from three curves (a
   // 5-curve family of 2.6 px circles is a smear); the live marker is not one
   // of them and keeps its size.
@@ -472,6 +491,38 @@ export function ZParamChart({
         ctx.stroke();
       }
     };
+    // A mesh step (AK#2472): a faint dashed rule at the rung and a small
+    // tick rising from the x axis, in its curve's colour.
+    const stepMarks = (vx: readonly number[], steps: readonly (MeshStep[] | null)[], c: string) => {
+      ctx.strokeStyle = c;
+      ctx.fillStyle = c;
+      vx.forEach((v, i) => {
+        if (!steps[i] || steps[i]!.length === 0) return;
+        const sx = px(v);
+        ctx.globalAlpha = 0.45;
+        ctx.lineWidth = 0.8;
+        ctx.setLineDash([2, 4]);
+        ctx.beginPath();
+        ctx.moveTo(sx, MARGIN.t);
+        ctx.lineTo(sx, MARGIN.t + ph);
+        ctx.stroke();
+        ctx.setLineDash([]);
+        ctx.globalAlpha = 1;
+        const by = MARGIN.t + ph;
+        ctx.beginPath();
+        ctx.moveTo(sx, by - 7);
+        ctx.lineTo(sx - 3.5, by);
+        ctx.lineTo(sx + 3.5, by);
+        ctx.closePath();
+        ctx.fill();
+      });
+    };
+    if (multi) {
+      stepMarks(xs, ownSteps, cellColor(0, dim));
+      for (const o of others) stepMarks(o.d.values, o.d.mesh_step ?? [], o.c.color);
+    } else {
+      stepMarks(xs, ownSteps, PC.labelStrong);
+    }
     if (multi) {
       // One colour per curve (the legend's), R solid and X dashed.
       const own = cellColor(0, dim);
@@ -627,10 +678,13 @@ export function ZParamChart({
     }
     if (shownHover != null) {
       const i = shownHover;
+      const step = meshStepText(ownSteps[i]);
       const lines = [
         `${name}=${formatParam(xs[i])}`,
         `R ${formatOhm(rs[i])} Ω`,
         `X ${formatOhm(xsIm[i])} Ω`,
+        // A mesh step at this rung (AK#2472): which wire changed model.
+        ...(step ? [`mesh step: ${step.length > 48 ? `${step.slice(0, 47)}…` : step}`] : []),
       ];
       const hx = px(xs[i]);
       const left = hx > MARGIN.l + pw / 2;
@@ -741,6 +795,7 @@ export function ZParamChart({
         data-zinf-line={isMobile ? "short" : "full"}
         data-hover={shownHover ?? ""}
         data-gaps={gaps.map((g) => `${formatParam(g.value)}:${g.reason}`).join(";")}
+        data-mesh-steps={stepsAttr}
         data-gap-hover={shownGap ? shownGap.reason : ""}
         data-held={d?.held ? "1" : "0"}
         data-status={status ?? ""}

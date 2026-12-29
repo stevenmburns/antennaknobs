@@ -5701,7 +5701,12 @@ function DesignSessionBody({
                 label: caption(c),
                 colorIndex: k >= 0 ? k : null,
                 refused,
-                rungs: along.map((payload, j) => ({ value: ok!.values[j], payload })),
+                rungs: along.map((payload, j) => ({
+                  value: ok!.values[j],
+                  payload,
+                  // The rung's mesh steps (AK#2472), aligned with values.
+                  meshStep: ok!.mesh_step?.[j] ?? null,
+                })),
                 stale: !!ok?.stale,
               };
             }),
