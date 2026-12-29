@@ -429,6 +429,20 @@ rung of the first bs2 curve; the **Reference** select changes it, for instance
 to razor2p's own finest rung, to read each engine against itself. The view is
 offered on the density ladder only.
 
+**Mesh steps.** A rung can carry a small tick on the axis and a faint dashed
+line, on the **Rx** and **Currents** views, with a **mesh step** column in the
+table, its CSV and the command line's table, reading for instance
+`wire 4: 1→3`. It marks a rung where some wire's segment count, as that
+engine solved it, changes kind: the wire leaves a single segment, or a fed
+wire's count turns from odd to even. A short wire gets its count from its
+length at the rung's density, rounded, so it keeps the same count for several
+rungs and moves only when the density crosses a threshold. The delta loop's
+0.1 m feed wire is 1 segment up to N=34 and 3 from N=48. The rungs below the
+mark converge among themselves and the rungs from it on among themselves, so
+the ladder reads as a plateau that ends in a drop or a jump at the marked rung.
+That is the step from one mesh of the short wire to the next, not a failure to
+converge. Read convergence on each side of the mark.
+
 ## A working recipe
 
 1. Solve at the defaults (bs2, N=15). For most of the catalog you are
