@@ -827,9 +827,17 @@ def wire_lines(cmp: Comparison, ports: Sequence[Port]) -> list[str]:
     return lines
 
 
-def table_lines(cmp: Comparison, cells: Sequence[CellCurrents]) -> list[str]:
+def table_lines(
+    cmp: Comparison,
+    cells: Sequence[CellCurrents],
+    steps: Mapping[str, Sequence] | None = None,
+) -> list[str]:
     """The error table: per cell, one row per rung, the rel L2 over every
-    wire and per wire, and the fitted order."""
+    wire and per wire, and the fitted order. ``steps`` (AK#2472): each
+    cell's `mesh_steps.ladder_steps`, one per rung; a rung where a wire's
+    solved count changes model names it in a last ``mesh step`` column."""
+    from .mesh_steps import NOTE, steps_text
+
     by_label = {c.label: c for c in cells}
     ref = by_label[cmp.reference]
     lines = [
@@ -849,15 +857,21 @@ def table_lines(cmp: Comparison, cells: Sequence[CellCurrents]) -> list[str]:
     for label, rows in cmp.errors.items():
         basis = by_label[label].basis
         lines.append(f"== current convergence: {label} ({basis}) ==")
+        mine = _rung_steps(steps, label, len(rows))
         head = f"{'N':>6} {'N_ach':>6} {'rel L2':>10}"
         head += "".join(f" {'w' + str(k + 1):>9}" for k in range(shown))
+        if mine is not None:
+            head += "  mesh step"
         lines.append(head)
-        for rung, n_ach, total, per_wire, _peak in rows:
+        for k_row, (rung, n_ach, total, per_wire, _peak) in enumerate(rows):
             line = f"{rung:>6} {n_ach:>6} {total:>10.4g}"
             line += "".join(f" {per_wire[k]:>9.3g}" for k in range(shown))
-            lines.append(line)
+            text = steps_text(mine[k_row]) if mine is not None else ""
+            lines.append(line + (f"  {text}" if text else ""))
         if shown < nw:
             lines.append(f"  (per-wire columns for the first {shown} of {nw} wires)")
+        if mine is not None and any(mine):
+            lines.append(NOTE)
         slope = cmp.slopes.get(label)
         lines.append(
             f"{label}  order in current: "
@@ -889,15 +903,33 @@ CSV_HEADER = [
     "dI_over_max_ref",
     "rel_L2_wire",
     "rel_L2",
+    "mesh_step",
 ]
 
 
-def csv_rows(cmp: Comparison, cells: Sequence[CellCurrents]) -> list[list[str]]:
+def _rung_steps(
+    steps: Mapping[str, Sequence] | None, label: str, n_rows: int
+) -> Sequence | None:
+    """``label``'s steps per rung, or None when there are none to show (no
+    steps given, or not one per rung)."""
+    mine = (steps or {}).get(label)
+    return mine if mine is not None and len(mine) == n_rows else None
+
+
+def csv_rows(
+    cmp: Comparison,
+    cells: Sequence[CellCurrents],
+    steps: Mapping[str, Sequence] | None = None,
+) -> list[list[str]]:
     """The long CSV: one row per sample of every curve, in the compared
     (normalized) scale. ``on_grid`` marks the common grid's samples, the
     ones the error reads; ``dI_over_max_ref`` is |I - I_ref| / max |I_ref|
     on those, blank elsewhere; the two rel L2 columns repeat the table's
-    numbers on every row of their curve."""
+    numbers on every row of their curve, and so does ``mesh_step``, the
+    rung's wires whose solved count changed model (``wire 4: 1→3``, AK#2472;
+    empty for none)."""
+    from .mesh_steps import steps_text
+
     by_label = {c.label: c for c in cells}
     ref_cell = by_label[cmp.reference]
     ref_curves = normalized(ref_cell.rungs[-1], cmp.normalize)
@@ -905,9 +937,11 @@ def csv_rows(cmp: Comparison, cells: Sequence[CellCurrents]) -> list[list[str]]:
     out = []
     for label, rows in cmp.errors.items():
         cell = by_label[label]
-        for (rung, n_ach, total, per_wire, _pk), r, curves in zip(
-            rows, cell.rungs, cmp.curves[label], strict=True
+        mine = _rung_steps(steps, label, len(rows))
+        for k_row, ((rung, n_ach, total, per_wire, _pk), r, curves) in enumerate(
+            zip(rows, cell.rungs, cmp.curves[label], strict=True)
         ):
+            step = steps_text(mine[k_row]) if mine is not None else ""
             for wi, c in enumerate(curves):
                 L = float(cmp.lengths[wi])
                 ph = phase_deg(c.current)
@@ -938,6 +972,7 @@ def csv_rows(cmp: Comparison, cells: Sequence[CellCurrents]) -> list[list[str]]:
                             dI,
                             repr(float(per_wire[wi])),
                             repr(float(total)),
+                            step,
                         ]
                     )
     return out

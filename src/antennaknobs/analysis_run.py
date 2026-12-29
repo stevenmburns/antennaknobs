@@ -85,7 +85,7 @@ import numpy as np
 
 from . import analyses as an
 from . import frequency_range as fr
-from . import hold, sweep_csv
+from . import hold, mesh_steps, sweep_csv
 from .sweep_csv import CsvOut
 
 # The sweep-framework step each refused piece is planned for (Steve,
@@ -1216,6 +1216,9 @@ def run(
     if density:
         rungs, ladder, _marked, drawn = density_rungs(s)
         per, fed, fills = {}, {}, {}
+        # Each curve's rungs where a wire's solved count changes model
+        # (AK#2472), labelled in the table and on the currents.
+        steps: dict[str, list] = {}
         current_view = next(
             (v for v in a.views if isinstance(v, an.Currents) and _draws(v, a)), None
         )
@@ -1223,6 +1226,7 @@ def run(
         for p in prepared:
             reports: list = []
             rung_currents: list = []
+            counts: list = []
             # Asked for only by a Currents view: a ladder without one is the
             # call it always was.
             capture = (
@@ -1232,13 +1236,20 @@ def run(
             )
             try:
                 rows, lens, n = sw._convergence_rows(
-                    p.builder, p.factory, rungs, p.knobs[0], fills=reports, **capture
+                    p.builder,
+                    p.factory,
+                    rungs,
+                    p.knobs[0],
+                    fills=reports,
+                    segments=counts,
+                    **capture,
                 )
             except (ValueError, NotImplementedError) as e:
                 refused[p.label] = str(e)
                 continue
             per[p.label], fed[p.label] = rows, lens
             fills[p.label] = reports
+            steps[p.label] = mesh_steps.ladder_steps(counts)
             if current_view is not None:
                 read[p.label] = rung_currents
             nports = max(nports, n)
@@ -1263,6 +1274,7 @@ def run(
                 ground_label={k: ground_label[k] for k in per},
                 reasons=reasons,
                 knob=knob,
+                steps=steps,
             )
         _report_refused(refused)
         xlabel, log, title = (
@@ -1285,12 +1297,14 @@ def run(
             # the segments it achieved, as the R/X ladder is drawn.
             out["metrics"] = _fill_metric_curves(a, fill_plots, per, fills, builder)
             plots = fill_plots
+        out["mesh_steps"] = steps
         if current_view is not None:
             out["currents"] = _run_currents(
                 a,
                 current_view,
                 read,
                 builder,
+                steps=steps,
                 csv=csv,
                 z_csv=z_drawn,
                 fn=_views_fn(fn, "-currents") if z_drawn or fill_plots else fn,
@@ -2580,13 +2594,16 @@ def _run_currents(
     csv: CsvOut | None,
     z_csv: bool,
     fn: str | None,
+    steps: dict[str, list] | None = None,
 ):
     """The `Currents` view of a density ladder: each cell's rungs on the
     design's axis, compared with the reference (`current_convergence.
     compare`); the error table printed, the long CSV written (to ``csv``'s
     path, or beside it when that holds the impedance columns), and the
     chart drawn to ``fn``. Returns the `Comparison`, or None when no cell
-    read its currents (each cell's reason printed)."""
+    read its currents (each cell's reason printed). ``steps`` (AK#2472):
+    each cell's rungs where a wire's solved count changes model
+    (`mesh_steps.ladder_steps`), a column of the table and the CSV."""
     import matplotlib.pyplot as plt
 
     from . import current_convergence as cc
@@ -2609,7 +2626,7 @@ def _run_currents(
             print(f"{label}: refused: {reason}")
         return None
     cmp.refused.update(why)
-    for line in cc.table_lines(cmp, cells):
+    for line in cc.table_lines(cmp, cells, steps=steps):
         print(line)
     if csv is not None:
         target = csv
@@ -2621,7 +2638,7 @@ def _run_currents(
                     "give a file path"
                 )
             target = CsvOut(_views_fn(csv.path, "-currents"))
-        target.write_rows(cc.CSV_HEADER, cc.csv_rows(cmp, cells))
+        target.write_rows(cc.CSV_HEADER, cc.csv_rows(cmp, cells, steps=steps))
     _currents_figure(cmp, cells, v)
     save_or_show(plt, fn)
     return cmp

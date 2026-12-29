@@ -915,8 +915,14 @@ def test_the_fixture_is_the_cli_today_and_the_app_reads_the_cli_numbers():
     for want, got in zip(doc["cli"]["rows"], fresh["rows"], strict=True):
         assert want["N_ach"] == got["N_ach"]
         assert want["rel_L2"] == pytest.approx(got["rel_L2"], rel=1e-9, abs=1e-15)
+        assert want["mesh_step"] == got["mesh_step"]
     assert doc["cli"]["slope"] == pytest.approx(fresh["slope"], rel=1e-9)
     for rungs in (doc["rungs"], gen.stream(doc["ladder"])):
+        # Each rung's mesh step (AK#2472), the app's as the CLI prints it.
+        assert [
+            "; ".join(f"{s['wire']}: {s['from']}→{s['to']}" for s in r["mesh_step"])
+            for r in rungs
+        ] == [row["mesh_step"] for row in fresh["rows"]]
         app = _app_rel_l2(rungs)
         for (n_ach, e), row in zip(app, fresh["rows"], strict=True):
             assert n_ach == row["N_ach"]

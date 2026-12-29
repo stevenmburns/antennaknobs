@@ -307,10 +307,14 @@ def test_e3_values_equal_what_analyze_sweeps(monkeypatch, invvee, tmp_path):
 def test_e1_rungs_equal_what_analyze_sweeps(monkeypatch, invvee, tmp_path):
     calls = []
 
-    def fake_rows(builder, factory, rungs, knob="nominal_nsegs", fills=None):
+    def fake_rows(
+        builder, factory, rungs, knob="nominal_nsegs", fills=None, segments=None
+    ):
         calls.append((knob, list(rungs)))
         if fills is not None:
             fills.extend([None] * len(rungs))
+        if segments is not None:
+            segments.extend([None] * len(rungs))
         rows = [(n, 2 * n, complex(70 + 10 / n, -10 + 5 / n)) for n in rungs]
         return rows, [None] * len(rungs), 1
 

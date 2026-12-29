@@ -3443,6 +3443,24 @@ def _solve_z_and_currents(req: dict, cancel=None):
     return z, feeds_z, mesh, payload
 
 
+def _with_wire_segments(fn, *args, **kwargs):
+    """``fn(*args, **kwargs)`` (a point solve: `_solve_z_only` or one of
+    its siblings) and the per-wire solved counts of the solve it ran
+    (AK#2472, `adapter.capture_wire_segments`), or None when the engine
+    could not say: ``(result, counts)``. Opened here, inside the worker
+    thread, so the box is the one the solve sees."""
+    from .adapter import capture_wire_segments
+
+    with capture_wire_segments() as box:
+        got = fn(*args, **kwargs)
+    return got, (box[-1] if box else None)
+
+
+def _mesh_step_record(steps) -> list[dict]:
+    """A rung's `mesh_steps.MeshStep` list as a record carries it."""
+    return [{"wire": s.wire, "from": s.before, "to": s.after} for s in steps]
+
+
 def _solve_z_and_metric(req: dict, metric, cancel=None):
     """`_solve_z_only` and the metric ``metric`` read off THAT solve
     (AK#1828): momwire files its solved state (`adapter.
@@ -3490,6 +3508,7 @@ async def _solve_points(
     clock: _SweepClock,
     state: dict,
     currents: bool = False,
+    mesh_steps: bool = False,
 ) -> AsyncIterator[dict]:
     """The point loop shared by ``/param_sweep`` (and ``/converge``) and
     ``/map``: for each ``(tag, req_v)`` of ``points``, one solve of ``req_v``
@@ -3508,7 +3527,16 @@ async def _solve_points(
 
     With ``currents`` (a density ladder's, AK#2467) each record also carries
     ``current_along``, the payload `/current_along` serves, read off the
-    point's own solve (`_solve_z_and_currents`)."""
+    point's own solve (`_solve_z_and_currents`).
+
+    With ``mesh_steps`` (a density ladder's, AK#2472) each record also
+    carries ``mesh_step``, the wires whose solved count changed model since
+    the last point whose counts were read (`mesh_steps.mesh_step`, the
+    CLI's rule), ``[]`` for none and on the first; a point whose engine
+    cannot say carries none, and the next is held to the one before it."""
+    from antennaknobs.mesh_steps import mesh_step
+
+    last_counts = None
     for tag, req_v in points:
         if await request.is_disconnected():
             state["dropped"] = True
@@ -3517,33 +3545,38 @@ async def _solve_points(
             return
         m_value = m_why = None
         along = None
+        counts = None
         try:
             # Reject points past the size cap (a density sweep is exactly
             # where someone pushes N high); surfaced per point below.
             _check_solve_size(req_v, use_pynec=use_pynec)
+            if metric is None and currents:
+                fn, extra = _solve_z_and_currents, ()
+            elif metric is None:
+                fn, extra = _solve_z_only, ()
+            elif isinstance(metric, tuple):
+                fn, extra = _solve_z_and_metrics, (metric,)
+            elif isinstance(metric, FillMetric):
+                fn, extra = _solve_z_and_fill, (metric,)
+            else:
+                fn, extra = _solve_z_and_metric, (metric,)
+            # The ladder's mesh-step labels (AK#2472) read the per-wire
+            # counts off the same solve; any other sweep calls fn as before.
+            call = (_with_wire_segments, fn) if mesh_steps else (fn,)
             # One lane turn per point (see /sweep).
             async with _solve_turn(req_v, session, kind, gen) as token:
                 async with cancel_on_disconnect(request, token):
-                    if metric is None and currents:
-                        z, feeds_z, mesh, along = await run_in_threadpool(
-                            _shed, _solve_z_and_currents, req_v, cancel=token
-                        )
-                    elif metric is None:
-                        z, feeds_z, mesh = await run_in_threadpool(
-                            _shed, _solve_z_only, req_v, cancel=token
-                        )
-                    elif isinstance(metric, tuple):
-                        z, feeds_z, mesh, m_value, m_why = await run_in_threadpool(
-                            _shed, _solve_z_and_metrics, req_v, metric, cancel=token
-                        )
-                    elif isinstance(metric, FillMetric):
-                        z, feeds_z, mesh, m_value, m_why = await run_in_threadpool(
-                            _shed, _solve_z_and_fill, req_v, metric, cancel=token
-                        )
-                    else:
-                        z, feeds_z, mesh, m_value, m_why = await run_in_threadpool(
-                            _shed, _solve_z_and_metric, req_v, metric, cancel=token
-                        )
+                    got = await run_in_threadpool(
+                        _shed, *call, req_v, *extra, cancel=token
+                    )
+            if mesh_steps:
+                got, counts = got
+            if metric is None and currents:
+                z, feeds_z, mesh, along = got
+            elif metric is None:
+                z, feeds_z, mesh = got
+            else:
+                z, feeds_z, mesh, m_value, m_why = got
         except (Superseded, momwire.SolveAborted):
             state["dropped"] = True
             return
@@ -3597,6 +3630,11 @@ async def _solve_points(
             record["feeds_z_im"] = [float(z_.imag) for z_ in feeds_z]
         if along is not None:
             record["current_along"] = along
+        if counts is not None:
+            record["mesh_step"] = _mesh_step_record(
+                [] if last_counts is None else mesh_step(last_counts, counts)
+            )
+            last_counts = counts
         yield record
 
 
@@ -3632,7 +3670,7 @@ def _param_sweep_stream(
     ``metric_error`` naming why it could not be. ``currents`` (AK#2467, a
     density ladder): each record also carries ``current_along``.
     """
-    from .param_sweep import gap_fed_advisory, request_at
+    from .param_sweep import DENSITY, gap_fed_advisory, request_at
 
     use_pynec = _external_backend(req) is not None
     solver_name = req.get("solver") if use_pynec else "momwire"
@@ -3671,6 +3709,7 @@ def _param_sweep_stream(
             clock=clock,
             state=state,
             currents=currents,
+            mesh_steps=param == DENSITY and record_key == "value",
         ):
             if refine is not None:
                 _note_solved(solved, record)
