@@ -899,6 +899,8 @@ def _print_convergence_table(
             # still says which physics the numbers are.
             print(f"ground: {label}")
         mine = (steps or {}).get(name)
+        if mine is not None and len(mine) != len(rows):
+            mine = None
         print(
             f"{head:>{width}} {'N_ach':>6} {'R (Ω)':>9} {'X (Ω)':>9} {'|ΔΓ|':>9}"
             + ("  mesh step" if mine is not None else "")
@@ -1100,13 +1102,21 @@ def _sweep_convergence(
             rng, npoints, markers
         )
 
+    from .mesh_steps import ladder_steps
+
     per_engine = {}
     fed_len = {}
+    steps = {}
     nports = 1
     for name, factory in engines:
-        rows, lens, n = _convergence_rows(antenna_builder, factory, rungs, knob)
+        counts: list = []
+        rows, lens, n = _convergence_rows(
+            antenna_builder, factory, rungs, knob, segments=counts
+        )
         per_engine[name] = rows
         fed_len[name] = lens
+        # The rungs where a wire's solved count changes model (AK#2472).
+        steps[name] = ladder_steps(counts)
         nports = max(nports, n)
 
     estimates, reasons = _convergence_estimates(per_engine, fed_len, ladder_rungs)
@@ -1119,6 +1129,7 @@ def _sweep_convergence(
         ground_label=ground_label,
         reasons=reasons,
         knob=knob,
+        steps=steps,
     )
     if csv is not None:
         csv.write(
