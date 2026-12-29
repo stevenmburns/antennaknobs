@@ -265,3 +265,14 @@ def test_a_knob_sweep_carries_no_mesh_step(client):
     recs = [json.loads(x) for x in r.text.splitlines() if x.strip()]
     assert any("value" in x for x in recs)
     assert not any("mesh_step" in x for x in recs)
+
+
+def test_sweep_param_nominal_nsegs_prints_the_same_column(capsys, tmp_path):
+    cli(
+        ["sweep", "--builder", DELTA, "--param", "nominal_nsegs",
+         "--engine", "momwire:bs2", "--fn", str(tmp_path / "s.png")]
+    )  # fmt: skip
+    text = capsys.readouterr().out
+    marked = [ln for ln in text.splitlines() if ln.rstrip().endswith("→3")]
+    assert len(marked) == 1 and marked[0].split()[0] == "48"
+    assert marked[0].rstrip().endswith("  wire 4: 1→3") and NOTE in text
