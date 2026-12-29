@@ -8,8 +8,9 @@ default ground, as ``/param_sweep`` with ``currents: true`` streams it (each
 rung's ``current_along``, what the app's chart reads), and the CLI's own
 numbers for the same design, cell and ladder, read from
 ``antennaknobs analyze --analysis "current convergence" --csv``: each rung's
-rel L2 against the finest rung and the fitted order (`current_convergence.
-order`). pytest (``tests/test_current_convergence_2467.py``) holds the file to
+rel L2 against the finest rung, its mesh step (AK#2472: the wires whose
+solved count changed model at that rung, ``wire 3: 1→3``, empty for none)
+and the fitted order (`current_convergence.order`). pytest (``tests/test_current_convergence_2467.py``) holds the file to
 a fresh CLI run and a fresh server stream; vitest (``currentConvergence.
 test.ts``) holds the app's arithmetic over the rungs to the CLI's numbers.
 """
@@ -63,7 +64,12 @@ def stream(values: list[int]) -> list[dict]:
         r.raise_for_status()
         recs = [json.loads(line) for line in r.text.splitlines() if line.strip()]
     return [
-        {"value": x["value"], "n_seg": x["n_seg"], "current_along": x["current_along"]}
+        {
+            "value": x["value"],
+            "n_seg": x["n_seg"],
+            "mesh_step": x["mesh_step"],
+            "current_along": x["current_along"],
+        }
         for x in recs
         if "value" in x
     ]
@@ -71,7 +77,7 @@ def stream(values: list[int]) -> list[dict]:
 
 def cli() -> dict:
     """The CLI's table for the same cell and ladder: ``{reference, rows:
-    [{N, N_ach, rel_L2}], slope}``, from its CSV (every digit)."""
+    [{N, N_ach, rel_L2, mesh_step}], slope}``, from its CSV (every digit)."""
     from antennaknobs import current_convergence as cc
 
     with tempfile.TemporaryDirectory() as tmp:
@@ -98,14 +104,21 @@ def cli() -> dict:
             cwd=ROOT,
         )
         with path.open() as f:
-            by_n: dict[int, tuple[int, float]] = {}
+            by_n: dict[int, tuple[int, float, str]] = {}
             for row in csv.DictReader(f):
-                by_n[int(row["N"])] = (int(row["N_ach"]), float(row["rel_L2"]))
-    rows = [(n, ach, e) for n, (ach, e) in sorted(by_n.items())]
+                by_n[int(row["N"])] = (
+                    int(row["N_ach"]),
+                    float(row["rel_L2"]),
+                    row["mesh_step"],
+                )
+    rows = [(n, ach, e, step) for n, (ach, e, step) in sorted(by_n.items())]
     return {
         "cell": ENGINE,
-        "rows": [{"N": n, "N_ach": ach, "rel_L2": e} for n, ach, e in rows],
-        "slope": cc.order(rows),
+        "rows": [
+            {"N": n, "N_ach": ach, "rel_L2": e, "mesh_step": step}
+            for n, ach, e, step in rows
+        ],
+        "slope": cc.order([(n, ach, e) for n, ach, e, _s in rows]),
     }
 
 

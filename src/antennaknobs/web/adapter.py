@@ -3710,6 +3710,44 @@ def capture_current_along() -> Iterator[list]:
         _CURRENT_ALONG_SINK.reset(token)
 
 
+# Each design wire's solved segment count (AK#2472, `mesh_steps.
+# solved_wire_segments`), for a density ladder's mesh-step labels. Like the
+# currents, it is computed only for a caller that opened the box
+# (`capture_wire_segments`), and never rides the response.
+_WIRE_SEGMENTS_SINK: ContextVar[list | None] = ContextVar(
+    "_WIRE_SEGMENTS_SINK", default=None
+)
+
+
+@contextmanager
+def capture_wire_segments() -> Iterator[list]:
+    """Collect each solve's per-wire solved counts inside the block
+    (normally one solve): a list of `mesh_steps.WireCount`, or None for an
+    engine that cannot say. See `_WIRE_SEGMENTS_SINK`."""
+    box: list = []
+    token = _WIRE_SEGMENTS_SINK.set(box)
+    try:
+        yield box
+    finally:
+        _WIRE_SEGMENTS_SINK.reset(token)
+
+
+def _note_wire_segments(eng, builder) -> None:
+    """Leave ``eng``'s per-wire solved counts in an open
+    `capture_wire_segments` box. A label only: whatever goes wrong reading
+    them is None there, never the solve's failure."""
+    box = _WIRE_SEGMENTS_SINK.get()
+    if box is None:
+        return
+    from antennaknobs.mesh_steps import solved_wire_segments
+
+    try:
+        box.append(solved_wire_segments(eng, builder))
+    except Exception:
+        _logger.warning("wire segments failed", exc_info=True)
+        box.append(None)
+
+
 #: Significant digits of the payload's floats: past what a chart can draw,
 #: and the error it reads (a part in 10^5 at the finest) is the CLI's job,
 #: which keeps full precision.
@@ -5536,6 +5574,7 @@ def _make_example(name: str, cls, *, defer_hints: bool = False) -> AntennaExampl
         # hundreds of kB on a many-wire design. An optional view: whatever
         # goes wrong placing the currents is its refusal, never the solve's
         # failure.
+        _note_wire_segments(eng, builder)
         along = _CURRENT_ALONG_SINK.get()
         if along is not None:
             try:
@@ -5825,6 +5864,7 @@ def _make_example(name: str, cls, *, defer_hints: bool = False) -> AntennaExampl
         runs = getattr(eng, "io_runs", None)
         if runs is not None:
             out["_engine_runs"] = list(runs)
+        _note_wire_segments(eng, builder)
         return out
 
     def pynec_solve(req: dict) -> dict:

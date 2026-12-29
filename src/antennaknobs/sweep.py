@@ -866,6 +866,7 @@ def _print_convergence_table(
     ground_label=None,
     reasons=None,
     knob="nominal_nsegs",
+    steps=None,
 ):
     """The stdout table for ``sweep --param nominal_nsegs`` (#1554): grouped
     per engine so a single-engine study reads like a plain ladder printout,
@@ -877,7 +878,14 @@ def _print_convergence_table(
     ``knob`` is the knob playing the density role (``nominal_nsegs``, or a
     deck's own, AK#1757). ``ground_label`` is one label for every curve, or a
     ``{name: label}`` dict when the curves differ in ground (an analysis
-    crossed with grounds)."""
+    crossed with grounds).
+
+    ``steps`` (AK#2472): ``{name: [steps per row]}``, each rung's
+    `mesh_steps.mesh_step` against the rung before; a rung where a wire's
+    solved count changes model prints them in a last ``mesh step`` column
+    (``wire 4: 1→3``), and every other rung leaves it empty."""
+    from .mesh_steps import NOTE, steps_text
+
     head = "nominal_N" if knob == "nominal_nsegs" else knob
     width = max(9, len(head))
     for name, rows in per_engine.items():
@@ -890,17 +898,24 @@ def _print_convergence_table(
             # it is printed under each header so a table pasted on its own
             # still says which physics the numbers are.
             print(f"ground: {label}")
-        print(f"{head:>{width}} {'N_ach':>6} {'R (Ω)':>9} {'X (Ω)':>9} {'|ΔΓ|':>9}")
+        mine = (steps or {}).get(name)
+        print(
+            f"{head:>{width}} {'N_ach':>6} {'R (Ω)':>9} {'X (Ω)':>9} {'|ΔΓ|':>9}"
+            + ("  mesh step" if mine is not None else "")
+        )
         finest_gamma = _reflection(rows[-1][2], z0)
-        for nominal_n, achieved_n, z in rows:
+        for k, (nominal_n, achieved_n, z) in enumerate(rows):
             dgamma = abs(_reflection(z, z0) - finest_gamma)
             star = " *" if nominal_n in marked else ""
+            step = steps_text(mine[k]) if mine is not None else ""
             print(
                 f"{nominal_n:>{width}} {achieved_n:>6} {z.real:>9.3f} "
-                f"{z.imag:>+9.3f} {dgamma:>9.4f}{star}"
+                f"{z.imag:>+9.3f} {dgamma:>9.4f}{star}" + (f"  {step}" if step else "")
             )
         if marked:
             print("  * = a --markers rung")
+        if mine is not None and any(mine):
+            print(NOTE)
         print(f"{name}  {describe(estimates[name])}")
         if reasons and name in reasons:
             print(f"{' ' * len(name)}  {reasons[name]}")
@@ -940,6 +955,7 @@ def _convergence_rows(
     fills=None,
     currents=None,
     current_points=None,
+    segments=None,
 ):
     """One engine's ladder: ``(rows, fed_lengths, nports)``, one cold solve
     per rung with ``knob`` set to it. ``rows`` are ``(rung, N achieved, Z at
@@ -954,7 +970,12 @@ def _convergence_rows(
     ``currents`` (AK#2467): a list given gets each rung's currents on the
     design's axis (`current_convergence.read_rung`, ``current_points`` on
     its common grid), read off that rung's own solve, or the reason it
-    cannot be read."""
+    cannot be read.
+
+    ``segments`` (AK#2472): a list given gets each rung's solved count per
+    design wire (`mesh_steps.solved_wire_segments`), or None for an engine
+    that cannot say; `mesh_steps.ladder_steps` reads the rungs where a wire
+    changes model off them."""
     rows = []
     lens = []
     nports = 1
@@ -967,6 +988,10 @@ def _convergence_rows(
         if fills is not None:
             report = getattr(eng, "fill_report", None)
             fills.append(report() if callable(report) else None)
+        if segments is not None:
+            from .mesh_steps import solved_wire_segments
+
+            segments.append(solved_wire_segments(eng, antenna_builder))
         if currents is not None:
             from . import current_convergence as cc
 
