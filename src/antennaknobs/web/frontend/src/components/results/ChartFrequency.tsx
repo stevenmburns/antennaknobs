@@ -2,7 +2,7 @@ import type { ReactElement } from "react";
 import type { SweepData } from "../../lib/api";
 import { chartTable, type TableCurve, type TableKind } from "../../lib/chartTable";
 import { metricColumns, relativeAt } from "../../lib/metricPlot";
-import { isDensity, type ParamSweepData, RX_AUTO } from "../../lib/paramSweep";
+import { isDensity, meshStepText, type ParamSweepData, RX_AUTO } from "../../lib/paramSweep";
 import type { SweepAxisChoice, SweepMode } from "../../lib/sweepAxis";
 import { ChartTable } from "../charts/ChartTable";
 import type { ExtraCurve } from "../charts/curves";
@@ -77,6 +77,8 @@ export function knobTable(p: ViewRenderProps, param: string): ReactElement {
         re: d.z_re,
         im: d.z_im,
         ...(d.n_seg ? { nAch: d.n_seg } : {}),
+        // A density ladder's mesh steps (AK#2472): its own column.
+        ...(d.mesh_step ? { meshStep: d.mesh_step.map(meshStepText) } : {}),
         // A held sweep's knobs and gaps (AK#1757 step 6).
         ...(d.held ? { held: d.held } : {}),
         ...(d.gaps && d.gaps.length > 0 ? { gaps: d.gaps } : {}),

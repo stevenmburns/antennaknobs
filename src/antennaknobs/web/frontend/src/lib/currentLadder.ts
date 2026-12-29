@@ -10,9 +10,12 @@
 // rungs whose error is positive (`order`).
 
 import { curveOf, type CurrentAlongPayload, type CurrentCurve, type Normalize, relL2 } from "./currentAlong";
+import { type MeshStep, meshStepText } from "./paramSweep";
 
-/** One rung of a cell: the swept density value and what its solve read. */
-export type LadderRung = { value: number; payload: CurrentAlongPayload };
+/** One rung of a cell: the swept density value, what its solve read, and
+ *  its mesh steps (AK#2472: the wires whose solved count changed model
+ *  since the rung before; null or absent when the server read none). */
+export type LadderRung = { value: number; payload: CurrentAlongPayload; meshStep?: MeshStep[] | null };
 
 /** One cell of the chart (a solver slot × ground slot): its legend caption,
  *  its colour index (`palette.cellColor`; null for a cell that is refused
@@ -106,6 +109,18 @@ export function order(points: readonly { n: number; e: number | null }[]): numbe
     sxx += (xi - mx) ** 2;
   });
   return sxx > 0 ? sxy / sxx : null;
+}
+
+/** A cell's mesh steps on the summary's axis (AK#2472): each drawn rung
+ *  where a wire's solved count changed model, at its N achieved, with the
+ *  steps as the CLI prints them (`wire 4: 1→3`). */
+export function cellSteps(curves: readonly LadderCurve[], cell: LadderCell): { n: number; text: string }[] {
+  return curves
+    .filter((c) => c.cell === cell)
+    .flatMap((c) => {
+      const text = meshStepText(cell.rungs[c.rung]?.meshStep);
+      return text ? [{ n: c.curve.segments, text }] : [];
+    });
 }
 
 /** A cell's name in the legend: its caption, else (a chart of one cell,

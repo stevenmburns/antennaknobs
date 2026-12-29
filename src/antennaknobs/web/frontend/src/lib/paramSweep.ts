@@ -89,6 +89,28 @@ export type ParamSweepRequest = {
  *  never as a value, with its reason in the tooltip (AK#1757 step 6). */
 export type HeldGap = { value: number; reason: string };
 
+/** A wire whose solved segment count changed model at a density rung
+ *  (AK#2472, the server's `mesh_step`, `mesh_steps.mesh_step`): it left one
+ *  segment, or its parity, which places a feed, flipped. */
+export type MeshStep = { wire: string; from: number; to: number };
+
+/** A rung's mesh steps as the CLI's tables print them: `wire 4: 1→3`,
+ *  several joined by "; ", empty for none (`mesh_steps.steps_text`). */
+export function meshStepText(steps: readonly MeshStep[] | null | undefined): string {
+  return (steps ?? []).map((s) => `${s.wire}: ${s.from}→${s.to}`).join("; ");
+}
+
+/** The record's `mesh_step` as the data keeps it: the steps when the
+ *  server read the rung's counts, null when it carries none (not read). */
+export function meshStepOf(raw: unknown): MeshStep[] | null {
+  if (!Array.isArray(raw)) return null;
+  return raw.flatMap((s): MeshStep[] =>
+    s && typeof s === "object" && typeof s.wire === "string" && Number.isFinite(s.from) && Number.isFinite(s.to)
+      ? [{ wire: s.wire, from: s.from, to: s.to }]
+      : [],
+  );
+}
+
 /** One sweep's result, streamed point by point. `values` is the swept
  *  parameter at each point (a failed point is skipped, so it may be shorter
  *  than the request's). `z_*_extrap` is the Z∞ estimate (lib/zinf.ts, the
@@ -164,6 +186,11 @@ export type ParamSweepData = {
    *  wires, read off its own solve, aligned with `values`; a point whose
    *  engine has no momwire basis carries the server's refusal. */
   current_along?: CurrentAlongPayload[];
+  /** A density ladder's mesh steps (AK#2472), aligned with `values`: the
+   *  wires whose solved count changed model since the rung before ([] for
+   *  none), null at a rung whose counts the server could not read. Absent
+   *  when no record carried any (a knob sweep). */
+  mesh_step?: (MeshStep[] | null)[];
 };
 
 /** The gaps strictly between two drawn x values: a line between them would
@@ -282,6 +309,7 @@ export function sortSweepByValue(d: ParamSweepData): ParamSweepData {
     z_im: p(d.z_im),
     ...(d.n_seg ? { n_seg: p(d.n_seg) } : {}),
     ...(d.fed_seg_m ? { fed_seg_m: p(d.fed_seg_m) } : {}),
+    ...(d.mesh_step ? { mesh_step: p(d.mesh_step) } : {}),
     ...(d.metric ? { metric: p(d.metric) } : {}),
     ...(d.metrics ? { metrics: d.metrics.map(p) } : {}),
     ...(d.feeds_z_re ? { feeds_z_re: p(d.feeds_z_re) } : {}),

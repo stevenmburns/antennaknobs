@@ -17,6 +17,7 @@ import {
 } from "../../lib/currentAlong";
 import {
   cellErrors,
+  cellSteps,
   cellName,
   cellRefusal,
   type CurrentLadder,
@@ -26,6 +27,7 @@ import {
   order,
   rungAlpha,
 } from "../../lib/currentLadder";
+import { type MeshStep, meshStepText } from "../../lib/paramSweep";
 import { axisTicks, formatTick } from "../../lib/sweepAxis";
 import { cellColor } from "./palette";
 
@@ -222,6 +224,12 @@ function markersOf(c: CurrentCurve, w: number): Marker[] {
 }
 
 /** Basis, segments and, when the session said, the slot and density. */
+/** A ladder rung's legend suffix for its mesh steps (AK#2472). */
+function stepTag(steps: readonly MeshStep[] | null | undefined): string {
+  const text = meshStepText(steps);
+  return text ? ` · mesh step ${text}` : "";
+}
+
 function describe(c: CurrentCurve): string {
   return `${c.basis}, ${c.segments} seg${c.context ? ` (${c.context})` : ""}`;
 }
@@ -246,7 +254,15 @@ function logTicks(lo: number, hi: number): number[] {
   return powers.length >= 2 ? powers : out;
 }
 
-type Summary = { key: string; label: string; color: string; pts: { n: number; e: number }[]; slope: number | null };
+type Summary = {
+  key: string;
+  label: string;
+  color: string;
+  pts: { n: number; e: number }[];
+  slope: number | null;
+  /** The cell's mesh steps (AK#2472, `cellSteps`): marked on N. */
+  steps: { n: number; text: string }[];
+};
 
 /** Each cell's rel L2 against N achieved, log-log, one line per cell, with
  *  its fitted slope named (the CLI's summary panel). The reference rung's
@@ -265,7 +281,11 @@ function SummaryPanel({
   const w = Math.max(10, width - M.l - M.r);
   const h = Math.max(10, height - M.t - M.b);
   const all = series.flatMap((s) => s.pts);
-  const ns = all.map((p) => Math.log10(p.n));
+  // A mesh step's N is on the axis even at the reference rung, whose zero
+  // error is not a point.
+  const ns = [...all.map((p) => p.n), ...series.flatMap((s) => s.steps.map((t) => t.n))].map((n) =>
+    Math.log10(n),
+  );
   const es = all.map((p) => Math.log10(p.e));
   const span = (v: number[]) => {
     let lo = v.length ? Math.min(...v) : 0;
@@ -294,6 +314,7 @@ function SummaryPanel({
       data-panel="summary"
       data-series={JSON.stringify(series.map((s) => ({ key: s.key, xs: s.pts.map((p) => p.n), ys: s.pts.map((p) => p.e) })))}
       data-slopes={JSON.stringify(Object.fromEntries(series.map((s) => [s.key, s.slope])))}
+      data-mesh-steps={JSON.stringify(Object.fromEntries(series.map((s) => [s.key, s.steps])))}
       width={width}
       height={height}
       role="img"
@@ -323,6 +344,27 @@ function SummaryPanel({
         {"rel L2 against N achieved (log-log)"}
         <title>{`rel L2 of I(s) against ${refLabel}`}</title>
       </text>
+      {/* A mesh step (AK#2472): a faint dashed rule at the rung where a
+          wire's solved count changed model and a tick on the N axis, the
+          wire and its counts in the tooltip. A plateau that ends in a drop
+          there is the step between two meshes. */}
+      {series.flatMap((s) =>
+        s.steps.map((t) => (
+          <g key={`${s.key}@${t.n}`} className="current-along-mesh-step" data-n={t.n}>
+            <title>{`mesh step at N achieved ${t.n}${series.length > 1 ? ` (${s.label})` : ""}: ${t.text}`}</title>
+            <line
+              x1={x(t.n)}
+              x2={x(t.n)}
+              y1={M.t}
+              y2={M.t + h}
+              stroke={s.color}
+              strokeOpacity={0.5}
+              strokeDasharray="2 4"
+            />
+            <path d={`M${x(t.n)},${M.t + h - 7} l-3.5,7 l7,0 z`} fill={s.color} />
+          </g>
+        )),
+      )}
       {series.map((s) => (
         <g key={s.key} className="metric-plot-curve">
           <polyline fill="none" stroke={s.color} points={s.pts.map((p) => `${x(p.n)},${y(p.e)}`).join(" ")} />
@@ -512,7 +554,7 @@ export function CurrentAlongChart({
       }
       return mine.map((r) => ({
         key: r.curve.key,
-        label: `${cellName(cell, rungs)} N=${cell.rungs[r.rung]?.value ?? "?"} · ${r.curve.segments} seg${tag(r.curve)}`,
+        label: `${cellName(cell, rungs)} N=${cell.rungs[r.rung]?.value ?? "?"} · ${r.curve.segments} seg${tag(r.curve)}${stepTag(cell.rungs[r.rung]?.meshStep)}`,
         color: rungColor(r),
         refused: null,
       }));
@@ -575,6 +617,7 @@ export function CurrentAlongChart({
               color: cellColor(cell.colorIndex ?? 0),
               pts: errs.filter((p): p is { n: number; e: number } => p.e !== null && p.e > 0),
               slope: order(errs),
+              steps: cellSteps(rungs, cell),
             },
           ];
         })

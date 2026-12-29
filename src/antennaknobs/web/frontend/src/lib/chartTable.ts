@@ -12,7 +12,10 @@
 //     SWR against the session's Z0 (%.3f, (1 + |Γ|)/(1 − |Γ|), sweep.swr_of);
 //   - a knob sweep: the knob (%.6g), then R and X;
 //   - a density ladder: nominal_N, then per curve N_ach, R, X and |ΔΓ|
-//     against that curve's finest rung (%.4f);
+//     against that curve's finest rung (%.4f), and with the server's mesh
+//     steps (AK#2472) a last "mesh step" column naming the wires whose
+//     solved count changed model at that rung (`wire 4: 1→3`), as the CLI
+//     prints it beside |ΔΓ|;
 //   - a knob sweep with a MetricPlot (AK#1867): after R and X, the metric
 //     and, relative to a reference, the difference from it, as the CLI's
 //     metric table prints them (analysis_run._print_metric_table, %.3f,
@@ -34,6 +37,10 @@ export type TableCurve = {
   re: readonly number[];
   im: readonly number[];
   nAch?: readonly number[];
+  /** A density ladder's mesh steps (AK#2472), one text per x (index
+   *  aligned, `meshStepText`; "" for none): a "mesh step" column of its
+   *  own. Absent: no such column. */
+  meshStep?: readonly string[];
   /** A held knob sweep (AK#1757 step 6): each held knob's value at every
    *  x (index aligned), a column of its own after R and X, as the CLI's
    *  held table prints them; and the points the hold did not reach, each a
@@ -115,6 +122,9 @@ const COLUMNS: Record<TableKind, string[]> = {
   density: ["N_ach", "R (Ω)", "X (Ω)", "|ΔΓ|"],
 };
 
+/** The density table's mesh-step column (AK#2472), the CLI's heading. */
+export const MESH_STEP_COLUMN = "mesh step";
+
 // Two x values are one row when they agree to this relative tolerance (a
 // served frequency and the same frequency from another curve's grid).
 const SAME_X = 1e-9;
@@ -147,7 +157,8 @@ export function chartTable(
     });
     const g0 = finest >= 0 ? gammaOf(c.re[finest], c.im[finest], z0) : null;
     const knobs = kind === "knob" ? Object.keys(c.held ?? {}) : [];
-    const width = COLUMNS[kind].length + knobs.length + metricCols.length;
+    const steps = kind === "density" && c.meshStep ? 1 : 0;
+    const width = COLUMNS[kind].length + knobs.length + metricCols.length + steps;
     const metricAt = (i: number) =>
       metricCols.length === 0
         ? []
@@ -171,7 +182,12 @@ export function chartTable(
       const g = gammaOf(r, im, z0);
       const dg = g0 ? Math.hypot(g.re - g0.re, g.im - g0.im) : NaN;
       const n = c.nAch?.[i];
-      return [n !== undefined ? String(Math.round(n)) : "", ...rx, formatF(dg, 4)];
+      return [
+        n !== undefined ? String(Math.round(n)) : "",
+        ...rx,
+        formatF(dg, 4),
+        ...(steps ? [c.meshStep?.[i] ?? ""] : []),
+      ];
     };
   });
   const xCell = (x: number) => (kind === "density" ? String(Math.round(x)) : formatG(x, 6));
@@ -181,7 +197,11 @@ export function chartTable(
     groups: curves.map((c) => ({
       label: c.label,
       columns:
-        kind === "knob" ? [...COLUMNS[kind], ...Object.keys(c.held ?? {}), ...metricCols] : COLUMNS[kind],
+        kind === "knob"
+          ? [...COLUMNS[kind], ...Object.keys(c.held ?? {}), ...metricCols]
+          : kind === "density" && c.meshStep
+            ? [...COLUMNS[kind], MESH_STEP_COLUMN]
+            : COLUMNS[kind],
     })),
     rows: rowXs.map((x) => [xCell(x), ...cells.flatMap((cell) => cell(x))]),
   };
