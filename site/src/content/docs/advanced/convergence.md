@@ -418,6 +418,17 @@ curve with the most). A curve kept from another design, or from the same
 design with a knob moved, is held but not drawn: its s is not this solve's.
 The pulse basis draws as the staircase it is.
 
+The analysis chart runs the whole ladder in the app. Pick **current
+convergence** in its **analysis** list and the **Currents** view solves the
+density ladder for every engine and ground ticked under **A · X**, then draws
+I(s) for each rung of each, coloured by engine and ground, lighter for the
+coarser rungs. A fourth panel plots each one's relative L2 error against the
+segment count on log-log axes with its fitted slope, the same numbers the
+command line prints. The reference starts as the command line's, the finest
+rung of the first bs2 curve; the **Reference** select changes it, for instance
+to razor2p's own finest rung, to read each engine against itself. The view is
+offered on the density ladder only.
+
 ## A working recipe
 
 1. Solve at the defaults (bs2, N=15). For most of the catalog you are

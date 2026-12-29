@@ -541,7 +541,11 @@ and is remembered in this browser.
   [family of patterns](#patterns-across-any-knob).
   **R / X** of a frequency sweep is the knob sweep's R / X chart with
   frequency across the bottom and the dashed guide at the measurement
-  frequency. **Table** prints the numbers (see [The Table](#the-table));
+  frequency. **Table** prints the numbers (see [The Table](#the-table)).
+  **current convergence** adds a **Currents** view on the density ladder:
+  the current along a wire at every rung, for every engine and ground ticked
+  under **A · X**, with each one's order of convergence (see
+  [Is the current converged too?](/advanced/convergence/#is-the-current-converged-too));
 - **from / to**, **points** and **↺**, **run**, and **auto re-run**.
   **points** is how many frequencies the sweep solves; with
   [adaptive resolution](#adaptive-resolution) on it is the starting grid,

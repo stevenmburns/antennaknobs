@@ -29,30 +29,21 @@ import { Card, CardGrid, LinkCard } from "@astrojs/starlight/components";
 {/* What's-new box: refresh as part of the release ritual (bump the version,
     swap the highlights) — a stale "new" box is worse than none. */}
 
-<Card title="New in v0.138.0" icon="star">
-  **See the current along each wire.** The new **Current along wire** view
-  draws a solve's current, its amplitude and phase, along the wire you pick,
-  with the feed and the junctions marked. **Keep curve** holds a solve; change
-  the density or the slot's engine and the next solve draws beside it, with
-  its relative L2 difference from the reference. It works on a phone, with
-  the same legend as the pattern charts. On the command line, the
-  `current convergence` analysis runs the density ladder and reports the
-  order of convergence *in current*, not only in impedance. See
+<Card title="New in v0.139.0" icon="star">
+  **Current convergence in the app.** Pick **current convergence** in the
+  analysis chart and its **Currents** view runs the density ladder for each
+  engine and ground you tick, draws the current along the wire at every rung,
+  and plots each one's error against the segment count with its order of
+  convergence, the numbers `antennaknobs analyze` prints. A **Reference**
+  select reads each engine against its own finest rung. See
   [Is the current converged too?](/advanced/convergence/#is-the-current-converged-too)
 
-  **Bends on fat wires are more accurate by default.** bs2 and razor2p now
-  use the exact ring kernel where a fat wire bends, not only along straight
-  runs. On thin wire nothing visible moves (an inverted V's apex moves
-  3 parts in a million); on fat bent tubing and arcs the answer moves
-  toward its converged value. The **exact kernel at bends** checkbox in the
-  slot's gear menu turns it off.
+  **From v0.138.0:** the **Current along wire** view with **Keep curve**,
+  on a phone too; the exact kernel at fat-wire bends on by default for bs2 and
+  razor2p (the **exact kernel at bends** checkbox turns it off); arrays solve
+  on dense bs2 unless you pick `arrayblock`; momwire 0.111.0.
 
-  **Arrays solve on dense bs2 again.** The app no longer picks `arrayblock`
-  by itself; choose it in the slot when a large, regular array pays for it.
-
-  **On momwire 0.111.0.**
-
-  Full notes: [v0.138.0](https://github.com/stevenmburns/antennaknobs/releases/tag/v0.138.0).
+  Full notes: [v0.139.0](https://github.com/stevenmburns/antennaknobs/releases/tag/v0.139.0).
 </Card>
 
 ## The whole pitch, in one line
