@@ -4159,9 +4159,11 @@ def _ga(card, wires):
     ang = ang1 * _DEG
     dang = (ang2 - ang1) * _DEG / n_seg
     x1, z1 = rada * math.cos(ang), rada * math.sin(ang)
-    for _ in range(n_seg):
-        ang += dang
-        x2, z2 = rada * math.cos(ang), rada * math.sin(ang)
+    for k in range(1, n_seg + 1):
+        # Vertex k at ``start + k * step``, as momwire's reader takes it:
+        # accumulating the angle drifts by ulps (AK#2457).
+        a = ang + k * dang
+        x2, z2 = rada * math.cos(a), rada * math.sin(a)
         wires.append([tag, 1, [x1, 0.0, z1], [x2, 0.0, z2], radius])
         x1, z1 = x2, z2
 

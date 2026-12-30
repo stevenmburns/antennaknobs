@@ -29,9 +29,7 @@ Two questions, both over the same corpus:
      ``nec_import``, an independently written and maintained reader of the
      same cards; ``test_the_expansion_matches_the_reference_bitwise`` makes it
      permanent, over both cards' decks, on tags, segment counts, endpoints and
-     radii, BITWISE — except the endpoints of decks with a ``GA`` arc, which
-     the two readers round differently (AK#2457; see
-     ``test_the_expansion_matches_the_reference_bitwise``).
+     radii, BITWISE.
 
 Neither the corpus nor antennaknobs is a momwire dependency, and neither is
 present on CI, so the whole module skips when either is missing.  Point
@@ -54,7 +52,6 @@ directory.
 
 from __future__ import annotations
 
-import math
 import os
 import subprocess
 from pathlib import Path
@@ -298,12 +295,6 @@ _EXPECTED: dict[str, str | None] = {
     "satellite": "SP (surface patch)",
 }
 
-# How far a ``GA`` deck's endpoints may sit from the reference's, in ulps of the
-# deck's largest coordinate.  The worst measured (AK#2457) is 7.8, on
-# ``2m_halo_stack``.
-_ARC_ULPS = 16
-
-
 # The four decks that reach ``GE`` with a symmetric cell still live — #415's
 # own "Scope" table, remeasured.  Two carry an ``LD`` and two do not.
 _LIVE_AT_GE = ("1MHz_tower", "40m-moxon", "70cm_collinear", "k9ay_orig")
@@ -418,14 +409,6 @@ def test_the_expansion_matches_the_reference_bitwise(name):
     section, ``GA``/``GH`` included since momwire#1651 — so the comparison is
     of two independent implementations of the same input rather than of two
     different decks.
-
-    One exception to bitwise, for decks with a ``GA`` (AK#2457): momwire takes
-    arc vertex ``k`` at ``start + k * step``, while ``nec_import._ga`` adds
-    ``step`` to a running angle, so the two differ in the last places, and
-    ``GM``/``GR``/``GX`` carry that into their copies.  Measured: putting the
-    ``k * step`` form into ``nec_import`` makes all 36 decks bitwise equal, so
-    this is the whole difference.  Those decks' endpoints are held within
-    ``_ARC_ULPS``; tags, segment counts and radii stay exact.
     """
     cards = geometry_cards(name)
     body = "\n".join(c.raw for c in cards) + "\n"
@@ -436,16 +419,12 @@ def test_the_expansion_matches_the_reference_bitwise(name):
     assert len(ours.wires) == len(theirs.wires), (
         f"{name}: {len(ours.wires)} wires against the reference's {len(theirs.wires)}"
     )
-    slack = 0.0
-    if any(c.mnemonic == "GA" for c in cards):
-        scale = max(abs(v) for w in ours.wires for p in (w.p1, w.p2) for v in p)
-        slack = _ARC_ULPS * math.ulp(scale)
     for i, (mine, ref) in enumerate(zip(ours.wires, theirs.wires, strict=True)):
         where = f"{name} wire {i}"
         assert mine.tag == ref.tag, where
         assert mine.n_seg == ref.n_seg, where
-        assert tuple(mine.p1) == pytest.approx(tuple(ref.p1), rel=0, abs=slack), where
-        assert tuple(mine.p2) == pytest.approx(tuple(ref.p2), rel=0, abs=slack), where
+        assert tuple(mine.p1) == tuple(ref.p1), where
+        assert tuple(mine.p2) == tuple(ref.p2), where
         assert mine.radius == ref.radius, where
 
 
@@ -456,15 +435,11 @@ def test_the_expansion_is_measured_on_all_thirty_six():
     the silent one — a change that makes decks unbuildable would be measuring
     less.  It was 30, with six refused by both readers over a ``GM`` naming a
     tag that only a ``GA``/``GH`` creates, until momwire#1651 read those two
-    cards (AK#2457).  Six decks carry a ``GA`` and so have their endpoints
-    compared within ``_ARC_ULPS``; five of them differ in the last places and
-    ``1MHz_4x_helisphere`` happens to agree bitwise.
+    cards (AK#2457).
     """
     for name in NAMES:
         assert build_geometry(geometry_cards(name)).wires, name
-    arcs = [n for n in NAMES if any(c.mnemonic == "GA" for c in DECKS[n])]
     assert len(NAMES) == 36
-    assert len(arcs) == 6
 
 
 # ---------------------------------------------------------------------------
