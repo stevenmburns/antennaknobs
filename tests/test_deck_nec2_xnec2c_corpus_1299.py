@@ -29,7 +29,9 @@ Two questions, both over the same corpus:
      ``nec_import``, an independently written and maintained reader of the
      same cards; ``test_the_expansion_matches_the_reference_bitwise`` makes it
      permanent, over both cards' decks, on tags, segment counts, endpoints and
-     radii, BITWISE.
+     radii, BITWISE — except the endpoints of decks with a ``GA`` arc, which
+     the two readers round differently (AK#2457; see
+     ``test_the_expansion_matches_the_reference_bitwise``).
 
 Neither the corpus nor antennaknobs is a momwire dependency, and neither is
 present on CI, so the whole module skips when either is missing.  Point
@@ -52,6 +54,7 @@ directory.
 
 from __future__ import annotations
 
+import math
 import os
 import subprocess
 from pathlib import Path
@@ -232,28 +235,45 @@ ISSUE_18 = (
 # worth naming — its three TL cards sit under a symmetric cell that is STILL
 # LIVE at GE, so it is the wild-corpus witness for the cell-rule exemption
 # that the hand-written k9ay probes measure.
+#
+# AK#2457: eleven decks here also carry a ``GA`` or a ``GH``, which this
+# dialect refused by name until momwire#1651 (momwire 15822d25, first tagged
+# v0.83.0).  It reads both now, so each of the eleven says what the REST of
+# the deck does; the module skips on CI, so the entries sat stale until then.
+# Eight are served.  The other three also carry something else the dialect
+# refuses, which the arc/helix refusal used to hide; each entry names it.
 _EXPECTED: dict[str, str | None] = {
     "10-30m-box": "radial ground screen",
     "10-30m_bipyramid": "radial ground screen",
     "10-30m_inv_cone": None,
-    "10-30m_sphere": "GA (wire arc)",
+    # AK#2457: GA read (momwire#1651); its GN 0 screen is next.
+    "10-30m_sphere": "radial ground screen",
     "137MHz_turnstile_sloped": None,
-    "137Mhz-QFHA1": "GH (helix)",
-    "137Mhz-QFHA2": "GH (helix)",
+    # AK#2457: GH read since momwire#1651.
+    "137Mhz-QFHA1": None,
+    # AK#2457: GH read since momwire#1651.
+    "137Mhz-QFHA2": None,
     "137Mhz-QFHA3": None,
     "137Mhz_xpol_omni": None,
-    "1MHz_3x_helicone": "GH (helix)",
-    "1MHz_3x_helisphere": "GA (wire arc)",
-    "1MHz_4x_helisphere": "GA (wire arc)",
-    "1MHz_helivert": "GH (helix)",
+    # AK#2457: GH read since momwire#1651.
+    "1MHz_3x_helicone": None,
+    # AK#2457: GA and GH read since momwire#1651.
+    "1MHz_3x_helisphere": None,
+    # AK#2457: GA and GH read since momwire#1651.
+    "1MHz_4x_helisphere": None,
+    # AK#2457: GH read (momwire#1651); its ZO card is next.
+    "1MHz_helivert": "ZO (impedance normalisation)",
     "1MHz_tower": None,
-    "23cm_helix+radials": "GH (helix)",
+    # AK#2457: GH read (momwire#1651); its spherical NE is next.
+    "23cm_helix+radials": "NE coordinate system 1 (spherical)",
     "2m_1to4l-gp_on_pole": None,
     "2m_1to4l-horiz_gp_on_pole": None,
     "2m_5to8l-gp_on_pole": None,
     "2m_Lindenblad": None,
-    "2m_bigwheel": "GA (wire arc)",
-    "2m_halo_stack": "GA (wire arc)",
+    # AK#2457: GA read since momwire#1651.
+    "2m_bigwheel": None,
+    # AK#2457: GA read since momwire#1651.
+    "2m_halo_stack": None,
     "2m_sqr_halo_stack": None,
     "2m_xpol_omni": None,
     "2m_xpol_omni_stack": None,
@@ -268,7 +288,8 @@ _EXPECTED: dict[str, str | None] = {
     "6-20m_fan": None,
     "6-20m_inv_cone": None,
     "6m_big-square_stack": None,
-    "6m_bigwheel-stack": "GA (wire arc)",
+    # AK#2457: GA read since momwire#1651.
+    "6m_bigwheel-stack": None,
     "70cm_collinear": None,
     "T12m-H24m": "radial ground screen",
     "T20m-H18m": "radial ground screen",
@@ -277,26 +298,11 @@ _EXPECTED: dict[str, str | None] = {
     "satellite": "SP (surface patch)",
 }
 
-# The 11 decks whose geometry section also carries a ``GA`` or a ``GH``.  Both
-# are refused by name, so neither reader has the arc or the helix to build on,
-# and for six of them the remaining cards do not stand on their own: a later
-# ``GM`` addresses a tag only the missing card would have created.  The other
-# five reduce to a self-consistent geometry and are compared like any other.
-_ARC_OR_HELIX_DECKS = frozenset(
-    {
-        "10-30m_sphere",
-        "137Mhz-QFHA1",
-        "137Mhz-QFHA2",
-        "1MHz_3x_helicone",
-        "1MHz_3x_helisphere",
-        "1MHz_4x_helisphere",
-        "1MHz_helivert",
-        "23cm_helix+radials",
-        "2m_bigwheel",
-        "2m_halo_stack",
-        "6m_bigwheel-stack",
-    }
-)
+# How far a ``GA`` deck's endpoints may sit from the reference's, in ulps of the
+# deck's largest coordinate.  The worst measured (AK#2457) is 7.8, on
+# ``2m_halo_stack``.
+_ARC_ULPS = 16
+
 
 # The four decks that reach ``GE`` with a symmetric cell still live — #415's
 # own "Scope" table, remeasured.  Two carry an ``LD`` and two do not.
@@ -409,66 +415,56 @@ def test_the_expansion_matches_the_reference_bitwise(name):
     """momwire's expanded wire list against antennaknobs', bitwise.
 
     The reference is fed the SAME cards this dialect reads — the geometry
-    section with ``GA``/``GH`` dropped, since both readers refuse those by
-    name — so the comparison is of two independent implementations of the same
-    input rather than of two different decks.  Six decks do not survive that
-    reduction (a later ``GM`` addresses a tag the arc or helix would have
-    created); both readers say so, in the same words, which is asserted rather
-    than skipped.
+    section, ``GA``/``GH`` included since momwire#1651 — so the comparison is
+    of two independent implementations of the same input rather than of two
+    different decks.
+
+    One exception to bitwise, for decks with a ``GA`` (AK#2457): momwire takes
+    arc vertex ``k`` at ``start + k * step``, while ``nec_import._ga`` adds
+    ``step`` to a running angle, so the two differ in the last places, and
+    ``GM``/``GR``/``GX`` carry that into their copies.  Measured: putting the
+    ``k * step`` form into ``nec_import`` makes all 36 decks bitwise equal, so
+    this is the whole difference.  Those decks' endpoints are held within
+    ``_ARC_ULPS``; tags, segment counts and radii stay exact.
     """
     cards = geometry_cards(name)
     body = "\n".join(c.raw for c in cards) + "\n"
 
-    ours = theirs = None
-    ours_error = theirs_error = None
-    try:
-        ours = build_geometry(cards)
-    except DeckError as exc:
-        ours_error = str(exc)
-    try:
-        theirs = nec_import.parse_nec(body, name=name)
-    except ValueError as exc:
-        theirs_error = str(exc)
+    ours = build_geometry(cards)
+    theirs = nec_import.parse_nec(body, name=name)
 
-    if ours_error is not None:
-        assert name in _ARC_OR_HELIX_DECKS, (
-            f"{name}: geometry refused with no arc or helix to blame: {ours_error}"
-        )
-        assert theirs_error is not None, f"{name}: only we refused: {ours_error}"
-        # Both name the same dangling tag; the reference prefixes its own
-        # deck name and card position, so the tail is what is comparable.
-        assert theirs_error.endswith(ours_error), f"{ours_error!r} / {theirs_error!r}"
-        return
-
-    assert theirs_error is None, f"{name}: only the reference refused: {theirs_error}"
     assert len(ours.wires) == len(theirs.wires), (
         f"{name}: {len(ours.wires)} wires against the reference's {len(theirs.wires)}"
     )
+    slack = 0.0
+    if any(c.mnemonic == "GA" for c in cards):
+        scale = max(abs(v) for w in ours.wires for p in (w.p1, w.p2) for v in p)
+        slack = _ARC_ULPS * math.ulp(scale)
     for i, (mine, ref) in enumerate(zip(ours.wires, theirs.wires, strict=True)):
         where = f"{name} wire {i}"
         assert mine.tag == ref.tag, where
         assert mine.n_seg == ref.n_seg, where
-        assert tuple(mine.p1) == tuple(ref.p1), where
-        assert tuple(mine.p2) == tuple(ref.p2), where
+        assert tuple(mine.p1) == pytest.approx(tuple(ref.p1), rel=0, abs=slack), where
+        assert tuple(mine.p2) == pytest.approx(tuple(ref.p2), rel=0, abs=slack), where
         assert mine.radius == ref.radius, where
 
 
-def test_the_expansion_is_measured_on_thirty_of_the_thirty_six():
-    """The score, written out: 30 decks compared bitwise, 6 refused by both.
+def test_the_expansion_is_measured_on_all_thirty_six():
+    """The score, written out: all 36 decks build and are compared.
 
     Written as a test rather than a comment because the interesting failure is
-    the silent one — a change that makes more decks unbuildable would still
-    leave every parametrisation above green while measuring less.
+    the silent one — a change that makes decks unbuildable would be measuring
+    less.  It was 30, with six refused by both readers over a ``GM`` naming a
+    tag that only a ``GA``/``GH`` creates, until momwire#1651 read those two
+    cards (AK#2457).  Six decks carry a ``GA`` and so have their endpoints
+    compared within ``_ARC_ULPS``; five of them differ in the last places and
+    ``1MHz_4x_helisphere`` happens to agree bitwise.
     """
-    unbuildable = []
     for name in NAMES:
-        try:
-            build_geometry(geometry_cards(name))
-        except DeckError:
-            unbuildable.append(name)
-    assert len(NAMES) - len(unbuildable) == 30
-    assert set(unbuildable) < _ARC_OR_HELIX_DECKS
-    assert len(unbuildable) == 6
+        assert build_geometry(geometry_cards(name)).wires, name
+    arcs = [n for n in NAMES if any(c.mnemonic == "GA" for c in DECKS[n])]
+    assert len(NAMES) == 36
+    assert len(arcs) == 6
 
 
 # ---------------------------------------------------------------------------
@@ -479,14 +475,11 @@ def test_the_expansion_is_measured_on_thirty_of_the_thirty_six():
 def test_only_four_decks_reach_ge_with_a_live_cell():
     """#415's "Scope" table: the typical real deck builds a symmetric
     sub-assembly and then adds a feed wire or a mast, which collapses the
-    symmetry and restores ordinary per-tag addressing.  Of the 30 decks whose
-    geometry this dialect can build, 26 never see the cell rule at all."""
+    symmetry and restores ordinary per-tag addressing.  Of the 36 decks, 32
+    never see the cell rule at all."""
     live = []
     for name in NAMES:
-        try:
-            built = build_geometry(geometry_cards(name))
-        except DeckError:
-            continue  # the six with a dangling arc/helix tag
+        built = build_geometry(geometry_cards(name))
         if built.symmetry is not None:
             live.append(name)
     assert tuple(sorted(live)) == _LIVE_AT_GE
