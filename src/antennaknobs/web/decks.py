@@ -333,6 +333,20 @@ def payload_decimal_knobs(payload) -> tuple[str, ...]:
     return tuple(sorted({n.strip() for n in raw}))
 
 
+def _nec5_offer(cls, name: str, text: str) -> bool:
+    """`nec_import.nec5_offer` for an opened design: False for anything but
+    a ``.nec`` deck (an ``.ez`` says its own engine, a ``.py`` or ``.ssn`` has
+    no dialect)."""
+    if PurePath(name).suffix.lower() != ".nec":
+        return False
+    deck = getattr(cls, "file_deck_parsed", None)
+    if deck is None:
+        return False
+    from antennaknobs.nec_import import nec5_offer
+
+    return nec5_offer(deck, text, name=name)
+
+
 def payload_dialect(payload) -> str | None:
     """The dialect a deck payload chooses (``dialect``), None to detect.
     ``"auto"`` and an empty value are detection too; anything else not in
@@ -809,6 +823,9 @@ class DeckStore:
         # name that is no knob of it, by key, so a second open of the same
         # link names it again. Evicted with its deck.
         self._range_refusals: dict[str, tuple[str, ...]] = {}
+        # AK#2397: the open decks whose NEC-5 reading the page offers
+        # (`nec_import.nec5_offer`), by key.
+        self._nec5_offers: set[str] = set()
         self._lock = threading.Lock()
 
     def limits(self):
@@ -863,6 +880,12 @@ class DeckStore:
         it (`with_ranges`), by name; ``()`` for none."""
         with self._lock:
             return self._range_refusals.get(key, ())
+
+    def nec5_offer(self, key: str) -> bool:
+        """Whether the page offers to open deck ``key`` as NEC-5 (AK#2397):
+        an untagged ``.nec`` that also reads as NEC-5 (`nec_import.nec5_offer`)."""
+        with self._lock:
+            return key in self._nec5_offers
 
     def __contains__(self, key: str) -> bool:
         with self._lock:
@@ -945,6 +968,7 @@ class DeckStore:
             raise DeckError(str(exc)) from None
         except Exception as exc:  # noqa: BLE001 — a stranger's deck: any failure to import it is a refusal by name, never a 500
             raise DeckError(f"{name}: {type(exc).__name__}: {exc}") from None
+        offer = _nec5_offer(cls, name, text)
         self._register(key, cls)
         evicted = []
         with self._lock:
@@ -954,10 +978,13 @@ class DeckStore:
                 self._links[key] = tuple(analyses[1])
             if refused:
                 self._range_refusals[key] = tuple(refused)
+            if offer:
+                self._nec5_offers.add(key)
             while len(self._decks) > self.settings.max_open:
                 old = self._decks.popitem(last=False)[0]
                 self._links.pop(old, None)
                 self._range_refusals.pop(old, None)
+                self._nec5_offers.discard(old)
                 evicted.append(old)
         for old in evicted:
             self._unregister(old)

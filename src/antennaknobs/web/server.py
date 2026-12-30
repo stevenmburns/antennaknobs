@@ -6239,18 +6239,22 @@ def examples_endpoint():
     return {"examples": out, "errors": load_errors}
 
 
-def _deck_dialect(ex) -> dict | None:
+def _deck_dialect(ex, key: str | None = None) -> dict | None:
     """What an opened deck was read as (`NecDeck.dialect`): ``{read_as,
-    reason, detected, chosen}``, the dialect control's state. None for a
-    deck with no NEC cards behind it."""
+    reason, detected, chosen, offer}``, the dialect control's state. None for
+    a deck with no NEC cards behind it. ``offer`` is the reading the page
+    offers in one line (AK#2397): "nec5" for an untagged deck that also reads
+    as NEC-5 (`DeckStore.nec5_offer`), else None."""
     deck = getattr(ex.builder_cls, "file_deck_parsed", None)
     if deck is None:
         return None
+    offer = key is not None and _DECK_STORE.nec5_offer(key)
     return {
         "read_as": deck.dialect,
         "reason": deck.dialect_reason,
         "detected": deck.dialect_detected,
         "chosen": deck.dialect_chosen,
+        "offer": "nec5" if offer else None,
     }
 
 
@@ -6313,7 +6317,7 @@ async def deck_open_endpoint(req: dict, request: Request):
             refusals[engine] = {"capability": "cancellable", "reason": reason}
         entry["backend_coverage"] = {**entry["backend_coverage"], "refusals": refusals}
     lim = _DECK_SETTINGS
-    read = _deck_dialect(EXAMPLES[key])
+    read = _deck_dialect(EXAMPLES[key], key)
     _METRICS.inc(
         "ak_deck_opens_total",
         _hosting.dialect_label(read["read_as"] if read else "ssn"),
