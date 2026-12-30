@@ -39,6 +39,11 @@ export function DeckNotice({
   // loads sit, which the file's engine setting decides when not chosen.
   const isEz = deck !== null && /\.ez$/i.test(deck.name);
   const isNec = deck !== null && (/\.nec$/i.test(deck.name) || isEz);
+  // AK#2397: an untagged deck (nothing in it says NEC-2 or NEC-5) still reads
+  // as NEC-2, and the server offers its NEC-5 reading when it has one; the
+  // offer stands only while the reader has chosen nothing.
+  const offered = readAs?.offer;
+  const offer = !isEz && deck !== null && !deck.dialect && isDialect(offered) ? offered : null;
   return (
     <>
       {deck && readAs && isNec && onReadAs && (
@@ -63,6 +68,18 @@ export function DeckNotice({
               ))}
             </select>
           </label>
+          {offer && (
+            <div className="deck-dialect-offer" role="status" aria-label="Dialect offer">
+              Nothing in this deck says its dialect, so it is read as NEC-2.{" "}
+              <button
+                type="button"
+                title={`Re-open the deck read as ${DIALECT_LABEL[offer]}: sources and loads at segment ends, as EZNEC writes them`}
+                onClick={() => onReadAs(offer)}
+              >
+                Open as {DIALECT_LABEL[offer]}?
+              </button>
+            </div>
+          )}
         </div>
       )}
       {error && (

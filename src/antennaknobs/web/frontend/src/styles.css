@@ -4808,6 +4808,12 @@ div.opt-bands-readout {
 .deck-dialect select {
   font-size: var(--text-xs);
 }
+.deck-dialect-offer {
+  margin-top: var(--space-1);
+}
+.deck-dialect-offer button {
+  font-size: var(--text-xs);
+}
 
 /* The measurement dial's sweep-range menu (AK#1682), in the knob menu's
    frame: a point-count / clamp note and the revert button. */

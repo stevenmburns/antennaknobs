@@ -84,6 +84,10 @@ export type DeckDialect = {
   /** What detection alone reads it as (null: detection refuses it). */
   detected: Dialect | null;
   chosen: Dialect | null;
+  /** The reading the page offers in one line (AK#2397): "nec5" for an
+   *  untagged deck (no marker either way, read as NEC-2) that also reads as
+   *  NEC-5; null or absent otherwise. */
+  offer?: Dialect | null;
 };
 
 export type OpenedDeck = DeckPayload & {
