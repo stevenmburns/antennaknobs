@@ -1110,6 +1110,19 @@ class NecDeck:
         NEC-2 reading keeps the card's word (`extended_kernel`)."""
         return self.dialect in ("nec4", "nec5")
 
+    @property
+    def untagged(self) -> bool:
+        """Whether nothing in the deck says its dialect, either way (AK#2397):
+        detection read it as NEC-2 for want of any marker, and the reader did
+        not choose. A keyed ``dialect=nec2`` is a marker, so such a deck is
+        not untagged; EZNEC's NEC-2 stamp leaves no reason behind, and
+        `nec5_offer` reads the text for it."""
+        return (
+            self.dialect_chosen is None
+            and self.dialect_detected == "nec2"
+            and self.dialect_detected_reason == _NO_MARKER
+        )
+
     def dialect_note(self) -> str:
         """One sentence saying which dialect the deck was read in and why,
         e.g. "Read as NEC-5 (sources and loads at segment ends): EZNEC's stamp
@@ -6432,6 +6445,27 @@ def _gn3_eznec_stamp(deck: NecDeck, text: str) -> int | None:
     if deck.ground_card != "GN 3":
         return None
     return _eznec_nec2_stamp_line(text)
+
+
+def nec5_offer(deck: NecDeck, text: str, *, name: str = "NEC deck") -> bool:
+    """Whether to offer reading ``deck`` as NEC-5 (AK#2397; Steve, 12-18:
+    content detection plus a one-line "open as NEC-5?" offer for an untagged
+    deck).
+
+    True when the deck is `NecDeck.untagged` (read as NEC-2 only because
+    nothing says otherwise) and ``text`` also reads as NEC-5, so taking the
+    offer opens a design rather than a refusal. The default reading is
+    unchanged: the offer is the reader's to take. A deck with a tell either
+    way, or one the reader already chose a dialect for, gets no offer.
+    EZNEC's NEC-2 stamp is such a tell, though detection records no reason
+    for it (it reads NEC-2 either way), so it is looked for here."""
+    if not deck.untagged or _eznec_nec2_stamp_line(text) is not None:
+        return False
+    try:
+        parse_nec(text, name=name, network=True, dialect="nec5")
+    except Exception:  # noqa: BLE001 — a probe: a deck that does not read as NEC-5 gets no offer; it opened as NEC-2 already
+        return False
+    return True
 
 
 def parse_nec(

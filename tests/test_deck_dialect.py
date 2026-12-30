@@ -225,6 +225,7 @@ def test_deck_answers_what_it_read_and_carries_the_choice(client):
         "reason": "no NEC-4 or NEC-5 marker found",
         "detected": "nec2",
         "chosen": None,
+        "offer": "nec5",
     }
     assert auto["example"]["notes"].startswith("Read as NEC-2")
     nec5 = client.post("/deck", json=_payload(dialect="nec5")).json()
