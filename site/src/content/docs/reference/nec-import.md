@@ -611,6 +611,12 @@ deck with no marker reads as NEC-2, every source and load half a segment from
 where its author put it, so the dialect can be chosen: **Read as** under an
 opened deck's name (auto / NEC-2 / NEC-4 / NEC-5) re-opens it read that way,
 and the page's link carries the choice (`&dialect=nec5`, absent for auto).
+When nothing in the deck says its dialect either way, the page also offers
+the other reading in one line under the control, *Nothing in this deck says
+its dialect, so it is read as NEC-2. Open as NEC-5?*, if the deck reads as
+NEC-5 too; the button is the same choice. The default stays NEC-2 until the
+reader takes it. EZNEC's NEC-2 stamp and a keyed declaration (below) say the
+dialect, so those decks get no offer.
 In Python it is `parse_nec(text, dialect="nec5")` (or `"nec2"`, `"nec4"`;
 `None` detects), and
 `builder_from_file(path, dialect=...)` / `builder_from_text(...)` for a file

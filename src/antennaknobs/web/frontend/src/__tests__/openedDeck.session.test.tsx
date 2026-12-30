@@ -266,13 +266,14 @@ describe("the hosted server's answers for an opened deck", () => {
 
 describe("the dialect an opened deck is read in", () => {
   const NEC5_KEY = "deck.nec5nec5nec5";
-  const record = (chosen: "nec2" | "nec5" | null) => ({
+  const record = (chosen: "nec2" | "nec5" | null, offer: "nec5" | null = null) => ({
     read_as: chosen ?? "nec2",
     reason: chosen ? "chosen by the reader" : "no NEC-5 marker found",
     detected: "nec2",
     chosen,
+    offer,
   });
-  function mountDialects(url: string) {
+  function mountDialects(url: string, offer: "nec5" | null = null) {
     const opened: Body[] = [];
     mountDesignSession({
       url,
@@ -286,7 +287,7 @@ describe("the dialect an opened deck is read in", () => {
           return json({
             key,
             example: { ...DECK_EXAMPLE, name: key },
-            dialect: record(nec5 ? "nec5" : null),
+            dialect: nec5 ? record("nec5") : record(null, offer),
             limits: {},
           });
         },
@@ -305,6 +306,8 @@ describe("the dialect an opened deck is read in", () => {
     expect(select.value).toBe("auto");
     expect(select.options[0].textContent).toBe("auto (NEC-2)");
     expect(query().get("dialect")).toBeNull();
+    // No offer from the server, none on the page (AK#2397).
+    expect(screen.queryByRole("status", { name: "Dialect offer" })).toBeNull();
     fireEvent.change(select, { target: { value: "nec5" } });
     await waitFor(() => expect(ready()).toMatch(/^deck\.nec5nec5nec5#/), { timeout: 5000 });
     expect(opened[1]).toEqual({ name: "mydeck.nec", z: opened[0].z, dialect: "nec5" });
@@ -318,6 +321,21 @@ describe("the dialect an opened deck is read in", () => {
     await waitFor(() => expect(ready()).toMatch(/^deck\.0123456789ab#/), { timeout: 5000 });
     expect(opened[2]).toEqual({ name: "mydeck.nec", z: opened[0].z });
     await waitFor(() => expect(query().get("dialect")).toBeNull(), { timeout: 5000 });
+  });
+
+  it("offers an untagged deck its NEC-5 reading in one line, and taking it re-opens the deck (AK#2397)", async () => {
+    const opened = mountDialects("/", "nec5");
+    await sessionReady(document.body);
+    openFile(DECK_TEXT);
+    await waitFor(() => expect(ready()).toMatch(/^deck\.0123456789ab#/), { timeout: 5000 });
+    const offer = await screen.findByRole("status", { name: "Dialect offer" }, { timeout: 5000 });
+    expect(offer.textContent).toContain("read as NEC-2");
+    fireEvent.click(screen.getByRole("button", { name: "Open as NEC-5?" }));
+    await waitFor(() => expect(ready()).toMatch(/^deck\.nec5nec5nec5#/), { timeout: 5000 });
+    expect(opened[1]).toEqual({ name: "mydeck.nec", z: opened[0].z, dialect: "nec5" });
+    await waitFor(() => expect(query().get("dialect")).toBe("nec5"), { timeout: 5000 });
+    expect((screen.getByLabelText("read the deck as") as HTMLSelectElement).value).toBe("nec5");
+    expect(screen.queryByRole("status", { name: "Dialect offer" })).toBeNull();
   });
 
   it("a link with &dialect= opens the deck read that way", async () => {
