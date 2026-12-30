@@ -94,12 +94,12 @@ export type SolveResponse = {
   /** The far-field point sources the server's cuts sum (AK#2460), present
    *  when the solve's far field integrates along each segment
    *  (momwire#1664). Opaque to the client: it rides back to the server in
-   *  the full-body /cuts fallback, which re-sends the whole response. */
+   *  the full-body /cuts fallback, which re-sends the whole response. The
+   *  server builds it (web/far_sources.py): one base64 current moment per
+   *  source, the positions read off `wires` (AK#2462). */
   far_sources?: {
-    mid: [number, number, number][];
-    dr: [number, number, number][];
-    i_re: number[];
-    i_im: number[];
+    moment: string;
+    halved?: number[];
   };
   geometry: string;
   /** Which backend actually produced this response ("momwire" | "pynec" | "opennec").

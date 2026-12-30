@@ -191,7 +191,8 @@ def test_the_servers_cuts_are_the_printouts(
         req.update(ground=True, soil={"eps_r": 12.0, "sigma": 0.004})
     out = server.solve(req)
     n_seg = sum(len(w["knot_positions"]) - 1 for w in out["wires"])
-    assert len(out["far_sources"]["mid"]) >= 4 * n_seg
+    mid, _dr, _i = server._moment_segments(out)
+    assert len(mid) >= 4 * n_seg
     body = json.loads(json.dumps(out))
     rows = _printout_rows(text, launcher, tmp_path)
     for th, ph, printed in rows:

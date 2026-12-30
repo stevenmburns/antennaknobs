@@ -66,6 +66,7 @@ from antennaknobs import in_medium
 from . import cost as _cost
 from . import cost_bands as _cost_bands
 from . import decks as _decks
+from . import far_sources
 from . import live_blocks as _live_blocks
 from . import hosting as _hosting
 from . import tracker
@@ -952,12 +953,7 @@ def _moment_segments(out: dict) -> tuple[np.ndarray, np.ndarray, np.ndarray]:
     """
     far = out.get("far_sources")
     if far:
-        return (
-            np.asarray(far["mid"], dtype=np.float64).reshape(-1, 3),
-            np.asarray(far["dr"], dtype=np.float64).reshape(-1, 3),
-            np.asarray(far["i_re"], dtype=np.float64)
-            + 1j * np.asarray(far["i_im"], dtype=np.float64),
-        )
+        return far_sources.unpack(far, out.get("wires") or [])
     mids, drs, i_mids = [], [], []
     for w in out["wires"]:
         if "sample_positions" in w:

@@ -179,6 +179,7 @@ from ..auto_match import tuner_advisories, tuner_holding_match, tuner_rows
 from ..fill_report import refused_payload
 from ..geometry import flat_wires_to_polylines
 from ..knob_sweep import sanitize_sweep_hint
+from . import far_sources
 from .examples import REGISTRY, register
 from ..frequency_range import sweep_policy as _derive_sweep_policy
 from .examples._base import (
@@ -3820,20 +3821,6 @@ def _current_along(eng, builder) -> dict:
     }
 
 
-def _pack_far_sources(sources) -> dict:
-    """The far-field point sources `MomwireEngine.far_sources` answered, in
-    the response (AK#2460). The full-body `/cuts` fallback re-sends the whole
-    response, so the sources ride with it and a cut off a lost solve id reads
-    what the live one read."""
-    mid, dr, i_mid = sources
-    return {
-        "mid": mid.tolist(),
-        "dr": dr.tolist(),
-        "i_re": i_mid.real.tolist(),
-        "i_im": i_mid.imag.tolist(),
-    }
-
-
 def _branch_ports(branch) -> tuple[str, ...]:
     """The port names a network branch joins: a two-port's ``a`` and ``b``,
     an admittance block's ``ports``. A one-port (``port``) joins nothing."""
@@ -5597,7 +5584,7 @@ def _make_example(name: str, cls, *, defer_hints: bool = False) -> AntennaExampl
         # releases the held Z; this reads only the cached solve.
         far = eng.far_sources()
         if far is not None:
-            out["far_sources"] = _pack_far_sources(far)
+            out["far_sources"] = far_sources.pack(out["wires"], far)
         sink = _SOLVED_METRICS_SINK.get()
         if sink is not None:
             # Last: the snapshot releases the engine's held Z (AK#1727).
