@@ -29,8 +29,8 @@ in front of; with the load still dropped, moving the line back onto the knot
 makes the missing 18 ohms matter MORE (0023 went 5.77e-02 -> 8.02e-02 in that
 half-fixed state).
 
-19 of the 28 agreed to float noise when this gate landed, where 2 had; 22 do
-now. The six that remain are pinned at what they measure, each against what
+19 of the 28 agreed to float noise when this gate landed, where 2 had; 25 do
+now. The three that remain are pinned at what they measure, each against what
 owns it, so they cannot drift quietly -- and a FIX shows up here as a failure
 asking for the number to be re-recorded, which is the intended way to find
 out (it is how AK#1608 part 1 moved 0011/0029/0030).
@@ -110,45 +110,18 @@ EXPECTED = {
     # exact on all four.
     "0016_network-connection-test": (5e-4, "the two bs2 lanes differ"),
     "0018_network-connection-test": (5e-4, "the two bs2 lanes differ"),
-    # NOT a lane difference, and a convergence ladder is what said so. The
-    # 2-3e-4 rows above refine AWAY -- 0016 goes 3.43e-04, 2.58e-05, 4.60e-06,
-    # 2.42e-07, 4.47e-10 at r = 1, 3, 5, 7, 15 -- which is what a
-    # discretisation artifact does. These two did NOT: 1.022e-01, 8.172e-02,
-    # 8.234e-02, 8.099e-02 at r = 1, 3, 5, 7. Flat under a 7x mesh is a
-    # different MODEL, not a different mesh, and the model was AK#1619: the
-    # `TL` port forces a split, and the split CENTRED the base feed in the
-    # piece it made -- 0.6238875 m, 1/16 of the way up a 9.9822 m vertical,
-    # where serve feeds the contact. 1.022e-01 -> 1.208e-02.
-    #
-    # What is left IS laddered now, and it is not the topology DECLARATION.
-    # 1.208e-02, 8.155e-03, 7.006e-03, 6.543e-03, 6.353e-03 at r = 1, 3, 5, 7,
-    # 11. About half refines away -- AK spends 26 segments where serve spends
-    # 24, because the centre family rebuilds a 6-segment vertical as 2+3+2 to
-    # manufacture a segment centre at 0.5, which on six segments is already an
-    # exact KNOT. The floor does not refine away, and it is BASIS CONTINUITY
-    # at the drive point: serve severs each fed vertical AT the port into
-    # separate polylines with a declared junction, which CLAMPS the degree-2
-    # B-spline there; AK's pieces are EDGES OF ONE CHAIN, which the basis runs
-    # straight through. Same knots, same six segments, port at the same place,
-    # clamped vs continuous: 5.504e-03. Clamping away from the drive is worth
-    # only 3.165e-04, the 2-3e-4 CLAUDE.md already records for a cut under
-    # degree-2 B-splines.
-    #
-    # The SPELLING is not it. At serve's own geometry, swapping its `node_gaps`
-    # series EMF for a positioned delta gap at the same knot gives a BIT-
-    # IDENTICAL 6x6 admittance matrix (and nudging that feed 5 cm moves it by
-    # 7.112e-03, so the comparison is not vacuous).
-    #
-    # Neither route is known to be the right one and the adjudicator cannot
-    # say. Against the licensed NEC-5 at r = 11: AK 2.118e-02, AK with the
-    # split disabled 1.999e-02, serve 2.564e-02 -- every variant three to four
-    # times FURTHER from NEC-5 than they are from each other, and all still
-    # converging. The disagreement sits inside the bs2 basis error. So this
-    # row is a CONSISTENCY bar, not a defect with a known fix; closing it by
-    # making AK sever the wire the way serve does would buy float noise here
-    # and has no accuracy evidence behind it. AK#1622.
-    "0116_40-meter-four-square-array": (1.3e-2, "basis continuity at the cut, AK#1622"),
-    "0117_40-meter-four-square-array": (1.3e-2, "basis continuity at the cut, AK#1622"),
+    # FIXED by AK#2397 (b), Steve 12-30: a deck read as NEC-5 now spells a
+    # knot port on bs2 as serve does, cut at the knot with a node gap there,
+    # on the deck's own segments. These two were the AK#1622 row: the `TL`
+    # port at the midpoint KNOT of each 6-segment vertical forced a split,
+    # which the centre family rebuilt as 2+3+2 around a segment centre, on
+    # pieces that were edges of one chain, so the degree-2 B-spline ran
+    # straight through the drive where serve's cut clamps it (1.208e-02 at
+    # r = 1, laddering to a 6.35e-03 floor). Both are gone with the cut:
+    # 8.1e-15. AK#1622 recorded that neither spelling is known to be the more
+    # accurate one; matching serve was decided on the issue, not measured.
+    "0116_40-meter-four-square-array": (NOISE, None),
+    "0117_40-meter-four-square-array": (NOISE, None),
     # FIXED by AK#1617: two network ports at ONE junction now take the
     # POSITIONED spelling instead of the vertex one, which is what serve does
     # for every network end. 12.62 % -> 0.00 % against the licensed NEC-5, and
@@ -162,15 +135,11 @@ EXPECTED = {
     # and NEC-5 returns 195.3400 - 57.4580j, a DIFFERENT circuit. Merging
     # them (an earlier draft did) turns 0017 into 0016 and costs 55.37 %.
     "0017_network-connection-test": (5e-4, "the two bs2 lanes differ"),
-    # AK#1608 part 1 fixed its sign, and at matched razor2p the two routes now
-    # agree to 2.3e-15 (2.8e-01 before). What is left is 0116's mechanism, five
-    # times over: serve cuts each of the five elements at its feed knot, which
-    # clamps the degree-2 B-spline there, and AK keeps each element whole with a
-    # positioned feed. At degree 1, with no continuity to differ on, the routes
-    # agree to 8.1e-05; at degree 2, 4.51e-02. Both are far from the licensed
-    # NEC-5 (AK 9.4e-02, serve 1.34e-01), so like 0116 this is a consistency
-    # bar inside the bs2 basis error, not a defect with a known fix.
-    "0028_17-10m-log-per-arrl-ant-book": (5e-2, "basis continuity at the cut, AK#1622"),
+    # AK#1608 part 1 fixed its sign. What was left was 0116's mechanism five
+    # times over (serve cut each element at its feed knot, AK kept it whole
+    # with a positioned feed: 4.51e-02 at degree 2), and AK#2397 (b) makes the
+    # same cut here: 2.4e-16.
+    "0028_17-10m-log-per-arrl-ant-book": (NOISE, None),
 }
 
 

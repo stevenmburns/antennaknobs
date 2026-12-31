@@ -469,6 +469,17 @@ def _fed_record(port, index, wire, site):
     return rec
 
 
+def knot_ports_only(n_seg, ports):
+    """Whether every ``(name, at)`` in `ports` (``at`` None the middle) sits on
+    a knot of an `n_seg`-segment wire, one of them strictly inside it: the
+    wires a `knot_cuts` engine cuts (AK#2397 (b)). A wire end is a knot, but
+    one alone needs no cut."""
+    ats = [0.5 if at is None else float(at) for _name, at in ports]
+    return all(on_site(n_seg, at, "knot") for at in ats) and any(
+        0.0 < at < 1.0 for at in ats
+    )
+
+
 def gap_site(port, site, n_seg=None, knot_sites=False):
     """The `fed_segments` site of a gap port in a family whose gaps sit at
     ``site``: ``"end"`` for a `PortOnWire` AT its wire's end (``at`` 0 or 1),
@@ -538,16 +549,29 @@ def fed_records(wires, network, parity, owners=None, knot_sites=False):
         if index is None or isinstance(wires[index].n_seg, GradedSegments):
             continue
         nxt = index + 1
+        same_owner = owners is not None and len(owners) == len(wires)
         if (
             where == "end"
             and getattr(port, "end", None) == "p1"
-            and owners is not None
-            and len(owners) == len(wires)
+            and same_owner
             and nxt < len(wires)
             and owners[nxt] == owners[index]
         ):
             rec = _fed_record(name, index, wires[index], "knot")
             rec["length_after_m"] = _fed_record(None, nxt, wires[nxt], "knot")[
+                "length_m"
+            ]
+        elif (
+            where == "end"
+            and getattr(port, "end", None) == "p0"
+            and same_owner
+            and index > 0
+            and owners[index - 1] == owners[index]
+        ):
+            # A knot cut (AK#2397 (b)) can name the knot by the LATER piece's
+            # p0: the same knot, reported from the earlier piece as above.
+            rec = _fed_record(name, index - 1, wires[index - 1], "knot")
+            rec["length_after_m"] = _fed_record(None, index, wires[index], "knot")[
                 "length_m"
             ]
         else:
@@ -691,6 +715,14 @@ class SimulationEngine(ABC):
     # per instance, for the degree-2 B-spline family while feed_break is on
     # (`_knot_sites_for_solver`).
     knot_sites: ClassVar[bool] = False
+    # A segment-centre engine that spells a port at an interior knot as
+    # momwire's NEC-5 drop-in does sets this (AK#2397 (b), Steve 12-30): the
+    # wire is cut at every such knot, on the deck's own segments, and the port
+    # is a series node gap at the knot two pieces share — a knot engine's
+    # spelling, applied to the knot ports alone. The momwire engine sets it
+    # per instance, for the degree-2 B-spline family on a deck read as NEC-5
+    # (`_knot_cuts_for_solver`); it then wins over `knot_sites`.
+    knot_cuts: ClassVar[bool] = False
 
     def __init__(self, builder):
         self.builder = builder
@@ -761,6 +793,7 @@ class SimulationEngine(ABC):
         the shared knot, neither of which is where the design put it."""
         pieces = getattr(self, "_split_ports", None)
         at_site = getattr(self, "_split_port_at", None) or {}
+        knot_cut = getattr(self, "_knot_cut_ports", None) or {}
         if net is None or not pieces:
             return net
 
@@ -768,6 +801,8 @@ class SimulationEngine(ABC):
             piece = pieces.get(name)
             if piece is None:
                 return port
+            if name in knot_cut:
+                return PortAtVertex(wire=piece, end=knot_cut[name])
             frac = at_site.get(name)
             if frac is not None:
                 # A port at the WIRE's own end keeps the POSITIONED spelling on
@@ -940,6 +975,93 @@ class SimulationEngine(ABC):
         )
         return pieces
 
+    def _cut_at_knots(self, t, ports, taken):
+        """Wire entry `t` cut at the knot of every interior port in `ports`
+        (``[(port name, at)]``, every ``at`` a knot of its own count, None the
+        middle), as momwire's NEC-5 drop-in cuts it (AK#2397 (b)); the pieces
+        in p0 -> p1 order, or None for a wire the cut cannot spell.
+
+        Every piece is an exact run of the wire's own segments, so no segment
+        moves. Each interior port is a series `PortAtVertex` at the knot two
+        pieces share (`_network_as_meshed`), which momwire serves as a node
+        gap, named by the earlier piece's p1 or else the later piece's p0. A
+        piece can name it only if it carries nothing else: no port at the
+        wire's own end, which keeps its positioned spelling there (AK#1619)
+        and cannot share a piece with a vertex port
+        (`validate_named_wires_referenced`, issue #898), and no other vertex
+        port. Nor may it cross the ground plane (`_cut_plane_z`): the plane
+        split keeps a vertex port's piece whole, and momwire refuses a
+        polyline through the interface. A knot neither piece can name leaves
+        the wire to the old rules."""
+        wire = as_wire(t)
+        refuse_coincident_ports(wire.name, ports)
+        n = int(wire.n_seg)
+        placed = sorted(
+            ((0.5 if at is None else float(at), name) for name, at in ports),
+            key=lambda p: p[0],
+        )
+        at_p0 = [name for at, name in placed if at == 0.0]
+        at_p1 = [name for at, name in placed if at == 1.0]
+        inner = [(round(at * n), name) for at, name in placed if 0.0 < at < 1.0]
+        bounds = [0, *[k for k, _name in inner], n]
+        plane = getattr(self, "_cut_plane_z", None)
+
+        def point(k):
+            if k == 0:
+                return wire.p0
+            if k == n:
+                return wire.p1
+            return tuple(
+                float(a + k / n * (b - a))
+                for a, b in zip(wire.p0, wire.p1, strict=True)
+            )
+
+        def crosses(j):
+            if plane is None:
+                return False
+            z0 = float(point(bounds[j])[2]) - float(plane)
+            z1 = float(point(bounds[j + 1])[2]) - float(plane)
+            return (z0 < -1e-6 and z1 > 1e-6) or (z0 > 1e-6 and z1 < -1e-6)
+
+        carries = [[] for _ in range(len(bounds) - 1)]
+        carries[0] += at_p0
+        carries[-1] += at_p1
+        ends = {}
+        # Interior port i sits at bounds[i + 1]: piece i's p1 or piece i + 1's p0.
+        for i, (_k, name) in enumerate(inner):
+            for j, end in ((i, "p1"), (i + 1, "p0")):
+                if not carries[j] and not crosses(j):
+                    carries[j].append(name)
+                    ends[name] = end
+                    break
+            else:
+                return None
+        names = [_piece_name(wire.name, on[0], taken) if on else None for on in carries]
+        pieces = []
+        for (a, b), name in zip(itertools.pairwise(bounds), names, strict=True):
+            if isinstance(t, Wire) or len(t) == 6:
+                pieces.append(
+                    wire._replace(p0=point(a), p1=point(b), n_seg=b - a, name=name)
+                )
+            else:
+                pieces.append((point(a), point(b), b - a, None, name))
+        for j, on in enumerate(carries):
+            for name in on:
+                self._split_ports[name] = names[j]
+        for name in at_p0:
+            self._split_port_at[name] = 0.0
+        for name in at_p1:
+            self._split_port_at[name] = 1.0
+        self._knot_cut_ports.update(ends)
+        _logger.info(
+            "%s cut wire %r at knot(s) %s of %d for the NEC-5 node-gap spelling",
+            type(self).__name__,
+            wire.name,
+            ", ".join(str(k) for k, _name in inner),
+            n,
+        )
+        return pieces
+
     def _parity_exempt_names(self):
         """Wire names exempt from parity coercion even though marked.
 
@@ -988,6 +1110,7 @@ class SimulationEngine(ABC):
         self._split_wires = {}
         self._split_ports = {}
         self._split_port_at = {}
+        self._knot_cut_ports = {}
         self._tup_authored = []
         taken = referenced | {as_wire(t).name for t in tups} - {None}
         seen = set()
@@ -1022,6 +1145,25 @@ class SimulationEngine(ABC):
                 w.ex is not None or w.name is not None
             ) and w.name not in self._parity_exempt_names()
             n_new = self.coerce_n_seg(w.n_seg, parity) if marked else max(1, w.n_seg)
+            ports_here = gaps.get(w.name) if marked else None
+            if (
+                getattr(self, "knot_cuts", False)
+                and ports_here
+                and w.ex is None
+                and w.name not in touched
+                and knot_ports_only(int(w.n_seg), ports_here)
+            ):
+                # AK#2397 (b), Steve 12-30: momwire's NEC-5 drop-in cuts the
+                # wire at every addressed knot and feeds a node gap there, on
+                # the deck's own segments, with feed_break on or off. A wire
+                # whose ports are not all knots (or its ends) keeps the
+                # segment-centre rules below, and so does the one shape the
+                # cut cannot spell (`_cut_at_knots`).
+                pieces = self._cut_at_knots(t, ports_here, taken)
+                if pieces is not None:
+                    self._tup_authored += [index] * len(pieces)
+                    out.extend(pieces)
+                    continue
             if (
                 marked
                 and getattr(self, "knot_sites", False)

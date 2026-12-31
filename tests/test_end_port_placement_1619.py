@@ -165,9 +165,13 @@ def test_the_four_square_base_feeds_sit_at_the_contact():
     assert all(p.at == 0.0 for p in feeds.values()), feeds
 
     arcs = sorted(arc for _wire, arc, _v in eng._feeds)
-    # Four contacts and the two line ports, at the midpoint of a 9.9822 m
-    # vertical. 0.6238875 -- 1/16 of the way up -- is what this used to read.
-    assert arcs == pytest.approx([0.0, 0.0, 0.0, 0.0, 4.9911, 4.9911], abs=1e-9)
+    # The four contacts. 0.6238875 -- 1/16 of the way up -- is what this used
+    # to read. The two line ports sit at the midpoint KNOT of a 6-segment
+    # vertical, which a deck read as NEC-5 cuts there on bs2 with a node gap,
+    # as the drop-in does (AK#2397 (b)); the piece below carries the contact,
+    # so each is named by the piece above's p0.
+    assert arcs == pytest.approx([0.0, 0.0, 0.0, 0.0], abs=1e-9)
+    assert [e for _n, _w, e in eng._vertex_ports] == ["p0", "p0"]
 
 
 def test_a_sixteenth_of_the_way_up_is_a_different_antenna():

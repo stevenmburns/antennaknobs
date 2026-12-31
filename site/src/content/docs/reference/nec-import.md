@@ -553,22 +553,21 @@ a segment end the same way: `I3` is the segment and `I4` its end, not the last
 segment of a range. Each such card is one load at that knot, placed like a
 source there, and a load on the fed knot shares the source's port.
 
-momwire's NEC-5 drop-in solves such a deck on its own segments and cuts the
-wire at the source's knot, so the current's slope may jump there. On bs2 the
-answer you get here depends on `feed_break`:
+momwire's NEC-5 drop-in solves such a deck on its own segments. It cuts the
+wire at every knot a source, load or line end names, and feeds that knot as a
+series gap between the two pieces, so the current's slope may jump there. On
+bs2 a deck read as NEC-5 is solved the same way, with `feed_break` on or off:
+the deck's segment counts are kept, nothing is re-centred, and the two
+answers agree to the printout's digits on a straight wire. An EZNEC `.ez`
+model read the NEC-5 way is solved the same way, so it stays the antenna its
+own cards describe. A wire whose ports are not all at knots is placed as in
+the next paragraph.
 
-- **On.** The wire keeps the deck's segments and the delta gap sits at the
-  knot. The gap then lets the slope jump, as the cut does, and the two answers
-  agree to the printout's digits.
-- **Off** (the default today). The gap keeps the slope smooth, so the wire is
-  split to centre the source on a short piece of its own, as on any
-  segment-centre engine. That piece is the closer of the two to the drop-in's
-  cut. The answers can still differ by about 1 % at a knot next to a junction.
-
-A source or load on the middle knot of an even count is fed at that knot
-with `feed_break` on, and the wire keeps its count. With it off, it is fed at a
-segment centre, as every centre-fed design is, so its wire takes one more
-segment.
+A deck read as NEC-2 or NEC-4 is not cut, and neither is a design that puts a
+port at a knot some other way, such as a 4nec2 percentage. With `feed_break` on,
+such a port is fed at the knot and the wire keeps its count. That includes the
+middle knot of an even count. With `feed_break` off, the port gets a short
+piece of its own, centred on it, as on any segment-centre engine.
 
 ### Which dialect a deck was read in, and choosing it
 

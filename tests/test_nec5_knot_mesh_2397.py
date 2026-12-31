@@ -17,11 +17,19 @@ segments became 3 + 10), which left them 0.43 % apart.
 
 Without feed_break that split is kept: it is the closer of the two to the
 drop-in's cut while the gap is C1 (1.3 % against 2.2 % on this deck).
+
+Since Steve's 12-30 decision (b), a deck READ as NEC-5 takes the drop-in's own
+spelling on bs2 instead, a cut plus a node gap, in both modes
+(`test_nec5_knot_cut_2397`). `knot_sites` still serves every other design with
+a port at a knot, such as a 4nec2 percentage, so the tests here solve the deck
+with the cut turned off: the same geometry and ports through `knot_sites`
+alone.
 """
 
 import pytest
 
 import antennaknobs.web.examples  # noqa: F401  registration order
+from antennaknobs.engines import momwire as momwire_engine
 from antennaknobs.file_designs import builder_from_text
 from antennaknobs.web import adapter
 
@@ -60,6 +68,12 @@ def _needs_feed_break():
         pytest.skip("the installed momwire does not offer feed_break (momwire#2407)")
 
 
+@pytest.fixture(autouse=True)
+def _no_knot_cuts(monkeypatch):
+    """`knot_sites` alone, as on a design not read as NEC-5."""
+    monkeypatch.setattr(momwire_engine, "_knot_cuts_for_solver", lambda *_a: False)
+
+
 def _engine(feed_break):
     cls = builder_from_text("sleeve.nec", DECK, dialect="nec5")
     req = {"momwire_model": "bs2", "model_options": {"feed_break": feed_break}}
@@ -69,7 +83,7 @@ def _engine(feed_break):
 def test_with_feed_break_the_knot_source_keeps_the_deck_mesh():
     _needs_feed_break()
     eng = _engine(True)
-    assert eng.knot_sites
+    assert eng.knot_sites and not eng.knot_cuts
     assert not eng._split_wires, "bs2 split a wire whose port sits on a knot"
     # The fed wire is the deck's 12 segments, fed at knot 1: 0.3 m / 12.
     assert eng._edge_segments[0] == [12]

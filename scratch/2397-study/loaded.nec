@@ -1,0 +1,9 @@
+CM invented dipole, source at the middle knot 5 of 10, load at knot 2, free space
+CE
+GW 1 10 0 -2.5 10.0 0 2.5 10.0 0.001
+GE 0
+LD 0 1 2 0 20 2e-7 0
+EX 0 1 5 0 1 0
+FR 0 1 0 0 28.0 0
+XQ
+EN
