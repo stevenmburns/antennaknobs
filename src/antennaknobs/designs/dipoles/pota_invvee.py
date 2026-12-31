@@ -37,9 +37,6 @@ from antennaknobs import analyses as an
 from antennaknobs.network import WIRES
 from antennaknobs.designs.dipoles.invvee import Builder as InvVee
 
-#: The PVC wires, thinnest first: one state per gauge, each over the
-#: design's defaults, so a chart compares the wires and nothing else.
-
 #: Each PVC gauge tuned for the 20 m band edges at the stock 7 m mast:
 #: (length_factor, angle_deg) minimising the worse of the SWRs at 14.0 and
 #: 14.35 MHz, from
@@ -60,7 +57,10 @@ BAND_TUNED = {
     14: (0.951101, 42.595828),
     12: (0.953517, 42.803891),
 }
-PVC_GAUGES = (28, 22, 18, 16, 14, 12)
+#: The PVC wires, thinnest first, as the ``wire_type`` dropdown spells them: a
+#: family over it draws one curve per gauge, each the design with its live
+#: knobs and that wire.
+PVC_WIRES = tuple(f"{g}-awg-pvc" for g in (28, 22, 18, 16, 14, 12))
 
 
 class Builder(InvVee):
@@ -103,16 +103,16 @@ class Builder(InvVee):
         """The wire-gauge story as charts (the site's wire-gauge page), ahead
         of the inverted vee's own analyses, which this design inherits.
 
-        A sweep caps at 6 curves, so these cross the six PVC gauges; flip a
-        state's wire to its bare twin in the dropdown to see the jacket's
-        share. There is no pattern at a held resonance: a pattern refuses a
-        hold, so the patterns are the stock length, where the wires differ
-        by their loss alone."""
-        gauges = an.Cross(
-            states=tuple(
-                an.State(f"{g} AWG PVC", wire_type=f"{g}-awg-pvc") for g in PVC_GAUGES
-            )
-        )
+        A sweep caps at 6 curves, so these cross the six PVC gauges; a bare
+        wire's share of the jacket is the ``wire_type`` dropdown's to show.
+        The first three are a family over that dropdown (AK#2114), so every
+        gauge follows the live knobs the chart does not sweep itself: raise
+        ``base`` and all six wires' Z and patterns move. The band-tuned one
+        is states instead, since each gauge is cut to its own length and
+        droop, tuned at the stock mast. There is no pattern at a held
+        resonance: a pattern refuses a hold, so the patterns are the stock
+        length, where the wires differ by their loss alone."""
+        gauges = an.Cross(step=an.Sweep("wire_type", values=PVC_WIRES))
         group = "Wire gauge"
         return [
             an.Analysis(

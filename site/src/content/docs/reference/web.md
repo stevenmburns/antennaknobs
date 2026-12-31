@@ -705,7 +705,12 @@ from the session's slots, and the legend names every curve:
   design you have loaded;
 - **a family** curve is your design with the second knob set to that value,
   on top of your other knobs, labelled `angle_deg = 30` as the command line
-  labels it, while the swept knob moves along the x axis as usual;
+  labels it, while the swept knob moves along the x axis as usual. The second
+  knob can be a dropdown, its values some of its options:
+  `an.Sweep("wire_type", values=("28-awg-pvc", "22-awg-pvc"))` draws one curve
+  per wire, each following your other knobs. A value the dropdown does not
+  offer refuses the analysis by name, and the design's other analyses still
+  list;
 - **a state** curve (`an.Cross(states=…)`, see
   [States](/reference/cli/#states)) is a design with a few named knobs set
   over its **defaults**, labelled by the state's name. Your own knob settings
@@ -767,6 +772,11 @@ The header holds the family's values:
 - **values** — how many, linear or with **log spacing** (a fixed ratio, no
   step). An integer knob is rounded to whole values, as the knob sweep is.
 
+**over** also lists the design's dropdown knobs, such as `wire_type`. A
+dropdown has no range, so its options take the place of **from**, **to**,
+**step** and **values**, as boxes: tick up to six, one pattern each. **R / X**
+goes back to the numeric knob you last swept.
+
 Beside the **view** menu, an elevation or azimuth view shows its cut:
 **at** *n* **° az** (the bearing of an elevation cut, 0–359, wrapping round)
 or **at** *n* **° el** (the elevation of an azimuth cut, 1–89). Type an angle
@@ -790,7 +800,7 @@ sweeps frequency). **copy** and **keep** write the family as
 `an.patterns(cross=an.Cross(step=an.Sweep("base", 4, 14, points=6)))`, with
 `an.FREQUENCY` for a frequency family, `spacing="log"` for log spacing, and
 the exact `values=` only when an integer knob's rounding took them off that
-range, and the cut angles you set as `views=` when they differ from the
+range (or for a dropdown, whose options are always `values=`), and the cut angles you set as `views=` when they differ from the
 views' own. The chart's **link** carries the family as `family=` and a cut
 angle off the view's own as `cut=` (see [Linking to a chart](#linking-to-a-chart)).
 
@@ -948,7 +958,11 @@ link's length. Opening such a link opens the design and selects the analysis:
   when the chart draws another than the first.
 - `family=` is a pattern family's knob and range, beside a pattern `view=`:
   `knob:from:to:points`, with `:log` for log spacing
-  (`family=angle_deg:0:60:6`). The knob is its name, not its label.
+  (`family=angle_deg:0:60:6`). The knob is its name, not its label. A dropdown
+  knob's family lists its options instead, `knob:option|option`
+  (`family=wire_type:28-awg-pvc|22-awg-pvc`), each spelled exactly; an option
+  the dropdown does not offer is reported and the family is not drawn. A `|`,
+  `,`, `:` or `%` inside an option is percent-encoded.
 - `cut=` is that family's cut angle in degrees: the bearing of an elevation
   view, or the elevation of an azimuth view. Absent, the view's own
   (0° az, 10° el).
