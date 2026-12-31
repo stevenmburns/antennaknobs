@@ -10,6 +10,7 @@ import type {
   DesignCross,
   KnobValue,
   ListedCell,
+  FamilyValue,
   ListedCross,
   PlaneCross,
   ScalarKnob,
@@ -458,13 +459,13 @@ function parseCell(o: Record<string, unknown>): ListedCell | null {
 function parseStep(v: unknown): StepCross | null {
   if (!v || typeof v !== "object") return null;
   const o = v as Record<string, unknown>;
-  if (!isStr(o.knob) || !Array.isArray(o.values) || !o.values.every(isNum) || o.values.length === 0) {
-    return null;
-  }
+  if (!isStr(o.knob) || !Array.isArray(o.values) || o.values.length === 0) return null;
+  // Numbers, or a dropdown knob's options (AK#2114), never a mix.
+  if (!o.values.every(isNum) && !o.values.every(isStr)) return null;
   const labels = Array.isArray(o.labels) && o.labels.every(isStr) ? (o.labels as string[]) : [];
   return {
     knob: o.knob,
-    values: o.values as number[],
+    values: o.values as FamilyValue[],
     labels: labels.length === o.values.length ? labels : [],
   };
 }

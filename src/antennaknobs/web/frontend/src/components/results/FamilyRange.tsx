@@ -1,4 +1,4 @@
-import { FAMILY_CAP, familyStep, stepEdit } from "../../lib/analysisChart";
+import { FAMILY_CAP, familyStep, stepEdit, toggleOption } from "../../lib/analysisChart";
 import { MIN_POINTS, type ParamSweepSpec } from "../../lib/paramSweep";
 import { CommitNumber } from "./CommitNumber";
 
@@ -11,6 +11,8 @@ import { CommitNumber } from "./CommitNumber";
 // sets the points and moves `to` onto the last value it reaches
 // (lib/analysisChart stepEdit). At most FAMILY_CAP values (the chart's
 // curve cap): the points box refuses more, and so does the step box.
+// Over a dropdown knob (AK#2114) there is no range: its options are
+// checkboxes in the range's place, one pattern per option ticked.
 
 export type FamilyRangeProps = {
   spec: ParamSweepSpec;
@@ -27,6 +29,14 @@ export type FamilyRangeProps = {
   onReset: () => void;
   /** The spec is the knob's own default (↺ has nothing to do). */
   isDefault: boolean;
+  /** The family steps a dropdown knob (AK#2114): that knob, its options, and
+   *  the ones ticked. The range's boxes are then not shown. */
+  options?: {
+    param: string;
+    all: readonly { value: string; label: string }[];
+    chosen: readonly string[];
+    onChosen: (next: readonly string[]) => void;
+  } | null;
 };
 
 /** The step box's tooltip, here and on the R / X knob sweep. */
@@ -36,7 +46,17 @@ export const STEP_TITLE =
 const pointsProblem = (n: number): string | null =>
   Number.isInteger(n) && n >= MIN_POINTS && n <= FAMILY_CAP ? null : `${MIN_POINTS}–${FAMILY_CAP}`;
 
-export function FamilyRange({ spec, knobs, skipped = [], values, onSpec, onParam, onReset, isDefault }: FamilyRangeProps) {
+export function FamilyRange({
+  spec,
+  knobs,
+  skipped = [],
+  values,
+  onSpec,
+  onParam,
+  onReset,
+  isDefault,
+  options = null,
+}: FamilyRangeProps) {
   // An edit is the range's own ladder again: an analysis's explicit values
   // do not survive it.
   const set = (patch: Partial<Omit<ParamSweepSpec, "values">>) => {
@@ -53,7 +73,7 @@ export function FamilyRange({ spec, knobs, skipped = [], values, onSpec, onParam
         <span>over</span>
         <select
           aria-label="Parameter"
-          value={spec.param}
+          value={options?.param ?? spec.param}
           title={
             skipped.length > 0
               ? `${skipped.map((k) => k.label).join(", ")} (the mesh density) is not offered: a family of patterns over the mesh density is refused. Sweep it on R / X.`
@@ -68,56 +88,93 @@ export function FamilyRange({ spec, knobs, skipped = [], values, onSpec, onParam
           ))}
         </select>
       </label>
-      <label>
-        <span>from</span>
-        <CommitNumber label="from" value={spec.lo} step={rangeStep} onCommit={(v) => set({ lo: v })} />
-      </label>
-      <label>
-        <span>to</span>
-        <CommitNumber label="to" value={spec.hi} step={rangeStep} onCommit={(v) => set({ hi: v })} />
-      </label>
-      {step !== null && (
-        <label
-          className="chart-family-step"
-          title={STEP_TITLE}
-        >
-          <span>step</span>
-          <CommitNumber
-            label="step"
-            value={step}
-            step={rangeStep}
-            problem={(v) => stepEdit(spec, v).problem}
-            onCommit={(v) => {
-              const r = stepEdit(spec, v);
-              if (r.spec) onSpec(r.spec);
-            }}
-          />
-        </label>
+      {options ? (
+        <OptionPick {...options} />
+      ) : (
+        <>
+          <label>
+            <span>from</span>
+            <CommitNumber label="from" value={spec.lo} step={rangeStep} onCommit={(v) => set({ lo: v })} />
+          </label>
+          <label>
+            <span>to</span>
+            <CommitNumber label="to" value={spec.hi} step={rangeStep} onCommit={(v) => set({ hi: v })} />
+          </label>
+          {step !== null && (
+            <label
+              className="chart-family-step"
+              title={STEP_TITLE}
+            >
+              <span>step</span>
+              <CommitNumber
+                label="step"
+                value={step}
+                step={rangeStep}
+                problem={(v) => stepEdit(spec, v).problem}
+                onCommit={(v) => {
+                  const r = stepEdit(spec, v);
+                  if (r.spec) onSpec(r.spec);
+                }}
+              />
+            </label>
+          )}
+          <label
+            className="zparam-points"
+            title={`${values.length} values (${MIN_POINTS}–${FAMILY_CAP}, the chart's curve cap): ${values.join(", ")}`}
+          >
+            <span>values</span>
+            <CommitNumber label="values" value={spec.points} problem={pointsProblem} onCommit={(v) => set({ points: v })} />
+            {values.length !== spec.points && <span className="zparam-actual">→ {values.length}</span>}
+          </label>
+          <label
+            className="zparam-log"
+            title="Space the values by a fixed ratio instead of a fixed step. An integer knob is rounded to whole values."
+          >
+            <input type="checkbox" checked={spec.log} onChange={(e) => set({ log: e.target.checked })} />
+            log spacing
+          </label>
+        </>
       )}
-      <label
-        className="zparam-points"
-        title={`${values.length} values (${MIN_POINTS}–${FAMILY_CAP}, the chart's curve cap): ${values.join(", ")}`}
-      >
-        <span>values</span>
-        <CommitNumber label="values" value={spec.points} problem={pointsProblem} onCommit={(v) => set({ points: v })} />
-        {values.length !== spec.points && <span className="zparam-actual">→ {values.length}</span>}
-      </label>
-      <label
-        className="zparam-log"
-        title="Space the values by a fixed ratio instead of a fixed step. An integer knob is rounded to whole values."
-      >
-        <input type="checkbox" checked={spec.log} onChange={(e) => set({ log: e.target.checked })} />
-        log spacing
-      </label>
       <button
         type="button"
         className="zparam-reset"
         disabled={isDefault}
-        title="Back to this knob's own range"
+        title={options ? "Back to the options this knob opens on" : "Back to this knob's own range"}
         onClick={onReset}
       >
         ↺
       </button>
+    </span>
+  );
+}
+
+/** A dropdown family's options (AK#2114): at least one ticked, at most the
+ *  chart's curve cap, so the box that would break either is disabled and its
+ *  title says why. */
+function OptionPick({ param, all, chosen, onChosen }: NonNullable<FamilyRangeProps["options"]>) {
+  const values = all.map((o) => o.value);
+  return (
+    <span className="chart-family-options" role="group" aria-label={`Options of ${param}`}>
+      {all.map((o) => {
+        const on = chosen.includes(o.value);
+        const why =
+          on && chosen.length === 1
+            ? "A family has at least one value"
+            : !on && chosen.length >= FAMILY_CAP
+              ? `At most ${FAMILY_CAP} values, the chart's curve cap: untick one first`
+              : undefined;
+        return (
+          <label key={o.value} title={why}>
+            <input
+              type="checkbox"
+              checked={on}
+              disabled={why !== undefined}
+              onChange={() => onChosen(toggleOption(values, chosen, o.value))}
+            />
+            {o.label}
+          </label>
+        );
+      })}
     </span>
   );
 }
