@@ -10,6 +10,10 @@
 //   &family=<knob>:<from>:<to>:<points>[:log]
 //                                         a pattern family's knob and range
 //                                         (AK#1935), beside a pattern `view`
+//   &family=<knob>:<option>|<option>…     a dropdown knob's family (AK#2114):
+//                                         the options it steps, each matched
+//                                         exactly, its `|` `,` `:` and `%`
+//                                         percent-encoded
 //   &cut=<degrees>                        that family's cut angle (AK#1950):
 //                                         the bearing of an Elevation view,
 //                                         the elevation of an Azimuth view;
@@ -81,12 +85,26 @@ import { MIN_POINTS, type ParamSweepSpec } from "./paramSweep";
 
 /** A family's spec as a link carries it: its knob, range, count and spacing
  *  (never an analysis's explicit `values`: a family's are its range's). */
-export type LinkFamily = Pick<ParamSweepSpec, "param" | "lo" | "hi" | "points" | "log">;
+export type LinkRangeFamily = Pick<ParamSweepSpec, "param" | "lo" | "hi" | "points" | "log">;
+/** A dropdown knob's family as a link carries it (AK#2114): the knob and the
+ *  options it steps. Whether they are its options is the session's schema's
+ *  to say (`linkOptionFamily`). */
+export type LinkOptionFamily = { param: string; options: string[] };
+export type LinkFamily = LinkRangeFamily | LinkOptionFamily;
 
-/** `knob:from:to:points[:log]`, or null when it is not that. The knob name
- *  holds no colon; `points` is a whole number of at least MIN_POINTS. */
+/** `knob:from:to:points[:log]`, or `knob:option|option…` (AK#2114), or null
+ *  when it is neither. The knob name holds no colon; `points` is a whole
+ *  number of at least MIN_POINTS. The two never meet: a range has at least
+ *  three colons, and an option's own is percent-encoded, so options have
+ *  one. */
 export function parseFamily(raw: string): LinkFamily | null {
   const f = raw.split(":");
+  if (f.length === 2) {
+    const param = f[0].trim();
+    const options = f[1].split("|").map(decodeOption);
+    if (param === "" || !options.every((o): o is string => o !== null)) return null;
+    return { param, options };
+  }
   if ((f.length !== 4 && f.length !== 5) || (f.length === 5 && f[4] !== "log")) return null;
   const [param, lo, hi, points] = [f[0].trim(), Number(f[1]), Number(f[2]), Number(f[3])];
   if (param === "" || !Number.isFinite(lo) || !Number.isFinite(hi)) return null;
@@ -96,6 +114,9 @@ export function parseFamily(raw: string): LinkFamily | null {
 
 /** The family as `parseFamily` reads it back. */
 export function familyParam(f: LinkFamily): string {
+  if ("options" in f) {
+    return `${f.param}:${f.options.map((o) => encodeOption(o).replace(/\|/g, "%7C")).join("|")}`;
+  }
   return [f.param, f.lo, f.hi, f.points, ...(f.log ? ["log"] : [])].join(":");
 }
 
@@ -149,13 +170,8 @@ export function parseKnobs(raw: string): { knobs: LinkKnob[]; problems: string[]
     const v = nums.map(linkNumber);
     if (nums.length === 1 && v[0] === null) {
       // A dropdown's option, percent-encoded by the writer (AK#2163).
-      let text: string | null;
-      try {
-        text = decodeURIComponent(nums[0]);
-      } catch {
-        text = null;
-      }
-      if (text === null || text === "" || text.length > MAX_LINK_OPTION_CHARS) {
+      const text = decodeOption(nums[0]);
+      if (text === null) {
         problems.push(`knobs: ${name}'s "${shown}" has a value that is neither a number nor a dropdown option`);
       } else if (seen.has(name)) {
         problems.push(`knobs: ${name} is given twice`);
@@ -179,6 +195,18 @@ export function parseKnobs(raw: string): { knobs: LinkKnob[]; problems: string[]
     }
   }
   return { knobs, problems };
+}
+
+/** A link's percent-encoded dropdown option as its text, or null: not
+ *  decodable, empty, or longer than any option. */
+function decodeOption(raw: string): string | null {
+  let text: string;
+  try {
+    text = decodeURIComponent(raw);
+  } catch {
+    return null;
+  }
+  return text === "" || text.length > MAX_LINK_OPTION_CHARS ? null : text;
 }
 
 /** A dropdown option inside `knobs=`: the grammar's own `,` and `:`, and
@@ -240,6 +268,29 @@ function optionList(spec: SchemaParamSpec): string {
   const opts = (spec.enum_options ?? []).map((o) => o.value);
   const shown = opts.slice(0, 8).join(", ");
   return opts.length > 8 ? `${shown}, … (${opts.length} in all)` : shown;
+}
+
+/** A link's dropdown family (AK#2114) on this design (`schema`, the
+ *  variant's), or why not, by name: a knob it lacks or one that is no
+ *  dropdown, an option the dropdown does not offer, one named twice, or more
+ *  than `cap` of them (the chart's curve cap). Refused whole: a comparison
+ *  missing one of its curves is not the one that was linked. */
+export function linkOptionFamily(
+  f: LinkOptionFamily,
+  schema: readonly SchemaItem[],
+  cap: number,
+): Resolved<LinkOptionFamily> {
+  const no = (problem: string): Resolved<LinkOptionFamily> => ({ ok: false, problem: `family: ${problem}` });
+  const spec = flatKnob(schema, f.param);
+  if (!spec) return no(`this design has no knob "${f.param}"`);
+  if (spec.kind !== "enum") return no(`${f.param} is not a dropdown: give its range as knob:from:to:points[:log]`);
+  const offered = new Set((spec.enum_options ?? []).map((o) => o.value));
+  const unknown = f.options.find((o) => !offered.has(o));
+  if (unknown !== undefined) return no(`${f.param} has no option "${unknown}"; it offers ${optionList(spec)}`);
+  const twice = f.options.find((o, i) => f.options.indexOf(o) !== i);
+  if (twice !== undefined) return no(`${f.param} names "${twice}" twice`);
+  if (f.options.length > cap) return no(`${f.options.length} options of ${f.param}, over the cap of ${cap} curves`);
+  return { ok: true, value: f };
 }
 
 const fmt = (v: number | null) => (v === null ? "?" : String(v));
@@ -468,7 +519,7 @@ export function parseDeepLink(search: string): DeepLink | null {
     run: q.get("run") === "1",
     ...(family ? { family } : {}),
     ...(rawFamily !== null && family === null
-      ? { familyProblem: `family "${rawFamily}" is not knob:from:to:points[:log]` }
+      ? { familyProblem: `family "${rawFamily}" is not knob:from:to:points[:log] or knob:option|option` }
       : {}),
     ...(cut !== null ? { cut } : {}),
     ...(rawCut !== null && cut === null ? { cutProblem: `cut "${rawCut}" is not a whole number of degrees` } : {}),

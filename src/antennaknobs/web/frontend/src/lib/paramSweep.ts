@@ -224,6 +224,16 @@ export function sweepableKnobs(schema: readonly SchemaItem[]): SchemaParamSpec[]
   );
 }
 
+/** The design's dropdown knobs a family of patterns can step (AK#2114): its
+ *  visible top-level enum knobs. Never a knob sweep's: a dropdown has no
+ *  range, so it is a family's cells, not an x axis. */
+export function dropdownKnobs(schema: readonly SchemaItem[]): SchemaParamSpec[] {
+  return schema.filter(
+    (item): item is SchemaParamSpec =>
+      !isGroup(item) && item.kind === "enum" && (item.enum_options?.length ?? 0) > 0,
+  );
+}
+
 export const DEFAULT_DENSITY_SPEC: ParamSweepSpec = {
   param: DENSITY,
   lo: DENSITY_LADDER[0],

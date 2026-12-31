@@ -224,7 +224,8 @@ describe("parseAnalyses", () => {
             log: true,
             planes: [{ refused: null }],
             designs: "dipoles.invvee",
-            step: { knob: "angle_deg", values: ["a"] },
+            // Neither a number's family nor a dropdown's (AK#2114).
+            step: { knob: "angle_deg", values: [0, "a"] },
             note: null,
           },
         },
@@ -240,6 +241,16 @@ describe("parseAnalyses", () => {
       step: { knob: "angle_deg", values: [0, 30], labels: ["angle_deg = 0", "angle_deg = 30"] },
     });
     expect(got[1].workbench).toMatchObject(NO_CROSSES);
+  });
+  it("keeps a dropdown knob's family, its values the options (AK#2114)", () => {
+    const step = {
+      knob: "wire_type",
+      values: ["28-awg-pvc", "22-awg-pvc"],
+      labels: ["wire_type = 28-awg-pvc", "wire_type = 22-awg-pvc"],
+    };
+    const workbench = { runs: true, kind: "knob", param: "base", values: [4, 7], log: false, axes: ["step"], step };
+    const got = parseAnalyses({ analyses: [{ name: "by gauge", workbench }] });
+    expect(got[0].workbench).toMatchObject({ axes: ["step"], step });
   });
   it("keeps an analysis's states with their knobs, labels and per-design cells, and drops junk (step 7)", () => {
     const state = (o: Record<string, unknown>) => ({

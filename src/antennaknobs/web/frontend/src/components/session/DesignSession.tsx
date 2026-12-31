@@ -99,6 +99,7 @@ import {
 import {
   type CellState,
   type ChartCell,
+  type FamilyStep,
   type ChartCross,
   checkedGrounds,
   checkedSlots,
@@ -206,6 +207,7 @@ import {
   MAX_LINK_KNOBS,
   MAX_LINK_KNOBS_CHARS,
   rangesOf,
+  linkOptionFamily,
   resolveAnalysis,
   resolveDesign,
   resolveVariant,
@@ -253,6 +255,7 @@ import {
   type ChartView,
   chartDwell,
   chartFamily,
+  chartOptions,
   chartHold,
   chartForNewDesign,
   chartFrequencyRange,
@@ -270,10 +273,15 @@ import {
   type DwellDefaults,
   editRange,
   FAMILY_FREQ,
+  defaultOptions,
+  FAMILY_CAP,
   familyKnobList,
   familyListed,
+  familyParam,
   familyPatternViews,
   familySpec,
+  type OptionFamily,
+  pickOptionFamily,
   frequencyRx,
   initialChart,
   patternViewLabel,
@@ -296,6 +304,7 @@ import {
   DEFAULT_DENSITY_SPEC,
   defaultKnobSpec,
   DENSITY,
+  dropdownKnobs,
   paramValues as paramLadder,
   projectMetric,
   type ParamSweepSpec,
@@ -1282,10 +1291,15 @@ function DesignSessionBody({
   // A knob spec edit. On a knob's family of patterns (AK#1935) it edits the
   // family's knob and range in place (its values capped), and the chart
   // stays the family.
+  // A dropdown's family (AK#2114) becomes that knob's.
   const setZparamSpecAt = (i: number, spec: ParamSweepSpec) =>
     setChartAt(i, (c) =>
-      chartFamily(c)
-        ? { ...c, knob: { ...c.knob, spec: familySpec(spec) } }
+      chartFamily(c) && c.pattern
+        ? {
+            ...c,
+            knob: { ...c.knob, spec: familySpec(spec) },
+            pattern: { ...c.pattern, options: null },
+          }
         : { ...c, kind: "knob", knob: { ...c.knob, spec } },
     );
   const setZparamXLogAt = (i: number, xLog: boolean | null) =>
@@ -1813,7 +1827,7 @@ function DesignSessionBody({
       plane?: string;
       design?: string;
       state?: CellState;
-      step?: { knob: string; value: number };
+      step?: FamilyStep;
     } = {},
   ): SolveRequest {
     const design =
@@ -1922,7 +1936,7 @@ function DesignSessionBody({
     // `freq` does above.
     if (over.step) {
       (base as Record<string, unknown>)[over.step.knob] = over.step.value;
-      if (over.step.knob === FAMILY_FREQ) base.measurement_freq_mhz = over.step.value;
+      if (over.step.knob === FAMILY_FREQ && typeof over.step.value === "number") base.measurement_freq_mhz = over.step.value;
     }
     // hexbeam_5band's daisy_chain (single common feed) is now modelled with
     // build_network(), which the shared NetworkReducer solves on momwire and
@@ -2925,6 +2939,14 @@ function DesignSessionBody({
   // knob sweep can, and the measurement frequency (patterns across the
   // band), which a pattern cell sets on its own request.
   const { knobs: familyKnobs, skipped: familySkipped } = familyKnobList(zparamKnobs);
+  // ...and every dropdown knob (AK#2114), one pattern per option ticked.
+  const familyDropdowns = dropdownKnobs(currentSchema);
+  const dropdownOptions = (param: string): string[] =>
+    (familyDropdowns.find((k) => k.name === param)?.enum_options ?? []).map((o) => o.value);
+  const defaultOptionFamily = (param: string): OptionFamily => ({
+    param,
+    values: defaultOptions(dropdownOptions(param), currentValues[param]),
+  });
   // A knob's default spec from its own range and value; density's is the
   // literal ladder.
   const zparamDefaultFor = (param: string): ParamSweepSpec => {
@@ -3066,7 +3088,18 @@ function DesignSessionBody({
     const isDensity = spec.param === DENSITY;
     const values = paramLadder(spec, isDensity || knob?.kind === "int");
     const label = isDensity ? "N" : freqFamily ? "frequency (MHz)" : (knob?.label ?? spec.param);
-    const now: AnalysisChartState = { ...state, knob: { ...state.knob, spec } };
+    // A dropdown's family (AK#2114) steps the options this design still
+    // offers; with none left it is the knob spec's own family.
+    const stepped = chartOptions(state);
+    const offered = stepped ? dropdownOptions(stepped.param) : [];
+    const kept = stepped ? stepped.values.filter((v) => offered.includes(v)) : [];
+    const options =
+      stepped && kept.length > 0 ? (kept.length === stepped.values.length ? stepped : { ...stepped, values: kept }) : null;
+    const now: AnalysisChartState = {
+      ...state,
+      knob: { ...state.knob, spec },
+      ...(state.pattern && options !== stepped ? { pattern: { ...state.pattern, options } } : {}),
+    };
     const viewId = CHART_VIEW_IDS[i];
     const resident = isResident(viewId);
     const inputs = chartRunInputs(now, {
@@ -3886,6 +3919,17 @@ function DesignSessionBody({
     setLinkStage(deepLink.view ? "view" : "done");
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [deepLink, linkStage, zparamAnalysesLoaded, zparamAnalyses, currentExample, linkDesign]);
+  // The family `next` at the link's cut angle (AK#1950), on the cut it opened
+  // on, or as it is where the link gives none or one the view does not take.
+  const linkCut = (next: AnalysisChartState): AnalysisChartState => {
+    const v = chartPatternView(next);
+    const cut = deepLink?.cut ?? null;
+    if (cut === null || !v) return next;
+    const why = cutAngleProblem(v, cut);
+    if (why === null) return setChartCut(next, cut);
+    linkProblem(`cut ${cut}°: the ${patternViewLabel(v)} view takes ${why}`);
+    return next;
+  };
   useEffect(() => {
     if (!deepLink || linkStage !== "view") return;
     if (deepLink.family) {
@@ -3893,6 +3937,27 @@ function DesignSessionBody({
       // range, then its view, which turns it into the family. Run as a pick
       // does ([workbench.run_on_pick]'s `pattern`; run=1 whatever it says).
       const f = deepLink.family;
+      if ("options" in f) {
+        // A dropdown knob's (AK#2114): only ever patterns, the first when
+        // the link names no view.
+        const o = linkOptionFamily(f, currentSchema, FAMILY_CAP);
+        const base = o.ok ? pickOptionFamily(chart, { param: f.param, values: o.value.options }, 0) : null;
+        const r = base ? resolveView(deepLink.view ?? "pattern:0", chartViews(base)) : null;
+        if (!o.ok) {
+          // eslint-disable-next-line react-hooks/set-state-in-effect
+          linkProblem(o.problem);
+        } else if (r && !r.ok) {
+          linkProblem(r.problem);
+        } else if (base && r?.ok && !r.value.startsWith("pattern:")) {
+          linkProblem(`family: ${f.param} is a dropdown, whose family is drawn as patterns, not on ${r.value}`);
+        } else if (base && r?.ok) {
+          const next = linkCut(setChartView(base, r.value));
+          (deepLink.run || runOnPick.pattern ? runPicked : holdPicked)(0, "pattern", next, false);
+          setChartAt(0, () => next);
+        }
+        setLinkStage("done");
+        return;
+      }
       const next0 = pickKnob(chart, null, f);
       if (f.param !== FAMILY_FREQ && !zparamKnobs.some((k) => k.name === f.param)) {
         // eslint-disable-next-line react-hooks/set-state-in-effect
@@ -3904,14 +3969,7 @@ function DesignSessionBody({
         if (!r.ok) {
           linkProblem(r.problem);
         } else {
-          let next = setChartView(next0, r.value);
-          // The family's cut angle (AK#1950), on the cut it opened on.
-          const v = chartPatternView(next);
-          if (deepLink.cut !== undefined && deepLink.cut !== null && v) {
-            const why = cutAngleProblem(v, deepLink.cut);
-            if (why === null) next = setChartCut(next, deepLink.cut);
-            else linkProblem(`cut ${deepLink.cut}°: the ${patternViewLabel(v)} view takes ${why}`);
-          }
+          const next = linkCut(setChartView(next0, r.value));
           if (r.value.startsWith("pattern:")) {
             (deepLink.run || runOnPick.pattern ? runPicked : holdPicked)(0, "pattern", next, false);
           }
@@ -3972,17 +4030,19 @@ function DesignSessionBody({
     // A knob's family of patterns (AK#1935) is no analysis a link can name:
     // it rides as its own knob and range (`family`) beside its pattern view.
     // Its range only: an explicit ladder is an analysis's, and a family's
-    // values are its range's.
+    // values are its range's. A dropdown's (AK#2114) rides as its options.
     family:
-      m && chartFamily(m.state)
-        ? {
-            param: m.state.knob.spec.param,
-            lo: m.state.knob.spec.lo,
-            hi: m.state.knob.spec.hi,
-            points: m.state.knob.spec.points,
-            log: m.state.knob.spec.log,
-          }
-        : null,
+      m && chartOptions(m.now)
+        ? { param: familyParam(m.now), options: [...(chartOptions(m.now)?.values ?? [])] }
+        : m && chartFamily(m.state)
+          ? {
+              param: m.state.knob.spec.param,
+              lo: m.state.knob.spec.lo,
+              hi: m.state.knob.spec.hi,
+              points: m.state.knob.spec.points,
+              log: m.state.knob.spec.log,
+            }
+          : null,
     view: m ? chartView(m.state) : null,
     // The metric the Metric view draws, where it is not the first (AK#2327).
     metric: m && chartMetricIndex(m.state) > 0 ? (chartMetric(m.state)?.name ?? null) : null,
@@ -4863,7 +4923,10 @@ function DesignSessionBody({
       },
       ...(zparamKnobs.length > 0 ? { onSweepKnob: () => sweepKnob(knobToSweep(m), i) } : {}),
       // A knob's family of patterns (AK#1935) is still "Sweep a knob".
-      sweepingKnob: (m.state.kind === "knob" || chartFamily(m.state)) && pickedNow === null && !m.isDensity,
+      sweepingKnob:
+        (m.state.kind === "knob" || chartFamily(m.state)) &&
+        pickedNow === null &&
+        (!m.isDensity || chartOptions(m.now) !== null),
       // The metrics the chart is not drawing (AK#2327).
       metricNote: metricNote(chartMetrics(m.state), chartMetric(m.state)),
     };
@@ -5003,6 +5066,7 @@ function DesignSessionBody({
     // knob, lo, hi, points=n)))` (keep.analysis_from_family), with the
     // values it solved so an int knob's rounded ladder is kept exactly.
     const familyNow = chartFamily(m.now);
+    const familyOptions = chartOptions(m.now);
     const noPick =
       "Pick an analysis first: the chart's own sweep is not one (pin its curves to keep them)";
     const copyBlocked =
@@ -5039,12 +5103,17 @@ function DesignSessionBody({
             form,
             spec: null,
             family: {
-              knob: m.spec.param,
-              lo: m.spec.lo,
-              hi: m.spec.hi,
-              points: m.spec.points,
-              spacing: m.spec.log ? "log" : "lin",
-              values: [...m.values],
+              ...(familyOptions
+                ? // A dropdown's family (AK#2114): the options it drew.
+                  { knob: familyOptions.param, options: [...familyOptions.values] }
+                : {
+                    knob: m.spec.param,
+                    lo: m.spec.lo,
+                    hi: m.spec.hi,
+                    points: m.spec.points,
+                    spacing: m.spec.log ? ("log" as const) : ("lin" as const),
+                    values: [...m.values],
+                  }),
               // The cuts it draws at (AK#1950): a kept family writes the
               // angles the chart drew, not an.patterns()'s own.
               views: [...familyPatternViews(m.now)],
@@ -5054,7 +5123,7 @@ function DesignSessionBody({
               ? { cells: m.runs.map((r) => keepRequest(buildCellRequest(r.cell))) }
               : {}),
           },
-          initialName: `patterns over ${m.spec.param === FAMILY_FREQ ? "frequency" : m.spec.param}`,
+          initialName: `patterns over ${familyParam(m.now) === FAMILY_FREQ ? "frequency" : familyParam(m.now)}`,
         });
         return;
       }
@@ -5217,6 +5286,8 @@ function DesignSessionBody({
     // [workbench.run_on_pick]'s `pattern` says (off: it waits for Run). Off
     // a family over the frequency onto a knob view, the knob sweep cannot
     // sweep the frequency: it sweeps the last knob swept (else the first).
+    // Off a dropdown's family (AK#2114), the knob the chart swept before it,
+    // or that same knob where the chart had swept none.
     const onChartView = (v: ChartView) => {
       const pattern = v.startsWith("pattern:");
       if (pattern && m.state.kind === "knob") {
@@ -5226,7 +5297,12 @@ function DesignSessionBody({
         setAt(() => next);
         return;
       }
-      if (!pattern && chartFamily(m.state) && m.state.knob.spec.param === FAMILY_FREQ) {
+      const spec = m.state.knob.spec.param;
+      if (
+        !pattern &&
+        chartFamily(m.state) &&
+        (spec === FAMILY_FREQ || (chartOptions(m.state) !== null && spec === DENSITY))
+      ) {
         const k = zparamKnobs.find((z) => z.name === lastKnob)?.name ?? zparamKnobs[0]?.name ?? DENSITY;
         setAt((c) => setChartView(c, v));
         setZparamSpecAt(i, zparamDefaultFor(k));
@@ -5455,7 +5531,16 @@ function DesignSessionBody({
           chartFamily(m.state)
             ? {
                 spec: m.spec,
-                knobs: familyKnobs,
+                knobs: [...familyKnobs, ...familyDropdowns.map((k) => ({ name: k.name, label: k.label }))],
+                options: familyOptions && {
+                  param: familyOptions.param,
+                  all: familyDropdowns.find((k) => k.name === familyOptions.param)?.enum_options ?? [],
+                  chosen: familyOptions.values,
+                  onChosen: (next) => {
+                    ctl.armPattern();
+                    setAt((c) => pickOptionFamily(c, { param: familyOptions.param, values: [...next] }));
+                  },
+                },
                 skipped: familySkipped,
                 values: m.values,
                 // An edit of the family's range is asking for it: arm it.
@@ -5464,6 +5549,11 @@ function DesignSessionBody({
                   setZparamSpecAt(i, next);
                 },
                 onParam: (param) => {
+                  if (familyDropdowns.some((k) => k.name === param)) {
+                    ctl.armPattern();
+                    setAt((c) => pickOptionFamily(c, defaultOptionFamily(param)));
+                    return;
+                  }
                   if (param !== DENSITY && param !== FAMILY_FREQ) setLastKnob(param);
                   ctl.armPattern();
                   setZparamSpecAt(i, zparamDefaultFor(param));
@@ -5471,9 +5561,12 @@ function DesignSessionBody({
                 },
                 onReset: () => {
                   ctl.armPattern();
-                  setZparamSpecAt(i, zparamDefaultFor(m.spec.param));
+                  if (familyOptions) setAt((c) => pickOptionFamily(c, defaultOptionFamily(familyOptions.param)));
+                  else setZparamSpecAt(i, zparamDefaultFor(m.spec.param));
                 },
-                isDefault: sameSpec(m.spec, familySpec(zparamDefaultFor(m.spec.param))),
+                isDefault: familyOptions
+                  ? familyOptions.values.join("|") === defaultOptionFamily(familyOptions.param).values.join("|")
+                  : sameSpec(m.spec, familySpec(zparamDefaultFor(m.spec.param))),
               }
             : null
         }

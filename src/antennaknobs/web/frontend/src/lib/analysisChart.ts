@@ -33,7 +33,7 @@ import type {
 } from "./analyses";
 import { analysisSpec, frequencyPick } from "./analyses";
 import type { MapQuantity, MapRefs } from "./mapGrid";
-import { type ChartCross, CURVE_CAP, FOLLOW_ACTIVE, type ListedCross, NOTHING_LISTED } from "./chartCells";
+import { type ChartCross, CURVE_CAP, type FamilyValue, FOLLOW_ACTIVE, type ListedCross, NOTHING_LISTED } from "./chartCells";
 import {
   DEFAULT_DENSITY_SPEC,
   DENSITY,
@@ -95,8 +95,19 @@ export type MapChartState = {
  *  "Sweep a knob" chart's own pattern family (AK#1935), not a picked
  *  analysis: one pattern per value of the chart's knob spec (`knob.spec`,
  *  edited in place as the knob sweep's range is), a step cross the session
- *  builds from it (`familyListed`). */
-export type PatternChartState = { views: PatternViewSpec[]; view: number; family?: boolean };
+ *  builds from it (`familyListed`). `options`: that family steps a dropdown
+ *  knob instead (AK#2114), one pattern per option ticked; the knob spec then
+ *  waits behind it, untouched, for the way back to a knob view. */
+export type PatternChartState = {
+  views: PatternViewSpec[];
+  view: number;
+  family?: boolean;
+  options?: OptionFamily | null;
+};
+
+/** A family over a dropdown knob (AK#2114): the knob, and the options it
+ *  steps, each spelled as `enum_options` has it, in the dropdown's order. */
+export type OptionFamily = { param: string; values: string[] };
 
 /** A pattern view's words, as the chart's view menu names it. */
 export function patternViewLabel(v: PatternViewSpec): string {
@@ -196,6 +207,55 @@ export function chartFamily(c: AnalysisChartState): boolean {
   return c.kind === "pattern" && !!c.pattern?.family;
 }
 
+/** The dropdown family the chart draws (AK#2114), or null: no family, or
+ *  one over a number. */
+export function chartOptions(c: AnalysisChartState): OptionFamily | null {
+  return chartFamily(c) ? (c.pattern?.options ?? null) : null;
+}
+
+/** The knob the chart's own family steps, whichever kind it is. */
+export function familyParam(c: AnalysisChartState): string {
+  return chartOptions(c)?.param ?? c.knob.spec.param;
+}
+
+/** The options a dropdown's family opens on: all of them, or where there are
+ *  more than the chart's curve cap, the first FAMILY_CAP in the dropdown's
+ *  order, the last of those giving way to the option the design is on. */
+export function defaultOptions(all: readonly string[], current: unknown): string[] {
+  const first = all.slice(0, FAMILY_CAP);
+  if (typeof current !== "string" || !all.includes(current) || first.includes(current)) return first;
+  return [...first.slice(0, FAMILY_CAP - 1), current];
+}
+
+/** `chosen` with `option` ticked or unticked, in the dropdown's order (`all`),
+ *  or the same list back: the last one stays, and FAMILY_CAP is the most. */
+export function toggleOption(
+  all: readonly string[],
+  chosen: readonly string[],
+  option: string,
+): readonly string[] {
+  const on = chosen.includes(option);
+  if (on ? chosen.length <= 1 : chosen.length >= FAMILY_CAP) return chosen;
+  return all.filter((o) => (o === option ? !on : chosen.includes(o)));
+}
+
+/** The chart as a family of patterns over a dropdown knob (AK#2114), on its
+ *  pattern view `view`. No analysis is picked, as in a numeric family; the
+ *  knob spec is left as it was. */
+export function pickOptionFamily(
+  c: AnalysisChartState,
+  options: OptionFamily,
+  view: number = chartFamily(c) ? (c.pattern?.view ?? 0) : 0,
+): AnalysisChartState {
+  return {
+    ...c,
+    kind: "pattern",
+    picked: null,
+    knob: { ...c.knob, hold: null },
+    pattern: { views: [...familyPatternViews(c)], view, family: true, options },
+  };
+}
+
 /** Whether a knob chart can turn into a family of patterns over its knob:
  *  the "Sweep a knob" chart (no analysis picked: a picked one draws its own
  *  crosses, metric or hold, which a family would drop), over any knob but
@@ -273,9 +333,10 @@ export function stepEdit(
 
 /** A family cell's label part, `knob = value`: the CLI's `step_label`
  *  (Python's `{v:g}`, six significant digits), so the chart and
- *  `antennaknobs analyze` label a family alike. */
-export function familyLabel(knob: string, value: number): string {
-  return `${knob} = ${formatG(value)}`;
+ *  `antennaknobs analyze` label a family alike; a dropdown's option as it is
+ *  spelled (AK#2114). */
+export function familyLabel(knob: string, value: FamilyValue): string {
+  return `${knob} = ${typeof value === "number" ? formatG(value) : value}`;
 }
 
 /** Python's `format(v, "g")`: six significant digits, trailing zeros
@@ -295,16 +356,18 @@ export function formatG(v: number): string {
 
 /** The family's step cross, as /analyses serves a step (`_step_entry`):
  *  the knob each cell sets, its values, and each cell's label. `values` is
- *  the knob spec's ladder (the session's `paramValues`). Null when the
- *  chart shows no family. */
+ *  the knob spec's ladder (the session's `paramValues`), which a dropdown's
+ *  family (AK#2114) does not step: its values are its options. Null when
+ *  the chart shows no family. */
 export function familyListed(c: AnalysisChartState, values: readonly number[]): ListedCross | null {
   if (!chartFamily(c)) return null;
-  const knob = c.knob.spec.param;
+  const knob = familyParam(c);
+  const steps: readonly FamilyValue[] = chartOptions(c)?.values ?? values;
   return {
     engines: null,
     grounds: null,
     axes: ["step"],
-    step: { knob, values: [...values], labels: values.map((v) => familyLabel(knob, v)) },
+    step: { knob, values: [...steps], labels: steps.map((v) => familyLabel(knob, v)) },
   };
 }
 

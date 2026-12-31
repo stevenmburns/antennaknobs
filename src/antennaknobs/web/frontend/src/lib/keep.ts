@@ -64,6 +64,10 @@ export type FamilyKeep = {
   views?: PatternViewSpec[];
 };
 
+/** A dropdown knob's family of patterns as /keep takes it (AK#2114): the
+ *  options it stepped, kept as `an.Sweep(knob, values=(...))`. */
+export type OptionFamilyKeep = Pick<FamilyKeep, "knob" | "views"> & { options: string[] };
+
 /** One edited map axis as /keep takes it. */
 export type MapAxisKeep = { lo: number; hi: number; points: number; spacing: "lin" | "log" };
 
@@ -94,7 +98,7 @@ export type KeepBody =
       /** A knob's family of patterns (AK#1935): the knob and range it drew
        *  and the values it solved, kept as `an.patterns(cross=an.Cross(
        *  step=an.Sweep(knob, lo, hi, points=n)))`. */
-      family?: FamilyKeep;
+      family?: FamilyKeep | OptionFamilyKeep;
       tab: KeepRequest;
       cells?: KeepRequest[];
       values?: number[];

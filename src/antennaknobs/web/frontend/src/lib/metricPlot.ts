@@ -15,6 +15,7 @@
 //    reference has no value at has no difference.
 
 import type { MetricSpec } from "./analyses";
+import type { FamilyStep } from "./chartCells";
 import type { ParamSweepData } from "./paramSweep";
 
 /** One drawn cell as the metric plot pairs it. */
@@ -28,7 +29,7 @@ export type MetricCell = {
   slot: string | null;
   ground: string | null;
   plane?: string;
-  step?: { knob: string; value: number };
+  step?: FamilyStep;
 };
 
 /** One curve as the chart draws it: `xs` and `ys` (null where there is no

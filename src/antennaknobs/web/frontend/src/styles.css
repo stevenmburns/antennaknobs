@@ -5143,8 +5143,15 @@ div.opt-bands-readout {
   white-space: normal;
   max-width: 100%;
 }
-.chart-family > label {
+.chart-family > label,
+.chart-family-options > label {
   white-space: nowrap;
+}
+/* A dropdown family's options (AK#2114): they wrap between boxes. */
+.chart-family-options {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: var(--space-1) var(--space-2);
 }
 /* A point count is at most 4 digits. */
 .zparam-controls .zparam-points .commit-number input {

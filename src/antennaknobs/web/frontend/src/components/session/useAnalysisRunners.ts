@@ -6,7 +6,7 @@ import {
 } from "react";
 import type { NormCheckData, SolveRequest } from "../../lib/api";
 import { type BackendEntry, exactPatternRefusal } from "../../lib/backends";
-import type { CellState } from "../../lib/chartCells";
+import type { CellState, FamilyStep } from "../../lib/chartCells";
 import { type GroundModel } from "../../lib/ground";
 import {
   DENSITY,
@@ -138,7 +138,7 @@ export type ChartCellRequest = {
   design?: string;
   /** A state's knobs, over its design's defaults (AK#1757 step 7). */
   state?: CellState;
-  step?: { knob: string; value: number };
+  step?: FamilyStep;
   stream: string | null;
   backend: BackendEntry;
   groundEnabled: boolean;

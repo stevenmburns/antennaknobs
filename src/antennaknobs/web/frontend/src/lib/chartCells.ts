@@ -140,8 +140,14 @@ export type ListedCell = Omit<DesignCross, "name"> & {
   plane: string | null;
 };
 
-/** A family: the knob each cell sets, its values, and each cell's label. */
-export type StepCross = { knob: string; values: number[]; labels: string[] };
+/** One value of a family: a number, or a dropdown knob's option (AK#2114),
+ *  exactly as the knob's `enum_options` spells it. */
+export type FamilyValue = number | string;
+/** What a family sets on a cell: its knob at one of its values. */
+export type FamilyStep = { knob: string; value: FamilyValue };
+/** A family: the knob each cell sets, its values (all numbers, or all a
+ *  dropdown's options), and each cell's label. */
+export type StepCross = { knob: string; values: FamilyValue[]; labels: string[] };
 
 /** What the picked analysis lists (lib/analyses.ts): the engines and
  *  grounds it names, or null where it names none, and its other crosses,
@@ -202,7 +208,7 @@ export type ChartCell = {
   plane?: string;
   design?: string;
   state?: CellState;
-  step?: { knob: string; value: number };
+  step?: FamilyStep;
   /** Which listed cell it is (`cells=`), its index in `ListedCross.cells`. */
   listed?: number;
   refused: string | null;
