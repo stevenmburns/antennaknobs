@@ -109,9 +109,8 @@ def test_wire_gauge_analyses_lead_and_run_here():
     for a in gauge:
         assert a.curves == 6, a.name
         assert an.problems(a, b) == [] and cli_gaps(a, b) == [], a.name
-    # And the workbench serves them: /analyses builds the same offer, and a
-    # cross it cannot express (a family over this dropdown knob, say) is a
-    # 422 for the whole design's list, which the CLI checks above never see.
+    # And the workbench serves them (the endpoint's own tests, the family over
+    # this dropdown included: test_enum_family_2114.py).
     from antennaknobs.web.analyses_offer import builder_for, offer
     from antennaknobs.web.server import example_for
 

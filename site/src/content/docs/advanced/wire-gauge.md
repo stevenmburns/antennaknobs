@@ -106,7 +106,10 @@ changes. Then flip 22 AWG PVC to bare 22 AWG and watch the whole
 resonance walk up the band — the velocity factor, live.
 
 The design also carries the comparison as charts, under **Wire gauge** in
-the chart picker, each with one curve per PVC gauge:
+the chart picker, each with one curve per PVC gauge. The first three follow
+your other knobs: raise **base** and every gauge's R, X and pattern move with
+it; flatten the droop and so does the resonant length, which sweeps **base**
+itself.
 
 - **Z vs length by gauge** — R and X against `length_factor`. Each wire's
   X = 0 crossing is its resonant length, from 0.934 for 28 AWG to 0.951 for
