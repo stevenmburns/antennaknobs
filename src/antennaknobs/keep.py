@@ -975,7 +975,9 @@ def analysis_from_family(family) -> an.Analysis:
     and a frequency family over `an.FREQUENCY`. The page's ``values`` are
     the values it solved: written as ``values=`` only where they are not
     that grid (an integer knob's ladder, rounded to whole values), so the
-    kept analysis steps exactly what was drawn. Its ``views`` (AK#1950) are
+    kept analysis steps exactly what was drawn. A dropdown knob's family
+    (AK#2114) is ``{knob, options, views?}`` instead (`_option_sweep`). Its
+    ``views`` (AK#1950) are
     the cuts it drew at, written as ``views=`` only where they are not
     an.patterns()'s own."""
     if not isinstance(family, Mapping):
@@ -983,6 +985,8 @@ def analysis_from_family(family) -> an.Analysis:
     knob = family.get("knob")
     if not isinstance(knob, str) or not knob:
         raise KeepError("family.knob is a knob name")
+    if "options" in family:
+        return _family_patterns(_option_sweep(knob, family["options"]), family)
     lo = _number(family.get("lo"), "family.lo")
     hi = _number(family.get("hi"), "family.hi")
     points = family.get("points")
@@ -1025,6 +1029,28 @@ def analysis_from_family(family) -> an.Analysis:
         sweep = an.Sweep(target, **kw)
     except (TypeError, ValueError) as e:
         raise KeepError(f"family: {e}") from None
+    return _family_patterns(sweep, family)
+
+
+def _option_sweep(knob: str, options) -> an.Sweep:
+    """A dropdown family's step (AK#2114): ``options``, the ones the chart
+    drew, as ``an.Sweep(knob, values=(...))``."""
+    if (
+        not isinstance(options, list)
+        or not options
+        or not all(isinstance(o, str) and o for o in options)
+    ):
+        raise KeepError("family.options is a list of the dropdown's options")
+    if len(options) > an.CURVE_CAP:
+        raise KeepError(
+            f"family.options: {len(options)} options is over the cap of "
+            f"{an.CURVE_CAP} patterns"
+        )
+    return an.Sweep(knob, values=tuple(options))
+
+
+def _family_patterns(sweep: an.Sweep, family: Mapping) -> an.Analysis:
+    """``an.patterns()`` over the family ``sweep``, at the cuts it drew at."""
     views = _family_views(family.get("views"))
     return an.patterns(
         cross=an.Cross(step=sweep), **({} if views is None else {"views": views})
