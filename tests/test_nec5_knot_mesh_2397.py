@@ -8,10 +8,12 @@ at that knot, so the basis is only C0 there.
 bs2 places a delta gap at any arclength without snapping, but the gap is C1
 unless `feed_break` (momwire#2407) is on. With feed_break on, a gap at the knot
 on the whole wire is the drop-in's cut, so the engine keeps the deck's mesh
-(`knot_sites`). The two then agree to the printout's digits on the feed, and to
-0.06 % here, where the sleeve loads sit at a middle knot and take the parity
-bump. Before the fix the wire was split to centre the port on a short piece
-(12 segments became 3 + 10), which left them 0.43 % apart.
+(`knot_sites`). The two then agree to the printout's digits on the feed. The
+sleeve loads sit at the middle knot of 8 segments, which took the parity bump
+to 9 and left 6.0e-4 until Steve's 12-30 decision (a) kept that count too;
+7.4e-5 remains, the sleeve's two GW cards joined into one bent polyline.
+Before the fix the wire was split to centre the port on a short piece (12
+segments became 3 + 10), which left them 0.43 % apart.
 
 Without feed_break that split is kept: it is the closer of the two to the
 drop-in's cut while the gap is C1 (1.3 % against 2.2 % on this deck).
@@ -101,7 +103,9 @@ def test_with_feed_break_it_is_the_dropin_answer(tmp_path):
     _needs_feed_break()
     z_dropin = _dropin_z(tmp_path)
     (z_ak,) = _engine(True).impedance()
-    # 0.06 % here, 0.43 % before the fix. What remains is the sleeve wires:
-    # their load sits at the MIDDLE knot of 8 segments, which imports as an
-    # ordinary middle-of-wire port and so takes the parity bump to 9.
-    assert abs(complex(z_ak) - z_dropin) / abs(z_dropin) < 1e-3, (z_ak, z_dropin)
+    # 7.4e-5 here: 0.43 % before the fix, 6.0e-4 while the sleeve's middle
+    # knot still took the parity bump to 9. What remains is the sleeve's GW 7
+    # and GW 8 joined into one bent polyline, where the drop-in keeps two.
+    assert abs(complex(z_ak) - z_dropin) / abs(z_dropin) < 2e-4, (z_ak, z_dropin)
+    sleeve = [r for r in _engine(True).fed_segments() if r["port"] == "load1"]
+    assert [(r["site"], r["segments"]) for r in sleeve] == [("knot", 8)]

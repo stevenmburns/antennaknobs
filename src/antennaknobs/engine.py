@@ -475,7 +475,9 @@ def gap_site(port, site, n_seg=None, knot_sites=False):
     which is a port at the wire's end however the family addresses its
     interior, else ``site`` (AK#1620). On a ``knot_sites`` engine (AK#2397) a
     port at an interior knot of its ``n_seg``-segment wire that is no segment
-    centre is fed at that knot, so it reports ``"knot"``."""
+    centre is fed at that knot, so it reports ``"knot"``. That includes a port
+    at the middle (``at`` None) of an even count, which such an engine keeps
+    (Steve 12-30)."""
     if not isinstance(port, PortOnWire):
         return site
     at = port_at(port)
@@ -484,7 +486,6 @@ def gap_site(port, site, n_seg=None, knot_sites=False):
     if (
         knot_sites
         and site == "centre"
-        and at is not None
         and n_seg is not None
         and on_site(n_seg, at, "knot")
         and not on_site(n_seg, at, "centre")
@@ -563,25 +564,38 @@ def _port_positions(builder):
     A wire whose ports all sit at the middle is absent: the parity rule already
     serves it, and the old counts must not move. No builder (a stub borrowing
     the coercion) means no positions."""
+    positions, referenced, _gaps, _other = _port_layout(builder)
+    return positions, referenced
+
+
+def _port_layout(builder):
+    """`_port_positions`' pair, then ``{wire name: [(port name, at), ...]}``
+    for EVERY lumped gap port, the middle ones (``at`` None) included, and the
+    wire names some other port touches: a distributed gap, or an end or
+    vertex port. A wire in neither of the last two carries no port."""
     build = getattr(builder, "build_network", None)
     net = build() if callable(build) else None
     if net is None:
-        return {}, set()
+        return {}, set(), {}, frozenset()
     by_wire: dict = {}
     referenced = set()
+    other = set()
     for name, port in net.ports.items():
         if isinstance(port, PortOnWire):
             referenced.add(port_wire(port))
-            if not getattr(port, "distributed", False):
+            if getattr(port, "distributed", False):
+                other.add(port_wire(port))
+            else:
                 by_wire.setdefault(port_wire(port), []).append((name, port_at(port)))
         elif isinstance(getattr(port, "wire", None), str):
             referenced.add(port.wire)
+            other.add(port.wire)
     positions = {
         w: ports
         for w, ports in by_wire.items()
         if any(at is not None for _name, at in ports)
     }
-    return positions, referenced
+    return positions, referenced, by_wire, frozenset(other)
 
 
 def vertex_only_names(network):
@@ -671,9 +685,11 @@ class SimulationEngine(ABC):
     # A segment-centre engine whose gap also sits EXACTLY at an interior knot,
     # without a cut, sets this (AK#2397): a knot of the wire's own count is
     # then a site too, so a port there keeps the wire whole and its count, as
-    # a NEC-5 deck's knot source does on momwire's NEC-5 drop-in. The momwire
-    # engine sets it per instance, for the degree-2 B-spline family while
-    # feed_break is on (`_knot_sites_for_solver`).
+    # a NEC-5 deck's knot source does on momwire's NEC-5 drop-in. The middle
+    # of an even count is such a knot, so a wire whose ports all sit at its
+    # middle keeps an even count too (Steve 12-30). The momwire engine sets it
+    # per instance, for the degree-2 B-spline family while feed_break is on
+    # (`_knot_sites_for_solver`).
     knot_sites: ClassVar[bool] = False
 
     def __init__(self, builder):
@@ -961,7 +977,9 @@ class SimulationEngine(ABC):
         parity = self.segment_parity
         if parity == "any":
             return tups
-        positions, referenced = _port_positions(getattr(self, "builder", None))
+        positions, referenced, gaps, touched = _port_layout(
+            getattr(self, "builder", None)
+        )
         family = {"odd": "centre", "even": "knot"}.get(parity)
         splits = getattr(self, "splits_wire_at_feed", False)
         # Authored wire name -> WireSplit for each wire split at its ports, port
@@ -1004,6 +1022,23 @@ class SimulationEngine(ABC):
                 w.ex is not None or w.name is not None
             ) and w.name not in self._parity_exempt_names()
             n_new = self.coerce_n_seg(w.n_seg, parity) if marked else max(1, w.n_seg)
+            if (
+                marked
+                and getattr(self, "knot_sites", False)
+                and w.ex is None
+                and w.name not in touched
+                and gaps.get(w.name)
+                and all(at is None for _name, at in gaps[w.name])
+                and int(w.n_seg) >= 2
+                and int(w.n_seg) % 2 == 0
+            ):
+                # The middle of an even count is a knot, which a `knot_sites`
+                # engine feeds exactly, so the wire keeps its count (AK#2397,
+                # Steve 12-30). The bump to n + 1 was a re-mesh: on the issue
+                # deck it was 5e-4 of the 6.0e-4 left against the NEC-5
+                # drop-in with feed_break on. A legacy ``ex`` is excluded: it
+                # is no network port and keeps the bump.
+                n_new = int(w.n_seg)
             # A wire carrying a positioned port (AK#1469) keeps its authored
             # count: no parity bump, and no re-count to put a port on a site,
             # which moved the impedance whenever some count happened to fit

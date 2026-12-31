@@ -565,9 +565,10 @@ answer you get here depends on `feed_break`:
   segment-centre engine. That piece is the closer of the two to the drop-in's
   cut. The answers can still differ by about 1 % at a knot next to a junction.
 
-A source or load on the middle knot of an even count is fed at a segment
-centre either way, as every centre-fed design is, so its wire takes one more
-segment. With `feed_break` on, that leaves about 0.1 % between the answers.
+A source or load on the middle knot of an even count is fed at that knot
+with `feed_break` on, and the wire keeps its count. With it off, it is fed at a
+segment centre, as every centre-fed design is, so its wire takes one more
+segment.
 
 ### Which dialect a deck was read in, and choosing it
 
