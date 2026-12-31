@@ -153,6 +153,36 @@ def _knot_sites_for_solver(solver, solver_kwargs, feed_break):
     )
 
 
+def _knot_cuts_for_solver(solver, solver_kwargs, deck):
+    """Whether this solver spells a port at an interior knot as a cut plus a
+    node gap, as momwire's NEC-5 drop-in does (AK#2397 (b), Steve 12-30).
+
+    True for the degree-2 B-spline family on a deck READ as NEC-5 (`deck`
+    is the builder's `file_deck_parsed`, None for a catalog design), with
+    feed_break on or off. `nec5_dialect` is the reading, not the label: an
+    EZNEC .ez model read the NEC-5 way carries ``dialect="ez"``, and its
+    cards opened as a .nec read as NEC-5 must stay the same antenna
+    (`test_ez_import_1958`). The drop-in serves such a deck on `BSplineSolver`
+    by cutting the wire at every node a card addresses and feeding a
+    ``node_gaps`` series EMF there, on the deck's own segments
+    (`momwire.dropin.nec5._serve.build_mesh`). antennaknobs instead centred
+    the port on a short piece of its own (12 segments became 3 + 10 on the
+    issue deck, 6.5e-3 of |Z| off), or, with feed_break on, fed a delta gap
+    at the knot of the whole wire (`knot_sites`), which matches the cut only
+    while feed_break is on. The cut is the drop-in's spelling in both modes.
+
+    HMatrix and ArrayBlock are bs2's accelerated fills and give its answer,
+    so they spell it the same way; a family that refuses node gaps keeps its
+    old spelling rather than be refused."""
+    return (
+        bool(getattr(deck, "nec5_dialect", False))
+        and getattr(solver, "__name__", "")
+        in ("BSplineSolver", "HMatrixSolver", "ArrayBlockSolver")
+        and _parity_for_solver(solver, solver_kwargs) == "odd"
+        and _node_gaps_refusal(solver) is None
+    )
+
+
 def _is_razor2p(solver, solver_kwargs):
     """Whether this solver is the `razor2p` roster entry: `RazorSolver` bound
     to `nec5_quadrature=True` (`momwire_bases.py`). Matched by `__name__` and
@@ -1924,6 +1954,18 @@ class MomwireEngine(SimulationEngine):
             self._solver_kwargs,
             self._feature_kwargs.get(feature_kwarg("feed_break"), False),
         )
+        # AK#2397 (b): on a deck read as NEC-5 the same family spells a knot
+        # port as the drop-in does, a cut plus a node gap, whatever feed_break
+        # says; on such a wire this supersedes `knot_sites`.
+        self.knot_cuts = _knot_cuts_for_solver(
+            self._solver,
+            self._solver_kwargs,
+            getattr(builder, "file_deck_parsed", None),
+        )
+        # The plane a knot cut must not leave inside a vertex port's piece:
+        # the plane split keeps such a piece whole (`whole_wire_names`), and
+        # momwire refuses a polyline through the interface.
+        self._cut_plane_z = ground_z if _normalise_ground(ground) is not None else None
 
         # build_wires() must run before build_tls() — a build_tls design may
         # populate self.tls inside build_wires() (the legacy path, exercised by

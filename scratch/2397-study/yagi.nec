@@ -1,0 +1,10 @@
+CM invented two-element beam, source at knot 5 of 11 on the driven element, perfect ground
+CE
+GW 1 11 0 -2.6 8.0 0 2.6 8.0 0.003
+GW 2 11 -1.5 -2.75 8.0 -1.5 2.75 8.0 0.003
+GE 1
+GN 1
+EX 0 1 5 0 1 0
+FR 0 1 0 0 28.5 0
+XQ
+EN

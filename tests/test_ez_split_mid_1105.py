@@ -50,13 +50,22 @@ def test_under_nec5_it_is_one_source_at_the_knot(kind):
     assert float(ex[0][5]) == pytest.approx(math.sqrt(2))
 
 
-def test_it_solves_as_one_feed_point_would():
+def test_it_solves_as_one_feed_point_would(monkeypatch):
     """EZNEC's NEC-2 export writes the split as two half-voltage sources
     either side of one knot; the model reads them back as the one source at
     that knot that the NEC-5 reading has, so it shows one feed with the whole
-    impedance (AK#2183), the same as the NEC-5 reading's."""
-    from antennaknobs.file_designs import builder_from_text
+    impedance (AK#2183), the same as the NEC-5 reading's.
+
+    Solved with the NEC-5 reading's cut turned off: on bs2 a model read the
+    NEC-5 way spells a knot source as momwire's NEC-5 drop-in does, a cut
+    plus a node gap (AK#2397 (b), Steve 12-30), and the NEC-2 reading keeps a
+    delta gap at the same knot, 6.3e-3 apart here. The feed, its knot and its
+    one impedance are what this pins."""
     from antennaknobs.engines import MomwireEngine
+    from antennaknobs.engines import momwire as momwire_engine
+    from antennaknobs.file_designs import builder_from_text
+
+    monkeypatch.setattr(momwire_engine, "_knot_cuts_for_solver", lambda *_a: False)
 
     raw = ez_file(WIRE, sources=((1, 50.0, 1.0, 0.0, "W"),))
     text = raw.decode("latin-1")
