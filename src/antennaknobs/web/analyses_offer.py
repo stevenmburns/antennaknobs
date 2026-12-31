@@ -55,7 +55,9 @@ each with its one-line summary, its Python, its problems, and a
   with its reason (map note, decisions 9 and 10);
 - ``{runs: False, why}``: why the workbench cannot draw it yet, one
   string (reasons joined by "; "), each naming the sweep-framework step it
-  is planned for, or the problem `analyses.problems` found.
+  is planned for, or the problem `analyses.problems` found. An analysis whose
+  serving raises is one of these too, with what it raised (`_entry`,
+  AK#2114): it never costs the design its other analyses.
 
 Both runnable shapes also carry ``engines`` and ``grounds``: the engine
 specs and ground specs the analysis lists (its cross over engines or
@@ -96,7 +98,9 @@ chart multiplies with its slots into one curve per cell as
 - ``step``: ``{knob, values, labels}``, a family: the knob each cell sets,
   its values (coerced as ``/param_sweep`` coerces; a family over the
   measurement frequency, ``knob`` "freq", is served as MHz above zero,
-  AK#1935), and each cell's label part (`analysis_run.step_label`);
+  AK#1935; one over a dropdown knob as its options, strings, each one the
+  knob offers, AK#2114), and each cell's label part
+  (`analysis_run.step_label`);
 - ``cells``: ``[{label, state, engine, ground, plane, refused, param,
   values, range, freqs}]`` (step 7 unit 4), a ``cells=`` cross's listed
   cells, in order: a UNION the chart draws one curve per entry of, never
@@ -137,14 +141,17 @@ Framework-free, so it is tested without a server.
 
 from __future__ import annotations
 
+import logging
 import math
-from collections.abc import Mapping
+from collections.abc import Callable, Mapping
 from pathlib import PurePath
 
 from .. import analyses as an
 from .. import analysis_run as ar
 from .. import hold as hd
 from .param_sweep import DENSITY, ParamSweepError, sweep_values
+
+_logger = logging.getLogger(__name__)
 
 #: The callable metrics' functions this process has served (AK#1828), by
 #: reference (``module.qualname``): what ``/param_sweep`` and ``/keep`` read a
@@ -491,6 +498,8 @@ def _design_entry(
     why = ar.sweep_refusal(a, b, density) or ar.density_moved(a, b)
     if why is None and state is not None:
         why = an.state_refusal(state, a, b)
+    if why is None:
+        why = _option_family_refusal(a, b)
     if why:
         return {**out, "refused": why}
     if state is not None:
@@ -587,6 +596,61 @@ def _frequency_values(raw) -> list[float]:
     return out
 
 
+def _family_numbers(raw) -> list[float]:
+    """A numeric family's values as floats, or `ParamSweepError` naming the
+    one that is text (a dropdown's option on a numeric knob)."""
+    for v in raw:
+        if isinstance(v, str):
+            raise ParamSweepError(f"{v!r} is not a number")
+    return [float(v) for v in raw]
+
+
+def _dropdown_options(builder, knob: str) -> list[str] | None:
+    """The options dropdown ``knob`` offers on ``builder``, as the page's
+    select lists them, or None where it is no dropdown (`adapter.
+    _spec_from_default`'s rule: a text default whose ``ui_params`` declare
+    ``enum_options``, each a string or a ``{value, label}``)."""
+    params = an._params(builder)
+    if not isinstance(params.get(knob), str):
+        return None
+    ui = getattr(builder, "ui_params", None)
+    meta = ui.get(knob) if isinstance(ui, Mapping) else None
+    opts = meta.get("enum_options") if isinstance(meta, Mapping) else None
+    if opts is None:
+        return None
+    return [str(o["value"] if isinstance(o, Mapping) else o) for o in opts]
+
+
+def _option_refusal(knob: str, raw, options: list[str]) -> str | None:
+    """Why a family's values ``raw`` are not dropdown ``knob``'s, or None
+    (AK#2114): each must be one of its options, spelled exactly. The design's
+    builder would take any text and fail at every solve of that curve."""
+    for v in raw:
+        if not isinstance(v, str) or v not in options:
+            return f"{v!r} is not an option of {knob}; it offers {', '.join(options)}"
+    return None
+
+
+def _option_family_refusal(a: an.Analysis, builder) -> str | None:
+    """Why ``a``'s family over a dropdown's options cannot be set on
+    ``builder``, another design (or a state's) it is crossed with, or None.
+    Set there regardless, the request's field would be ignored or fail, and
+    every curve of the family would be drawn alike."""
+    for c in a.crosses:
+        if c.step is None or not any(isinstance(v, str) for v in c.step.values or ()):
+            continue
+        r = an.resolve(c.step.knob, builder)
+        if r.knob is None:
+            return r.reason
+        options = _dropdown_options(builder, r.knob)
+        if options is None:
+            return f"the family over {r.knob}: it is not a dropdown on this design"
+        why = _option_refusal(r.knob, c.step.values, options)
+        if why:
+            return f"the family over {r.knob}: {why}"
+    return None
+
+
 def _step_entry(s: an.Sweep, builder, req: Mapping) -> dict:
     """A family: the knob each cell sets, its values as ``/param_sweep``
     would take them, and each cell's label part. A family over the
@@ -594,14 +658,27 @@ def _step_entry(s: an.Sweep, builder, req: Mapping) -> dict:
     AK#1935) is served too: ``/param_sweep`` refuses ``freq`` as a knob
     (a frequency sweep in disguise), but a pattern cell is one solve, and
     the chart sets that cell's measurement frequency, as `analyze` sets
-    ``freq`` on the cell's builder."""
+    ``freq`` on the cell's builder. A family over a dropdown knob (AK#2114)
+    is its options, served as the strings they are: each cell's request sets
+    the knob to one, over the live knobs, as a numeric family's does."""
     knob = an.resolve(s.knob, builder).knob
+    options = _dropdown_options(builder, knob)
     try:
+        if options is not None and s.values is None:
+            raise ParamSweepError(
+                "it is a dropdown, which has no range; list the options to "
+                f"compare as values=(...): {', '.join(options)}"
+            )
         raw = ar.step_values(s, builder)
-        if knob == "freq":
+        if options is not None:
+            why = _option_refusal(knob, raw, options)
+            if why:
+                raise ParamSweepError(why)
+            values = list(raw)
+        elif knob == "freq":
             values = _frequency_values(raw)
         else:
-            values = sweep_values(req, knob, [float(v) for v in raw])
+            values = sweep_values(req, knob, _family_numbers(raw))
     except (SystemExit, ParamSweepError) as e:
         raise _Refusal(f"the family over {knob}: {e}") from None
     return {
@@ -1008,6 +1085,23 @@ def builder_for(cls, req: Mapping):
 
 
 def _entry(a: an.Analysis, builder, req: Mapping, hosted: bool) -> dict:
+    """One analysis as ``/analyses`` serves it (`_served_entry`), or, when
+    serving it raises, a refused entry saying what it raised (AK#2114): one
+    bad analysis is not the design's whole list. The request itself is
+    checked before any entry is made (`builder_for`), so what is wrong with
+    it is still the endpoint's 422."""
+    try:
+        return _served_entry(a, builder, req, hosted)
+    except (Exception, SystemExit) as e:
+        _logger.warning("analysis %r could not be served", a.name, exc_info=True)
+        # What a refusal here raises (ValueError, `analysis_run`'s
+        # SystemExit) is worded for the reader; anything else is named.
+        worded = isinstance(e, (ValueError, SystemExit)) and str(e)
+        why = str(e) if worded else f"{type(e).__name__}: {e}"
+        return _refused_entry(a, f"could not be served: {why}")
+
+
+def _served_entry(a: an.Analysis, builder, req: Mapping, hosted: bool) -> dict:
     """One analysis as ``/analyses`` serves it, its callable metrics' functions
     recorded as served (`SERVED_FUNCTIONS`) when this instance may run them."""
     w = workbench(a, builder, req, hosted=hosted)
@@ -1166,14 +1260,23 @@ def link_refusal(a, builder, *, own: tuple[str, ...]) -> str | None:
 
 
 def _refused_entry(a, why: str) -> dict:
-    """A link analysis `link_refusal` refused, listed by name with its
-    reason; nothing of it was built on a design."""
+    """A refused analysis, listed by name with its reason: a link's that
+    `link_refusal` refused, nothing of it built on a design, or one `_entry`
+    could not serve. Its code and data are left out where the analysis has no
+    such form (which may be why it is here)."""
+
+    def form(of: Callable, instead):
+        try:
+            return of(a)
+        except (TypeError, ValueError):
+            return instead
+
     return {
         "name": a.name,
         "group": an.group_of(a),
         "summary": why,
-        "code": an.code_with_imports(a),
-        "spec": an.to_data(a),
+        "code": form(an.code_with_imports, ""),
+        "spec": form(an.to_data, None),
         "problems": [why],
         "workbench": {"runs": False, "why": why},
     }
