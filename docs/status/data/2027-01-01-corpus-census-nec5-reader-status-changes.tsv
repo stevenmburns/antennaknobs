@@ -1,0 +1,397 @@
+error -> ok	4nec2-models/Aperiodic/ON4BAAWD.nec	EX type 4 is not a voltage source; this engine drives EX 0 only
+error -> ok	4nec2-models/Fractals/MI2 Loop.nec	EX type 4 is not a voltage source; this engine drives EX 0 only
+error -> ok	4nec2-models/Fractals/MI3.nec	EX type 4 is not a voltage source; this engine drives EX 0 only
+error -> ok	4nec2-models/Fractals/RANDOM1.nec	EX type 4 is not a voltage source; this engine drives EX 0 only
+error -> ok	4nec2-models/Fractals/Random2.nec	EX type 4 is not a voltage source; this engine drives EX 0 only
+error -> ok	4nec2-models/HFActiveFeed/2phased.nec	EX type 4 is not a voltage source; this engine drives EX 0 only
+error -> ok	4nec2-models/HFActiveFeed/3vertical.nec	EX type 4 is not a voltage source; this engine drives EX 0 only
+error -> ok	4nec2-models/HFActiveFeed/BRDZPR10.nec	EX type 4 is not a voltage source; this engine drives EX 0 only
+error -> ok	4nec2-models/HFActiveFeed/ZLSPTS10.nec	EX type 4 is not a voltage source; this engine drives EX 0 only
+error -> ok	4nec2-models/HFActiveFeed/ZLTROM10.nec	EX type 4 is not a voltage source; this engine drives EX 0 only
+error -> ok	4nec2-models/HFbeams/40MYAG2.nec	EX type 4 is not a voltage source; this engine drives EX 0 only
+error -> ok	4nec2-models/HFbeams/NinjaBeam.nec	EX type 4 is not a voltage source; this engine drives EX 0 only
+error -> ok	4nec2-models/HFbeams/Unwin.nec	EX type 4 is not a voltage source; this engine drives EX 0 only
+error -> ok	4nec2-models/HFbeams/Unwin_mod.nec	EX type 4 is not a voltage source; this engine drives EX 0 only
+error -> ok	4nec2-models/HFcollinear/SLOPER2.nec	EX type 4 is not a voltage source; this engine drives EX 0 only
+error -> ok	4nec2-models/HFcollinear/W8BYA Collinear 7 MHz.nec	EX type 4 is not a voltage source; this engine drives EX 0 only
+ok -> error	4nec2-models/HFcollinear/hrs_441.nec	GX gives a wire tag 1018, which another wire already carries; this engine's nec5 dialect gives each wire its o
+error -> ok	4nec2-models/HFmultiband/40MYAG2.nec	EX type 4 is not a voltage source; this engine drives EX 0 only
+ok -> error	4nec2-models/HFmultiband/MultiDips.nec	FR follows the card that runs the stepping FR's sweep; the licensed NEC-5 answers it at the sweep's last frequ
+error -> ok	4nec2-models/HFshort/DPLNLD10.nec	EX type 4 is not a voltage source; this engine drives EX 0 only
+error -> ok	4nec2-models/HFshort/LinLoad.nec	EX type 4 is not a voltage source; this engine drives EX 0 only
+error -> ok	4nec2-models/HFshort/LinLoad2.nec	EX type 4 is not a voltage source; this engine drives EX 0 only
+error -> ok	4nec2-models/HFshort/Minibeam.nec	EX type 4 is not a voltage source; this engine drives EX 0 only
+error -> ok	4nec2-models/HFsimple/Coax.nec	EX type 4 is not a voltage source; this engine drives EX 0 only
+error -> ok	4nec2-models/HFsimple/EDZ_TL.nec	EX type 4 is not a voltage source; this engine drives EX 0 only
+error -> ok	4nec2-models/HFsimple/FANDPL10.nec	EX type 4 is not a voltage source; this engine drives EX 0 only
+error -> ok	4nec2-models/HFsimple/SLOPE1.nec	EX type 4 is not a voltage source; this engine drives EX 0 only
+error -> ok	4nec2-models/HFvertical/40M2EL.nec	EX type 4 is not a voltage source; this engine drives EX 0 only
+error -> ok	4nec2-models/HFvertical/4SQUARE.nec	EX type 4 is not a voltage source; this engine drives EX 0 only
+error -> ok	4nec2-models/HFvertical/BOBTAIL.nec	wire 1 start lies in the ground plane: ground CONTACT under ground_model='refl-coef' is refused (momwire#282 s
+error -> ok	4nec2-models/HFvertical/Bloem.nec	wire 16 end, wire 17 start, wire 18 start lies in the ground plane: ground CONTACT under ground_model='refl-co
+ok -> error	4nec2-models/HFvertical/Isolators.nec	GR (cylindrical symmetry) is not part of this engine's nec5 dialect
+ok -> error	4nec2-models/Objects/GM_test.nec	GM gives a wire tag 1, which another wire already carries; this engine's nec5 dialect gives each wire its own 
+crash -> error	4nec2-models/Objects/NearFld.nec	PT 1 0 0 0 is not served by this engine's nec5 dialect, which reads PT -1 (no Wire Currents table, as 4nec2's 
+crash -> error	4nec2-models/Objects/car.nec	PT 1 0 0 0 is not served by this engine's nec5 dialect, which reads PT -1 (no Wire Currents table, as 4nec2's 
+ok -> error	4nec2-models/VHFbeams/BIQDFEED.nec	GM gives a wire tag 9001, which another wire already carries; this engine's nec5 dialect gives each wire its o
+ok -> error	4nec2-models/VHFbeams/JBL.nec	GM gives a wire tag 1, which another wire already carries; this engine's nec5 dialect gives each wire its own 
+error -> ok	4nec2-models/VHFbeams/QFH1280.nec	EX type 4 is not a voltage source; this engine drives EX 0 only
+error -> ok	4nec2-models/VHFbeams/helix.nec	wires 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 2
+ok -> timeout	4nec2-models/VHFmultiband/SpiralAntennaCenterFeed.nec	no answer in 300 s
+ok -> error	4nec2-models/VHFsimple/Helix.nec	wire 1 runs at h = 4.280 mm above the interface, h/a = 0.24, below the h/a = 2 validity floor for a BARE condu
+error -> ok	4nec2-models/VHFsimple/thick.nec	wire 1 start, wire 2 start, wire 3 start, wire 4 start lies in the ground plane: ground CONTACT under ground_m
+error -> ok	4nec2-models/zz_EZnec/v3.0/15MQUAD.nec	EX type 4 is not a voltage source; this engine drives EX 0 only
+error -> ok	4nec2-models/zz_EZnec/v3.0/20M5ELYA.nec	EX type 4 is not a voltage source; this engine drives EX 0 only
+error -> ok	4nec2-models/zz_EZnec/v3.0/BYDipole.nec	EX type 4 is not a voltage source; this engine drives EX 0 only
+error -> ok	4nec2-models/zz_EZnec/v3.0/BYVee.nec	EX type 4 is not a voltage source; this engine drives EX 0 only
+error -> ok	4nec2-models/zz_EZnec/v3.0/CardTL.nec	EX type 4 is not a voltage source; this engine drives EX 0 only
+error -> ok	4nec2-models/zz_EZnec/v3.0/Cardioid.nec	EX type 4 is not a voltage source; this engine drives EX 0 only
+error -> ok	4nec2-models/zz_EZnec/v3.0/DipTL.nec	EX type 4 is not a voltage source; this engine drives EX 0 only
+error -> ok	4nec2-models/zz_EZnec/v3.0/Dipole1.nec	EX type 4 is not a voltage source; this engine drives EX 0 only
+error -> ok	4nec2-models/zz_EZnec/v3.0/FDSP.nec	EX type 4 is not a voltage source; this engine drives EX 0 only
+error -> ok	4nec2-models/zz_EZnec/v3.0/LOGPER.nec	EX type 4 is not a voltage source; this engine drives EX 0 only
+error -> ok	4nec2-models/zz_EZnec/v3.0/LOGPERTL.nec	EX type 4 is not a voltage source; this engine drives EX 0 only
+error -> ok	4nec2-models/zz_EZnec/v3.0/N4PCLOOP.nec	EX type 4 is not a voltage source; this engine drives EX 0 only
+error -> ok	4nec2-models/zz_EZnec/v3.0/NBSYAGI.nec	EX type 4 is not a voltage source; this engine drives EX 0 only
+error -> ok	4nec2-models/zz_EZnec/v3.0/W8JK.nec	EX type 4 is not a voltage source; this engine drives EX 0 only
+ok -> error	antenna-modeling/2el-yagi-halfwl.nec	GN follows the card that runs the stepping FR's sweep; the licensed NEC-5 answers it at the sweep's last frequ
+ok -> error	antenna-modeling/2el-yagi-high.nec	GN follows the card that runs the stepping FR's sweep; the licensed NEC-5 answers it at the sweep's last frequ
+ok -> error	antenna-modeling/biqdfeed-fixed.nec	GM gives a wire tag 1, which another wire already carries; this engine's nec5 dialect gives each wire its own 
+ok -> error	antenna-modeling/dipole-10m-gutters.nec	GN follows the card that runs the stepping FR's sweep; the licensed NEC-5 answers it at the sweep's last frequ
+ok -> error	antenna-modeling/dipole-10m.nec	GN follows the card that runs the stepping FR's sweep; the licensed NEC-5 answers it at the sweep's last frequ
+ok -> error	antenna-modeling/dipole-12m.nec	GN follows the card that runs the stepping FR's sweep; the licensed NEC-5 answers it at the sweep's last frequ
+ok -> error	antenna-modeling/dipole-15m.nec	GN follows the card that runs the stepping FR's sweep; the licensed NEC-5 answers it at the sweep's last frequ
+ok -> error	antenna-modeling/dipole-17m.nec	GN follows the card that runs the stepping FR's sweep; the licensed NEC-5 answers it at the sweep's last frequ
+ok -> error	antenna-modeling/dipole-20m-gutters.nec	GN follows the card that runs the stepping FR's sweep; the licensed NEC-5 answers it at the sweep's last frequ
+ok -> error	antenna-modeling/dipole-20m.nec	GN follows the card that runs the stepping FR's sweep; the licensed NEC-5 answers it at the sweep's last frequ
+ok -> error	antenna-modeling/dipole-30m-gutters.nec	GN follows the card that runs the stepping FR's sweep; the licensed NEC-5 answers it at the sweep's last frequ
+ok -> error	antenna-modeling/dipole-30m.nec	GN follows the card that runs the stepping FR's sweep; the licensed NEC-5 answers it at the sweep's last frequ
+ok -> error	antenna-modeling/dipole-40m-gutters.nec	GN follows the card that runs the stepping FR's sweep; the licensed NEC-5 answers it at the sweep's last frequ
+ok -> error	antenna-modeling/dipole-40m.nec	GN follows the card that runs the stepping FR's sweep; the licensed NEC-5 answers it at the sweep's last frequ
+ok -> error	antenna-modeling/dipole-80m-gutters.nec	GN follows the card that runs the stepping FR's sweep; the licensed NEC-5 answers it at the sweep's last frequ
+ok -> error	antenna-modeling/dipole-80m.nec	GN follows the card that runs the stepping FR's sweep; the licensed NEC-5 answers it at the sweep's last frequ
+ok -> error	antenna-modeling/dipole-sample-halfwl.nec	GN follows the card that runs the stepping FR's sweep; the licensed NEC-5 answers it at the sweep's last frequ
+ok -> error	antenna-modeling/dipole-sample.nec	GN follows the card that runs the stepping FR's sweep; the licensed NEC-5 answers it at the sweep's last frequ
+ok -> error	antenna-modeling/force12-C3-10m-roof.nec	GN follows the card that runs the stepping FR's sweep; the licensed NEC-5 answers it at the sweep's last frequ
+ok -> error	antenna-modeling/force12-C3-10m-tower.nec	GN follows the card that runs the stepping FR's sweep; the licensed NEC-5 answers it at the sweep's last frequ
+ok -> error	antenna-modeling/force12-C3-12m-roof.nec	GN follows the card that runs the stepping FR's sweep; the licensed NEC-5 answers it at the sweep's last frequ
+ok -> error	antenna-modeling/force12-C3-12m-tower.nec	GN follows the card that runs the stepping FR's sweep; the licensed NEC-5 answers it at the sweep's last frequ
+ok -> error	antenna-modeling/force12-C3-15m-roof.nec	GN follows the card that runs the stepping FR's sweep; the licensed NEC-5 answers it at the sweep's last frequ
+ok -> error	antenna-modeling/force12-C3-15m-tower.nec	GN follows the card that runs the stepping FR's sweep; the licensed NEC-5 answers it at the sweep's last frequ
+ok -> error	antenna-modeling/force12-C3-17m-roof.nec	GN follows the card that runs the stepping FR's sweep; the licensed NEC-5 answers it at the sweep's last frequ
+ok -> error	antenna-modeling/force12-C3-17m-tower.nec	GN follows the card that runs the stepping FR's sweep; the licensed NEC-5 answers it at the sweep's last frequ
+ok -> error	antenna-modeling/force12-C3-20m-roof.nec	GN follows the card that runs the stepping FR's sweep; the licensed NEC-5 answers it at the sweep's last frequ
+ok -> error	antenna-modeling/force12-C3-20m-tower.nec	GN follows the card that runs the stepping FR's sweep; the licensed NEC-5 answers it at the sweep's last frequ
+ok -> error	antenna-modeling/force12-C3.nec	GN follows the card that runs the stepping FR's sweep; the licensed NEC-5 answers it at the sweep's last frequ
+ok -> error	antenna-modeling/gbhoyt.nec	RP 0 with XNDA 0 asks for major / minor axis gains (X = 0), which this engine does not print; this engine prin
+ok -> error	antenna-modeling/hexbeam-20m.nec	GN follows the card that runs the stepping FR's sweep; the licensed NEC-5 answers it at the sweep's last frequ
+ok -> error	antenna-modeling/rotatable-dipole-40m.nec	GN follows the card that runs the stepping FR's sweep; the licensed NEC-5 answers it at the sweep's last frequ
+ok -> error	cebik-w4rnl/Basic-Intermediate-Tutorial-Models/Tutorial-1/19-5.nec	a TL card ends at 4,1 on GW 4, EZNEC's parked circuit wire, and no LD card pins that node; a deck EZNEC writes
+ok -> error	cebik-w4rnl/Basic-Intermediate-Tutorial-Models/Tutorial-1/21-4-5.nec	a TL card ends at 9,1 on GW 9, EZNEC's parked circuit wire, and no LD card pins that node; a deck EZNEC writes
+error -> ok	cebik-w4rnl/Basic-Intermediate-Tutorial-Models/Tutorial-2/ch-11/11-10-nec4.nec	wire 1 start lies in the ground plane: ground CONTACT under ground_model='refl-coef' is refused (momwire#282 s
+error -> ok	cebik-w4rnl/Basic-Intermediate-Tutorial-Models/Tutorial-2/ch-11/11-10a-nec4.nec	wire 1 start lies in the ground plane: ground CONTACT under ground_model='refl-coef' is refused (momwire#282 s
+error -> ok	cebik-w4rnl/Basic-Intermediate-Tutorial-Models/Tutorial-2/ch-11/11-2a.nec	wire 1 start lies in the ground plane: ground CONTACT under ground_model='refl-coef' is refused (momwire#282 s
+ok -> error	cebik-w4rnl/Basic-Intermediate-Tutorial-Models/Tutorial-2/ch-11/11-4.nec	GR (cylindrical symmetry) is not part of this engine's nec5 dialect
+ok -> error	cebik-w4rnl/Basic-Intermediate-Tutorial-Models/Tutorial-2/ch-11/11-4a-nec4.nec	GM carries 1 in field 10; this engine's nec5 dialect reads GM's nine fields (ITGI, NRPT, three rotations, thre
+ok -> error	cebik-w4rnl/Basic-Intermediate-Tutorial-Models/Tutorial-2/ch-11/11-5.nec	GR (cylindrical symmetry) is not part of this engine's nec5 dialect
+ok -> error	cebik-w4rnl/Basic-Intermediate-Tutorial-Models/Tutorial-2/ch-12/12-2a.nec	a TL card ends at 4,1 on GW 4, EZNEC's parked circuit wire, and no LD card pins that node; a deck EZNEC writes
+ok -> error	cebik-w4rnl/Basic-Intermediate-Tutorial-Models/Tutorial-2/ch-12/12-3a.nec	a TL card ends at 4,1 on GW 4, EZNEC's parked circuit wire, and no LD card pins that node; a deck EZNEC writes
+ok -> error	cebik-w4rnl/Basic-Intermediate-Tutorial-Models/Tutorial-2/ch-14/14-3c.nec	a TL card ends at 6,1 on GW 6, EZNEC's parked circuit wire, and no LD card pins that node; a deck EZNEC writes
+ok -> error	cebik-w4rnl/Basic-Intermediate-Tutorial-Models/Tutorial-2/ch-14/14-3d.nec	an NT card ends at 6,1 on GW 6, EZNEC's parked circuit wire, and no LD card pins that node; a deck EZNEC write
+ok -> error	cebik-w4rnl/Basic-Intermediate-Tutorial-Models/Tutorial-2/ch-16/16-8c.nec	LD 2 asks for a capacitance of 1e-09 in its per-unit-length RLC, which this engine does not serve: NEC scales 
+ok -> error	cebik-w4rnl/Basic-Intermediate-Tutorial-Models/Tutorial-2/ch-16/16-8d.nec	LD 3 asks for a capacitance of 1e-09 in its per-unit-length RLC, which this engine does not serve: NEC scales 
+ok -> error	cebik-w4rnl/Basic-Intermediate-Tutorial-Models/Tutorial-2/ch-17/17-10-nec2.nec	wire 1 runs at h = 3.479 mm above the interface, h/a = 0.02, below the h/a = 2 validity floor for a BARE condu
+error -> ok	cebik-w4rnl/Basic-Intermediate-Tutorial-Models/Tutorial-2/ch-17/17-10-nec4.nec	GH needs a positive wire radius (F7), got 0; this engine's nec2 dialect reads NEC-2's GH (turn spacing, total 
+ok -> error	cebik-w4rnl/Basic-Intermediate-Tutorial-Models/Tutorial-2/ch-17/17-11-nec2.nec	wire 1 is a GA arc or GH helix that reaches below the ground plane; this engine serves a buried wire, and a wi
+error -> ok	cebik-w4rnl/Basic-Intermediate-Tutorial-Models/Tutorial-2/ch-17/17-11-nec4.nec	GH needs a positive wire radius (F7), got 0; this engine's nec2 dialect reads NEC-2's GH (turn spacing, total 
+error -> ok	cebik-w4rnl/Basic-Intermediate-Tutorial-Models/Tutorial-2/ch-18/18-10.nec	NE coordinate system 1 (spherical) is not supported by this engine; rectangular (0) only
+ok -> error	cebik-w4rnl/Basic-Intermediate-Tutorial-Models/Tutorial-2/ch-18/18-11.nec	a stepping FR needs an XQ or RP after it to run the sweep; without one the licensed NEC-5 solves no frequency 
+error -> ok	cebik-w4rnl/Basic-Intermediate-Tutorial-Models/Tutorial-2/ch-18/18-12-nec2.nec	NE coordinate system 1 (spherical) is not supported by this engine; rectangular (0) only
+error -> ok	cebik-w4rnl/Basic-Intermediate-Tutorial-Models/Tutorial-2/ch-18/18-12-nec4.nec	NE coordinate system 1 (spherical) is not supported by this engine; rectangular (0) only
+error -> ok	cebik-w4rnl/Basic-Intermediate-Tutorial-Models/Tutorial-2/ch-18/18-3.nec	NE coordinate system 1 (spherical) is not supported by this engine; rectangular (0) only
+error -> ok	cebik-w4rnl/Basic-Intermediate-Tutorial-Models/Tutorial-2/ch-18/18-4.nec	NE coordinate system 1 (spherical) is not supported by this engine; rectangular (0) only
+error -> ok	cebik-w4rnl/Basic-Intermediate-Tutorial-Models/Tutorial-2/ch-18/18-5-nec4.nec	NE coordinate system 1 (spherical) is not supported by this engine; rectangular (0) only
+error -> ok	cebik-w4rnl/Basic-Intermediate-Tutorial-Models/Tutorial-2/ch-18/18-9.nec	NE coordinate system 1 (spherical) is not supported by this engine; rectangular (0) only
+ok -> error	cebik-w4rnl/Basic-Intermediate-Tutorial-Models/Tutorial-2/ch-19/19-10a.nec	PT -2 0 0 0 is not served by this engine's nec5 dialect, which reads PT -1 (no Wire Currents table, as 4nec2's
+ok -> error	cebik-w4rnl/Basic-Intermediate-Tutorial-Models/Tutorial-2/ch-19/19-11.nec	PT 0 2 1 22 is not served by this engine's nec5 dialect, which reads PT -1 (no Wire Currents table, as 4nec2's
+ok -> error	cebik-w4rnl/Basic-Intermediate-Tutorial-Models/Tutorial-2/ch-19/19-11a.nec	PT 0 1 11 11 is not served by this engine's nec5 dialect, which reads PT -1 (no Wire Currents table, as 4nec2'
+ok -> error	cebik-w4rnl/Basic-Intermediate-Tutorial-Models/Tutorial-2/ch-19/19-11b.nec	PT 0 1 11 11 is not served by this engine's nec5 dialect, which reads PT -1 (no Wire Currents table, as 4nec2'
+ok -> error	cebik-w4rnl/Basic-Intermediate-Tutorial-Models/Tutorial-2/ch-19/19-11c.nec	PT 0 1 11 11 is not served by this engine's nec5 dialect, which reads PT -1 (no Wire Currents table, as 4nec2'
+ok -> error	cebik-w4rnl/Basic-Intermediate-Tutorial-Models/Tutorial-2/ch-19/19-7-nec2.nec	wire 1 runs at h = 5.314 mm above the interface, h/a = 0.03, below the h/a = 2 validity floor for a BARE condu
+ok -> error	cebik-w4rnl/Basic-Intermediate-Tutorial-Models/Tutorial-2/ch-19/19-8-nec2.nec	wire 1 is a GA arc or GH helix that reaches below the ground plane; this engine serves a buried wire, and a wi
+ok -> error	cebik-w4rnl/Basic-Intermediate-Tutorial-Models/Tutorial-2/ch-2/2-1a.nec	EX addresses segment 18 of tag 1, which has 12 segments
+ok -> error	cebik-w4rnl/Basic-Intermediate-Tutorial-Models/Tutorial-2/ch-2/2-1c.nec	GM gives a wire tag 1, which another wire already carries; this engine's nec5 dialect gives each wire its own 
+ok -> error	cebik-w4rnl/Basic-Intermediate-Tutorial-Models/Tutorial-2/ch-2/2-4a-nec4.nec	GM carries 1 in field 10; this engine's nec5 dialect reads GM's nine fields (ITGI, NRPT, three rotations, thre
+ok -> error	cebik-w4rnl/Basic-Intermediate-Tutorial-Models/Tutorial-2/ch-2/2-5a-nec2.nec	GM gives a wire tag 2, which another wire already carries; this engine's nec5 dialect gives each wire its own 
+ok -> error	cebik-w4rnl/Basic-Intermediate-Tutorial-Models/Tutorial-2/ch-2/2-5a-nec4.nec	GM carries 1 in field 10; this engine's nec5 dialect reads GM's nine fields (ITGI, NRPT, three rotations, thre
+ok -> error	cebik-w4rnl/Basic-Intermediate-Tutorial-Models/Tutorial-2/ch-2/2-5b-nec2.nec	GM gives a wire tag 2, which another wire already carries; this engine's nec5 dialect gives each wire its own 
+ok -> error	cebik-w4rnl/Basic-Intermediate-Tutorial-Models/Tutorial-2/ch-2/2-5b-nec4.nec	GM carries 1 in field 10; this engine's nec5 dialect reads GM's nine fields (ITGI, NRPT, three rotations, thre
+ok -> error	cebik-w4rnl/Basic-Intermediate-Tutorial-Models/Tutorial-2/ch-2/2-6-nec4.nec	GM carries 1 in field 10; this engine's nec5 dialect reads GM's nine fields (ITGI, NRPT, three rotations, thre
+ok -> error	cebik-w4rnl/Basic-Intermediate-Tutorial-Models/Tutorial-2/ch-2/2-6a-nec4.nec	GM carries 1 in field 10; this engine's nec5 dialect reads GM's nine fields (ITGI, NRPT, three rotations, thre
+error -> ok	cebik-w4rnl/Basic-Intermediate-Tutorial-Models/Tutorial-2/ch-3/3-6a.nec	unrecognised NEC card 'CW'
+error -> ok	cebik-w4rnl/Basic-Intermediate-Tutorial-Models/Tutorial-2/ch-3/3-6b.nec	unrecognised NEC card 'CW'
+error -> ok	cebik-w4rnl/Basic-Intermediate-Tutorial-Models/Tutorial-2/ch-3/3-6c.nec	unrecognised NEC card 'CW'
+ok -> error	cebik-w4rnl/Basic-Intermediate-Tutorial-Models/Tutorial-2/ch-4/4-2a.nec	GH with two wire radii (0.2 and 0.05, F5 and F6) tapers its wire along the helix; this engine's nec5 dialect g
+ok -> error	cebik-w4rnl/Basic-Intermediate-Tutorial-Models/Tutorial-2/ch-4/4-2b.nec	GH with two wire radii (0.05 and 0.2, F5 and F6) tapers its wire along the helix; this engine's nec5 dialect g
+ok -> error	cebik-w4rnl/Basic-Intermediate-Tutorial-Models/Tutorial-2/ch-4/4-3a.nec	wire 1 runs at h = 5.314 mm above the interface, h/a = 0.03, below the h/a = 2 validity floor for a BARE condu
+ok -> error	cebik-w4rnl/Basic-Intermediate-Tutorial-Models/Tutorial-2/ch-4/4-3b.nec	wire 1 runs at h = 50.920 mm above the interface, h/a = 0.32, below the h/a = 2 validity floor for a BARE cond
+ok -> error	cebik-w4rnl/Basic-Intermediate-Tutorial-Models/Tutorial-2/ch-4/4-3c.nec	wire 1 runs at h = 50.920 mm above the interface, h/a = 0.32, below the h/a = 2 validity floor for a BARE cond
+ok -> error	cebik-w4rnl/Basic-Intermediate-Tutorial-Models/Tutorial-2/ch-4/4-4.nec	GM gives a wire tag 3, which another wire already carries; this engine's nec5 dialect gives each wire its own 
+ok -> error	cebik-w4rnl/Basic-Intermediate-Tutorial-Models/Tutorial-2/ch-4/4-4a.nec	GM gives a wire tag 3, which another wire already carries; this engine's nec5 dialect gives each wire its own 
+error -> ok	cebik-w4rnl/Basic-Intermediate-Tutorial-Models/Tutorial-2/ch-4/4-6.nec	GH needs a positive wire radius (F7), got 0; this engine's nec2 dialect reads NEC-2's GH (turn spacing, total 
+error -> ok	cebik-w4rnl/Basic-Intermediate-Tutorial-Models/Tutorial-2/ch-4/4-6a.nec	GH needs a positive wire radius (F7), got 0; this engine's nec2 dialect reads NEC-2's GH (turn spacing, total 
+error -> ok	cebik-w4rnl/Basic-Intermediate-Tutorial-Models/Tutorial-2/ch-4/4-7.nec	GH needs a positive wire radius (F7), got 0; this engine's nec2 dialect reads NEC-2's GH (turn spacing, total 
+error -> ok	cebik-w4rnl/Basic-Intermediate-Tutorial-Models/Tutorial-2/ch-4/4-7a.nec	GH needs a positive wire radius (F7), got 0; this engine's nec2 dialect reads NEC-2's GH (turn spacing, total 
+error -> ok	cebik-w4rnl/Basic-Intermediate-Tutorial-Models/Tutorial-2/ch-4/4-9.nec	wire 1 runs at h = 5.000 mm above the interface, h/a = 0.01, below the h/a = 2 validity floor for a BARE condu
+error -> ok	cebik-w4rnl/Basic-Intermediate-Tutorial-Models/Tutorial-2/ch-4/4-9a.nec	GH needs a positive wire radius (F7), got 0; this engine's nec2 dialect reads NEC-2's GH (turn spacing, total 
+error -> ok	cebik-w4rnl/Basic-Intermediate-Tutorial-Models/Tutorial-2/ch-5/5-4.nec	unrecognised NEC card 'CW'
+error -> ok	cebik-w4rnl/Basic-Intermediate-Tutorial-Models/Tutorial-2/ch-5/5-4a.nec	unrecognised NEC card 'CW'
+ok -> error	cebik-w4rnl/Basic-Intermediate-Tutorial-Models/Tutorial-2/ch-5/5-9.nec	GR (cylindrical symmetry) is not part of this engine's nec5 dialect
+ok -> error	cebik-w4rnl/Basic-Intermediate-Tutorial-Models/Tutorial-2/ch-5/5-9a.nec	GR (cylindrical symmetry) is not part of this engine's nec5 dialect
+ok -> error	cebik-w4rnl/Basic-Intermediate-Tutorial-Models/Tutorial-2/ch-5/5-9b.nec	GR (cylindrical symmetry) is not part of this engine's nec5 dialect
+ok -> error	cebik-w4rnl/Basic-Intermediate-Tutorial-Models/Tutorial-2/ch-5/5-9c-nec2.nec	GR (cylindrical symmetry) is not part of this engine's nec5 dialect
+ok -> error	cebik-w4rnl/Basic-Intermediate-Tutorial-Models/Tutorial-2/ch-5/5-9c-nec4.nec	GM carries 1 in field 10; this engine's nec5 dialect reads GM's nine fields (ITGI, NRPT, three rotations, thre
+ok -> error	cebik-w4rnl/Basic-Intermediate-Tutorial-Models/Tutorial-2/ch-6/6-4a.nec	GM gives a wire tag 1, which another wire already carries; this engine's nec5 dialect gives each wire its own 
+ok -> error	cebik-w4rnl/Basic-Intermediate-Tutorial-Models/Tutorial-2/ch-6/6-5a.nec	GM gives a wire tag 3, which another wire already carries; this engine's nec5 dialect gives each wire its own 
+ok -> error	cebik-w4rnl/Basic-Intermediate-Tutorial-Models/Tutorial-2/ch-6/6-6-nec2.nec	GM gives a wire tag 2, which another wire already carries; this engine's nec5 dialect gives each wire its own 
+ok -> error	cebik-w4rnl/Basic-Intermediate-Tutorial-Models/Tutorial-2/ch-8/8-3a.nec	a stepping FR needs an XQ or RP after it to run the sweep; without one the licensed NEC-5 solves no frequency 
+ok -> error	cebik-w4rnl/Basic-Intermediate-Tutorial-Models/Tutorial-2/ch-8/8-3b.nec	a stepping FR needs an XQ or RP after it to run the sweep; without one the licensed NEC-5 solves no frequency 
+ok -> error	cebik-w4rnl/Basic-Intermediate-Tutorial-Models/Tutorial-2/ch-9/9-6.nec	wire 1 runs at h = 5.315 mm above the interface, h/a = 0.03, below the h/a = 2 validity floor for a BARE condu
+ok -> error	cebik-w4rnl/Basic-Intermediate-Tutorial-Models/Tutorial-2/ch-9/9-6a.nec	RP 0 with XNDA 0 asks for major / minor axis gains (X = 0), which this engine does not print; this engine prin
+ok -> error	cebik-w4rnl/models/LPDAs/nec/lp10-30-15el45ft250o.nec	a TL card ends at 16,1 on GW 16, EZNEC's parked circuit wire, and no LD card pins that node; a deck EZNEC writ
+ok -> error	cebik-w4rnl/models/LPDAs/nec/lp100-8elFM-short.nec	a TL card ends at 9,1 on GW 9, EZNEC's parked circuit wire, and no LD card pins that node; a deck EZNEC writes
+ok -> error	cebik-w4rnl/models/LPDAs/nec/lp14-29-11el30ft225o.nec	a TL card ends at 12,1 on GW 12, EZNEC's parked circuit wire, and no LD card pins that node; a deck EZNEC writ
+ok -> error	cebik-w4rnl/models/LPDAs/nec/lp14-29-12el33ft250o-dir.nec	a TL card ends at 13,1 on GW 13, EZNEC's parked circuit wire, and no LD card pins that node; a deck EZNEC writ
+ok -> error	cebik-w4rnl/models/LPDAs/nec/lp14-30-12el26ft125o.nec	a TL card ends at 13,1 on GW 13, EZNEC's parked circuit wire, and no LD card pins that node; a deck EZNEC writ
+ok -> error	cebik-w4rnl/models/LPDAs/nec/lp14-30-12el32ft100o.nec	a TL card ends at 13,1 on GW 13, EZNEC's parked circuit wire, and no LD card pins that node; a deck EZNEC writ
+ok -> error	cebik-w4rnl/models/LPDAs/nec/lp14-30-12el32ft400o.nec	a TL card ends at 13,1 on GW 13, EZNEC's parked circuit wire, and no LD card pins that node; a deck EZNEC writ
+ok -> error	cebik-w4rnl/models/LPDAs/nec/lp14-30-15el42ft250o-dir-stepdia.nec	a TL card ends at 127,1 on GW 127, EZNEC's parked circuit wire, and no LD card pins that node; a deck EZNEC wr
+ok -> error	cebik-w4rnl/models/LPDAs/nec/lp14-30-16el42ft100o-dir.nec	a TL card ends at 17,1 on GW 17, EZNEC's parked circuit wire, and no LD card pins that node; a deck EZNEC writ
+ok -> error	cebik-w4rnl/models/LPDAs/nec/lp14-30-24el58ft200o.nec	a TL card ends at 25,1 on GW 25, EZNEC's parked circuit wire, and no LD card pins that node; a deck EZNEC writ
+ok -> error	cebik-w4rnl/models/LPDAs/nec/lp14-30-7el20ft100o-K4EWG.nec	a TL card ends at 42,1 on GW 42, EZNEC's parked circuit wire, and no LD card pins that node; a deck EZNEC writ
+ok -> error	cebik-w4rnl/models/LPDAs/nec/lp14-30-8el20ft200o.nec	a TL card ends at 9,1 on GW 9, EZNEC's parked circuit wire, and no LD card pins that node; a deck EZNEC writes
+ok -> error	cebik-w4rnl/models/LPDAs/nec/lp14-30-9el21ft250o-dir.nec	a TL card ends at 10,1 on GW 10, EZNEC's parked circuit wire, and no LD card pins that node; a deck EZNEC writ
+ok -> error	cebik-w4rnl/models/LPDAs/nec/lp144-6el5ft75o-1875.nec	a TL card ends at 7,1 on GW 7, EZNEC's parked circuit wire, and no LD card pins that node; a deck EZNEC writes
+ok -> error	cebik-w4rnl/models/LPDAs/nec/lp250-276-21el4ft80o.nec	a TL card ends at 22,1 on GW 22, EZNEC's parked circuit wire, and no LD card pins that node; a deck EZNEC writ
+ok -> error	cebik-w4rnl/models/LPDAs/nec/lp250-317-10el3ft75o.nec	a TL card ends at 11,1 on GW 11, EZNEC's parked circuit wire, and no LD card pins that node; a deck EZNEC writ
+ok -> error	cebik-w4rnl/models/LPDAs/nec/lp250-317-15el5ft75o.nec	a TL card ends at 16,1 on GW 16, EZNEC's parked circuit wire, and no LD card pins that node; a deck EZNEC writ
+ok -> error	cebik-w4rnl/models/LPDAs/nec/lp250-317-8el3ft75o.nec	a TL card ends at 9,1 on GW 9, EZNEC's parked circuit wire, and no LD card pins that node; a deck EZNEC writes
+ok -> error	cebik-w4rnl/models/LPDAs/nec/lp250-500-12el3ft80o.nec	a TL card ends at 13,1 on GW 13, EZNEC's parked circuit wire, and no LD card pins that node; a deck EZNEC writ
+ok -> error	cebik-w4rnl/models/LPDAs/nec/lp3-30-20el100ft200o.nec	a TL card ends at 21,1 on GW 21, EZNEC's parked circuit wire, and no LD card pins that node; a deck EZNEC writ
+ok -> error	cebik-w4rnl/models/LPDAs/nec/lp3-30-21el100ft200o.nec	a TL card ends at 22,1 on GW 22, EZNEC's parked circuit wire, and no LD card pins that node; a deck EZNEC writ
+ok -> error	cebik-w4rnl/models/LPDAs/nec/lp3-30-22el100ft200o.nec	a TL card ends at 23,1 on GW 23, EZNEC's parked circuit wire, and no LD card pins that node; a deck EZNEC writ
+ok -> error	cebik-w4rnl/models/LPDAs/nec/lp3-30-23el100ft200o.nec	a TL card ends at 24,1 on GW 24, EZNEC's parked circuit wire, and no LD card pins that node; a deck EZNEC writ
+ok -> error	cebik-w4rnl/models/LPDAs/nec/lp3-30-24el100ft200o.nec	a TL card ends at 25,1 on GW 25, EZNEC's parked circuit wire, and no LD card pins that node; a deck EZNEC writ
+ok -> error	cebik-w4rnl/models/LPDAs/nec/lp3-30-25el100ft200o.nec	a TL card ends at 26,1 on GW 26, EZNEC's parked circuit wire, and no LD card pins that node; a deck EZNEC writ
+ok -> error	cebik-w4rnl/models/LPDAs/nec/lp3-30-26el100ft200o.nec	a TL card ends at 27,1 on GW 27, EZNEC's parked circuit wire, and no LD card pins that node; a deck EZNEC writ
+ok -> error	cebik-w4rnl/models/LPDAs/nec/lp3-30-33el100ft150o.nec	a TL card ends at 27,1 on GW 27, EZNEC's parked circuit wire, and no LD card pins that node; a deck EZNEC writ
+ok -> error	cebik-w4rnl/models/LPDAs/nec/lp4-30-19el60ft200o.nec	a TL card ends at 20,1 on GW 20, EZNEC's parked circuit wire, and no LD card pins that node; a deck EZNEC writ
+ok -> error	cebik-w4rnl/models/LPDAs/nec/lp4-30-20el65ft150o.nec	a TL card ends at 21,1 on GW 21, EZNEC's parked circuit wire, and no LD card pins that node; a deck EZNEC writ
+ok -> error	cebik-w4rnl/models/LPDAs/nec/lp400-800-12el1ft250o.nec	a TL card ends at 13,1 on GW 13, EZNEC's parked circuit wire, and no LD card pins that node; a deck EZNEC writ
+ok -> error	cebik-w4rnl/models/LPDAs/nec/lp7-15-10el35ft200o.nec	a TL card ends at 11,1 on GW 11, EZNEC's parked circuit wire, and no LD card pins that node; a deck EZNEC writ
+ok -> error	cebik-w4rnl/models/LPDAs/nec/lp7-15-11el44ft200o-dir.nec	a TL card ends at 12,1 on GW 12, EZNEC's parked circuit wire, and no LD card pins that node; a deck EZNEC writ
+ok -> error	cebik-w4rnl/models/LPDAs/nec/lp7-15-7el25ft200o.nec	a TL card ends at 8,1 on GW 8, EZNEC's parked circuit wire, and no LD card pins that node; a deck EZNEC writes
+ok -> error	cebik-w4rnl/models/Phased-Arrays/nec/14-shortel-stubs-50-N7CL.nec	a TL card ends at 3,1 on GW 3, EZNEC's parked circuit wire, and no LD card pins that node; a deck EZNEC writes
+ok -> error	cebik-w4rnl/models/Phased-Arrays/nec/14-zlsporig-1-ZL3MH.nec	a TL card ends at 4,1 on GW 4, EZNEC's parked circuit wire, and no LD card pins that node; a deck EZNEC writes
+ok -> error	cebik-w4rnl/models/Phased-Arrays/nec/18-shortel-stubs-50-N7CL.nec	a TL card ends at 3,1 on GW 3, EZNEC's parked circuit wire, and no LD card pins that node; a deck EZNEC writes
+ok -> error	cebik-w4rnl/models/Phased-Arrays/nec/21-phasedcoledz-fs-12.nec	a TL card ends at 12,1 on GW 12, EZNEC's parked circuit wire, and no LD card pins that node; a deck EZNEC writ
+ok -> error	cebik-w4rnl/models/Phased-Arrays/nec/21-shortel-stubs-50-N7CL.nec	a TL card ends at 3,1 on GW 3, EZNEC's parked circuit wire, and no LD card pins that node; a deck EZNEC writes
+ok -> error	cebik-w4rnl/models/Phased-Arrays/nec/21-zlsporig-1-ZL3MH.nec	a TL card ends at 4,1 on GW 4, EZNEC's parked circuit wire, and no LD card pins that node; a deck EZNEC writes
+ok -> error	cebik-w4rnl/models/Phased-Arrays/nec/24-shortel-stubs-50-N7CL.nec	a TL card ends at 3,1 on GW 3, EZNEC's parked circuit wire, and no LD card pins that node; a deck EZNEC writes
+ok -> error	cebik-w4rnl/models/Phased-Arrays/nec/28-shortel-stubs-50-N7CL.nec	a TL card ends at 3,1 on GW 3, EZNEC's parked circuit wire, and no LD card pins that node; a deck EZNEC writes
+ok -> error	cebik-w4rnl/models/Phased-Arrays/nec/28-shortel-stubstack-50-N7CL.nec	a TL card ends at 5,1 on GW 5, EZNEC's parked circuit wire, and no LD card pins that node; a deck EZNEC writes
+ok -> error	cebik-w4rnl/models/Phased-Arrays/nec/28-zlsp-udp-75-W4RNL.nec	a TL card ends at 4,1 on GW 4, EZNEC's parked circuit wire, and no LD card pins that node; a deck EZNEC writes
+ok -> error	cebik-w4rnl/models/Phased-Arrays/nec/28-zlsporig-1-ZL3MH.nec	a TL card ends at 4,1 on GW 4, EZNEC's parked circuit wire, and no LD card pins that node; a deck EZNEC writes
+ok -> error	cebik-w4rnl/models/Quads/nec/18-3elquad-14-reversible-AA2NN.nec	a TL card ends at 13,1 on GW 13, EZNEC's parked circuit wire, and no LD card pins that node; a deck EZNEC writ
+ok -> error	cebik-w4rnl/models/Quads/nec/5band2elquad-spider-widesp.nec	a TL card ends at 41,1 on GW 41, EZNEC's parked circuit wire, and no LD card pins that node; a deck EZNEC writ
+ok -> error	cebik-w4rnl/models/Verticals/nec/10-3elwireparasitic-sngnd.nec	a TL card ends at 4,1 on GW 4, EZNEC's parked circuit wire, and no LD card pins that node; a deck EZNEC writes
+ok -> error	cebik-w4rnl/models/Verticals/nec/10-hsbeam-12.nec	a TL card ends at 7,1 on GW 7, EZNEC's parked circuit wire, and no LD card pins that node; a deck EZNEC writes
+ok -> error	cebik-w4rnl/models/Verticals/nec/3r6-hsbeam-reverible-12.nec	a TL card ends at 7,1 on GW 7, EZNEC's parked circuit wire, and no LD card pins that node; a deck EZNEC writes
+ok -> error	cebik-w4rnl/models/Verticals/nec/7-3elwireparasitic-sngnd.nec	a TL card ends at 4,1 on GW 4, EZNEC's parked circuit wire, and no LD card pins that node; a deck EZNEC writes
+ok -> error	cebik-w4rnl/models/Verticals/nec/7-hsbeam-12.nec	a TL card ends at 7,1 on GW 7, EZNEC's parked circuit wire, and no LD card pins that node; a deck EZNEC writes
+ok -> error	cebik-w4rnl/models/Wire-Arrays/nec/10-2elYagi-reversible-12.nec	a TL card ends at 4,1 on GW 4, EZNEC's parked circuit wire, and no LD card pins that node; a deck EZNEC writes
+ok -> error	cebik-w4rnl/models/Wire-Arrays/nec/10-3elYagi-14.nec	a TL card ends at 4,1 on GW 4, EZNEC's parked circuit wire, and no LD card pins that node; a deck EZNEC writes
+ok -> error	cebik-w4rnl/models/Wire-Arrays/nec/21-coledz-12.nec	a TL card ends at 4,1 on GW 4, EZNEC's parked circuit wire, and no LD card pins that node; a deck EZNEC writes
+ok -> error	cebik-w4rnl/models/Wire-Arrays/nec/21-coledzlazyh-12.nec	a TL card ends at 8,1 on GW 8, EZNEC's parked circuit wire, and no LD card pins that node; a deck EZNEC writes
+ok -> error	cebik-w4rnl/models/Wire-Arrays/nec/3r6-3elYagi-14.nec	a TL card ends at 4,1 on GW 4, EZNEC's parked circuit wire, and no LD card pins that node; a deck EZNEC writes
+ok -> error	cebik-w4rnl/models/Wire-Arrays/nec/3r9-2elYagi-reflload-14.nec	a TL card ends at 3,1 on GW 3, EZNEC's parked circuit wire, and no LD card pins that node; a deck EZNEC writes
+ok -> error	cebik-w4rnl/models/Wire-Arrays/nec/3r9-3elYagi-14.nec	a TL card ends at 4,1 on GW 4, EZNEC's parked circuit wire, and no LD card pins that node; a deck EZNEC writes
+ok -> error	cebik-w4rnl/models/Wire-Arrays/nec/5r4-2elYagi-reversible-12.nec	a TL card ends at 4,1 on GW 4, EZNEC's parked circuit wire, and no LD card pins that node; a deck EZNEC writes
+ok -> error	cebik-w4rnl/models/Wire-Arrays/nec/5r4-moxrect-reversible-12-AA2NN.nec	a TL card ends at 7,1 on GW 7, EZNEC's parked circuit wire, and no LD card pins that node; a deck EZNEC writes
+ok -> error	cebik-w4rnl/models/Wire-Arrays/nec/7-2elYagi-reversible-12.nec	a TL card ends at 4,1 on GW 4, EZNEC's parked circuit wire, and no LD card pins that node; a deck EZNEC writes
+ok -> error	cebik-w4rnl/models/Wire-Arrays/nec/7-2eldelta-12-K4TX.nec	a TL card ends at 7,1 on GW 7, EZNEC's parked circuit wire, and no LD card pins that node; a deck EZNEC writes
+ok -> error	cebik-w4rnl/models/Wire-Arrays/nec/7-3elYagi-14.nec	a TL card ends at 4,1 on GW 4, EZNEC's parked circuit wire, and no LD card pins that node; a deck EZNEC writes
+ok -> error	cebik-w4rnl/models/Wire-Arrays/nec/7-moxrect-reversible-12-AA2NN.nec	a TL card ends at 7,1 on GW 7, EZNEC's parked circuit wire, and no LD card pins that node; a deck EZNEC writes
+ok -> error	cebik-w4rnl/models/Yagis-HF/nec/3bandHFtrapYagi-stepdia.nec	a TL card ends at 49,1 on GW 49, EZNEC's parked circuit wire, and no LD card pins that node; a deck EZNEC writ
+ok -> error	cebik-w4rnl/models/Yagis-HF/nec/5el20mYagi-W3LPL.nec	a TL card ends at 46,1 on GW 46, EZNEC's parked circuit wire, and no LD card pins that node; a deck EZNEC writ
+ok -> error	cebik-w4rnl/models/Yagis-HF/nec/ctrload2el40mYagi-stepdia.nec	a TL card ends at 19,1 on GW 19, EZNEC's parked circuit wire, and no LD card pins that node; a deck EZNEC writ
+ok -> error	cebik-w4rnl/nec2-ex1.nec	this deck carries no FR card - there is no frequency to solve at
+ok -> error	cebik-w4rnl/nec4-ex1.nec	this deck carries no FR card - there is no frequency to solve at
+ok -> error	cebik-w4rnl/nec4-ex10_1.nec	run 3 carries GN: a deck whose later runs change their frequency, sources and requests (FR, EX, RP, NE, NH, PQ
+ok -> error	g1ojs/10m/10m 65cm Circ 10mm Copper Magloop H.nec	GM gives a wire tag 2, which another wire already carries; this engine's nec5 dialect gives each wire its own 
+ok -> error	g1ojs/10m/10m 65cm Circ 10mm Copper Magloop V side.nec	GM gives a wire tag 2, which another wire already carries; this engine's nec5 dialect gives each wire its own 
+ok -> error	g1ojs/10m/10m 65cm Circ 10mm Copper Magloop V.nec	GM gives a wire tag 2, which another wire already carries; this engine's nec5 dialect gives each wire its own 
+ok -> error	g1ojs/160m/160m 239cm Circ 10mm Cu Magloop V.nec	GM gives a wire tag 2, which another wire already carries; this engine's nec5 dialect gives each wire its own 
+ok -> error	g1ojs/1V cap plates solid coplanar.nec	GM gives a wire tag 12, which another wire already carries; this engine's nec5 dialect gives each wire its own
+ok -> error	g1ojs/20m/20m 239cm Circ 10mm Copper Magloop H.nec	GM gives a wire tag 2, which another wire already carries; this engine's nec5 dialect gives each wire its own 
+ok -> error	g1ojs/20m/20m 239cm Circ 10mm Copper Magloop V.nec	GM gives a wire tag 2, which another wire already carries; this engine's nec5 dialect gives each wire its own 
+ok -> error	g1ojs/20m/20m 239cm Circ 10mm Copper Magloop Vside.nec	GM gives a wire tag 2, which another wire already carries; this engine's nec5 dialect gives each wire its own 
+ok -> error	g1ojs/20m/20m 65cm Circ 10mm Copper Magloop H.nec	GM gives a wire tag 2, which another wire already carries; this engine's nec5 dialect gives each wire its own 
+ok -> error	g1ojs/20m/20m 65cm Circ 10mm Copper Magloop V side.nec	GM gives a wire tag 2, which another wire already carries; this engine's nec5 dialect gives each wire its own 
+ok -> error	g1ojs/20m/20m 65cm Circ 10mm Copper Magloop V.nec	GM gives a wire tag 2, which another wire already carries; this engine's nec5 dialect gives each wire its own 
+ok -> error	g1ojs/20m/20m Half wave circular loop V side.nec	GM gives a wire tag 1, which another wire already carries; this engine's nec5 dialect gives each wire its own 
+ok -> error	g1ojs/20m/Open loop H 7.4m.nec	GM gives a wire tag 1, which another wire already carries; this engine's nec5 dialect gives each wire its own 
+ok -> error	g1ojs/20m/Open loop V base 7.4m.nec	GM gives a wire tag 1, which another wire already carries; this engine's nec5 dialect gives each wire its own 
+ok -> error	g1ojs/20m/Open loop V side 7.4m.nec	GM gives a wire tag 1, which another wire already carries; this engine's nec5 dialect gives each wire its own 
+ok -> error	g1ojs/3V cap plates solid coplanar.nec	GM gives a wire tag 12, which another wire already carries; this engine's nec5 dialect gives each wire its own
+ok -> error	g1ojs/40m/40m 239cm Circ 10mm Cu Magloop H.nec	GM gives a wire tag 2, which another wire already carries; this engine's nec5 dialect gives each wire its own 
+ok -> error	g1ojs/40m/40m 239cm Circ 10mm Cu Magloop V side.nec	GM gives a wire tag 2, which another wire already carries; this engine's nec5 dialect gives each wire its own 
+ok -> error	g1ojs/40m/40m 239cm Circ 10mm Cu Magloop V.nec	GM gives a wire tag 2, which another wire already carries; this engine's nec5 dialect gives each wire its own 
+ok -> error	g1ojs/40m/40m V cap plates coplanar.nec	GM gives a wire tag 12, which another wire already carries; this engine's nec5 dialect gives each wire its own
+ok -> error	g1ojs/40m/40m V cap spokes.nec	GX gives a wire tag 101, which another wire already carries; this engine's nec5 dialect gives each wire its ow
+ok -> error	g1ojs/40m/trials/40m V cage.nec	GX gives a wire tag 102, which another wire already carries; this engine's nec5 dialect gives each wire its ow
+ok -> error	g1ojs/40m/trials/40m V mesh.nec	GX gives a wire tag 101, which another wire already carries; this engine's nec5 dialect gives each wire its ow
+ok -> error	g1ojs/80m/80m 239cm Circ 10mm Cu Magloop V.nec	GM gives a wire tag 2, which another wire already carries; this engine's nec5 dialect gives each wire its own 
+ok -> error	g1ojs/80m/80m V cap plates high H.nec	GM gives a wire tag 12, which another wire already carries; this engine's nec5 dialect gives each wire its own
+ok -> error	g1ojs/80m/80m V cap plates solid coplanar.nec	GM gives a wire tag 12, which another wire already carries; this engine's nec5 dialect gives each wire its own
+ok -> error	g1ojs/80m/80m V cap plates solid felt.nec	GM gives a wire tag 12, which another wire already carries; this engine's nec5 dialect gives each wire its own
+ok -> error	g1ojs/Delta loop/loop.nec	GX gives a wire tag 102, which another wire already carries; this engine's nec5 dialect gives each wire its ow
+ok -> error	g1ojs/Loft wires/LF.nec	GM gives a wire tag 11, which another wire already carries; this engine's nec5 dialect gives each wire its own
+ok -> error	g1ojs/Magloop with cap on coupling loop.nec	GM gives a wire tag 2, which another wire already carries; this engine's nec5 dialect gives each wire its own 
+ok -> error	g1ojs/Magloop with gap and cap on coupling loop.nec	GM gives a wire tag 2, which another wire already carries; this engine's nec5 dialect gives each wire its own 
+ok -> error	g1ojs/Small Receiving Loops/1m dia loop.nec	GM gives a wire tag 1, which another wire already carries; this engine's nec5 dialect gives each wire its own 
+ok -> error	g1ojs/Tree/treeV_20m_10m.nec	GX gives a wire tag 2, which another wire already carries; this engine's nec5 dialect gives each wire its own 
+ok -> error	g1ojs/Verticals/others/10m bicone 2 wire 100cm wide.nec	GX gives a wire tag 11, which another wire already carries; this engine's nec5 dialect gives each wire its own
+ok -> error	g1ojs/Verticals/others/10m bicone 2 wire 150cm wide.nec	GX gives a wire tag 11, which another wire already carries; this engine's nec5 dialect gives each wire its own
+ok -> error	g1ojs/Verticals/others/10m bicone 2 wire 40cm wide.nec	GX gives a wire tag 11, which another wire already carries; this engine's nec5 dialect gives each wire its own
+ok -> error	g1ojs/Verticals/others/10m bicone 2 wire 50cm wide.nec	GX gives a wire tag 11, which another wire already carries; this engine's nec5 dialect gives each wire its own
+ok -> error	g1ojs/Verticals/others/10m bicone 2 wire 75cm wide.nec	GX gives a wire tag 11, which another wire already carries; this engine's nec5 dialect gives each wire its own
+ok -> error	g1ojs/Verticals/others/10m bicone 2 wire.nec	GX gives a wire tag 11, which another wire already carries; this engine's nec5 dialect gives each wire its own
+ok -> error	g1ojs/Verticals/others/10m bicone 4 wire.nec	GM gives a wire tag 2, which another wire already carries; this engine's nec5 dialect gives each wire its own 
+ok -> error	g1ojs/Verticals/others/10m bitrap.nec	GX gives a wire tag 11, which another wire already carries; this engine's nec5 dialect gives each wire its own
+ok -> error	g1ojs/Verticals/others/10m general.nec	GX gives a wire tag 11, which another wire already carries; this engine's nec5 dialect gives each wire its own
+ok -> error	g1ojs/Verticals/others/Dipole 4.6m _ too long.nec	GX reflects the structure in the Z = 0 plane over a ground (GE -1); the copy lands below the ground plane, whi
+ok -> error	g1ojs/Verticals/others/general 1.nec	GX gives a wire tag 11, which another wire already carries; this engine's nec5 dialect gives each wire its own
+ok -> error	g1ojs/Verticals/others/general 15m.nec	GX gives a wire tag 11, which another wire already carries; this engine's nec5 dialect gives each wire its own
+ok -> error	g1ojs/Verticals/others/general 2.nec	GX gives a wire tag 11, which another wire already carries; this engine's nec5 dialect gives each wire its own
+ok -> error	g1ojs/Verticals/others/opt/general 2-01.nec	GX gives a wire tag 11, which another wire already carries; this engine's nec5 dialect gives each wire its own
+ok -> error	g1ojs/Verticals/others/opt/general 2-02.nec	GX gives a wire tag 11, which another wire already carries; this engine's nec5 dialect gives each wire its own
+ok -> error	g1ojs/Verticals/others/opt/general 2-03.nec	GX gives a wire tag 11, which another wire already carries; this engine's nec5 dialect gives each wire its own
+ok -> error	g1ojs/Verticals/others/opt/general 2-04.nec	GX gives a wire tag 11, which another wire already carries; this engine's nec5 dialect gives each wire its own
+ok -> error	g1ojs/Verticals/others/opt/general 2-05.nec	GX gives a wire tag 11, which another wire already carries; this engine's nec5 dialect gives each wire its own
+ok -> error	g1ojs/Verticals/others/opt/general 2-06.nec	GX gives a wire tag 11, which another wire already carries; this engine's nec5 dialect gives each wire its own
+ok -> error	g1ojs/Verticals/others/opt/general 2-07.nec	GX gives a wire tag 11, which another wire already carries; this engine's nec5 dialect gives each wire its own
+ok -> error	g1ojs/Verticals/others/opt/general 2-08.nec	GX gives a wire tag 11, which another wire already carries; this engine's nec5 dialect gives each wire its own
+ok -> error	g1ojs/Verticals/others/opt/general 2-09.nec	GX gives a wire tag 11, which another wire already carries; this engine's nec5 dialect gives each wire its own
+ok -> error	g1ojs/Verticals/others/opt/general 2-10.nec	GX gives a wire tag 11, which another wire already carries; this engine's nec5 dialect gives each wire its own
+ok -> error	g1ojs/Verticals/others/opt/general 2-11.nec	GX gives a wire tag 11, which another wire already carries; this engine's nec5 dialect gives each wire its own
+ok -> error	g1ojs/Verticals/others/opt/general 2-12.nec	GX gives a wire tag 11, which another wire already carries; this engine's nec5 dialect gives each wire its own
+ok -> error	g1ojs/Verticals/others/opt/general 2-13.nec	GX gives a wire tag 11, which another wire already carries; this engine's nec5 dialect gives each wire its own
+ok -> error	g1ojs/Verticals/others/opt/general 2-14.nec	GX gives a wire tag 11, which another wire already carries; this engine's nec5 dialect gives each wire its own
+ok -> error	g1ojs/Verticals/others/opt/general 2-15.nec	GX gives a wire tag 11, which another wire already carries; this engine's nec5 dialect gives each wire its own
+ok -> error	g1ojs/Verticals/others/opt/general 2-16.nec	GX gives a wire tag 11, which another wire already carries; this engine's nec5 dialect gives each wire its own
+ok -> error	g1ojs/Verticals/others/opt/general 2-17.nec	GX gives a wire tag 11, which another wire already carries; this engine's nec5 dialect gives each wire its own
+ok -> error	g1ojs/Verticals/others/opt/general 2-18.nec	GX gives a wire tag 11, which another wire already carries; this engine's nec5 dialect gives each wire its own
+ok -> error	g1ojs/Verticals/others/opt/general 2-20.nec	GX gives a wire tag 11, which another wire already carries; this engine's nec5 dialect gives each wire its own
+ok -> error	g1ojs/Verticals/others/opt/general 2-21.nec	GX gives a wire tag 11, which another wire already carries; this engine's nec5 dialect gives each wire its own
+ok -> error	g1ojs/Verticals/others/opt/general 2-22.nec	GX gives a wire tag 11, which another wire already carries; this engine's nec5 dialect gives each wire its own
+ok -> error	g1ojs/Verticals/others/opt/general 2-25.nec	GX gives a wire tag 11, which another wire already carries; this engine's nec5 dialect gives each wire its own
+ok -> error	g1ojs/Verticals/others/opt/general 2-26.nec	GX gives a wire tag 11, which another wire already carries; this engine's nec5 dialect gives each wire its own
+ok -> error	g1ojs/Verticals/others/opt/general 2-27.nec	GX gives a wire tag 11, which another wire already carries; this engine's nec5 dialect gives each wire its own
+ok -> error	g1ojs/Verticals/others/opt/general 2-28.nec	GX gives a wire tag 11, which another wire already carries; this engine's nec5 dialect gives each wire its own
+ok -> error	g1ojs/Verticals/others/opt/general 2-29.nec	GX gives a wire tag 11, which another wire already carries; this engine's nec5 dialect gives each wire its own
+ok -> error	g1ojs/Verticals/others/opt/general 2-30.nec	GX gives a wire tag 11, which another wire already carries; this engine's nec5 dialect gives each wire its own
+ok -> error	g1ojs/_1m/Contrahelix 1.nec	GX reflects the structure in the Z = 0 plane over a ground (GE -1); the copy lands below the ground plane, whi
+ok -> error	g1ojs/_1m/Dipole to slot/1 Dipole.nec	GX gives a wire tag 1, which another wire already carries; this engine's nec5 dialect gives each wire its own 
+ok -> error	g1ojs/_1m/Dipole to slot/2 Dipole H.nec	GX gives a wire tag 1, which another wire already carries; this engine's nec5 dialect gives each wire its own 
+ok -> error	g1ojs/_1m/Dipole to slot/3 Dipole H Serifs.nec	GX gives a wire tag 1, which another wire already carries; this engine's nec5 dialect gives each wire its own 
+ok -> error	g1ojs/_1m/Dipole to slot/4 Dipole Rects.nec	GX gives a wire tag 1, which another wire already carries; this engine's nec5 dialect gives each wire its own 
+ok -> error	g1ojs/_1m/Dipole to slot/5 Dipole Rects Shorts.nec	GX gives a wire tag 1, which another wire already carries; this engine's nec5 dialect gives each wire its own 
+ok -> error	g1ojs/_1m/Dipole to slot/6 Dipole Rects Shorts 2.nec	GX gives a wire tag 6, which another wire already carries; this engine's nec5 dialect gives each wire its own 
+ok -> error	g1ojs/_1m/Dipole with matching l _ 0.25 v1.nec	GX gives a wire tag 1, which another wire already carries; this engine's nec5 dialect gives each wire its own 
+ok -> error	g1ojs/_1m/Dipole with matching l _ 0.25 v2.nec	GX gives a wire tag 1, which another wire already carries; this engine's nec5 dialect gives each wire its own 
+ok -> error	g1ojs/_1m/Dipole with matching l _ 0.33.nec	GX gives a wire tag 1, which another wire already carries; this engine's nec5 dialect gives each wire its own 
+ok -> error	g1ojs/_2m/2m clutter/2m Diamond A144S5R over ground with clutter.nec	GM gives a wire tag 1001, which another wire already carries; this engine's nec5 dialect gives each wire its o
+ok -> error	g1ojs/_2m/2m clutter/Circular Quad 2 ele V-pol with clutter.nec	GM gives a wire tag 1001, which another wire already carries; this engine's nec5 dialect gives each wire its o
+ok -> error	g1ojs/_2m/2m clutter/Circular Quad 2 ele with clutter no 6m.nec	GM gives a wire tag 1001, which another wire already carries; this engine's nec5 dialect gives each wire its o
+ok -> error	g1ojs/_2m/2m clutter/Circular Quad 2 ele with clutter no loop.nec	GM gives a wire tag 1001, which another wire already carries; this engine's nec5 dialect gives each wire its o
+ok -> error	g1ojs/_2m/2m clutter/Circular Quad 2 ele with clutter.nec	GM gives a wire tag 1001, which another wire already carries; this engine's nec5 dialect gives each wire its o
+ok -> error	g1ojs/_2m/2m clutter/Clutter feed the clutter.nec	GM gives a wire tag 1001, which another wire already carries; this engine's nec5 dialect gives each wire its o
+ok -> error	g1ojs/_2m/2m clutter/Dipole ref with clutter.nec	GM gives a wire tag 1001, which another wire already carries; this engine's nec5 dialect gives each wire its o
+ok -> error	g1ojs/_2m/Helix/2m Pair of 2turn Helices 1 thin interconnect.nec	GM gives a wire tag 1, which another wire already carries; this engine's nec5 dialect gives each wire its own 
+ok -> error	g1ojs/_2m/Helix/2m Pair of 2turn Helices 2mm wire.nec	GM gives a wire tag 1, which another wire already carries; this engine's nec5 dialect gives each wire its own 
+ok -> error	g1ojs/_2m/Helix/2m Single 2turn Helix - Horizontal.nec	GM gives a wire tag 1, which another wire already carries; this engine's nec5 dialect gives each wire its own 
+ok -> error	g1ojs/_2m/Helix/2m Single 2turn Helix as built.nec	GM gives a wire tag 1, which another wire already carries; this engine's nec5 dialect gives each wire its own 
+ok -> error	g1ojs/_2m/Helix/2m Single 2turn Helix e.g.nec	GM gives a wire tag 1, which another wire already carries; this engine's nec5 dialect gives each wire its own 
+ok -> error	g1ojs/_2m/Helix/2m Single 2turn Helix.nec	GM gives a wire tag 1, which another wire already carries; this engine's nec5 dialect gives each wire its own 
+ok -> error	g1ojs/_2m/Helix/Square helix.nec	GM gives a wire tag 4, which another wire already carries; this engine's nec5 dialect gives each wire its own 
+ok -> error	g1ojs/_2m/Hentenna based/2m Cuboid Hentenna Symmetric.nec	GX gives a wire tag 4, which another wire already carries; this engine's nec5 dialect gives each wire its own 
+ok -> error	g1ojs/_2m/Hentenna based/2m Small Cuboid Hentenna Symmetric.nec	GX gives a wire tag 4, which another wire already carries; this engine's nec5 dialect gives each wire its own 
+ok -> error	g1ojs/_2m/Hentenna based/2x Stacked 2m Hentenna parallel to roof ridge with reflector.nec	GM gives a wire tag 21, which another wire already carries; this engine's nec5 dialect gives each wire its own
+ok -> error	g1ojs/_2m/Magloop/2m 17cm dia Magloop 144.2 MHz H - FS.nec	GM gives a wire tag 2, which another wire already carries; this engine's nec5 dialect gives each wire its own 
+ok -> error	g1ojs/_2m/Magloop/2m 17cm dia Magloop 144.2 MHz H.nec	GM gives a wire tag 2, which another wire already carries; this engine's nec5 dialect gives each wire its own 
+ok -> error	g1ojs/_2m/Magloop/2m 17cm dia Magloop 144.2 MHz V.nec	GM gives a wire tag 2, which another wire already carries; this engine's nec5 dialect gives each wire its own 
+error -> no-drive	g1ojs/_2m/Owen Collinear.nec	feed (1, 3) reports |Z| = 0: no current at the source; printed V = 0.0000E+00 0.0000E+00
+ok -> error	g1ojs/_2m/Quads/Square Wire Quad 2 ele 50R with clutter.nec	GM gives a wire tag 1001, which another wire already carries; this engine's nec5 dialect gives each wire its o
+ok -> error	g1ojs/_2m/Shortened dipoles/2m H dipole 0.5m.nec	GX gives a wire tag 12, which another wire already carries; this engine's nec5 dialect gives each wire its own
+ok -> error	g1ojs/_2m/Shortened dipoles/Dipole wire diameter.nec	GX gives a wire tag 102, which another wire already carries; this engine's nec5 dialect gives each wire its ow
+ok -> error	g1ojs/_6m/6m Dipole bars.nec	GX reflects the structure in the Z = 0 plane over a ground (GE -1); the copy lands below the ground plane, whi
+ok -> error	g1ojs/_6m/6m Dipole stars.nec	GM gives a wire tag 111, which another wire already carries; this engine's nec5 dialect gives each wire its ow
+ok -> error	g1ojs/_6m/6m LL Bar Dipole 5mm dia elements - 2.nec	GX gives a wire tag 16, which another wire already carries; this engine's nec5 dialect gives each wire its own
+ok -> error	g1ojs/_6m/6m LL Bar Dipole 5mm dia elements.nec	GX gives a wire tag 16, which another wire already carries; this engine's nec5 dialect gives each wire its own
+ok -> error	g1ojs/__70cm/70cm 6cm dia Magloop 433.2 MHz V.nec	GM gives a wire tag 2, which another wire already carries; this engine's nec5 dialect gives each wire its own 
+error -> ok	icecube-dbesson/2phased.nec	EX type 4 is not a voltage source; this engine drives EX 0 only
+error -> ok	icecube-dbesson/4square.nec	EX type 4 is not a voltage source; this engine drives EX 0 only
+ok -> error	icecube-dbesson/BCone45.nec	this deck carries no FR card - there is no frequency to solve at
+ok -> error	icecube-dbesson/BCone55.nec	this deck carries no FR card - there is no frequency to solve at
+ok -> error	icecube-dbesson/BCone65.nec	this deck carries no FR card - there is no frequency to solve at
+ok -> error	icecube-dbesson/Bcone-1mmgap.nec	this deck carries no FR card - there is no frequency to solve at
+ok -> error	icecube-dbesson/Bcone-3cmgap.nec	this deck carries no FR card - there is no frequency to solve at
+ok -> error	icecube-dbesson/Bicone-dzvar.nec	this deck carries no FR card - there is no frequency to solve at
+ok -> error	icecube-dbesson/Bicone0+.nec	this deck carries no FR card - there is no frequency to solve at
+ok -> error	icecube-dbesson/Bicone0.nec	this deck carries no FR card - there is no frequency to solve at
+ok -> error	icecube-dbesson/Half-Horn2.nec	this deck carries no FR card - there is no frequency to solve at
+ok -> error	icecube-dbesson/Half-horn.nec	this deck carries no FR card - there is no frequency to solve at
+ok -> error	icecube-dbesson/Multiband.nec	FR follows the card that runs the stepping FR's sweep; the licensed NEC-5 answers it at the sweep's last frequ
+crash -> error	icecube-dbesson/NearFld.nec	PT 1 0 0 0 is not served by this engine's nec5 dialect, which reads PT -1 (no Wire Currents table, as 4nec2's 
+error -> ok	icecube-dbesson/bobtail.nec	wire 1 start lies in the ground plane: ground CONTACT under ground_model='refl-coef' is refused (momwire#282 s
+error -> ok	icecube-dbesson/helix.nec	wires 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 2
+ok -> error	icecube-dbesson/hrs_441.nec	GX gives a wire tag 1018, which another wire already carries; this engine's nec5 dialect gives each wire its o
+ok -> error	icecube-dbesson/jbl.nec	GM gives a wire tag 1, which another wire already carries; this engine's nec5 dialect gives each wire its own 
+ok -> error	nec-simulations/nec/biconicalAntenna.nec	GX gives a wire tag 2, which another wire already carries; this engine's nec5 dialect gives each wire its own 
+ok -> error	nec2-toys/2m-fd-fed-yagi.nec	RP 0 with XNDA 0 asks for major / minor axis gains (X = 0), which this engine does not print; this engine prin
+ok -> error	nec2-toys/2m-folded-dipole/2m-folded-dipole.nec	RP 0 with XNDA 0 asks for major / minor axis gains (X = 0), which this engine does not print; this engine prin
+no-impedance -> error	nec2-toys/oldStuff/gen1/freeSpace2mDE.nec	RP 0 with XNDA 0 asks for major / minor axis gains (X = 0), which this engine does not print; this engine prin
+no-impedance -> error	nec2-toys/oldStuff/gen1/nec-2m-2el-146.310.nec	RP 0 with XNDA 0 asks for major / minor axis gains (X = 0), which this engine does not print; this engine prin
+no-impedance -> error	nec2-toys/oldStuff/gen1/nec-2m-2el-1_8th-wire.nec	RP 0 with XNDA 0 asks for major / minor axis gains (X = 0), which this engine does not print; this engine prin
+no-impedance -> error	nec2-toys/oldStuff/gen1/nec-2m-2el-3_16ths-wire.nec	RP 0 with XNDA 0 asks for major / minor axis gains (X = 0), which this engine does not print; this engine prin
+ok -> error	nec2c/CAR.nec	PT 1 0 0 0 is not served by this engine's nec5 dialect, which reads PT -1 (no Wire Currents table, as 4nec2's 
+ok -> error	nec2c/ELICA.nec	wire 1 runs at h = 4.280 mm above the interface, h/a = 0.24, below the h/a = 2 validity floor for a BARE condu
+ok -> error	nec2c/EX1.nec	this deck carries no FR card - there is no frequency to solve at
+error -> ok	nec2c/YG_4X6_B.nec	LD addresses 15 segments outside the GX/GR symmetric cell in force (the cell is segments 1-91 of 364), which t
+ok -> error	nec2org/biquad_2440MHz.nec	GM gives a wire tag 9001, which another wire already carries; this engine's nec5 dialect gives each wire its o
+ok -> error	necpp/GA487.nec	RP 0 with XNDA 500 asks for major / minor axis gains (X = 0), which this engine does not print; this engine pr
+error -> ok	necpp/Yg_4x6_b.nec	LD addresses 15 segments outside the GX/GR symmetric cell in force (the cell is segments 1-91 of 364), which t
+ok -> error	necpp/biquad.nec	GM gives a wire tag 9001, which another wire already carries; this engine's nec5 dialect gives each wire its o
+ok -> error	necpp/dipole_anim.nec	this deck carries no FR card - there is no frequency to solve at
+ok -> error	necpp/example1.nec	this deck carries no FR card - there is no frequency to solve at
+ok -> error	necpp/ga_pjw_1.nec	RP 0 with XNDA 500 asks for major / minor axis gains (X = 0), which this engine does not print; this engine pr
+ok -> error	necpp/gh_flat_spiral.nec	EX addresses segment 15 of tag 1, which has 1 segments
+ok -> error	necpp/gn2.nec	RP 0 with XNDA 500 asks for major / minor axis gains (X = 0), which this engine does not print; this engine pr
+ok -> error	necpp/intersection.nec	this deck carries no FR card - there is no frequency to solve at
+error -> ok	necpp/inverted_v.nec	wires 1 and 2 (chained into one) end, wires 1 and 2 (chained into one) start, wire 3 start, wire 5 end, wires 
+ok -> crash	opennec/6mYagi-Onec.nec	MemoryError: 
+ok -> error	qantenna/1_4l-gp_on_pole.nec	GR (cylindrical symmetry) is not part of this engine's nec5 dialect
+ok -> error	qantenna/5_8l-gp_on_pole.nec	GR (cylindrical symmetry) is not part of this engine's nec5 dialect
+ok -> error	qantenna/delta-loop-15m.nec	GM gives a wire tag 1, which another wire already carries; this engine's nec5 dialect gives each wire its own 
+ok -> error	qantenna/quad-20m.nec	GM gives a wire tag 1, which another wire already carries; this engine's nec5 dialect gives each wire its own 
+ok -> error	qantenna/xpol_omni.nec	GR (cylindrical symmetry) is not part of this engine's nec5 dialect
+ok -> error	qantenna/zepp-80m.nec	RP 0 with XNDA 0 asks for major / minor axis gains (X = 0), which this engine does not print; this engine prin
+ok -> error	sokyrad/unsorted/dual_band_stacked_moxon_146_444_50mm_only146driven.nec	the GW wires of tags 106 and 107 are one wire listed twice, and their segment counts differ, so they cannot be
+error -> ok	w8io/DG7YBN 144_GTV2-14w.nec	EX type 4 is not a voltage source; this engine drives EX 0 only
+error -> ok	w8io/UR5EAZ_144_12_W8IO_opt.nec	EX type 4 is not a voltage source; this engine drives EX 0 only
+error -> ok	w8io/UR5EAZ_144_RS12.nec	EX type 4 is not a voltage source; this engine drives EX 0 only
+error -> ok	w8io/UR5EAZ_RS_2_11_DRAFT.nec	EX type 4 is not a voltage source; this engine drives EX 0 only
+error -> ok	w8io/W8IO-144-13U.nec	EX type 4 is not a voltage source; this engine drives EX 0 only
+error -> ok	w8io/W8IO-144-14U.nec	EX type 4 is not a voltage source; this engine drives EX 0 only
+error -> ok	w8io/W8IO-144-15U.nec	EX type 4 is not a voltage source; this engine drives EX 0 only

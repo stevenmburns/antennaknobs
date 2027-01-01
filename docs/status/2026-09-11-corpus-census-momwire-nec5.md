@@ -1,3 +1,5 @@
+**Superseded by** [2027-01-01-corpus-census-nec5-reader.md](2027-01-01-corpus-census-nec5-reader.md) (momwire was fed half a segment from NEC-5, AK#1515).
+
 # momwire bs2 against NEC-5 over the public NEC corpus
 
 **Evidence, not a scoreboard.** AK#896. Measured 2026-09-11 on momwire **0.53.0**,
@@ -57,6 +59,15 @@ The census is deterministic on 1.11: two full passes agree on **every one of the
 3,066 rows** bar the wall clock, and two translate passes are byte-identical. The
 record is `scratch/896-census/RERENDER-1442.md`; the commands are
 `scratch/896-census/rerender_1442.sh`.
+
+## Addendum, 2027-01-01: momwire was fed half a segment from NEC-5
+
+Every momwire number on this page was solved with the source at the centre of a
+segment where NEC-5 drove the knot at its end (AK#1515), on all 2,931 knot-fed
+decks. Corrected, the median on the decks both runs answer is **8.9 %**, where
+this page's rows give 10.1 %, 0.3 points of it from a newer momwire. The numbers
+here are left as recorded; the corrected census, its coverage and the conclusions
+it changes are in [2027-01-01-corpus-census-nec5-reader.md](2027-01-01-corpus-census-nec5-reader.md).
 
 ## What this census can and cannot say
 
