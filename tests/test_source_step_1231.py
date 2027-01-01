@@ -6,12 +6,9 @@ import pytest
 from antennaknobs.builder import AntennaBuilder
 from antennaknobs.cli import _ECHOED
 from antennaknobs.engines import MomwireEngine
-from antennaknobs.engines.pynec import (
-    SOURCE_STEP_CATEGORY,
-    PyNECEngine,
-    _worst_source_step,
-)
+from antennaknobs.engines.pynec import PyNECEngine
 from antennaknobs.network import TL, Driven, Network, PortOnWire, PortVirtual
+from antennaknobs.source_step import SOURCE_STEP_CATEGORY, source_steps
 from antennaknobs.wire_catalog import Wire
 
 pytest.importorskip("PyNEC")
@@ -76,9 +73,10 @@ def test_a_source_comparable_to_its_neighbours_is_not(via):
     assert _notes(PyNECEngine(_dipole(0.2, via=via), ground="free")) == []
 
 
-def test_the_threshold_is_a_step_of_three():
-    assert _notes(PyNECEngine(_dipole(ARM_SEG / 3), ground="free")) == []
-    assert len(_notes(PyNECEngine(_dipole(ARM_SEG / 3.1), ground="free"))) == 1
+def test_the_threshold_is_two_to_one_on_both_sides():
+    """AK#1900: about 4 % low in R (`source_step`)."""
+    assert _notes(PyNECEngine(_dipole(ARM_SEG / 2), ground="free")) == []
+    assert len(_notes(PyNECEngine(_dipole(ARM_SEG / 2.1), ground="free"))) == 1
 
 
 def test_a_gap_meshed_into_several_segments_is_not_noted():
@@ -103,11 +101,12 @@ def test_the_step_is_read_across_a_junction_and_at_a_mid_wire_knot():
     # longer segment joined there: the far wire, not the source's own, is it.
     own = ((0.0, 0.0, 0.0), (0.0, 0.0, 0.15), 3)
     joined = ((0.0, 0.0, 0.15), (0.0, 0.0, 1.15), 4)
-    ratio, tag, source_m, neighbour_m = _worst_source_step([own, joined], [(1, 3)])
-    assert (tag, ratio) == (1, pytest.approx(5.0))
-    assert (source_m, neighbour_m) == (pytest.approx(0.05), pytest.approx(0.25))
-    assert _worst_source_step([own, joined], [(1, 2)])[0] == pytest.approx(1.0)
+    (at_end, *_) = source_steps([own, joined], [(1, 3)])
+    far = max(at_end.joints)
+    assert (far.ratio, far.inner, far.outer) == (pytest.approx(5.0), 1, 2)
+    assert at_end.mean == pytest.approx(3.0)  # its own wire's next segment is even
+    assert source_steps([own, joined], [(1, 2)])[0].mean == pytest.approx(1.0)
     # NEC joins an end that lands on another wire's interior knot.
     tee = ((0.0, 0.0, 0.05), (1.0, 0.0, 0.05), 4)
-    assert _worst_source_step([own, tee], [(1, 2)])[0] == pytest.approx(5.0)
-    assert _worst_source_step([own[:2] + (1,)], [(1, 1)]) is None
+    assert source_steps([own, tee], [(1, 2)])[0].ratio == pytest.approx(5.0)
+    assert source_steps([own[:2] + (1,)], [(1, 1)]) == []

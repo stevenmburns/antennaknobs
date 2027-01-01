@@ -2098,6 +2098,13 @@ shorter electrically than the design, and its impedance differs by about
 printed digits. A `TL` card is the exception: its length is written for
 NEC's c, so a transmission line keeps the design's phase.
 
+NEC-2 and NEC-4.2 read the input resistance wrong when the segments change
+length sharply near the source ([why, and how
+large](/reference/nec2/#a-mesh-step-near-the-source)). When a design does that,
+`export` prints an `advisory:` line on stderr and writes the same words as `CM`
+lines in the deck. The cards are the same either way: nothing is remeshed, and
+a NEC-5 deck gets no note, because NEC-5 does not misread it.
+
 ## Allowing user designs to run
 
 A design file in `~/.antennaknobs/designs/` is a full Python program that runs

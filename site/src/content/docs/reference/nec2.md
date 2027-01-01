@@ -191,3 +191,33 @@ cross-engine differences generally.
 
 Against **momwire** or **NEC-5** the spread is a formulation difference, not
 an error in either. That is the whole reason for having three.
+
+### A mesh step near the source
+
+One difference is an error, and it belongs to NEC-2 and NEC-4.2. Both put the
+source's volts on one segment, and both read the input resistance low when the
+segments next to that one are longer. momwire and NEC-5 do not. On a 14.2 MHz
+dipole, against momwire `bs2` on the same wires, NEC-2's resistance is low by:
+
+| where the segment length steps, on both sides | | | |
+| --- | --- | --- | --- |
+| beside the source segment | 1.2:1, 1–2 % | 2:1, 4–8 % | 5:1, 13–26 % |
+| one segment away | 2.4:1, 1 % | 5.5:1, 4 % | 11.8:1, 10–11 % |
+| two segments away | 5:1, 1.5 % | 9.5:1, 4 % | 11.8:1, 6 % |
+
+A step on one side only costs about half as much. A source segment *longer* than
+its neighbours reads high instead, by 4 to 5 % at 4:1 and beyond. NEC-4.2's
+figures on the catalog's buried dipole, against NEC-5, follow the same table.
+
+When a design is past about 4 %, the solve carries an advisory naming the wires,
+the ratio and the engine. It appears on the PyNEC, NEC-2 and NEC-4.2 tabs, on
+the command line as an `advisory:` line, and in an exported NEC-2 or NEC-4 deck
+as `CM` lines. Nothing is refused and nothing is remeshed for you.
+
+The sure remedy is to take the number from momwire or NEC-5. The other is to
+even the segment lengths out from the source: give the longer-segmented wires
+beside it more segments, then the joints beyond, and check that the answer
+settles. Over the 26 catalog designs that draw the note, refining around the
+source moved NEC-2's impedance by 2 to 37 % and momwire `bs2`'s by under 2 % on
+24 of them, and it brought the two together on 15. Where several wires meet at
+the feed, as in a fan dipole, or radials do, NEC-2 had still not settled.

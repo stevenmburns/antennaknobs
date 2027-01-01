@@ -3587,8 +3587,9 @@ def _solver_advisories(eng) -> list:
     """The solver advisories one solve raised, for the response (issue #1144).
 
     Served on EVERY backend's response, `[]` where the engine has none, so the
-    field's presence is not itself a signal the client has to branch on. PyNEC
-    and NEC-5 are AK's own wrappers and raise no advisories of this kind; a
+    field's presence is not itself a signal the client has to branch on. The
+    NEC engines are AK's own wrappers, whose notes are AK's (a split wire, a
+    mesh step beside a source, AK#1900), and NEC-5's list is usually empty; a
     missing key would make "this backend cannot say" and "this deck raised
     none" the same absence, which is the distinction #1103 exists to keep.
 
@@ -6117,6 +6118,7 @@ def _make_example(name: str, cls, *, defer_hints: bool = False) -> AntennaExampl
             freq=meas_freq,
             wire_radius=_slot_wire_radius(req),
             networks=True,
+            mesh_note=True,
             # A network's deck measures the antenna with a solve: hosted, it
             # runs only under the server's solve gate, whose token this is
             # (`server._gated_deck_write`); without one it is refused.
@@ -6144,6 +6146,7 @@ def _make_example(name: str, cls, *, defer_hints: bool = False) -> AntennaExampl
             dialect="nec42",
             sommerfeld=_nec42_sommerfeld(req),
             networks=True,
+            mesh_note=True,
             cancel=cancel,
             require_gate=_HOSTED,
         )

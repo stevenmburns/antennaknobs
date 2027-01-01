@@ -497,6 +497,26 @@ class NEC2Engine(SimulationEngine):
         """Whether a wire end at z=0 is bonded to the ground (``GE 1``)."""
         return self.ground not in (None, "free")
 
+    @property
+    def advisories(self):
+        """`SimulationEngine.advisories`, then the note on a mesh step beside
+        a source (AK#1900), which this engine's binary misreads as PyNEC
+        does. The sources are the resolving `PyNECEngine`'s, the one that
+        writes this engine's decks."""
+        note = self._source_step_note()
+        return super().advisories + ([] if note is None else [note])
+
+    def _source_step_note(self):
+        from ..nec_export import deck_engine_cls
+        from ..source_step import source_step_note
+
+        if not hasattr(self, "_driven_segments"):
+            writer = getattr(self, "_deck_engine", None) or deck_engine_cls(
+                self._deck_dialect().get("dialect", "nec2")
+            )(self.builder, ground=self.ground, wire_radius=self._wire_radius_override)
+            self._driven_segments = writer._source_segments()
+        return source_step_note(self.tups, self._driven_segments, self.label)
+
     # -- the multiport-Y route (AK#1678) ------------------------------------
     def _init_route(self) -> None:
         """Choose between the single-deck route and the multiport-Y one.

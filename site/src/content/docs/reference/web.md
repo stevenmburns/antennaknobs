@@ -1321,7 +1321,7 @@ expand** while the deck-specific notes are always shown in full. An advisory
 that appears every single time trains the eye to skip the whole panel, which
 would take the deck-specific ones down with it.
 
-One advisory is the app's own rather than the solver's:
+Two advisories are the app's own rather than the solver's:
 
 - **single-valued soil constants**, on a deck with buried conductors solved at
   14 MHz or above. The soil presets are one (εr, σ) pair each, and real soil
@@ -1330,7 +1330,12 @@ One advisory is the app's own rather than the solver's:
   28.5 MHz, against 5.9 % at 1.8 MHz — so above 14 MHz treat a buried deck's
   impedance as indicative. Elevated antennas are not affected the same way
   (1–3 % on the same comparison), which is why the note is scoped to buried
-  decks and to the higher bands rather than shown everywhere.
+  decks and to the higher bands rather than shown everywhere;
+- **a mesh step near the source**, on the PyNEC, NEC-2 and NEC-4.2 tabs: those
+  engines read the input resistance wrong when the segments beside the source
+  change length sharply, and momwire and NEC-5 do not. The note names the wires,
+  the ratio and the fix, and a downloaded NEC-2 or NEC-4 deck carries it as `CM`
+  lines ([how large it is](/reference/nec2/#a-mesh-step-near-the-source)).
 
 The channel carries whatever the solver raises rather than a fixed list, so an
 advisory added upstream appears here without a client change — an unfamiliar
