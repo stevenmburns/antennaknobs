@@ -639,9 +639,10 @@ python -m antennaknobs analyze --builder dipoles.invvee --analysis "match vs hei
   did converge. After three gaps in a row, each remaining point starts once
   from the defaults; one that converges resumes the warm start, and one that
   does not stays a gap.
-- **Not in this version:** a hold on a frequency sweep, a density ladder or a
-  map, and `swr` (a minimisation, with no root to call converged). Each is
-  refused by name.
+- **Not in this version:** a hold on a frequency sweep or a pattern
+  ([tune](#tuning-each-curve-once) each curve once instead), a density ladder
+  or a map, and `swr` at one frequency (a minimisation, with no root to call
+  converged). Each is refused by name.
 
 Each crossed cell is held on its own: its design, state, family step, engine
 and ground, starting from that cell's defaults.
@@ -672,6 +673,54 @@ an.Analysis(
 ```
 
 The workbench lists a band hold, and says it is the command line's for now.
+
+### Tuning each curve once
+
+`tune=` takes the same `an.Hold`, and solves it **once per curve** instead of
+at every point: each curve's own antenna is tuned first, and then its frequency
+sweep, its pattern or its knob sweep runs at the tuned knobs. The POTA inverted
+vee compares six wires this way, each cut for the band on its own:
+
+```python
+an.Analysis(
+    "band-tuned SWR by gauge",
+    an.Sweep(an.FREQUENCY, 13.5, 14.9, points=71),
+    cross=an.Cross(step=an.Sweep("wire_type", values=PVC_WIRES)),
+    tune=an.Hold(
+        "swr",
+        adjust=("length_factor", "angle_deg"),
+        bands=(an.Band(14.0), an.Band(14.35)),
+        mean_weight=0,
+        bounds=(an.Knob("angle_deg", 30, 55),),
+    ),
+    views=(an.Swr(),),
+)
+```
+
+```text
+tuned once per curve, swr across 14/14.35 MHz:
+  wire_type = 28-awg-pvc: length_factor = 0.935466, angle_deg = 43.3254; worst SWR 1.511; 50 solves
+  ...
+```
+
+- **Each curve is tuned as itself**: its design, state, family step, engine,
+  ground and plane, starting from that design's own values. It is the run
+  [`optimize`](#optimizing-across-bands) makes by hand on the same design.
+- **Objectives** are a hold's: `resonance` and `match_z0` at the measurement
+  frequency, and with `bands=` every form a band hold has. `swr` needs
+  `bands=`. `warm_start` says nothing here.
+- **A curve that does not converge is refused by name**, with the optimizer's
+  reason, and the others are drawn. It is never drawn where the search stopped.
+- **A knob that ended at its bound is named**: the search is local, so a bound
+  can be a stall and not the best answer. Over the droop's whole 0-60°, 28 AWG
+  stalls on a flat dipole at SWR 1.84, where `bounds=` from 30° finds 1.51.
+  Give `bounds=` when a knob's own range is wide.
+- **The tuned knobs** are printed per curve, drawn by `an.Knobs()` (a mark per
+  curve, hollow at a bound), and written by `--csv` as a column per knob, one
+  value down the rows. A pattern's metrics table has a column per tuned knob.
+- **Refused by name:** a tune and a hold on one analysis, a tune on a density
+  ladder or a map, and a tune of a knob the sweep, the family or a state sets.
+  A `MetricPlot`'s fixed reference is not tuned, as it is not held.
 
 ### Maps
 
@@ -794,7 +843,8 @@ table names (below).
 
 Refused by name when the analysis is built: a pattern view on a swept
 analysis, a sweep's view (`Rx`, `Swr`, `Table`, …) on a pattern, a hold on a
-pattern, and a cut angle off the grid.
+pattern ([tune](#tuning-each-curve-once) each cell once instead), and a cut
+angle off the grid.
 
 A study can be a pattern too. This one, saved as a `.py` in the studies
 folder, compares the vee with the Yagi on its tab and on the Yagi's:
