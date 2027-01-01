@@ -74,16 +74,18 @@ __all__ = [
 MAA_DEFAULT_SOIL = (13.0, 0.005)
 
 # MMANA's wire material list (the ground line's M), by list position, as the
-# oracle sitting read it off MMANA-GAL Basic 3.5. Copper and aluminium map to
-# their bulk conductivities; MMANA's "wire" and "pipe" entries differ by a
-# few hundredths of an ohm on its 20 m dipole (73.17 vs 73.24 ohms), which
-# nothing here reproduces, so both spellings take the one value.
+# oracle sitting read it off MMANA-GAL Basic 3.5. On its 20 m dipole the added
+# R is 1.66 / 1.73 / 2.08 / 2.16 ohm (Cu wire, Cu pipe, Al wire, Al pipe), and
+# loss goes as 1/sqrt(sigma), so sigma_Cu/sigma_Al is 1.570 (wire) and 1.559
+# (pipe), each +-0.035 from the two-decimal printout: the textbook pair 5.8e7
+# and 3.72e7 (1.559), not 3.5e7 (1.657). Only the ratio is pinned. "Pipe" reads
+# 4 % more loss than "wire" in both metals, unexplained, so both take one value.
 _MATERIALS = {
     0: ("lossless (perfect) wire", None),
     1: ("copper wire", 5.8e7),
     2: ("copper pipe", 5.8e7),
-    3: ("aluminium wire", 3.5e7),
-    4: ("aluminium pipe", 3.5e7),
+    3: ("aluminium wire", 3.72e7),
+    4: ("aluminium pipe", 3.72e7),
 }
 _MATERIALS_REFUSED = {
     5: (

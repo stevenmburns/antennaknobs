@@ -530,6 +530,22 @@ def test_real_ground_is_perfect_ground_for_the_impedance():
     assert z2 == pytest.approx(z1, rel=1e-9)
 
 
+def test_wire_loss_keeps_mmanas_copper_to_aluminium_ratio():
+    """DP20's added R in MMANA: 1.66 (Cu wire) and 2.08 (Al wire), 1.73 and
+    2.16 for pipe. Ours is smaller (0.89 on copper) and in the same ratio for
+    both shapes: MMANA's loss model differs by a factor, not its metals."""
+
+    def added(m):
+        g = f"0,\t0.0,\t{m},\t50.0,\t120,\t60,\t0"
+        lossy = _z(builder_from_text("l.maa", maa([DIPOLE_WIRE], ground=g)))
+        return (lossy - _z(builder_from_text("d.maa", DIPOLE))).real
+
+    cu, al = added(1), added(3)
+    assert cu == pytest.approx(0.886, abs=0.005)
+    assert 1.66 / cu == pytest.approx(2.08 / al, rel=0.01)
+    assert 1.73 / added(2) == pytest.approx(2.16 / added(4), rel=0.01)
+
+
 def test_the_dipole_lands_near_mmanas_own_number():
     """MMANA-GAL's DP20 (sitting E7), free space: 71.51 - j1.877. This
     fixture is the same geometry written here; MININEC on MMANA's mesh and
