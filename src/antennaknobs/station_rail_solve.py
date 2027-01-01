@@ -45,6 +45,40 @@ def swr(z: complex, z_ref: float) -> float | None:
     return (1 + gamma) / (1 - gamma) if gamma < 1 else None
 
 
+def real_port_index(eng) -> dict[str, int]:
+    """A network engine's real ports, by name, at their indices in its Y."""
+    red = eng._reducer
+    p2i = red._port_to_idx if isinstance(red, AutoMatchReducer) else red.port_to_idx
+    return {
+        n: p2i[n]
+        for n, p in eng._network.ports.items()
+        if not isinstance(p, PortVirtual)
+    }
+
+
+def reducer_over(eng, net, real: dict[str, int], n_real: int, y_at):
+    """``eng``'s own kind of reducer over another network ``net`` on the same
+    antenna: its real ports at their indices in Y (`real_port_index`), its
+    virtual nodes after the ``n_real`` rows, a self-tuning tuner tuned from
+    ``y_at``."""
+    meshed = eng._network_as_meshed(net)
+    idx = dict(real)
+    nxt = int(n_real)
+    for name, p in meshed.ports.items():
+        if isinstance(p, PortVirtual):
+            idx[name] = nxt
+            nxt += 1
+    return make_reducer(
+        meshed,
+        idx,
+        nxt,
+        y_at=y_at,
+        design_freq_mhz=design_freq_mhz(eng.builder),
+        wavelength_for=eng._wavelength_for,
+        c_light_mhz_m=eng._reducer_c_light(),
+    )
+
+
 class SolvedAntenna:
     """One momwire engine's antenna, solved once per wavelength.
 
@@ -61,13 +95,7 @@ class SolvedAntenna:
         self.solves = 0
         self._y: dict[float, np.ndarray] = {}
         self.wavelength = float(eng._wavelength_for(eng.builder.freq))
-        red = eng._reducer
-        p2i = red._port_to_idx if isinstance(red, AutoMatchReducer) else red.port_to_idx
-        self._real = {
-            n: p2i[n]
-            for n, p in eng._network.ports.items()
-            if not isinstance(p, PortVirtual)
-        }
+        self._real = real_port_index(eng)
         self.y = self.y_at(self.wavelength)
 
     def y_at(self, wavelength: float) -> np.ndarray:
@@ -80,23 +108,7 @@ class SolvedAntenna:
     def reducer(self, net):
         """The engine's own kind of reducer over ``net``: its real ports at
         the antenna's indices in Y, its virtual nodes after them."""
-        eng = self.eng
-        meshed = eng._network_as_meshed(net)
-        idx = dict(self._real)
-        nxt = int(self.y.shape[0])
-        for name, p in meshed.ports.items():
-            if isinstance(p, PortVirtual):
-                idx[name] = nxt
-                nxt += 1
-        return make_reducer(
-            meshed,
-            idx,
-            nxt,
-            y_at=self.y_at,
-            design_freq_mhz=design_freq_mhz(eng.builder),
-            wavelength_for=eng._wavelength_for,
-            c_light_mhz_m=eng._reducer_c_light(),
-        )
+        return reducer_over(self.eng, net, self._real, self.y.shape[0], self.y_at)
 
     def impedance(self, net) -> complex:
         red = self.reducer(net)

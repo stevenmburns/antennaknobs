@@ -3285,6 +3285,43 @@ class MomwireEngine(SimulationEngine):
         z_arr = np.atleast_1d(z)
         return [complex(zi) for zi in z_arr]
 
+    def _k_array(self, freqs):
+        """Wavenumbers at ``freqs`` (MHz): the same arithmetic shape as
+        `_wavelength_for`, and for the same bit-identity reason."""
+        return 2.0 * np.pi * freqs * 1e6 / (self.builder.c_light_mhz_m * 1e6)
+
+    @_captures_advisories
+    def port_y_sweep(self, freqs):
+        """(n_freqs, n_real, n_real): the antenna's port admittance at each of
+        ``freqs`` (MHz), at port granularity, in the reducer's port order. What
+        `impedance_sweep` terminates in the network, so a caller that keeps it
+        (AK#2280) re-terminates it exactly as a fresh solve would."""
+        freqs = np.asarray(freqs, dtype=float)
+        if not _has_batched_sweep(self._solver):
+            rows = []
+            for freq in freqs:
+                self._raise_if_cancelled()
+                rows.append(self._compute_y_matrix(self._wavelength_for(freq)))
+            return np.stack(rows)
+        s = self._make_solver(wavelength=self._wavelength_for(freqs[0]))
+        Y = self._contract_y(_swept_y(s, self._k_array(freqs)))
+        self._note_fill(s)
+        return Y
+
+    def port_y_key(self):
+        """A digest of everything the port admittance depends on besides the
+        frequency: what this engine hands its solver, and how it contracts the
+        answer to ports. None when it cannot be taken. Two engines with one
+        key have one Y (AK#2280)."""
+        solver = self._make_solver(wavelength=self._wavelength_for(self.builder.freq))
+        cls, kwargs = solver._ak_construct
+        base = _z_fill_key(cls, {k: v for k, v in kwargs.items() if k != "wavelength"})
+        if base is None:
+            return None
+        signs = [1.0] * len(self._end_port_junctions) + list(self._vertex_dirs)
+        W = b"" if self._feed_W is None else self._feed_W.tobytes()
+        return (base, tuple(signs), W)
+
     def _reduce_at(self, y_real, wavelength):
         """One frequency's branch stamp + driven-port reduction.
 
@@ -3319,14 +3356,8 @@ class MomwireEngine(SimulationEngine):
                     )
                 )
             return np.vstack(rows)
-        s = self._make_solver(wavelength=self._wavelength_for(freqs[0]))
-        # Same arithmetic shape as `_wavelength_for`, and for the same
-        # bit-identity reason.
-        k_array = 2.0 * np.pi * freqs * 1e6 / (self.builder.c_light_mhz_m * 1e6)
         if self._network is not None:
-            Y_swept = self._contract_y(
-                _swept_y(s, k_array)
-            )  # (n_k, n_real, n_real) at port granularity
+            Y_swept = self.port_y_sweep(freqs)
             zs = np.empty((freqs.size, self._reducer.n_driven), dtype=np.complex128)
             for ki, freq in enumerate(freqs):
                 # A lossless line can sit on its pole at ONE sample of a sweep
@@ -3338,8 +3369,9 @@ class MomwireEngine(SimulationEngine):
                     where=f" at {freq:.6g} MHz",
                 )
                 zs[ki] = np.nan if z is None else z
-            self._note_fill(s)
             return zs
+        s = self._make_solver(wavelength=self._wavelength_for(freqs[0]))
+        k_array = self._k_array(freqs)
         if self._tls:
             # Batched Y at every frequency, then per-k TL stamping (βL is
             # frequency-dependent) and driven-port reduction. The Y assembly
