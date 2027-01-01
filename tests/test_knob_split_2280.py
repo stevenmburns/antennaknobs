@@ -222,6 +222,17 @@ def _run(builder, free, eng="momwire:razor2p", bands=BANDS, **kw):
     ), sweep  # fmt: skip
 
 
+def test_an_object_known_only_by_its_address_has_no_fingerprint():
+    """A freed object's address is handed to the next one, so a repr that
+    prints it can match an object with another value."""
+    from antennaknobs.knob_split import _plain
+
+    assert _plain([1.5, ("a", None), np.array([1.0])])
+    for v in (object(), [object()], np.array([object()])):
+        with pytest.raises(TypeError, match="value fingerprint"):
+            _plain(v)
+
+
 def test_split_matches_the_joint_answer_on_far_fewer_builds():
     base, rows, sweep, _s = _setup(get_builder(TRAP)(), TRAP_FREE)
     joint = optimize_bands(base, rows, parse_bands(BANDS), sweep_fn=sweep)

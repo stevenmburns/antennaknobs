@@ -83,9 +83,11 @@ def geometry_key(builder, network):
 
 def _plain(v):
     """``v`` as nested lists whose repr depends on its VALUES alone (a float's
-    repr round-trips). An object of any other kind keeps its own repr; one
-    that prints its address then never matches, which is the safe way round."""
+    repr round-trips). TypeError for any other kind of object: its repr may be
+    its address, and an address is reused once the object is gone."""
     if isinstance(v, np.ndarray):
+        if v.dtype.hasobject:
+            raise TypeError("an array of objects has no value fingerprint")
         return ["array", v.dtype.str, v.shape, v.tobytes()]
     if isinstance(v, np.generic):
         return v.item()
@@ -98,7 +100,9 @@ def _plain(v):
             type(v).__qualname__,
             *([f, _plain(getattr(v, f))] for f in v.__dataclass_fields__),
         ]
-    return v
+    if v is None or isinstance(v, (bool, int, float, complex, str, bytes)):
+        return v
+    raise TypeError(f"{type(v).__name__} has no value fingerprint")
 
 
 class _Geometry:
