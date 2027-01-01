@@ -2,9 +2,12 @@ import {
   DIALECTS,
   DIALECT_LABEL,
   isDialect,
+  LINE_LOSS_LABEL,
+  LINE_LOSS_LAWS,
   MAX_SHARE_CHARS,
   shareable,
   type Dialect,
+  type LineLossLaw,
   type OpenedDeck,
 } from "../../lib/decks";
 
@@ -15,11 +18,14 @@ import {
 // detected ("auto") unless
 // the reader chooses one, which re-opens the deck read that way (the design
 // note above the knobs says what it was read as, and why).
+// And, for an .ez with a lossy line, the law its loss follows (AK#1973): ∝ √f
+// unless the reader holds the line at the model frequency.
 export function DeckNotice({
   deck,
   error,
   onDismissError,
   onReadAs,
+  onLineLoss,
   onAcceptReading,
 }: {
   /** The opened deck the session is on, or null. */
@@ -29,6 +35,8 @@ export function DeckNotice({
   onDismissError: () => void;
   /** Re-open the deck read in `dialect` (null: detect it). */
   onReadAs?: (dialect: Dialect | null) => void;
+  /** Re-open the deck with its lossy lines following `law`. */
+  onLineLoss?: (law: LineLossLaw) => void;
   /** Open the refused .ez again with the reading the refusal names
    *  (AK#2173); absent when the refusal offers none. */
   onAcceptReading?: () => void;
@@ -80,6 +88,25 @@ export function DeckNotice({
               </button>
             </div>
           )}
+        </div>
+      )}
+      {deck?.lineLoss && onLineLoss && (
+        <div className="deck-dialect">
+          <label>
+            Lossy lines{" "}
+            <select
+              aria-label="lossy lines"
+              value={deck.lineLoss}
+              title="How a lossy line changes with frequency: its loss ∝ √f from the line's loss frequency, or the whole line held at the model frequency, as an exported .nec has it. The two agree at the model frequency"
+              onChange={(e) => onLineLoss(e.target.value === "held" ? "held" : "sqrt")}
+            >
+              {LINE_LOSS_LAWS.map((l) => (
+                <option key={l} value={l}>
+                  {LINE_LOSS_LABEL[l]}
+                </option>
+              ))}
+            </select>
+          </label>
         </div>
       )}
       {error && (
