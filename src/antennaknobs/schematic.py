@@ -622,9 +622,9 @@ def _computed_two_port_elements(br, freq_mhz: float | None):
     # how it scales) says so in its hover; its Y alone cannot.
     describe = getattr(data, "describe", "")
     if els and describe and len(els) == 1 and els[0].kind == "coax":
-        els = (
-            replace(els[0], hint=f"{describe}; matched loss at {_val(freq_mhz)} MHz"),
-        )
+        # A line held at one frequency (AK#1973) has that frequency's loss.
+        at = getattr(data, "held_mhz", None) or freq_mhz
+        els = (replace(els[0], hint=f"{describe}; matched loss at {_val(at)} MHz"),)
     return els
 
 

@@ -1326,12 +1326,25 @@ class NecDeck:
             out.append(k)
         return tuple(out)
 
+    def held_lines(self) -> tuple[str, ...]:
+        """The lossy lines an importer held at the model frequency because the
+        reader chose it (an ``.ez``'s ``line_loss="held"``, AK#1973), by
+        label: as tied to one frequency as `fixed_frequency_nts`' cards."""
+        return tuple(
+            x.custom.label
+            for x in (*self.nts, *self.loads)
+            if getattr(x.custom, "held", False)
+        )
+
     def nt_frequency_mhz(self) -> float | None:
-        """The frequency the deck's fixed-frequency ``NT`` cards hold at: the
-        ``FR`` card's, when it names one frequency. None with no such cards,
+        """The frequency the deck's fixed-frequency ``NT`` cards and
+        `held_lines` hold at: the
+        ``FR`` card's, when it names one frequency. None with neither,
         no ``FR`` card, or an ``FR`` sweep (whose networks hold at one of its
         frequencies, and the deck does not say which)."""
-        if not self.fixed_frequency_nts() or self.freq_mhz is None:
+        if self.freq_mhz is None or not (
+            self.fixed_frequency_nts() or self.held_lines()
+        ):
             return None
         lo, hi = self.freq_mhz
         return float(lo) if lo == hi else None
@@ -1367,9 +1380,11 @@ class NecDeck:
         """The solve-response advisory for `fixed_frequency_nts` (AK#1681):
         a note when any of ``freqs_mhz`` is not the frequency the cards hold
         at, None when every one is (or the deck has no such cards). With no
-        single stated frequency every solve is suspect, so it always fires."""
+        single stated frequency every solve is suspect, so it always fires.
+        `held_lines` get the same note in their own words."""
         cards = self.fixed_frequency_nts()
-        if not cards:
+        lines = self.held_lines()
+        if not cards and not lines:
             return None
         f = self.nt_frequency_mhz()
         freqs = [float(x) for x in freqs_mhz]
@@ -1387,6 +1402,18 @@ class NecDeck:
         else:
             where = "here"
             held = "one frequency the deck does not state"
+        if not cards:
+            many = len(lines) > 1
+            return {
+                "category": FIXED_FREQUENCY_NT_CATEGORY,
+                "text": (
+                    f"The file's lossy line{'s' if many else ''} "
+                    f"({'; '.join(lines)}) {'are' if many else 'is'} held at "
+                    f"{held}, as chosen, and this solve runs {where}, so the "
+                    f"result does not model {'them' if many else 'it'} away from "
+                    f"{held}. Choose loss ∝ √f to follow frequency (AK#1973)."
+                ),
+            }
         return {
             "category": FIXED_FREQUENCY_NT_CATEGORY,
             "text": (

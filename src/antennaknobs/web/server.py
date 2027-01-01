@@ -465,6 +465,7 @@ def _open_deck(payload, ip: str) -> tuple[str, bool, str | None, str | None]:
     dialect = _decks.payload_dialect(payload)
     guesses = _decks.payload_accept_guesses(payload)
     decimal = _decks.payload_decimal_knobs(payload)
+    line_loss = _decks.payload_line_loss(payload)
     analyses, refusal = _link_analyses(payload)
     # AK#2045: the link's knob ranges, read strictly; the ones that read are
     # part of the key, whatever the deck then says of their names.
@@ -477,6 +478,7 @@ def _open_deck(payload, ip: str) -> tuple[str, bool, str | None, str | None]:
         ranges,
         guesses,
         decimal,
+        line_loss,
     )
     if key in _DECK_STORE and key in EXAMPLES:
         _DECK_STORE.get(key)  # touch: recently used
@@ -489,7 +491,9 @@ def _open_deck(payload, ip: str) -> tuple[str, bool, str | None, str | None]:
             status=429,
             deck_status="rate",
         )
-    key, new = _DECK_STORE.open(name, text, dialect, analyses, ranges, guesses, decimal)
+    key, new = _DECK_STORE.open(
+        name, text, dialect, analyses, ranges, guesses, decimal, line_loss
+    )
     return key, new, refusal, _ranges_refusal(ranges_syntax, key)
 
 
@@ -6448,7 +6452,14 @@ async def deck_open_endpoint(req: dict, request: Request):
     ``decimal_knobs`` (optional, AK#2297) is a list of knob names the import
     made whole-number, to read as decimals instead (the knob menu's Whole
     numbers box; the link's ``decimal=``). Part of the key; a name that is
-    no whole-number knob of the deck refuses the open, by name (422)."""
+    no whole-number knob of the deck refuses the open, by name (422).
+
+    ``line_loss`` (optional, AK#1973) is the law an ``.ez``'s lossy lines
+    follow: "sqrt" (the default; loss ∝ √f) or "held" (at the model
+    frequency; the link's ``line_loss=held``). Part of the key when it is not
+    the default. The answer's ``line_loss`` is the law that ran, None for a
+    design with no such line, so the page offers the choice only where there
+    is one."""
     ip = _decks.client_ip(
         {k.lower(): v for k, v in request.headers.items()},
         request.client.host if request.client else None,
@@ -6486,6 +6497,7 @@ async def deck_open_endpoint(req: dict, request: Request):
         "key": key,
         "example": entry,
         "dialect": read,
+        "line_loss": getattr(EXAMPLES[key].builder_cls, "file_ez_line_loss", None),
         # AK#2045: how many analyses the link's ``analyses`` gave the deck
         # (POST /analyses lists them, origin "link"), and why they were
         # refused, if they were (the deck opens either way).

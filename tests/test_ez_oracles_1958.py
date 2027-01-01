@@ -395,9 +395,11 @@ def test_the_lossy_line_is_the_two_port_eznec_writes():
     ez, ref, reading, _invert, _tol = _pair(
         "Bydpole TL + transformer + L networks, NEC-5 export"
     )
-    ours = read_ez(ez.read_bytes(), name=ez.name, reading=reading).deck
+    ours = read_ez(
+        ez.read_bytes(), name=ez.name, reading=reading, line_loss="held"
+    ).deck
     theirs = _reference(ref).file_deck_parsed
-    (a,) = [nt for nt in ours.nts if nt.custom is None]
+    (a,) = [nt for nt in ours.nts if getattr(nt.custom, "held", False)]
     b = theirs.nts[0]
     for ra, rb in zip(a.y, b.y, strict=True):
         for u, v in zip(ra, rb, strict=True):

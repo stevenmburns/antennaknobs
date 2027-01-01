@@ -34,8 +34,7 @@ away from it, against this import's reading of the same file.
   description says a reader should.
 * `EzUndefined` -- a reading the description leaves undefined and EZNEC's
   exports have not settled (a reversed transformer or Y network, a series
-  load on a virtual segment, a line loss given at no frequency, the extended
-  ground under a buried wire, ...). Refused by
+  load on a virtual segment, the extended ground under a buried wire, ...). Refused by
   default. Where a reading has been checked against real files it can be
   taken on purpose, with ``accept_guesses=True``
   (``ANTENNAKNOBS_EZ_ACCEPT_GUESSES=1`` for the CLI and the app); every
@@ -87,9 +86,12 @@ notes, not a refusal.
   into an open or a short, so it also follows frequency. A length of 0 is
   the distance between the line's connection points (segment centres, or
   knots under NEC-5); a length in degrees holds those degrees at every
-  frequency. A lossy line's loss follows ``√(f/F)`` from its loss frequency
-  F; one given at no frequency is held at the model frequency, and the app
-  flags it away from there.
+  frequency. A lossy line follows a law the caller chooses (``line_loss``,
+  AK#1973): by default its loss goes as ``√(f/F)`` from its loss frequency F
+  (the model frequency, when the file states none), as EZNEC's exports at
+  several frequencies print it; ``"held"`` keeps the whole line, length
+  included, at its model-frequency values, which is what one exported ``.nec``
+  carries, and the app flags it away from there.
 * Transformers are EZNEC's own two-port (an ideal ratio behind a small
   series resistance); Y-parameter networks are their fixed admittances; L
   networks are their two branches -- fixed R + jX, or R/L/C parts that
@@ -136,6 +138,8 @@ from .nec_import import (
 
 __all__ = [
     "ACCEPT_GUESSES_ENV",
+    "LINE_LOSS_ENV",
+    "LINE_LOSS_LAWS",
     "EzImport",
     "EzMalformed",
     "EzNotRepresentable",
@@ -145,12 +149,22 @@ __all__ = [
     "accept_guesses_from_env",
     "decode_ez",
     "export_dialect",
+    "line_loss_from_env",
+    "lossy_lines",
     "read_ez",
 ]
 
 #: Set to 1 to take the readings the format leaves undefined (see the module
 #: docstring). Read by the file loaders, so the CLI and the app honour it.
 ACCEPT_GUESSES_ENV = "ANTENNAKNOBS_EZ_ACCEPT_GUESSES"
+
+#: The laws a lossy line can follow (AK#1973): "sqrt", the default, its loss
+#: ∝ √f from the line's loss frequency; "held", the whole line held at its
+#: model-frequency values.
+LINE_LOSS_LAWS = ("sqrt", "held")
+#: The law for the file loaders when none is passed (the CLI's ``@file.ez``
+#: and the designs folder), as `ACCEPT_GUESSES_ENV` is for the readings.
+LINE_LOSS_ENV = "ANTENNAKNOBS_EZ_LINE_LOSS"
 
 HEADER_BYTES = 170  # the model header is 170 bytes; the red control moves it
 RECORD_BYTES = 170
@@ -290,6 +304,19 @@ def accept_guesses_from_env() -> bool:
         "true",
         "yes",
     )
+
+
+def line_loss_from_env() -> str | None:
+    """The lossy-line law ``ANTENNAKNOBS_EZ_LINE_LOSS`` names, None when it is
+    unset (the default law). A word that is not a law is refused by name."""
+    word = os.environ.get(LINE_LOSS_ENV, "").strip().lower()
+    if not word:
+        return None
+    if word not in LINE_LOSS_LAWS:
+        raise ValueError(
+            f"{LINE_LOSS_ENV} must be one of {', '.join(LINE_LOSS_LAWS)}, not {word!r}"
+        )
+    return word
 
 
 # --------------------------------------------------------------------------
@@ -1334,6 +1361,9 @@ class _YOf:
     # What the block models, in the source program's own terms, for the
     # schematic's hover (a lossy line names its loss and how it scales).
     describe: str = ""
+    # The frequency (MHz) the block's values are held at, when they do not
+    # follow frequency (a held lossy line, AK#1973); None when they do.
+    held_mhz: float | None = None
 
     @property
     def nports(self) -> int:
@@ -1388,6 +1418,7 @@ class _StubLine:
     label: str
     build: Callable[[str], tuple[list, dict]]
     line: bool = True
+    held: bool = False  # held at the model frequency (`NecDeck.held_lines`)
 
     def terminate(self, port: str):
         return self.build(port)
@@ -1399,6 +1430,7 @@ class _TwoPort:
 
     label: str
     build: Callable[[str, str], tuple[list, dict]]
+    held: bool = False  # held at the model frequency (`NecDeck.held_lines`)
 
     def between(self, a: str, b: str):
         return self.build(a, b)
@@ -1490,6 +1522,8 @@ class EzImport:
     # printout says otherwise. EZNEC's own geometry is SI: it places the
     # virtual wire 100 SI wavelengths out, which is a position, not a solve.
     c_light_mhz_m: float = C_LIGHT_MHZ_M
+    # The law the lossy lines follow (`LINE_LOSS_LAWS`, AK#1973).
+    line_loss: str = "sqrt"
 
 
 def _fmt(v: float) -> str:
@@ -1501,16 +1535,18 @@ def _fmt(v: float) -> str:
 class _Deck:
     """The NEC cards being written, with the elements no card spells."""
 
-    def __init__(self, m: EzModel, nec5: bool, nec4: bool = False):
+    def __init__(
+        self, m: EzModel, nec5: bool, nec4: bool = False, line_loss: str = "sqrt"
+    ):
         self.m = m
         self.nec5 = nec5
+        self.line_loss = line_loss  # the lossy lines' law (`LINE_LOSS_LAWS`)
         self.nec4 = nec4 and not nec5  # NEC-4's cards (its GN 3) are read
         self.lam = _C0 / (m.freq_mhz * 1e6)
         self.cards: list[str] = []
         self.ld: list[tuple[int, int, object]] = []  # (tag, seg, custom) per LD card
         self.nt: list[tuple[int, int, int, int, object]] = []  # per NT card
         self.notes: list[str] = []
-        self.fixed: list[str] = []  # elements held at the model frequency
         self.guesses: list[str] = []  # readings taken while writing the cards
         self.vtag = len(m.wires) + 1 if m.virtual_labels else None
         # The spare circuit wire that what hangs across a real segment's gap
@@ -1547,6 +1583,7 @@ class _Deck:
         label: str,
         build: Callable[[str], tuple[list, dict]],
         knot: bool = False,
+        held: bool = False,
     ) -> None:
         """An element across a real segment's gap, written as EZNEC writes
         one: an ``NT`` from the segment to the next segment of the spare
@@ -1564,7 +1601,9 @@ class _Deck:
         self.cards.append(
             f"NT {t1} {s1} {t2} {s2} {_fmt(y0.real)} {_fmt(y0.imag)} 0 0 0 0"
         )
-        self.nt.append((t1, s1, t2, s2, _TwoPort(label, lambda a, b: build(a))))
+        self.nt.append(
+            (t1, s1, t2, s2, _TwoPort(label, lambda a, b: build(a), held=held))
+        )
 
     def guess(self, fld: str, detail: str, reading: str) -> None:
         """An undefined reading met while writing the cards: refused, or
@@ -2110,9 +2149,15 @@ def _length_at(t: EzLine, length: float | None) -> Callable[[float], float]:
     return lambda f_hz: deg / 360.0 * t.vf * _C0 / f_hz
 
 
+def lossy_lines(m: EzModel) -> tuple[EzLine, ...]:
+    """The model's lines that have loss: the ones the lossy-line law is for."""
+    return tuple(t for t in m.lines if t.loss_db_per_m > 0)
+
+
 def _line_model(t: EzLine):
     """``(gamma(f), zc(f))`` of a line: loss follows √f from the loss
-    frequency, as EZNEC's exports print it; with no loss frequency it holds."""
+    frequency, as EZNEC's exports print it. (`_line_cards` gives a lossy line
+    that states none the model frequency.)"""
     vf, z0 = t.vf, t.z0
     loss_np_m = t.loss_db_per_m / (20.0 / math.log(10.0))
 
@@ -2149,14 +2194,19 @@ def _line_cards(dk: _Deck) -> None:
         length = _line_length(dk, k, t)
         length_at = _length_at(t, length)
         lossy = t.loss_db_per_m > 0
-        # A loss with no frequency stated: how it varies is not defined.
-        # Held at the model frequency, or (``accept_guesses``) at every one.
-        held = lossy and not t.loss_freq_mhz and not m.accept_guesses
-        if lossy and not t.loss_freq_mhz and m.accept_guesses:
-            dk.guess(
-                f"line {k} loss",
-                f"{t.loss_db_per_m:g} dB/m at no stated frequency",
-                "a loss that holds at every frequency",
+        # The law chosen for lossy lines (AK#1973). Either way the values at
+        # the model frequency come from the same function, so the two laws
+        # agree there exactly.
+        held = lossy and dk.line_loss == "held"
+        loss_word = ""
+        if lossy:
+            stated = bool(t.loss_freq_mhz)
+            if not stated:
+                # The file states no loss frequency: the loss is the one the
+                # model was run with, so it is taken at the model frequency.
+                t = replace(t, loss_freq_mhz=m.freq_mhz)
+            loss_word = f"{t.loss_db_per_m:g} dB/m at {t.loss_freq_mhz:g} MHz" + (
+                "" if stated else ", the model frequency, as the file states none"
             )
         gz = _line_model(t)
         word = f", {-t.length:g}°" if length is None else ""
@@ -2178,13 +2228,15 @@ def _line_cards(dk: _Deck) -> None:
                     )
                 return 1.0 / (zc * th)
 
-            label = f"line {k} ({far.stub}-circuit stub{word})"
+            label = (
+                f"line {k} ({'lossy ' if lossy else ''}{far.stub}-circuit stub{word})"
+            )
             if held:
-                dk.fixed.append(label)
                 y0 = yin(f0)
 
                 def build(p, y0=y0):
-                    return [_net.Admittance(ports=(p,), y=((y0,),))], {}
+                    data = _YOf(y1=lambda _f: y0, held_mhz=m.freq_mhz)
+                    return [_net.TouchstoneLoad(p, data)], {}
 
             elif lossy or length is None:
 
@@ -2202,10 +2254,17 @@ def _line_cards(dk: _Deck) -> None:
 
             if _on_virtual(dk, near):
                 dk.load_card(
-                    near, 4, 1.0, 0.0, 0.0, _StubLine(label, build), label, knot=True
+                    near,
+                    4,
+                    1.0,
+                    0.0,
+                    0.0,
+                    _StubLine(label, build, held=held),
+                    label,
+                    knot=True,
                 )
             else:
-                dk.one_port(near, yin(f0), label, build, knot=True)
+                dk.one_port(near, yin(f0), label, build, knot=True, held=held)
             continue
         if not lossy and length is not None:
             # NEC's TL length is electrical: the physical length over VF. A
@@ -2219,31 +2278,34 @@ def _line_cards(dk: _Deck) -> None:
             dk.cards.append(f"TL {t1} {s1} {t2} {s2} {_fmt(z0)} {_fmt(ln)} 0 0 0 0")
             continue
         y2 = _two_port_line_y(gz, length_at, t.reversed)
-        if held:
-            # EZNEC's own spelling: the line's Y at the model frequency, which
-            # the app flags at any other frequency.
-            (y11, y12), (_, y22) = y2(f0)
-            dk.nt_card(t.end1, t.end2, y11, y12, y22)
-            continue
         label = f"line {k} ({'lossy, ' if lossy else ''}{t.z0:g} Ω{word})"
-        describe = (
-            f"EZNEC lossy line: {t.loss_db_per_m:g} dB/m at {t.loss_freq_mhz:g} MHz, "
-            "scaling as √(f/F)"
-            if lossy and t.loss_freq_mhz
-            else ""
+        law = "scaling as √(f/F)"
+        # A placeholder for a line no card spells at every frequency.
+        y11, y12, y22 = 1.0, 0.0, 1.0
+        if held:
+            # EZNEC's own spelling: the line's Y at the model frequency.
+            y0 = y2(f0)
+            (y11, y12), (_, y22) = y0
+            law = f"the line held at its {m.freq_mhz:g} MHz values"
+
+            def y2(_f_hz, y0=y0):
+                return y0
+
+        data = _YOf(
+            y2=y2,
+            describe=f"EZNEC lossy line: {loss_word}, {law}" if lossy else "",
+            held_mhz=m.freq_mhz if held else None,
         )
         dk.nt_card(
             t.end1,
             t.end2,
-            1.0,
-            0.0,
-            1.0,
+            y11,
+            y12,
+            y22,
             _TwoPort(
                 label,
-                lambda a, b, y2=y2, describe=describe: (
-                    [_net.TouchstoneTwoPort(a, b, _YOf(y2=y2, describe=describe))],
-                    {},
-                ),
+                lambda a, b, data=data: ([_net.TouchstoneTwoPort(a, b, data)], {}),
+                held=held,
             ),
             label,
         )
@@ -2615,6 +2677,7 @@ def read_ez(
     limits: GeometryLimits | None = None,
     accept_guesses: bool = False,
     reading: str | None = None,
+    line_loss: str | None = None,
 ) -> EzImport:
     """Read an ``.ez`` file's bytes into an `EzImport` (see the module
     docstring). Raises an `EzRefusal` (a ``ValueError``) naming the field for
@@ -2624,7 +2687,15 @@ def read_ez(
     ``reading`` overrides where the file's engine setting puts sources and
     loads, as a ``.nec`` deck's dialect can be chosen: "nec2" or "nec4"
     (segment centres, EZNEC's own engines) or "nec5" (segment ends); None
-    follows the file."""
+    follows the file.
+
+    ``line_loss`` is the law its lossy lines follow (AK#1973,
+    `LINE_LOSS_LAWS`): "sqrt" (the default, None) or "held"."""
+    if line_loss not in (None, *LINE_LOSS_LAWS):
+        raise ValueError(
+            f"{name}: line_loss must be one of {', '.join(LINE_LOSS_LAWS)}, "
+            f"not {line_loss!r}"
+        )
     if reading not in (None, "nec2", "nec4", "nec5"):
         raise ValueError(f"{name}: reading must be nec2, nec4 or nec5, not {reading!r}")
     m = decode_ez(raw, name=name, accept_guesses=accept_guesses)
@@ -2634,7 +2705,7 @@ def read_ez(
         nec4 = m.engine is not None and m.engine[0] == _ENGINE_NEC4
     else:
         nec4 = reading == "nec4"
-    dk = _Deck(m, nec5, nec4)
+    dk = _Deck(m, nec5, nec4, line_loss or "sqrt")
     dialect = "nec5" if nec5 else ("nec4" if dk.nec4 and m.ground_x else "nec2")
     head = [
         f"CM {m.title}" if m.title else "CM EZNEC model",
@@ -2738,7 +2809,41 @@ def read_ez(
             if kernel_source is not None and kernel_source[1] == "nec5"
             else C_LIGHT_MHZ_M
         ),
+        line_loss=dk.line_loss,
     )
+
+
+def _line_loss_note(m: EzModel, law: str) -> str | None:
+    """Which law the lossy lines follow, with each line's loss and the
+    frequency it is given at (AK#1973); None with no lossy line."""
+    stated, unstated = [], []
+    for k, t in enumerate(m.lines, 1):
+        if t.loss_db_per_m > 0:
+            at = f" at {t.loss_freq_mhz:g} MHz" if t.loss_freq_mhz else ""
+            (stated if at else unstated).append(
+                f"line {k}, {t.loss_db_per_m:g} dB/m{at}"
+            )
+    n = len(stated) + len(unstated)
+    if not n:
+        return None
+    f0 = f"{m.freq_mhz:g} MHz"
+    lines = "; ".join(stated + unstated)
+    head = f"Lossy line{'s' if n > 1 else ''} ({lines})"
+    if law == "held":
+        note = (
+            f"{head}: held at the model frequency, {f0}, as chosen. The loss is "
+            f"its √f value there, and {'each' if n > 1 else 'the'} whole line, "
+            "length included, keeps its values at every frequency, as in an "
+            f"exported .nec, so results away from {f0} do not model it."
+        )
+    else:
+        note = f"{head}: loss ∝ √f from the loss frequency."
+    if unstated:
+        note += (
+            " Where the file states no loss frequency, the loss is taken at the "
+            f"model frequency, {f0}."
+        )
+    return note
 
 
 def _notes(m: EzModel, dk: _Deck, deck: NecDeck, reading: str | None) -> list[str]:
@@ -2792,14 +2897,9 @@ def _notes(m: EzModel, dk: _Deck, deck: NecDeck, reading: str | None) -> list[st
             "rebuilt as EZNEC's export does, on a wire far away that the import reads "
             "as circuit nodes."
         )
-    if dk.fixed:
-        out.append(
-            "Held at their model-frequency values at every frequency (how they "
-            "vary with frequency is not defined): " + "; ".join(dk.fixed) + "."
-        )
-    fixed_nt = deck.fixed_frequency_note()
-    if fixed_nt:
-        out.append(fixed_nt)
+    law_note = _line_loss_note(m, dk.line_loss)
+    if law_note:
+        out.append(law_note)
     out.extend(dk.notes)
     guesses = [*m.guesses, *dk.guesses]
     if guesses:
