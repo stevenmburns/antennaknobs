@@ -60,7 +60,7 @@ from .deck_numbers import field
 from .engine import expand_graded_wires
 from .engines.nec2 import refuse_nec2_geometry
 from .engines.nec42 import refuse_gn3_near_field, refuse_nec42_geometry
-from .engines._nec_wire import JACKET_COMMENT_CARDS
+from .engines._nec_wire import JACKET_COMMENT_CARDS, jacket_loss_cards
 from .engines.pynec import DEFAULT_GROUND, PyNECEngine
 from .network import GradedSegments, Load, as_wire
 from .wire_catalog import passes_through_cards
@@ -552,13 +552,6 @@ def export_nec(
     # with the writer-only flag that takes the native path and records those
     # sources for `_gyrator_cards`. Every other reason still refuses.
     engine_cls = deck_engine_cls(dialect)
-    if not jacket_pair:
-        # The inductance-only spelling is SimNEC's, whose W7EL directive
-        # carries a jacket's loss tangent (AK#2035); the NEC cards' refusal of
-        # a lossy jacket is for decks that would solve it as lossless.
-        engine_cls = type(
-            engine_cls.__name__, (engine_cls,), {"_lossy_jacket_elsewhere": True}
-        )
     probe = engine_cls(builder, ground=ground, wire_radius=wire_radius)
     reasons = probe._reducer_reasons()
     gyrators = reasons == frozenset({"current-source"})
@@ -799,6 +792,10 @@ def _deck_text(
         lines.extend(station.header)
     if any(eng._gw_radius_for(t) != eng._radius_for(t) for t in eng.tups):
         lines.extend(JACKET_COMMENT_CARDS)
+    if jacket_pair:
+        # SimNEC's spelling (`jacket_pair=False`) carries the loss in its own
+        # `Insulation` directive, so only these decks leave it out (AK#1997).
+        lines.extend(jacket_loss_cards(eng.tups, eng._wire_spec))
     lines.append("CE")
 
     # --- geometry: one GW per resolved wire tuple, then GE. GW carries a

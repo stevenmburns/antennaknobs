@@ -157,6 +157,10 @@ calls `/design_source`, `/design_ssn` and `/engine_io`, and
 - `simnec_export`'s `Insulation("W7EL", …)` (`:443`).
 - None at all in the `.ez` listing.
 
+A jacket's loss tangent is in the SimNEC spelling only. The a′ + `LD 2` decks
+say it was dropped (`engines/_nec_wire.jacket_loss_cards`), and `nec_import`
+repeats that on reading one back.
+
 `BURIED_JACKET_ADVISORY_CARDS` is NEC-5-only.
 
 **Card order rules.** There are three:

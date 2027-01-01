@@ -32,6 +32,17 @@ same way: only the product k·ln(b/a) (k = 1 − 1/εr) is pinned by a′ and L�
 every (b, εr) on that curve is electrically identical (same a′, same L′). The
 inverse reports one canonical member of that family, not a measurement of the
 physical jacket.
+
+A LOSSY JACKET'S LOSS IS DROPPED, AND SAID (AK#1997). The pair above is a
+lossless jacket. Its dielectric loss is a charge-side term (½ω·Im(S′)·|q|² watts
+per metre, momwire#765), and LD 2's one place for a loss is a series R′, which
+burns where the CURRENT is large instead. EZNEC writes that R′ (capture 0206).
+It comes near the charge-side answer around a half wave only: on 0206's own wire
+the R′ gives 0.93 of the added feed resistance at 0.5 λ, 0.82 at 0.46 λ, 0.61 at
+0.4 λ, 0.09 at 0.2 λ and 0.006 at 0.1 λ (``scratch/1997-jacket-loss/``), and it holds
+at one frequency only. So no writer here emits it. The cards are the lossless
+jacket's, the deck says the loss was dropped (`jacket_loss_cards`), and the
+engine solving it says so beside the answer (`jacket_loss_note`).
 """
 
 from __future__ import annotations
@@ -41,6 +52,8 @@ from dataclasses import dataclass
 from typing import TYPE_CHECKING
 
 from momwire import equivalent_radius, insulation_inductance
+
+from ..wire_catalog import as_wire
 
 if TYPE_CHECKING:
     from ..wire_catalog import WireSpec
@@ -83,6 +96,86 @@ BURIED_JACKET_ADVISORY_CARDS = (
     "CM no NEC card; this deck models the jacket as if in air, so its",
     "CM impedance will differ from antennaknobs' (issue #1677)",
 )
+
+# The card naming a jacket loss tangent a deck leaves out (AK#1997), one per
+# value, whole on its own line so `nec_import` can report it on reading the
+# deck back.
+JACKET_LOSS_CARD = "CM jacket loss dropped:"
+JACKET_LOSS_CATEGORY = "JacketLossDropped"
+_JACKET_LOSS_WHY = (
+    "CM the jacket cards here (GW radius and LD 2) hold no dielectric loss, so",
+    "CM this deck solves those jackets as lossless (antennaknobs issue #1997)",
+)
+
+
+def jacket_loss_tangent(spec: WireSpec | None) -> float:
+    """The loss tangent of the jacket `spec` wears; 0.0 for a lossless jacket
+    or none."""
+    if spec is None or not spec.insulation_radius:
+        return 0.0
+    return float(spec.insulation_loss_tangent or 0.0)
+
+
+def _lossy_tags(wires, default_spec, tags_of=None) -> dict[float, list[int]]:
+    """``{loss tangent: GW tags}`` over ``wires`` (``build_wires()`` entries),
+    a wire without its own spec taking ``default_spec``'s. ``tags_of[i]`` is
+    the tags wire ``i`` is written as; without it, tag ``i + 1``."""
+    found: dict[float, list[int]] = {}
+    for i, t in enumerate(wires):
+        spec = as_wire(t).spec
+        tand = jacket_loss_tangent(spec if spec is not None else default_spec)
+        if tand:
+            tags = tags_of[i] if tags_of is not None else (i + 1,)
+            found.setdefault(tand, []).extend(tags)
+    return found
+
+
+def _tag_ranges(tags) -> list[str]:
+    """``[1, 2, 3, 7]`` as ``["1-3", "7"]``."""
+    runs: list[list[int]] = []
+    for tag in sorted(tags):
+        if runs and tag == runs[-1][1] + 1:
+            runs[-1][1] = tag
+        else:
+            runs.append([tag, tag])
+    return [str(a) if a == b else f"{a}-{b}" for a, b in runs]
+
+
+def jacket_loss_cards(wires, default_spec, tags_of=None) -> list[str]:
+    """The comment cards saying which jackets' loss a deck leaves out, or
+    ``[]`` when no jacket has any."""
+    lossy = _lossy_tags(wires, default_spec, tags_of)
+    cards = []
+    for tand, tags in lossy.items():
+        ranges = _tag_ranges(tags)
+        # Four ranges a card, so it stays inside NEC-2's 80 columns.
+        for k in range(0, len(ranges), 4):
+            cards.append(
+                f"{JACKET_LOSS_CARD} loss tangent {tand:g}, "
+                f"GW {' '.join(ranges[k : k + 4])}"
+            )
+    return [*cards, *_JACKET_LOSS_WHY] if cards else []
+
+
+def jacket_loss_note(wires, default_spec) -> dict | None:
+    """The advisory beside an answer from the NEC cards, whose jackets are
+    lossless (AK#1997); None when no jacket has a loss tangent."""
+    lossy = _lossy_tags(wires, default_spec)
+    if not lossy:
+        return None
+    what = "; ".join(
+        f"{tand:g} on GW {', '.join(_tag_ranges(tags))}" for tand, tags in lossy.items()
+    )
+    return {
+        "category": JACKET_LOSS_CATEGORY,
+        "text": (
+            f"The wire insulation has a dielectric loss tangent ({what}). The NEC "
+            "cards for an insulated wire hold no such loss, so this answer treats "
+            "the insulation as lossless: the resistance and the lost power it adds "
+            "are missing here. The momwire solvers bs2, sinusoidal and razor2p "
+            "include them (antennaknobs#1997)."
+        ),
+    }
 
 
 def has_buried_jacketed_wire(wires, default_spec, *, ground_z: float = 0.0) -> bool:
@@ -148,7 +241,6 @@ def nec_wire_material(
     spec: WireSpec | None,
     *,
     pair: bool = True,
-    lossy_jacket_elsewhere: bool = False,
 ) -> NecWireMaterial:
     """The NEC cards for a wire of conductor radius ``radius`` [m] and
     ``conductivity`` [S/m, None = PEC], jacketed as ``spec`` says.
@@ -157,6 +249,10 @@ def nec_wire_material(
     unchanged. ``pair=False`` is the inductance-only spelling: the bare radius,
     the unscaled conductivity and L′. It is for a consumer that drops the LD
     cards (SimNEC's portal), where a′ without its L′ would be half of a model.
+
+    A jacket's loss tangent is in none of the three (see the module docstring):
+    every caller that writes or solves these cards says so with
+    `jacket_loss_cards` or `jacket_loss_note`.
     """
     if spec is None or not spec.insulation_radius:
         return NecWireMaterial(radius, conductivity, None)
@@ -168,17 +264,6 @@ def nec_wire_material(
     if not b > radius:
         raise ValueError(
             f"insulation_radius ({b}) must exceed the conductor radius ({radius})"
-        )
-    tand = getattr(spec, "insulation_loss_tangent", None)
-    if pair and tand and not lossy_jacket_elsewhere:
-        # AK#2035: the a'+L' pair is a lossless jacket, and no NEC card adds
-        # the jacket's dielectric loss, so a lossy one is refused by name
-        # rather than solved as lossless. `lossy_jacket_elsewhere` is for a
-        # writer that carries the loss in its own spelling (SimNEC's W7EL
-        # directive) and builds the NEC structure only for its geometry.
-        raise ValueError(
-            f"a jacket with loss tangent {tand:g} has no NEC cards: the "
-            "equivalent radius and LD 2 model a lossless jacket"
         )
     inductance = float(insulation_inductance(radius, b, eps_r))
     if not pair:

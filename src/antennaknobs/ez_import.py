@@ -98,8 +98,8 @@ notes, not a refusal.
   follow frequency. A zero branch resistance is 1 mΩ, as EZNEC's export
   writes it.
 * Wire loss: the per-wire block when present, else the model-wide
-  resistivity. Insulation becomes the wire's jacket (outer radius and
-  permittivity); a jacket with dielectric loss is refused.
+  resistivity. Insulation becomes the wire's jacket (outer radius,
+  permittivity and loss tangent).
 * Ground: free space, perfect, or real with EZNEC's high-accuracy
   (Sommerfeld) or MININEC-type analysis, from the first medium. The extended
   high-accuracy ground ('X') is the same Sommerfeld ground, spelled as

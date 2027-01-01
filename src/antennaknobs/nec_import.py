@@ -4027,6 +4027,18 @@ def _gc(card, wires, *, nec45=False):
         at = nxt
 
 
+def _dropped_jacket_losses(comments) -> list[str]:
+    """What a deck's `JACKET_LOSS_CARD` comments say was left out: "loss
+    tangent 0.05, GW 1-4" from each (AK#1997)."""
+    head = "jacket loss dropped:"  # `engines._nec_wire.JACKET_LOSS_CARD`
+    return [
+        text
+        for c in comments
+        if str(c).strip().lower().startswith(head)
+        and (text := str(c).strip()[len(head) :].strip())
+    ]
+
+
 def passes_through_wires(comments, tags) -> frozenset[int]:
     """The indices of the wires a deck's `PASSES_THROUGH_CARD` cards name.
 
@@ -6046,10 +6058,11 @@ def _translate_network_cards(
             # inductance L' [H/m] alone (F1 = F3 = 0). A real capture can
             # carry a nonzero F1 too (the wire's own per-length resistance,
             # e.g. EZNEC's own R' at its design frequency) — that is not
-            # part of AK's jacket model (a lossless dielectric, momwire#131,
-            # the same reason the IS card refuses a conductive sheath below)
-            # and is dropped: the wire's own loss is LD 5 / WireSpec
-            # conductivity, a separate card, not this one. A nonzero F3 (C')
+            # the jacket's dielectric loss at one frequency, written as a series
+            # resistance (`engines._nec_wire`'s docstring, AK#1997), which this
+            # reader does not turn back into a loss tangent. It is dropped and
+            # named: the wire's own loss is LD 5 / WireSpec conductivity, a
+            # separate card, not this one. A nonzero F3 (C')
             # is genuine distributed capacitance the pair never writes, so
             # it is the discriminator that keeps a true distributed-RLC LD 2
             # from being misread as a jacket.
@@ -6118,12 +6131,12 @@ def _translate_network_cards(
                 # expressed is named rather than dropped in silence (module
                 # docstring). EZNEC writes it for a lossy dielectric --
                 # capture 0219 carries 1.655357 ohm/m from a Loss Tan of
-                # 0.01 -- and AK's jacket is lossless (momwire#131), so the
-                # number has nowhere to go. Reported per card, once.
+                # 0.01 -- and this reader opens the jacket lossless (AK#1997).
+                # Reported per card, once.
                 skip(
                     "LD",
                     "a jacket pair's per-metre resistance R' is dielectric "
-                    "loss the jacket model does not carry and was dropped; "
+                    "loss this reader does not carry and was dropped; "
                     "the jacket inductance on this card WAS applied",
                 )
         elif ldtyp == 3:
@@ -7300,6 +7313,18 @@ def parse_nec(
             virtual_wires,
         )
         ignored |= skipped
+        # A jacket loss this deck's writer said it left out (AK#1997): the deck
+        # opens lossless, and the reader says so, so that a round trip does not
+        # look like agreement.
+        for dropped in _dropped_jacket_losses(comments):
+            ignored.add("LD")
+            detail.append(
+                (
+                    "LD",
+                    f"the deck's comments say its jacket loss was dropped ({dropped}): "
+                    "the jacket opens lossless",
+                )
+            )
         if nec5_dialect:
             feeds = _collapse_repeated_load_probes(
                 feeds, [raw[6] for raw in feeds_raw], loads, (*tls, *nts)

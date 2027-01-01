@@ -14,8 +14,8 @@ WHAT IS GATED, AND AGAINST WHAT
   * L' — both writers against the capture's LD 2 inductance. They do NOT agree
     to the deck's five figures, and the difference is stated rather than
     widened away: see ``test_inductance_is_eznecs_once_the_loss_tangent...``.
-  * R' — EZNEC writes one (1.655357 ohm/m). Our writers carry none, which is
-    antennaknobs#1997, so the gate here is that the closed form reproduces
+  * R' — EZNEC writes one (1.655357 ohm/m). Our writers carry none and say
+    so (antennaknobs#1997, `test_jacket_loss_1997.py`), so the gate here is that the closed form reproduces
     EZNEC's number and that our field is zero, not that the two agree.
   * the LD 5 conductivity — capture 0219 is the EZNEC deck that carries one,
     and it is NOT on main (it is in open PR #1802). So the only EZNEC-written
@@ -205,8 +205,8 @@ def test_inductance_is_eznecs_once_the_loss_tangent_is_accounted_for(write):
     the deck's fifth figure, so "the same to five figures" does not hold. The
     whole difference is the jacket's loss tangent. EZNEC's L' is the imaginary
     part of the complex-permittivity form, which is the lossless L' times
-    ``_loss_tangent_factor()``; ours is the lossless L', because the wire spec
-    carries no loss tangent (antennaknobs#1997). Scaled by that factor ours
+    ``_loss_tangent_factor()``; ours is the lossless L', whatever the wire
+    spec's loss tangent (antennaknobs#1997). Scaled by that factor ours
     lands on the deck.
 
     The unscaled comparison is asserted to MISS, so this gate cannot pass by
@@ -224,8 +224,8 @@ def test_inductance_is_eznecs_once_the_loss_tangent_is_accounted_for(write):
 def test_our_ld2_carries_no_resistance(write):
     """EZNEC writes R' = 1.655357 ohm/m for this jacket's tan delta of 0.01.
     Our writers carry no R': the LD 2 resistance field is zero, and a lossy
-    jacket's dissipation is not in the deck. That is antennaknobs#1997, and
-    this pins the present state so the day it changes is a deliberate edit."""
+    jacket's dissipation is not in the deck, which then says so
+    (antennaknobs#1997). A series R' is near the jacket's loss around a half wave only."""
     assert float(_card(write(_Dipole1()), "LD")[5]) == 0.0
     assert float(_card(_capture(), "LD")[5]) > 1.0
 

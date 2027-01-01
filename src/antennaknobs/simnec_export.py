@@ -504,14 +504,6 @@ def _insulation(eng) -> list[str]:
     ]
 
 
-class _SsnNecEngine(PyNECEngine):
-    """The NEC structure SimNEC's export reads its geometry and circuit from.
-    A jacket's loss tangent rides the W7EL directive (AK#2035), so the NEC
-    cards' refusal of a lossy jacket does not apply here."""
-
-    _lossy_jacket_elsewhere = True
-
-
 def _feed_loc(cards) -> tuple[int, int] | None:
     """The ``(tag, seg)`` the block's one ``EX`` card drives."""
     for c in cards:
@@ -715,7 +707,7 @@ def _antenna_portal(
     # comes from `ground`.
     buried = _buried_tags(builder, ground)
     structure_ground = None if buried else ground
-    eng = _SsnNecEngine(builder, ground=structure_ground, wire_radius=wire_radius)
+    eng = PyNECEngine(builder, ground=structure_ground, wire_radius=wire_radius)
     deck = export_nec(
         builder,
         ground=structure_ground,
@@ -1550,7 +1542,7 @@ def export_ssn(
     # A buried wire's cards are written as if in free space (AK#2196; see
     # `_antenna_portal`), and the script refuses SimNEC's NEC-2 engine.
     buried = _buried_tags(builder, ground)
-    eng = _SsnNecEngine(
+    eng = PyNECEngine(
         builder, ground=None if buried else ground, wire_radius=wire_radius
     )
     if eng._use_reducer and knot is not None:
