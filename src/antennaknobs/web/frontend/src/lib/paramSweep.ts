@@ -222,7 +222,6 @@ export function sweepableKnobs(schema: readonly SchemaItem[]): SchemaParamSpec[]
       !isGroup(item) &&
       (item.kind === "float" || item.kind === "int") &&
       !item.linked_to_design_freq &&
-      !item.link_meas_freq_to_param &&
       !FREQUENCY_KNOBS.has(item.name),
   );
 }

@@ -120,19 +120,22 @@ describe("the knobs= grammar", () => {
 });
 
 describe("what the panel takes of a link's knobs", () => {
-  it("sets the values on a catalog design, and refuses a range there by name", () => {
+  it("sets the values on a catalog design, and gives back the ranges for the knobs' menus", () => {
     const { knobs } = parseKnobs("long_ft:33,short_ft:5:2:10,segs:24");
-    const { values, problems } = linkKnobValues(knobs, SCHEMA, { deck: false });
-    expect(values).toEqual({ long_ft: 33, short_ft: 5, segs: 24 });
-    expect(problems).toEqual([
-      "knobs: short_ft's range 2:10 is not applied: a link gives a range only to an opened deck's knob, " +
-        "and this design's own (1 to 34) stands",
-    ]);
+    expect(linkKnobValues(knobs, SCHEMA, { deck: false })).toEqual({
+      values: { long_ft: 33, short_ft: 5, segs: 24 },
+      ranges: { short_ft: [2, 10] },
+      problems: [],
+    });
   });
 
   it("on an opened deck the range is the knob's own already, and stands", () => {
     const { knobs } = parseKnobs("long_ft:33:15:36");
-    expect(linkKnobValues(knobs, SCHEMA, { deck: true })).toEqual({ values: { long_ft: 33 }, problems: [] });
+    expect(linkKnobValues(knobs, SCHEMA, { deck: true })).toEqual({
+      values: { long_ft: 33 },
+      ranges: {},
+      problems: [],
+    });
   });
 
   it.each([
@@ -140,7 +143,8 @@ describe("what the panel takes of a link's knobs", () => {
     ["wire:1", `knobs: wire has no option "1"; it offers copper, steel, B034+B099, a:b,c`],
     ["band:20:10:30", "knobs: band is a dropdown, which takes no range"],
     ["long_ft:steel", `knobs: long_ft takes a number, not "steel"`],
-    ["lit:1", `knobs: "lit" is not a numeric or dropdown knob`],
+    ["lit:1", `knobs: lit is a switch, which takes true or false, not "1"`],
+    ["lit:True", `knobs: lit is a switch, which takes true or false, not "True"`],
     ["segs:20.5", `knobs: "segs" takes a whole number, not 20.5`],
     ["long_ft:99", "knobs: long_ft's value 99 is outside its range 15 to 36"],
   ])("refuses %s by name, and sets nothing of it", (raw, words) => {
@@ -177,8 +181,7 @@ describe("what a link writes of the knobs", () => {
     ];
     const base = { variant: null, analysis: null, view: null, knobs };
     const s = linkSearch("?knobs=stale", { ...base, design: "dipoles.two_wire_doublet" });
-    // Beside a catalog design a range is never written: only a deck takes one.
-    expect(s).toBe("?design=dipoles.two_wire_doublet&knobs=sy_long_ft:33,sy_short_ft:17");
+    expect(s).toBe("?design=dipoles.two_wire_doublet&knobs=sy_long_ft:33:15:36,sy_short_ft:17");
     const deck = { z: "abc", name: "d.nec", ranges: "sy_long_ft:15:36" };
     const d = linkSearch("", { ...base, design: "deck.0123456789ab", deck });
     expect(d).toBe("?deck=abc&name=d.nec&knobs=sy_long_ft:33:15:36,sy_short_ft:17");
@@ -205,6 +208,7 @@ describe("a dropdown knob in a link (AK#2163)", () => {
     expect(problems).toEqual([]);
     expect(linkKnobValues(knobs, SCHEMA, { deck: false })).toEqual({
       values: { wire: "steel", long_ft: 20 },
+      ranges: {},
       problems: [],
     });
     expect(linkKnobValues(parseKnobs("wire:Steel").knobs, SCHEMA, { deck: false }).values).toEqual({});
@@ -213,6 +217,7 @@ describe("a dropdown knob in a link (AK#2163)", () => {
   it("an option spelled as a number reads back as that option", () => {
     expect(linkKnobValues(parseKnobs("band:20").knobs, SCHEMA, { deck: false })).toEqual({
       values: { band: "20" },
+      ranges: {},
       problems: [],
     });
   });
@@ -238,6 +243,7 @@ describe("a dropdown knob in a link (AK#2163)", () => {
     expect(back.knobsProblems).toBeUndefined();
     expect(linkKnobValues(back.knobs!, schema, { deck: false })).toEqual({
       values: { segs: 24, wire: option, band: "20" },
+      ranges: {},
       problems: [],
     });
   });

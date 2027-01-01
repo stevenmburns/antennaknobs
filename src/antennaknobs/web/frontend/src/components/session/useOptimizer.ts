@@ -634,9 +634,7 @@ export function useOptimizer({
       zo: zoOverride,
       backend,
       designFreq,
-      // A band run reads its own frequencies, never the dial's — and a group
-      // leaf's write-back can move the dial (link_meas_freq_to_param), which
-      // must not read as a new input.
+      // A band run reads its own frequencies, never the dial's.
       ...(optBands ? {} : { measFreq }),
       bounds: free.map(([n, o]) => [n, o.optMin, o.optMax]),
       fixed,

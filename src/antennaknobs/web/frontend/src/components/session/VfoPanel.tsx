@@ -14,7 +14,7 @@ import {
   type OptBandRecord,
   type OptBandsControl,
 } from "./OptBands";
-import { NO_READING } from "../../lib/optBands";
+import { fmtFreq, NO_READING } from "../../lib/optBands";
 
 // The optimise popover opens downward from the rail. With the Bands section
 // (AK#1901) it can be taller than the space left below its button, and it is
@@ -605,6 +605,8 @@ export function VfoPanel({
   measBand,
   selectMeasBand,
   onCustomMeasBand,
+  bandTabs = [],
+  onBandTab,
   sweepRange,
   onSweepMenu,
   setMeasFreq,
@@ -644,6 +646,11 @@ export function VfoPanel({
   selectMeasBand: (key: string) => void;
   /** "Custom…" in the measurement band picker (#1487). */
   onCustomMeasBand?: ((centerMhz: number, spanMhz: number) => void) | undefined;
+  /** One tab per band of a design that declares its bands (AK#2110), in the
+   *  band list's order; empty for any other design. */
+  bandTabs?: { label: string; freq: number }[];
+  /** A tab picked: the measurement goes to that frequency. */
+  onBandTab?: (freq: number) => void;
   /** AK#1682: the one range — the dial travels exactly the sweep's
    *  [lo, hi] (resolved in DesignSession by lib/sweep.ts). */
   sweepRange: SweepRange;
@@ -737,6 +744,26 @@ export function VfoPanel({
             <span className="lcd-unit">MHz</span>
           </div>
         </div>
+
+        {bandTabs.length > 0 && (
+          <div className="band-tabs" role="group" aria-label="Design bands">
+            {bandTabs.map((b) => {
+              const on = b.freq === measFreq;
+              return (
+                <button
+                  key={b.freq}
+                  type="button"
+                  className={`band-tab${on ? " is-on" : ""}`}
+                  aria-pressed={on}
+                  title={`Measure at ${fmtFreq(b.freq)} MHz`}
+                  onClick={() => onBandTab?.(b.freq)}
+                >
+                  {b.label}
+                </button>
+              );
+            })}
+          </div>
+        )}
 
         <div className="vfo-body">
           {/* Live / Optimize: two matching push-button toggles (depressed =

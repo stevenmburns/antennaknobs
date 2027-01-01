@@ -1422,14 +1422,31 @@ button.zo-overridden {
   font-style: italic;
 }
 
+/* A multiband design's own bands, one tab each, over the measurement dial. */
 .band-tabs {
+  display: flex;
+  flex-wrap: wrap;
   margin-top: var(--space-2);
   gap: var(--space-1);
 }
 
-.band-tabs button {
-  padding: var(--space-2) var(--space-2);
-  font-size: var(--text-xs);
+.band-tab {
+  padding: var(--space-1) var(--space-3);
+  background: var(--panel);
+  border: 1px solid var(--border);
+  border-radius: var(--r-md);
+  color: var(--muted);
+  font: var(--text-xs) var(--font-mono);
+  cursor: pointer;
+}
+
+.band-tab:hover {
+  color: var(--fg);
+}
+
+.band-tab.is-on {
+  color: var(--fg);
+  border-color: var(--accent);
 }
 
 .fan-band-group {

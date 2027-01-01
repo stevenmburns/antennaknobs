@@ -18,7 +18,6 @@
    "range_from_enum_option": null,
    "on_change_set": null,
    "linked_to_design_freq": false,
-   "link_meas_freq_to_param": null,
    "layout": null,
    "description": null
   },
@@ -37,7 +36,6 @@
    "range_from_enum_option": null,
    "on_change_set": null,
    "linked_to_design_freq": false,
-   "link_meas_freq_to_param": null,
    "layout": null,
    "description": null
   },
@@ -56,7 +54,6 @@
    "range_from_enum_option": null,
    "on_change_set": null,
    "linked_to_design_freq": false,
-   "link_meas_freq_to_param": null,
    "layout": null,
    "description": null
   },
@@ -75,7 +72,6 @@
    "range_from_enum_option": null,
    "on_change_set": null,
    "linked_to_design_freq": false,
-   "link_meas_freq_to_param": null,
    "layout": null,
    "description": null
   }

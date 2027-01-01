@@ -420,12 +420,12 @@ describe("a link carries knob values (AK#2045, knobs=)", () => {
     const n = await untilDom(() => notice());
     expect(n.textContent).toContain(`"oops" is not <knob>:<value>[:<min>:<max>]`);
     expect(n.textContent).toContain(`this design has no knob "nope"`);
-    expect(n.textContent).toContain("gap's range 0:0.8 is not applied");
     expect(n.textContent).toContain("base's value 99 is outside its range 1 to 16");
     await untilDom(() => paramSweeps.length > 0 || null);
     expect(paramSweeps[0]).toEqual(expect.objectContaining({ gap: 0.5 }));
-    // The URL writes the panel as it is: gap moved, base at its default.
-    await untilDom(() => query().get("knobs") === "gap:0.5" || null);
+    // The URL writes the panel as it is: gap moved on its own range, base at
+    // its default.
+    await untilDom(() => query().get("knobs") === "gap:0.5:0:0.8" || null);
   });
 
   it("a variant's own value is its default: the link writes no knobs= for it", async () => {

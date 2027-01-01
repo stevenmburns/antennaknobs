@@ -1,7 +1,7 @@
 // Pins the pure sweep-frequency plan in src/lib/sweep.ts (issue #642 PR
 // 5b-1), extracted verbatim from DesignSession's runSweep.
 import { describe, it, expect } from "vitest";
-import { planSweepFreqs } from "../lib/sweep";
+import { designSweepRange, planSweepFreqs } from "../lib/sweep";
 import type { BandSpec, ExampleDescriptor } from "../lib/params";
 import { backendEntry, entry } from "./backendFixtures";
 
@@ -166,6 +166,28 @@ describe("planSweepFreqs", () => {
     );
     expect(freqs[0]).toBeCloseTo(14.0, 9);
     expect(freqs[freqs.length - 1]).toBeCloseTo(14.35, 9);
+  });
+
+  it("locks only to a band holding one the design declares, where it declares any", () => {
+    const at = (operatingFreqs: number[]) =>
+      designSweepRange({
+        currentExample: makeExample({
+          sweep_policy: { anchor: "meas_freq", lo_factor: 0.8, hi_factor: 1.25, band_locked: true },
+        }),
+        currentVariant: "default",
+        measLocked: false,
+        measFreq: 14.2,
+        designFreq: 14.2,
+        currentBands: [
+          { key: "20m", label: "20m", freq_mhz: 14.3, min_mhz: 14, max_mhz: 14.35 },
+          { key: "17m", label: "17m", freq_mhz: 18.1575, min_mhz: 18.068, max_mhz: 18.168 },
+        ],
+        freqWindowCeiling: 60,
+        operatingFreqs,
+      }).range;
+    expect(at([])).toMatchObject({ lo: 14, hi: 14.35 });
+    expect(at([18.1575, 14.3])).toMatchObject({ lo: 14, hi: 14.35 });
+    expect(at([18.1575]).lo).toBeCloseTo(11.36);
   });
 
   it("falls through to the multiplicative window when band_locked but the anchor is outside every band", () => {

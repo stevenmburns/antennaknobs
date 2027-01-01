@@ -40,7 +40,8 @@ import type { BandSpec, ExampleDescriptor, SweepRangeSpec } from "./params";
 // Band-locked policy: when the active band contains the anchor, the range is
 // that band's [min_mhz, max_mhz], so the trace stays inside the band the
 // user is tuning instead of bleeding into adjacent ones. Falls through to
-// the multiplicative window if the anchor sits outside every band.
+// the multiplicative window if the anchor sits outside every band, or in one
+// a design that declares its bands has no element for.
 //
 // Density: a range may carry its own (`step` MHz for lin, `points` — the
 // total count across [lo, hi] — for log); that grid is always solved, and
@@ -104,6 +105,10 @@ export type SweepRangeInputs = {
    *  replaces the design's absolute range, as it replaced the file's dial
    *  span before AK#1682. */
   measBandIsCustom?: boolean;
+  /** The bands the design declares, MHz (`operating_bands`, AK#2108): a band
+   *  lock then takes only a band holding one of them, as the server's
+   *  `frequency_range.design_range` does. None: any band. */
+  operatingFreqs?: readonly number[];
   /** Level 1: the user's edit this session, or null. */
   sweepRangeEdit?: SweepRange | null;
 };
@@ -148,6 +153,7 @@ export function designSweepRange(inp: SweepRangeInputs): ResolvedSweepRange {
     freqWindowCeiling,
     measBandAnchor = measFreq,
     measBandIsCustom = false,
+    operatingFreqs = [],
   } = inp;
   if (!measBandIsCustom) {
     const spec = currentExample?.sweep_range ?? null;
@@ -162,7 +168,13 @@ export function designSweepRange(inp: SweepRangeInputs): ResolvedSweepRange {
   const anchor =
     !measLocked || policy?.anchor === "meas_freq" ? measAnchor : designFreq;
   const bandLocked = policy?.band_locked
-    ? currentBands.find((b) => anchor >= b.min_mhz && anchor <= b.max_mhz)
+    ? currentBands.find(
+        (b) =>
+          anchor >= b.min_mhz &&
+          anchor <= b.max_mhz &&
+          (operatingFreqs.length === 0 ||
+            operatingFreqs.some((f) => f >= b.min_mhz && f <= b.max_mhz)),
+      )
     : undefined;
   if (bandLocked) {
     return {

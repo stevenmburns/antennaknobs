@@ -34,7 +34,6 @@ function knobSpec(name: string, value: number, lo: number, hi: number): SchemaPa
     range_from_enum_option: null,
     on_change_set: null,
     linked_to_design_freq: false,
-    link_meas_freq_to_param: null,
     layout: null,
     description: null,
   } as unknown as SchemaParamSpec;

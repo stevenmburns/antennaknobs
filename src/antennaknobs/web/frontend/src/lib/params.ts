@@ -26,11 +26,6 @@ export type SchemaParamSpec = {
   range_from_enum_option?: { param: string; min_key: string; max_key: string } | null;
   on_change_set?: { set: string; from_enum_key: string } | null;
   linked_to_design_freq?: boolean;
-  // Flat-schema sibling of the group-level link: when this scalar
-  // changes, push the current value of the named sibling param into
-  // measFreq. Self-reference is allowed (and used by freq_NN params
-  // in multi-band antennas).
-  link_meas_freq_to_param?: string | null;
   // Optional explicit placement in the param grid (1-indexed CSS grid
   // lines). When present the field opts out of auto-flow and lands at the
   // given row/col, optionally spanning multiple tracks. null = auto-flow.
@@ -89,17 +84,45 @@ export type SchemaParamGroupSpec = {
   max_repeats: number;
   params: SchemaItem[];
   default_overrides: { [param: string]: unknown }[];
-  // When set, names a sibling param inside this group's `params`
-  // (typically "freq") whose per-instance value the frontend pushes
-  // into the global measFreq state on every touch of any leaf inside
-  // that instance. Gated by the linkMeas toggle.
-  link_meas_freq_to_param?: string | null;
+  /** Leaves of a row that say what it is and are no knob (the band an element
+   *  is built for, `param_groups.py`); their text is in `default_overrides`
+   *  and a variant's values. */
+  slot?: string[];
+  /** Leaves the design no longer has: what to use instead, `{i}` the row. */
+  retired?: Record<string, string>;
 };
 
 export type SchemaItem = SchemaParamSpec | SchemaParamGroupSpec;
 
 export function isGroup(item: SchemaItem): item is SchemaParamGroupSpec {
   return (item as SchemaParamGroupSpec).kind === "group";
+}
+
+/** The heading over row `i` of a group: its template with `{i}` the row's
+ *  number and `{leaf}` a slot leaf's text ("{band}" is "20 m"). */
+export function groupHeading(
+  item: SchemaParamGroupSpec,
+  i: number,
+  row: ParamValueBag | undefined,
+): string {
+  return item.label_template.replace(/\{(\w+)\}/g, (raw, k: string) => {
+    if (k === "i") return String(i);
+    const v = row?.[k] ?? item.default_overrides[i]?.[k];
+    return v === undefined ? raw : String(v);
+  });
+}
+
+/** Why a group leaf (`bands.0.freq`) is no knob of this design, in the
+ *  server's words (`param_groups.refusal`), or null: nothing to say. */
+export function retiredKnob(schema: readonly SchemaItem[], name: string): string | null {
+  const [group, row, leaf] = name.split(".");
+  const item = schema.find((x) => x.name === group);
+  if (leaf === undefined || !item || !isGroup(item)) return null;
+  const hint = item.retired?.[leaf];
+  if (hint !== undefined) {
+    return `${name} is no longer a knob of this design: ${hint.replaceAll("{i}", row)}`;
+  }
+  return item.slot?.includes(leaf) ? `${name} says what the element is for and is not a knob` : null;
 }
 
 // State for a schema-driven antenna: nested map where scalars are
@@ -403,7 +426,10 @@ export function seedDefaults(
       // branch exists only so a future nested schema fails soft, not wrong.
       const arr: ParamValueBag[] = [];
       for (let i = 0; i < item.max_repeats; i++) {
-        arr.push(seedDefaults(item.params, item.default_overrides[i]));
+        const own = item.default_overrides[i];
+        const row = seedDefaults(item.params, own);
+        for (const k of item.slot ?? []) if (own && k in own) row[k] = String(own[k]);
+        arr.push(row);
       }
       out[item.name] = arr;
     } else {
@@ -608,83 +634,6 @@ export function setValueAtPath(
   const obj = { ...((node as Record<string, unknown>) ?? {}) };
   obj[head] = setValueAtPath(obj[head], rest, value);
   return obj;
-}
-
-// Schema-driven meas-freq follow, as a pure resolution over the just-set
-// value tree. Two variants:
-//   * group leaf: `path = [groupName, instanceIdx, leafName]` and the
-//     group declares `link_meas_freq_to_param` — resolve to that
-//     instance's value of the named sibling.
-//   * flat scalar: `path = [paramName]` and the ParamSpec declares
-//     `link_meas_freq_to_param` — resolve to the current value of the
-//     named sibling (possibly itself). Used by multi-band antennas with
-//     parallel length_NN / freq_NN flat sliders (antennaknobs's
-//     fandipole).
-// Returns null when nothing should follow (no link declared, or the
-// linked value isn't numeric); the caller decides whether/how to apply it
-// (e.g. gating on the linkMeas toggle and calling setMeasFreq).
-export function linkedMeasFreqFor(
-  ex: ExampleDescriptor | undefined,
-  path: (string | number)[],
-  newRoot: ParamValueBag,
-): number | null {
-  if (!ex) return null;
-  if (path.length === 1 && typeof path[0] === "string") {
-    const paramName = path[0];
-    const spec = ex.param_schema.find(
-      (s) => !isGroup(s) && s.name === paramName,
-    ) as SchemaParamSpec | undefined;
-    const linked = spec?.link_meas_freq_to_param;
-    if (!linked) return null;
-    const freqValue = newRoot[linked];
-    return typeof freqValue === "number" ? freqValue : null;
-  }
-  if (path.length < 3) return null;
-  const groupName = path[0];
-  const instanceIdx = path[1];
-  if (typeof groupName !== "string" || typeof instanceIdx !== "number") return null;
-  const group = ex.param_schema.find(
-    (s) => isGroup(s) && s.name === groupName,
-  ) as SchemaParamGroupSpec | undefined;
-  if (!group || !group.link_meas_freq_to_param) return null;
-  const instances = newRoot[groupName];
-  if (!Array.isArray(instances)) return null;
-  const inst = instances[instanceIdx];
-  if (!inst) return null;
-  const freqValue = inst[group.link_meas_freq_to_param];
-  return typeof freqValue === "number" ? freqValue : null;
-}
-
-/** The frequencies a design's own band knobs name: each instance of a group
- *  with `link_meas_freq_to_param`, in order, as many as its repeat count
- *  shows, then any flat knob linked the same way. What the optimize menu's
- *  band list starts from when it is switched on, so it begins where the
- *  design's bands are rather than at the measurement frequency alone (Steve,
- *  2026-10-28). Empty for a design with no band knobs. Deduplicated, at most
- *  `max` entries. */
-export function bandAnchorFreqs(
-  ex: ExampleDescriptor | undefined,
-  values: ParamValueBag,
-  max: number,
-): number[] {
-  if (!ex) return [];
-  const out: number[] = [];
-  const add = (f: unknown) => {
-    if (typeof f === "number" && Number.isFinite(f) && f > 0 && !out.includes(f)) out.push(f);
-  };
-  for (const item of ex.param_schema) {
-    if (isGroup(item)) {
-      const link = item.link_meas_freq_to_param;
-      const rows = values[item.name];
-      if (!link || !Array.isArray(rows)) continue;
-      const count = values[item.repeat_count];
-      const n = typeof count === "number" ? Math.min(count, rows.length) : rows.length;
-      for (let i = 0; i < n; i++) add(rows[i]?.[link]);
-    } else if (item.link_meas_freq_to_param) {
-      add(values[item.link_meas_freq_to_param]);
-    }
-  }
-  return out.slice(0, max);
 }
 
 // param_schema with a variant's explicit presentation overrides
