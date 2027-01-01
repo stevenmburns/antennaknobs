@@ -6290,6 +6290,24 @@ def _make_example(name: str, cls, *, defer_hints: bool = False) -> AntennaExampl
             return SweepChunk((re, im, feeds_re, feeds_im), fill_report)
         return SweepChunk((re, im), fill_report)
 
+    def _bands_builder(req: dict):
+        builder = _solve_builder(req)
+        _apply_plane(builder, req)
+        return builder
+
+    def momwire_split():
+        """AK#2280: `momwire_bands` with the antenna's port Y kept per
+        geometry, for one /optimize run's split strategy."""
+        from ..knob_split import PortYCache
+
+        return PortYCache(
+            _bands_builder,
+            lambda req, builder, cancel: _make_momwire_engine(
+                req, builder, cancel=cancel
+            ),
+            lambda req: request_z0(req, hints()["target_z0"]),
+        )
+
     def momwire_bands(req: dict, freqs_mhz: list[float], cancel=None) -> dict:
         """AK#1901: one multi-band /optimize evaluation -- ONE build of the
         request's design solved at every frequency in ``freqs_mhz``.
@@ -6304,8 +6322,7 @@ def _make_example(name: str, cls, *, defer_hints: bool = False) -> AntennaExampl
         at any feed."""
         z0 = request_z0(req, hints()["target_z0"])
         design_freq, meas_freq = _req_freqs(req)
-        builder = _solve_builder(req)
-        _apply_plane(builder, req)
+        builder = _bands_builder(req)
         eng = _make_momwire_engine(req, builder, cancel=cancel)
         t0 = time.perf_counter()
         zs = np.asarray(eng.impedance_sweep(list(freqs_mhz)), dtype=np.complex128)
@@ -6361,6 +6378,7 @@ def _make_example(name: str, cls, *, defer_hints: bool = False) -> AntennaExampl
         momwire_solve=momwire_solve,
         momwire_sweep=momwire_sweep,
         momwire_bands=momwire_bands,
+        momwire_split=momwire_split,
         momwire_geometry=momwire_geometry,
         count_basis=count_basis,
         default_backend=field_default_backend,

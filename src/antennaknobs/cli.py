@@ -2436,6 +2436,18 @@ def cli(arguments=None):
         "own knobs, in passes).",
     )
     p.add_argument(
+        "--strategy",
+        default=None,
+        choices=("joint", "split"),
+        help="With --bands, minimax form: how the knobs are searched "
+        "(AK#2280). joint (the default) moves them all together, one build "
+        "per evaluation. split finds which knobs only change the network (a "
+        "tuner's L and C, a trap, a line length) and solves those on the kept "
+        "antenna at every geometry tried, so only the other knobs cost "
+        "builds. momwire engines; elsewhere the joint search runs and the "
+        "report says so.",
+    )
+    p.add_argument(
         "--max-evals",
         dest="max_evals",
         default=None,
@@ -2610,6 +2622,14 @@ def cli(arguments=None):
             except ValueError as e:
                 raise SystemExit(f"optimize --keep: {e}") from None
         units = {nm: u for nm in names if (u := band_opt.ui_unit(b, nm))}
+        split = {}
+        if args.strategy == "split":
+            from .knob_split import builder_split
+
+            split = {
+                "strategy": "split",
+                "split": builder_split(b, engine, args.z0),
+            }
         for fr in free:
             u = f" {units[fr['name']]}" if fr["name"] in units else ""
             print(
@@ -2637,6 +2657,7 @@ def cli(arguments=None):
                     for k in ("objective_form", "target", "p_norm")
                     if (v := getattr(args, k)) is not None
                 },
+                **split,
             )
         except (BandsRefused, DegenerateObjective) as e:
             raise SystemExit(f"optimize --bands: {e}") from None
@@ -2651,6 +2672,10 @@ def cli(arguments=None):
     def f(args):
         if args.keep is not None and args.bands is None:
             raise SystemExit("optimize: --keep keeps a multi-band run; give --bands")
+        if args.strategy is not None and args.bands is None:
+            raise SystemExit(
+                "optimize: --strategy is a multi-band option; give --bands"
+            )
         fresh = get_builder(args.builder)
         # --set knobs are part of the start: a kept study records them, as
         # the design's defaults (`fresh`) do not have them.

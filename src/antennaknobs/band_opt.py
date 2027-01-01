@@ -225,6 +225,16 @@ def report_lines(res: dict) -> list[str]:
             f"stopped at the time limit ({res['time_budget_s']:g} s): the answer "
             "is the best point solved by then"
         )
+    if res.get("strategy") == "split":
+        for kind, how in (
+            ("circuit", "solved on the kept antenna"),
+            ("geometry", "each step a build"),
+        ):
+            nms = [n for n, k in res["knob_kinds"].items() if k["kind"] == kind]
+            if nms:
+                lines.append(f"{kind} knobs ({how}): {', '.join(nms)}")
+        lines.append(f"{res['n_circuit']} evaluations took no build")
+        lines.extend(res["notes"])
     lines.extend(bound_sentence(b) for b in res.get("at_bound") or [])
     lines.extend(stuck_sentence(k) for k in res.get("stuck") or [])
     if res.get("far_from_match"):

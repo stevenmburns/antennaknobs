@@ -257,6 +257,10 @@ class AntennaExample:
     # /optimize evaluation is. None (a hand-built example) makes the endpoint
     # solve each band through `momwire_solve` instead.
     momwire_bands: Optional[Callable[..., dict]] = None
+    # AK#2280: () -> `knob_split.PortYCache`, `momwire_bands` keeping the
+    # antenna between evaluations. None runs /optimize's split strategy as the
+    # joint one, and its answer says so.
+    momwire_split: Optional[Callable[[], object]] = None
     # Geometry-only snapshot (wires, feed marker; no solve, no currents) for a
     # fast antenna-shape preview while the real solve runs. Optional so an
     # example without one degrades to "no preview".
