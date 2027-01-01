@@ -55,6 +55,7 @@ from ._nec_wire import (
     JACKET_COMMENT_CARDS,
     effective_default_radius,
     has_buried_jacketed_wire,
+    jacket_loss_cards,
     nec_wire_material,
 )
 from ..wire_catalog import gap_knot, passes_through_cards, port_at, port_wire
@@ -1343,6 +1344,9 @@ class NEC5Engine(SimulationEngine):
         lines.extend(passes_through_cards(self.tups, self._tags_of))
         if self._gw_radii != self._radii:
             lines.extend(JACKET_COMMENT_CARDS)
+        # Tags as a graded wire's several cards carry them, like the
+        # passes-through cards above (AK#1997).
+        lines.extend(jacket_loss_cards(self.tups, self._wire_spec, self._tags_of))
         # AK#1677: `_has_buried_wires` is only ever True over a real
         # Sommerfeld ground (`_check_geometry_against_ground` refuses a
         # below-z=0 wire under any other ground), so this is exactly "an

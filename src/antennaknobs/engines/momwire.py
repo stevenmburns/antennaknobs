@@ -44,6 +44,7 @@ from ..network import (
 )
 from ..terrain import Terrain, specular_cut
 from ..wire_catalog import port_at, port_wire
+from ._nec_wire import JACKET_LOSS_CATEGORY, jacket_loss_tangent
 from ..builder import C_LIGHT_MHZ_M
 from ..auto_match import design_freq_mhz as _design_freq_mhz
 from ..auto_match import make_reducer
@@ -3170,6 +3171,30 @@ class MomwireEngine(SimulationEngine):
             + list(getattr(self, "_placement_notes", None) or [])
             + list(getattr(self, "_kernel_notes", None) or [])
         )
+
+    def _jacket_loss_note(self):
+        """A lossy jacket on a basis with no wire loading (the pulse
+        expansion), which solves every wire bare and lossless (AK#1997); None
+        on every other basis, whose solve has the loss in it."""
+        if _solver_supports_wire_loading(self._solver):
+            return None
+        specs = [as_wire(t).spec for t in self.builder.build_wires()]
+        tands = {
+            jacket_loss_tangent(s if s is not None else self._wire_spec) for s in specs
+        } - {0.0}
+        if not tands:
+            return None
+        values = ", ".join(f"{t:g}" for t in sorted(tands))
+        return {
+            "category": JACKET_LOSS_CATEGORY,
+            "text": (
+                f"The wire insulation has a dielectric loss tangent ({values}), and "
+                "this basis models no wire material: every wire is solved as bare, "
+                "lossless metal, so the insulation and its loss are both missing "
+                "from this answer. The momwire solvers bs2, sinusoidal and razor2p "
+                "include them (antennaknobs#1997)."
+            ),
+        }
 
     def _with_summary(self, advisory):
         """`advisory` with its plain-words ``summary`` (AK#1981) when momwire's

@@ -767,12 +767,26 @@ class SimulationEngine(ABC):
         A splitting engine never places a port on a nearest site, so there is
         no offset note here. A design whose wires pass through others
         (`WireSpec.passes_through`) gets one more note, naming each pair
-        (`_refuse_or_note_crossings`)."""
+        (`_refuse_or_note_crossings`), and one with a lossy jacket this engine
+        solves without its loss gets another (`_jacket_loss_note`)."""
+        loss = self._jacket_loss_note()
         site = {"odd": "segment centre", "even": "knot"}.get(self.segment_parity)
-        return [
+        notes = [
             split_note(wire, split.ports, site, split.n_seg)
             for wire, split in (getattr(self, "_split_wires", None) or {}).items()
         ] + list(getattr(self, "_crossing_notes", None) or [])
+        return notes + ([] if loss is None else [loss])
+
+    def _jacket_loss_note(self):
+        """The advisory for a jacket whose dielectric loss this engine leaves
+        out, else None (AK#1997). Here, the card engines': their jacket is
+        lossless. The momwire engine has its own."""
+        from .engines._nec_wire import jacket_loss_note
+
+        wires = getattr(self, "tups", None)
+        if not wires:
+            return None
+        return jacket_loss_note(wires, self.builder.build_wire_material())
 
     def _network_as_meshed(self, net):
         """`net` as this engine meshes it (AK#1510, AK#1511), so every reader

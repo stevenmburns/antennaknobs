@@ -3,9 +3,9 @@
 The .ez and SimNEC readers used to refuse any jacket with a loss tangent,
 because the app's jacket was lossless. momwire serves the loss since
 momwire#765 (`insulation_loss_tangent`), so the readers now carry tan δ to the
-wire spec and the momwire engine passes it per wire. No NEC card holds a lossy
-jacket (the a'+L' pair is lossless), so the NEC engines and writers refuse it
-by name rather than solve it as lossless. AK#1997 is the wider issue.
+wire spec and the momwire engine passes it per wire. The NEC cards' jacket is
+lossless, and the engines and writers that use them say the loss was left out
+(AK#1997, `test_jacket_loss_1997.py`).
 """
 
 from __future__ import annotations
@@ -67,15 +67,15 @@ def test_a_loss_tangent_out_of_range_is_malformed():
         read_ez(_raw(-0.1))
 
 
-def test_the_nec_cards_refuse_a_lossy_jacket_by_name():
+def test_the_nec_cards_are_the_lossless_jackets():
     pvc = dataclasses.replace(
         wire_from_catalog("18-awg-pvc"), insulation_loss_tangent=0.05
     )
-    with pytest.raises(ValueError, match="loss tangent 0.05 has no NEC cards"):
-        nec_wire_material(pvc.radius, pvc.conductivity, pvc)
-    # The inductance-only spelling (SimNEC's portal) carries the loss in its
-    # own W7EL directive, so it is not refused here.
-    assert nec_wire_material(pvc.radius, pvc.conductivity, pvc, pair=False)
+    lossless = wire_from_catalog("18-awg-pvc")
+    for pair in (True, False):
+        assert nec_wire_material(
+            pvc.radius, pvc.conductivity, pvc, pair=pair
+        ) == nec_wire_material(pvc.radius, pvc.conductivity, lossless, pair=pair)
 
 
 def test_a_lossy_jacket_round_trips_through_simnecs_w7el(tmp_path):
