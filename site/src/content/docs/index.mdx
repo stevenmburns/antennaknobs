@@ -29,21 +29,28 @@ import { Card, CardGrid, LinkCard } from "@astrojs/starlight/components";
 {/* What's-new box: refresh as part of the release ritual (bump the version,
     swap the highlights) — a stale "new" box is worse than none. */}
 
-<Card title="New in v0.139.0" icon="star">
-  **Current convergence in the app.** Pick **current convergence** in the
-  analysis chart and its **Currents** view runs the density ladder for each
-  engine and ground you tick, draws the current along the wire at every rung,
-  and plots each one's error against the segment count with its order of
-  convergence, the numbers `antennaknobs analyze` prints. A **Reference**
-  select reads each engine against its own finest rung. See
-  [Is the current converged too?](/advanced/convergence/#is-the-current-converged-too)
+<Card title="New in v0.140.0" icon="star">
+  **NEC-5 decks on bs2.** A deck read as NEC-5 keeps its own segments and is
+  cut at the knots its sources, loads and lines name, as momwire's NEC-5
+  drop-in does, so the two agree to the printout's digits on a straight wire.
+  A deck that doesn't say its dialect now gets a one-line **Open as NEC-5?**
+  offer. See [NEC import](/reference/nec-import/).
 
-  **From v0.138.0:** the **Current along wire** view with **Keep curve**,
-  on a phone too; the exact kernel at fat-wire bends on by default for bs2 and
-  razor2p (the **exact kernel at bends** checkbox turns it off); arrays solve
-  on dense bs2 unless you pick `arrayblock`; momwire 0.111.0.
+  **Families over a dropdown.** A chart can draw one curve, or one pattern,
+  per option of a dropdown knob such as `wire_type`, each following your other
+  knobs. See [Patterns across any knob](/reference/web/#patterns-across-any-knob).
 
-  Full notes: [v0.139.0](https://github.com/stevenmburns/antennaknobs/releases/tag/v0.139.0).
+  **Mesh steps** mark the rungs of a convergence ladder where a short wire
+  changes its segment count. See
+  [Convergence](/advanced/convergence/).
+
+  **momwire 0.112.0:** finer Sommerfeld ground tables (impedances move by a
+  few parts in 100,000 at most), and NEC-5 cards that form one straight wire
+  solve as one wire, whichever way each is drawn.
+
+  **From v0.139.0:** **current convergence** in the analysis chart.
+
+  Full notes: [v0.140.0](https://github.com/stevenmburns/antennaknobs/releases/tag/v0.140.0).
 </Card>
 
 ## The whole pitch, in one line
