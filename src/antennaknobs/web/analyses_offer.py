@@ -136,11 +136,19 @@ deck, `offer_link`, listed after the generic ones, ``study`` None; each is
 checked by `link_refusal` before anything of it is built, and runs as any
 other does), or "study".
 
+A tuned analysis (``tune=``, AK#2115) of any of the three shapes that carry
+curves (knob, frequency, pattern) also has ``tune``: ``{objective, knobs,
+bounds, bands, z0, spec}`` (`_tune_entry`), which each curve sends to ``POST
+/tune`` before its own run and lays the answer over its request. The key is
+there only when the analysis has one. Its Knobs view is not a view of the
+chart: the legend names every curve's tuned knobs, on any view.
+
 Framework-free, so it is tested without a server.
 """
 
 from __future__ import annotations
 
+import dataclasses
 import logging
 import math
 from collections.abc import Callable, Mapping
@@ -271,6 +279,18 @@ def gaps(a: an.Analysis, builder=None) -> list[str]:
             "a hold across several bands: `antennaknobs analyze` draws it (each "
             "band's SWR along the sweep, and the knobs); not in the workbench yet"
         )
+    if a.tune is not None:
+        # Each curve's tuned knobs are in the chart's legend whatever its
+        # view, so the Knobs view adds none; alone it leaves nothing to draw.
+        views = [v for v in a.views if not isinstance(v, an.Knobs)]
+        if not views:
+            out.append(
+                "the Knobs view alone of a tuned analysis: the workbench names "
+                "each curve's tuned knobs in the chart's legend; give a view to "
+                "chart, or `antennaknobs analyze` draws it"
+            )
+            return out
+        a = dataclasses.replace(a, views=tuple(views))
     if an.is_pattern(a):
         # Every view of a pattern is a pattern view (`an.Analysis` refuses
         # any other when built), and the chart draws each; a design's own
@@ -874,7 +894,7 @@ def _frequency(a: an.Analysis, builder, crosses: dict) -> dict:
     left = [
         f"left out: {_view_gap(v, 'frequency')}"
         for v in a.views
-        if not _frequency_view(v)
+        if not _frequency_view(v) and not (a.tune and isinstance(v, an.Knobs))
     ]
     note = "; ".join(filter(None, [_note(a, deck_density=False), *left])) or None
     return {
@@ -990,7 +1010,10 @@ def workbench(a: an.Analysis, builder, req: Mapping, *, hosted: bool = False) ->
         return {"runs": False, "why": "; ".join(why)}
     if an.is_pattern(a):
         try:
-            return _pattern(a, builder, _crosses(a, builder, req, density=False))
+            return {
+                **_pattern(a, builder, _crosses(a, builder, req, density=False)),
+                **_tune_entry(a, builder),
+            }
         except _Refusal as e:
             return {"runs": False, "why": str(e)}
     if len(a.sweeps) == 2:
@@ -1004,10 +1027,11 @@ def workbench(a: an.Analysis, builder, req: Mapping, *, hosted: bool = False) ->
         density = run is not None and run["density"]
         crosses = _crosses(a, builder, req, density=density)
         held = _hold_entry(a, builder)
+        tuned = _tune_entry(a, builder)
     except _Refusal as e:
         return {"runs": False, "why": str(e)}
     if run is None:
-        return _frequency(a, builder, crosses)
+        return {**_frequency(a, builder, crosses), **tuned}
     return {
         "runs": True,
         "kind": "knob",
@@ -1028,6 +1052,7 @@ def workbench(a: an.Analysis, builder, req: Mapping, *, hosted: bool = False) ->
                 and not (n == "Metric" and run["density"] and not _fill_metric_first(a))
                 # I(s) per rung (AK#2467): read off the ladder's own solves.
                 and not (n == "Currents" and not run["density"])
+                and not (n == "Knobs" and a.tune is not None)
             )
         ),
         "metric": (
@@ -1039,6 +1064,7 @@ def workbench(a: an.Analysis, builder, req: Mapping, *, hosted: bool = False) ->
             [] if run["density"] and not _fill_metric_first(a) else _metric_views(a)
         ),
         "hold": held,
+        **tuned,
         **_listed(a),
         **crosses,
         "note": _note(a, deck_density=density and run["param"] != DENSITY),
@@ -1066,6 +1092,30 @@ def _hold_entry(a: an.Analysis, builder) -> dict | None:
         "z0": a.hold.z0,
         "warm_start": a.hold.warm_start,
         "spec": an.to_data(a.hold),
+    }
+
+
+def _tune_entry(a: an.Analysis, builder) -> dict:
+    """``{"tune": ...}`` as the chart runs it (module docstring), or ``{}``
+    for an analysis with none. Resolved on the tab's design, for the page's
+    words and for the knobs a curve no longer follows; each curve's ``/tune``
+    resolves ``spec`` again on its own. A knob the tune cannot bound is the
+    analysis's refusal, by name."""
+    if a.tune is None:
+        return {}
+    try:
+        free = hd.tune_free_of(a.tune, builder)
+    except hd.HoldRefused as e:
+        raise _Refusal(str(e)) from None
+    return {
+        "tune": {
+            "objective": a.tune.objective,
+            "knobs": [f["name"] for f in free],
+            "bounds": {f["name"]: [f["min"], f["max"]] for f in free},
+            "bands": [b.freq for b in a.tune.bands],
+            "z0": a.tune.z0,
+            "spec": an.to_data(a.tune),
+        }
     }
 
 
@@ -1195,6 +1245,8 @@ def _link_moved_knobs(a) -> list[str]:
     names = [s.knob for s in sweeps if isinstance(s.knob, str)]
     if a.hold is not None:
         names += [k for k in a.hold.adjust if isinstance(k, str)]
+    if a.tune is not None:
+        names += [k for k in a.tune.adjust if isinstance(k, str)]
     return names
 
 
