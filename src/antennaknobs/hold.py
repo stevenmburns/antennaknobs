@@ -41,9 +41,18 @@ so is a minimax answer with no band near a match. Its knobs may be group
 leaves (``bands.0.length``), and a knob the design gives no range searches
 +/-20 % of its value, as ``optimize --bands`` does (`band_free_of`).
 
+A TUNE (``Analysis(tune=an.Hold(...))``, AK#2115) is the same objective
+solved ONCE per cell, before the cell's sweep or pattern runs (`tune_cell`):
+the same optimizers, the same cold start (the cell's own knob values) and the
+same verdicts, and where there is no root or no convergence the CELL is
+refused with the reason, never drawn at where the search stopped. A knob that
+ended at its bound is reported with the answer, as ``optimize --bands``
+reports it: the search is local, and a bound can be a stall rather than the
+optimum.
+
 Framework-free: the CLI (`analysis_run`) and the workbench's ``/param_sweep``
-(``web.server``) both call `hold_line` (and `hold_bands_line`), with a
-``solve_fn`` (``sweep_fn``) of their own.
+and ``/tune`` (``web.server``) both call `hold_line` (and `hold_bands_line`,
+`tune_cell`), with a ``solve_fn`` (``sweep_fn``) of their own.
 """
 
 from __future__ import annotations
@@ -74,6 +83,8 @@ def analysis_refusal(a: an.Analysis, builder=None) -> str | None:
     ``builder`` (the analysis's design) resolves a role or a knob named
     directly, to tell a density knob; without it only the spec is read."""
     h = a.hold
+    if a.tune is not None:
+        return _tune_refusal(a, builder)
     if h is None:
         return None
     if h.objective == "swr" and not h.bands:
@@ -101,6 +112,41 @@ def analysis_refusal(a: an.Analysis, builder=None) -> str | None:
             "a hold on a density ladder: not in v1 (a convergence study reads "
             "Z as the mesh refines, and a hold would move the design under it)"
         )
+    return None
+
+
+def _tune_refusal(a: an.Analysis, builder) -> str | None:
+    """Why ``a``'s tune (AK#2115) cannot run at all, or None."""
+    t = a.tune
+    if a.hold is not None:
+        return (
+            "a tune and a hold on one analysis: not in this version (a hold "
+            "re-solves its knobs at every point, a tune once per curve); give one"
+        )
+    if t.objective == "swr" and not t.bands:
+        return (
+            "tune swr at one frequency: SWR there is a minimisation, not a "
+            "root, so the optimizer has no verdict a curve could be refused "
+            "on; tune resonance (one knob), match_z0 (two), or swr across "
+            "bands=(an.Band(...), ...)"
+        )
+    if len(a.sweeps) == 2:
+        return (
+            "a tune on a two-sweep map: not in this version (a tune runs once "
+            "per curve of a frequency sweep, a pattern or a knob sweep)"
+        )
+    if a.sweeps:
+        s = a.sweep
+        dens = an.density_knob(builder) if builder is not None else None
+        swept = an.resolve(s.knob, builder).knob if builder is not None else None
+        if s.knob == an.DENSITY or (
+            swept is not None and swept in (dens, "nominal_nsegs")
+        ):
+            return (
+                "a tune on a density ladder: not in this version (the knobs "
+                "tuned at one mesh are off tune at the next, so the ladder "
+                "would read the tuning's mesh error as the design's)"
+            )
     return None
 
 
@@ -189,8 +235,12 @@ class HeldPoint:
     bands: tuple = ()
 
 
-def _gap_reason(res: Mapping, free: Sequence[Mapping], objective: str) -> str | None:
-    """Why ``res`` (an ``optimize`` result) is a gap, or None when it holds."""
+def _gap_reason(
+    res: Mapping, free: Sequence[Mapping], objective: str, done: str = "held"
+) -> str | None:
+    """Why ``res`` (an ``optimize`` result) is a gap, or None when it holds.
+    ``done`` is the word for what was not reached (a tune's is "found")."""
+    own = "ui_params " if done == "held" else ""
     resid = res.get("residual_after")
     if res.get("converged"):
         if resid is not None and resid <= HOLD_TOL:
@@ -210,7 +260,7 @@ def _gap_reason(res: Mapping, free: Sequence[Mapping], objective: str) -> str | 
         "multi-feed": "the design has several feeds",
     }.get(why, why)
     target = "resonance" if objective == "resonance" else "match"
-    text = f"no {target} held ({words})"
+    text = f"no {target} {done} ({words})"
     params = res.get("params") or {}
     edge = []
     for f in free:
@@ -219,9 +269,9 @@ def _gap_reason(res: Mapping, free: Sequence[Mapping], objective: str) -> str | 
             continue
         span = f["max"] - f["min"]
         if v <= f["min"] + 0.002 * span:
-            edge.append(f"{f['name']} at its ui_params min {f['min']:g}")
+            edge.append(f"{f['name']} at its {own}min {f['min']:g}")
         elif v >= f["max"] - 0.002 * span:
-            edge.append(f"{f['name']} at its ui_params max {f['max']:g}")
+            edge.append(f"{f['name']} at its {own}max {f['max']:g}")
     if edge:
         text += "; " + ", ".join(edge)
     return text
@@ -431,12 +481,12 @@ def bands_of(h: an.Hold) -> list:
     ]
 
 
-def _band_gap_reason(res: Mapping, form: str) -> str | None:
+def _band_gap_reason(res: Mapping, form: str, done: str = "held") -> str | None:
     """Why the band optimizer's answer ``res`` is a gap, or None (module
     docstring): the root form not at a root, or no band near a match."""
     if form == "root" and res.get("root_status") != "root":
         why = res.get("root_status") or "no root path ran"
-        text = f"no root held across the bands ({why})"
+        text = f"no root {done} across the bands ({why})"
         edge = [f"{b['name']} at its {b['bound']}" for b in res.get("at_bound") or []]
         return text + ("; " + ", ".join(edge) if edge else "")
     if res.get("far_from_match"):
@@ -504,17 +554,12 @@ def hold_bands_line(
         )
         reason = _band_gap_reason(res, h.form)
         after = tuple(res.get("bands_after") or ())
-        z = (
-            complex(after[0]["z_re"], after[0]["z_im"])
-            if after and after[0].get("z_re") is not None
-            else complex(math.nan, math.nan)
-        )
         return HeldPoint(
             x=x,
             start=start,
             cold=not warm,
             params=dict(res["params"]),
-            z=z,
+            z=_band_z(after),
             residual=res.get("objective_worst_after"),
             converged=reason is None,
             reason=reason,
@@ -533,6 +578,199 @@ def _short(e: Exception, limit: int = 160) -> str:
     if 0 < cut < limit:
         text = text[:cut]
     return text if len(text) <= limit else text[: limit - 1] + "…"
+
+
+# ── one tune per cell (AK#2115) ──────────────────────────────────────────────
+
+
+@dataclass(frozen=True)
+class Tuned:
+    """One cell's tune. ``params`` are its knobs' values (group leaves by
+    their path) and ``z`` port 0's Z there (a band tune's first band's);
+    ``bands`` a band tune's per-band readings. ``refused`` is the optimizer's
+    reason when it did not converge, and then ``params`` is only where it
+    stopped: the cell is not drawn. ``at_bound`` names the knobs that ended
+    at an end of their range (``{name, bound, value}``) and ``stuck`` the
+    ones the search could not move (``{name, reason}``), as the band
+    optimizer reports them."""
+
+    params: dict
+    z: complex
+    residual: float | None
+    bands: tuple
+    method: str
+    n_solves: int
+    at_bound: tuple = ()
+    stuck: tuple = ()
+    refused: str | None = None
+
+    @property
+    def worst_swr(self) -> float | None:
+        """A band tune's worst SWR across its bands."""
+        vs = [r["swr"] for r in self.bands if r.get("swr") is not None]
+        return max(vs) if vs else None
+
+
+def tune_free_of(h: an.Hold, builder) -> list[dict]:
+    """A tune's knobs on ``builder``, ``[{name, min, max}]``, as the hold of
+    the same value has them (`free_of`, `band_free_of`). `HoldRefused` by
+    name, also for the measurement frequency: the workbench solves at its
+    dial, which is no knob of the antenna, so a tune moving ``freq`` would
+    be a different run in each tool."""
+    try:
+        free = band_free_of(h, builder) if h.bands else free_of(h, builder)
+    except HoldRefused as e:
+        raise HoldRefused(str(e).replace("the hold ", "the tune ", 1)) from None
+    if any(f["name"] == "freq" for f in free):
+        raise HoldRefused(
+            "the tune adjusts freq, the measurement frequency: it tunes the "
+            "antenna's own knobs"
+        )
+    if h.bands:
+        from .band_opt import fixed_frequency_refusal
+
+        # As `optimize --bands` refuses it (AK#1681).
+        why = fixed_frequency_refusal(builder, [b.freq for b in h.bands])
+        if why is not None:
+            raise HoldRefused(f"the tune's bands cannot be solved here: {why}")
+    return free
+
+
+def tune_start_of(h: an.Hold, builder, free: Sequence[Mapping]) -> dict:
+    """Where a tune starts: its knobs' values on ``builder``, each inside its
+    bounds."""
+    return band_defaults_of(builder, free) if h.bands else defaults_of(builder, free)
+
+
+def _tune_bands_refusal(res: Mapping, form: str) -> str | None:
+    """`_band_gap_reason`, and a minimax that did not converge: one held
+    point short of its optimum is one point of a curve, but a whole curve
+    drawn there is a different antenna."""
+    why = _band_gap_reason(res, form, "found")
+    if why is not None or res.get("converged"):
+        return why
+    how = f"{res.get('n_evals')} evals"
+    if res.get("stopped") == "time":
+        how = f"the time limit ({res.get('time_budget_s'):g} s)"
+    return (
+        f"the minimax did not converge within {how}; it stopped at worst SWR "
+        f"{res.get('worst_swr_after', math.inf):.3g}"
+    )
+
+
+def _at_bound(params: Mapping, free: Sequence[Mapping]) -> tuple:
+    """The band optimizer's ``at_bound``, for the one-frequency optimizer,
+    which does not report it: the same fraction of the range."""
+    from .web.optimize_bands import _AT_BOUND_U
+
+    out = []
+    for f in free:
+        u = (params[f["name"]] - f["min"]) / (f["max"] - f["min"])
+        if u <= _AT_BOUND_U or u >= 1.0 - _AT_BOUND_U:
+            end = "min" if u <= _AT_BOUND_U else "max"
+            out.append({"name": f["name"], "bound": end, "value": params[f["name"]]})
+    return tuple(out)
+
+
+def tune_cell(
+    h: an.Hold,
+    free: Sequence[Mapping],
+    start: Mapping,
+    *,
+    solve_fn: Callable[[dict], dict],
+    sweep_fn: Callable[[dict, list], dict],
+    base: Mapping | None = None,
+    max_evals: int | None = None,
+    time_budget_s: float | None = None,
+) -> Tuned:
+    """One cell tuned once: ``h``'s objective over ``free`` from ``start``, by
+    the optimizer ``optimize`` runs (``web.optimize.optimize`` at one
+    frequency through ``solve_fn``, ``web.optimize_bands.optimize_bands``
+    across its bands through ``sweep_fn``) on the request ``base``. A solve
+    the engine refuses inside the search refuses the cell, in the engine's
+    words: there is no next point for a gap to lead to."""
+    from .web.optimize import _with_knob
+
+    req = dict(base or {})
+    for k, v in start.items():
+        _with_knob(req, k, v)
+    box = [dict(f) for f in free]
+    if h.bands:
+        from .web.optimize_bands import optimize_bands
+
+        res = optimize_bands(
+            req,
+            box,
+            bands_of(h),
+            sweep_fn=sweep_fn,
+            mode=h.form,
+            max_evals=max_evals,
+            mean_weight=h.mean_weight,
+            time_budget_s=time_budget_s,
+        )
+        after = tuple(res.get("bands_after") or ())
+        return Tuned(
+            params=dict(res["params"]),
+            z=_band_z(after),
+            residual=res.get("objective_worst_after"),
+            bands=after,
+            method=f"bands {res.get('form')}",
+            n_solves=int(res.get("n_solves") or 0),
+            at_bound=tuple(res.get("at_bound") or ()),
+            stuck=tuple(res.get("stuck") or ()),
+            refused=_tune_bands_refusal(res, h.form),
+        )
+    from .web.optimize import optimize
+
+    res = optimize(
+        req,
+        box,
+        h.objective,
+        solve_fn=solve_fn,
+        max_evals=max_evals,
+        warm=False,
+        fallback=False,
+    )
+    m = res["metrics_after"]
+    params = dict(res["params"])
+    return Tuned(
+        params=params,
+        z=complex(m["z_in_re"], m["z_in_im"]),
+        residual=res.get("residual_after"),
+        bands=(),
+        method=str(res.get("method")),
+        n_solves=int(res.get("n_solves") or 0),
+        at_bound=_at_bound(params, free),
+        refused=_gap_reason(res, free, h.objective, "found"),
+    )
+
+
+def target_words(h: an.Hold) -> str:
+    """A hold's objective in words: ``match_z0``, or ``swr across
+    14/14.35 MHz``."""
+    if not h.bands:
+        return h.objective
+    return f"{h.objective} across {'/'.join(f'{b.freq:g}' for b in h.bands)} MHz"
+
+
+def tuned_notes(t: Tuned) -> list[str]:
+    """What a tuned cell says beside its knobs: each that ended at its bound,
+    or whose slope read zero, in the optimizer's own sentences. Not a knob
+    that merely stayed where it started: a family's cells start from one
+    design that is already near tune, so for some of them it is the answer
+    (pota_invvee's length at 14 AWG, base 5 m, moves 1e-4)."""
+    from .band_opt import bound_sentence, stuck_sentence
+
+    return [bound_sentence(b) for b in t.at_bound] + [
+        stuck_sentence(k) for k in t.stuck if k.get("reason") == "zero_slope"
+    ]
+
+
+def _band_z(after: Sequence[Mapping]) -> complex:
+    """The first band's Z of a band run's readings, NaN when it has none."""
+    if after and after[0].get("z_re") is not None:
+        return complex(after[0]["z_re"], after[0]["z_im"])
+    return complex(math.nan, math.nan)
 
 
 def builder_solve_fn(builder, factory: Callable, z0: float) -> Callable[[dict], dict]:

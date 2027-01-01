@@ -28,7 +28,9 @@ the decided spec, ``docs/design/sweep-framework-spec.md``:
   metric, and the swept view `MetricPlot` draws one against x, a far-field
   cut per sweep point, optionally relative to a named cell;
 - an optional `Hold` optimises at every sweep point: the knobs it adjusts
-  are re-solved for one of the optimizer's objectives as x moves;
+  are re-solved for one of the optimizer's objectives as x moves. The same
+  `Hold` as an analysis's ``tune`` runs ONCE per cell instead (AK#2115):
+  each curve's own antenna is tuned, and then its sweep or pattern runs;
 - an analysis's ``group`` is the heading a long list shows it under
   (AK#1907): the design's list order sets the groups' order and the order
   inside each, and the generic analyses go last, under `GENERAL` (`grouped`);
@@ -554,7 +556,8 @@ class Table(View):
 
 @dataclass(frozen=True)
 class Knobs(View):
-    """The held knobs' values against the swept value (a `Hold`'s
+    """The held knobs' values against the swept value, or a tuned
+    analysis's (``tune=``, AK#2115) one value per cell (a `Hold`'s
     solution at each point)."""
 
 
@@ -1635,7 +1638,11 @@ class Hold:
     ``ui_params`` range of its own (an opened deck's SY knob) needs before
     it can be held. A knob WITH its own range may be given a narrower one
     inside it, never one reaching outside it (`hold.free_of`). A knob the
-    bounds leave out searches its own range."""
+    bounds leave out searches its own range.
+
+    As an analysis's ``tune`` (`Analysis`) it is solved once per cell, so
+    there is no previous point to start from and ``warm_start`` says
+    nothing."""
 
     objective: str
     adjust: tuple[str | Role, ...]
@@ -1725,7 +1732,14 @@ class Analysis:
     or None for a pattern (one solve per cell, drawn by `PATTERN_VIEWS`);
     ``cross`` a `Cross` or a tuple of them (their product); ``ground`` /
     ``engine`` None is the session's own. ``group`` is the heading it is
-    listed under (AK#1907, `grouped`); None is `GENERAL`."""
+    listed under (AK#1907, `grouped`); None is `GENERAL`.
+
+    ``hold`` re-solves its knobs at every swept point. ``tune`` (AK#2115),
+    the same `Hold`, re-solves them ONCE per cell, on that cell's own design,
+    state, family step, engine, ground and plane, before its sweep or its
+    pattern runs at them. It is a field of its own, not a flag on `Hold`,
+    because everything that reads ``hold`` reads "the knobs move along x",
+    and a pattern, a frequency sweep and a pin of one have no such thing."""
 
     name: str
     sweep: Sweep | tuple[Sweep, Sweep] | None
@@ -1736,6 +1750,7 @@ class Analysis:
     engine: str | None = None
     hold: Hold | None = None
     group: str | None = None
+    tune: Hold | None = None
 
     _positional: ClassVar[tuple[str, ...]] = ("name", "sweep")
 
@@ -1803,11 +1818,21 @@ class Analysis:
                     f"Analysis {self.name!r}: the hold adjusts the swept knob "
                     f"{_knob_name(clash[0])}; a knob is swept or held, not both"
                 )
-        elif any(isinstance(v, Knobs) for v in views):
+        elif self.tune is None and any(isinstance(v, Knobs) for v in views):
             raise ValueError(
                 f"Analysis {self.name!r}: the Knobs view draws a hold's knobs; "
                 "give a hold, or drop the view"
             )
+        if self.tune is not None:
+            if not isinstance(self.tune, Hold):
+                raise TypeError(f"Analysis {self.name!r}: tune is an an.Hold")
+            swept = {s.knob for s in sweeps}
+            clash = [k for k in self.tune.adjust if k in swept]
+            if clash:
+                raise ValueError(
+                    f"Analysis {self.name!r}: the tune adjusts the swept knob "
+                    f"{_knob_name(clash[0])}; a knob is swept or tuned, not both"
+                )
 
     def _check_pattern_views(self, views: tuple[View, ...]) -> None:
         """A pattern view needs a pattern, and a pattern only pattern views
@@ -1818,7 +1843,9 @@ class Analysis:
         pattern has none."""
         who = f"Analysis {self.name!r}"
         if self.sweep is None:
-            wrong = [v for v in views if not isinstance(v, PATTERN_VIEWS)]
+            # A tuned pattern's Knobs view is one value per cell (AK#2115).
+            own = PATTERN_VIEWS if self.tune is None else (*PATTERN_VIEWS, Knobs)
+            wrong = [v for v in views if not isinstance(v, own)]
             if wrong:
                 raise ValueError(
                     f"{who}: the {type(wrong[0]).__name__} view draws against a "
@@ -1829,7 +1856,8 @@ class Analysis:
             if self.hold is not None:
                 raise ValueError(
                     f"{who}: a hold optimises at every sweep point, and a "
-                    "pattern (sweep=None) has none"
+                    "pattern (sweep=None) has none; tune= takes the same "
+                    "an.Hold and tunes each cell once"
                 )
             return
         wrong = [v for v in views if isinstance(v, PATTERN_VIEWS)]
@@ -2196,6 +2224,18 @@ def state_refusal(
                     f"{who} sets {held}, which the hold adjusts at every point; "
                     "a knob is held or set by a state, not both"
                 )
+    if analysis.tune is not None:
+        for k in analysis.tune.adjust:
+            tuned = resolve(k, builder).knob
+            if tuned is None and isinstance(k, str):
+                # A band tune's group leaf (``bands.0.length``) is set by its
+                # group, which a state sets whole.
+                tuned = k.split(".", 1)[0]
+            if tuned in state.settings:
+                return (
+                    f"{who} sets {tuned}, which the tune adjusts for each cell; "
+                    "a knob is tuned or set by a state, not both"
+                )
     return None
 
 
@@ -2376,6 +2416,32 @@ def _optimize_problems(o: Optimize, builder) -> list[str]:
     return out
 
 
+def _tune_problems(analysis: Analysis, builder, swept) -> list[str]:
+    """What keeps ``analysis``'s tune off ``builder``: a knob the design
+    lacks, or one the sweep or the family sets (``swept``: the swept knobs,
+    resolved), which the tune would overwrite on every curve alike."""
+    out = []
+    stepped = {
+        resolve(c.step.knob, builder).knob
+        for c in analysis.crosses
+        if c.step is not None
+    }
+    for k in analysis.tune.adjust:
+        r = resolve(k, builder)
+        if r.knob is None and analysis.tune.bands and is_leaf(k, builder):
+            continue
+        if r.knob is None:
+            out.append(f"UNAVAILABLE: {r.reason}")
+        elif r.knob in swept:
+            out.append(f"REFUSED: the tune adjusts {r.knob}, which is the swept knob")
+        elif r.knob in stepped:
+            out.append(
+                f"REFUSED: the tune adjusts {r.knob}, which the family steps; the "
+                "curves would all be tuned to one antenna"
+            )
+    return out
+
+
 def problems(analysis: Analysis, builder) -> list[str]:
     """Why ``analysis`` cannot run on ``builder``, as listed: an unresolved
     sweep (UNAVAILABLE), a product over `CURVE_CAP`, a cross naming one
@@ -2451,6 +2517,8 @@ def problems(analysis: Analysis, builder) -> list[str]:
                 out.append(
                     f"REFUSED: the hold adjusts {r.knob}, which is the swept knob"
                 )
+    if analysis.tune is not None:
+        out += _tune_problems(analysis, builder, swept)
     out += _states_problems(analysis, builder)
     out += _metric_problems(analysis)
     if analysis.curves > CURVE_CAP:
@@ -2725,7 +2793,12 @@ def to_data(value):
     if dataclasses.is_dataclass(value) and type(value).__module__ == __name__:
         out = {"an": type(value).__name__}
         for f in dataclasses.fields(value):
-            out[f.name] = to_data(getattr(value, f.name))
+            v = getattr(value, f.name)
+            if v is None and isinstance(value, Analysis) and f.name == "tune":
+                # Only where there is one: an analysis without a tune is the
+                # data it always was, for a page or a link older than it.
+                continue
+            out[f.name] = to_data(v)
         return out
     if value is None or isinstance(value, (bool, int, float, str)):
         return value
