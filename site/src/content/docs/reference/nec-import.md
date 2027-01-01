@@ -684,8 +684,23 @@ the MININEC-versus-MoM gap, and our side is mesh-converged in both.
 **An odd segment count is rounded up to even**, as MMANA does (SEG 7 is meshed
 as 8), so a wire's centre is always a pulse. **Nothing is snapped.** A centre
 that is still not on the mesh (`w1c` on a regular, SEG 0 wire whose count comes
-out odd) cuts the wire at its exact centre, and the note says so. An offset
-that would need MMANA's own automatic mesh to place is refused.
+out odd) cuts the wire at its exact centre, and the note says so.
+
+**An offset on an automatic wire goes where MMANA puts that pulse**, and the
+wire is cut there if our mesh has no segment end at that point. MMANA's own
+mesh has been read out for its two default settings, `400, 40, 2.0, 1` and
+`800, 80, 2.0, 2`, and any other with DM1 = 10·DM2 and SC = 2:
+
+- With SEG −1, the end segment is λ/DM1, for EC = 1 and EC = 2. (MMANA's help
+  says λ/(DM1·EC), which its own mesh does not follow.)
+- With EC = 1, the lengths from each end are λ/DM1 times 1, 1, 2, 4, 8, then
+  equal segments near λ/DM2.
+- With SEG 0, all segments are equal, near λ/DM2, in an even count.
+
+Other cases are refused, each with its reason: a wire too short for the whole
+taper at both ends, EC of 4 or more, another SC or DM1:DM2 ratio, `SEG -2` and
+`-3`, a stepped-radius wire, a pulse past the first with EC = 2, and a pulse in
+the middle when it is not known which way MMANA rounds the count.
 
 **The ground line** is `G, H, M, R, Az, El, X`:
 
@@ -704,12 +719,28 @@ MMANA's wire loss is about twice what these conductivities give: copper adds
 1.66 Ω to its 20 m dipole, and 0.89 Ω here. MMANA's loss also adds no
 reactance. The copper-to-aluminium ratio is the same in both.
 
+**Wires that touch are not joined**, as in MMANA, which connects wires only
+where their ends coincide. Two wires that cross, or an end that lands on
+another wire's middle, are solved as separate conductors, and the note names
+them. Split both wires at the point if you meant a joint. The mesh is adjusted
+so that no segment end of both falls on the touching point, which would join
+them in a deck. Use the default `bs2` engine for such a model: the sinusoidal
+engines are not reliable where wires cross.
+
+**A stack** (the wire count line's six-field Make Stack form) is built:
+every copy of the antenna with its own sources and loads, spaced along y and
+z, and centred on the original place. The axis across and the centring are
+MMANA's own layout as its help and its library files show it, not a readout.
+
 **Loads** come in three types:
 
 - **Type 0** is `L µH, C pF, Q`. With C = 0 it is a coil, with L = 0 a
   capacitor, and with both a parallel L‖C trap.
 - **Type 1** is `R, jX` in ohms, fixed at every frequency.
-- **Type 2** is MMANA's Laplace form, which is refused.
+- **Type 2** is MMANA's Laplace form, a ratio of two polynomials in s. It is
+  split into the series of R, L, C and parallel RLC loads that equals it at
+  every frequency. One with no such circuit is refused, for example a trap
+  whose coil has its own series loss.
 
 Q is the coil's, or the capacitor's when there is no coil. It becomes a loss
 resistance held at the file's frequency: a series ωL/Q, or a trap's parallel
@@ -718,16 +749,17 @@ off opens without them, and the note says so.
 
 **Refused by name**, each with its file and line:
 
-- a stack (the wire count line's six-field Make Stack form);
-- a Laplace load;
+- a stack placed above or below the original (no file seen uses it);
+- a Laplace load with no plain R, L, C circuit;
 - an insulator wire (R = 0);
 - an iron or user-defined material;
 - a starred taper-wire type (`<>*`, `->*`);
 - a design frequency of 0 (MMANA would quietly use 14.15 MHz);
 - a source or load at a free wire end, where MININEC has no pulse;
-- an offset on an automatically meshed wire;
-- wires that cross between their ends, or a wire end on another wire's
-  middle.
+- an offset on an automatically meshed wire where MMANA's mesh is not known
+  (above);
+- two wires overlapping along one line, or a source or load on each of two
+  wires at the point where they touch.
 
 Objects on different wires' ends at one junction of three or more wires are
 each a series gap in their own wire, as MMANA's positions name them.
