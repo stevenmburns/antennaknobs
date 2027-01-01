@@ -89,7 +89,8 @@ line):
 
 - antenna wire: ideal by default (``wire_type`` "ideal", as Mike's
   comparison is modelled); a catalog wire adds its ohmic loss as a row of
-  its own, on every engine;
+  its own, on every engine, and an insulated one its jacket's dielectric
+  loss at ``insulation_loss_tangent`` (0) on momwire;
 - line: ``window-450``'s matched loss, k1 0.035 / k2 0.0002 (dB per 100 ft
   = k1·√f + k2·f), DRY; wet window line loses several times that;
 - tuner coil Q 200 (``tuner_ql``), as the other tuner designs here; the
@@ -433,7 +434,7 @@ class Builder(AntennaBuilder):
                     },
                     "balun_ratio": {"enum_options": tuple(BALUN_RATIOS)},
                     "wire_type": {"enum_options": ("ideal", *sorted(WIRES))},
-                    "insulation_loss_tangent": JACKET_LOSS_KNOB,
+                    "insulation_loss_tangent": {**JACKET_LOSS_KNOB, "hidden": True},
                     # The MFJ-926B's ranges: Optimize searches inside them.
                     # A knob sweep traces each part's path on the Smith chart
                     # (AK#1975): log from 0.05 µH / 1 pF, as 0 has no log.

@@ -151,8 +151,8 @@ def jacket_loss_cards(wires, default_spec, tags_of=None) -> list[str]:
         # Four ranges a card, so it stays inside NEC-2's 80 columns.
         for k in range(0, len(ranges), 4):
             cards.append(
-                f"{JACKET_LOSS_CARD} loss tangent {tand:g}, "
-                f"GW {' '.join(ranges[k : k + 4])}"
+                f"{JACKET_LOSS_CARD} loss tangent {tand:g}"
+                f", GW {' '.join(ranges[k : k + 4])}"
             )
     return [*cards, *_JACKET_LOSS_WHY] if cards else []
 
