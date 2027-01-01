@@ -692,7 +692,7 @@ that would need MMANA's own automatic mesh to place is refused.
 - **G**: 0 is free space, 1 is perfect ground, 2 is real ground.
 - **H**: added to every z.
 - **M**: the wire material. 0 is lossless; copper wire or pipe (1, 2) is
-  5.8·10⁷ S/m; aluminium wire or pipe (3, 4) is 3.5·10⁷ S/m.
+  5.8·10⁷ S/m; aluminium wire or pipe (3, 4) is 3.72·10⁷ S/m.
 - **R**: the reference impedance for SWR, which becomes the design's Zo.
 - **Az, El**: MMANA's front-to-back readout ranges, which are not physics.
 
@@ -700,8 +700,9 @@ MMANA's real ground is the **MININEC type**: perfect ground for the currents
 and the impedance, with the soil used for the pattern only. The soil is not
 in the `.maa` (MMANA keeps it in its own settings), so ε<sub>r</sub> 13,
 σ 0.005 S/m is assumed and the note says so; set your own in the ground panel.
-MMANA's wire loss is about twice what these conductivities give on its 20 m
-dipole, and MMANA's loss adds no reactance.
+MMANA's wire loss is about twice what these conductivities give: copper adds
+1.66 Ω to its 20 m dipole, and 0.89 Ω here. MMANA's loss also adds no
+reactance. The copper-to-aluminium ratio is the same in both.
 
 **Loads** come in three types:
 
