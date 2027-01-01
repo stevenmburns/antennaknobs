@@ -168,8 +168,9 @@ describe("the CLI's numbers", () => {
     expect(errs.map((e) => e.n)).toEqual(FX.cli.rows.map((r) => r.N_ach));
     errs.forEach((e, i) => {
       const want = FX.cli.rows[i].rel_L2;
-      // The payload's six significant digits against the CLI's doubles.
-      expect(Math.abs(e.e! - want)).toBeLessThanOrEqual(1e-4 * want + 1e-12);
+      // The payload's six significant digits against the CLI's doubles: an
+      // absolute error near 1e-7 whatever the rung's (test_current_convergence_2467.py).
+      expect(Math.abs(e.e! - want)).toBeLessThanOrEqual(1e-4 * want + 5e-7);
     });
     expect(Math.abs(order(errs)! - FX.cli.slope)).toBeLessThan(1e-3);
   });

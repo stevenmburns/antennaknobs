@@ -770,6 +770,9 @@ def _map_vs_recorded(monkeypatch, capsys, tmp_path, name):
 # rule (momwire#2296) takes the V's apex pair, which the product rule left
 # off its q-converged value. Too large for a sanity bar, so the grid was
 # re-recorded on 0.106.0 (its "about" says so; 0.66.0's is in git history).
+# momwire 0.112.0 moves every cell, up to 1.4e-4 Ω (2.6e-6 relative): the
+# Sommerfeld tables' finer theta steps (momwire#2541). With the old steps put
+# back the 0.106.0 grid passes, so it was re-recorded rather than the bar moved.
 EX2_TOL_OHM = 3e-5
 
 
