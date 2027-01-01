@@ -142,8 +142,8 @@ def test_the_wire_gauge_analyses_are_served_as_a_dropdown_family(client):
             c.label for c in ar.cells(a, "momwire", Builder())
         ]
     assert listed[GAUGE[1]]["workbench"]["hold"]["knobs"] == ["length_factor"]
-    # Each gauge's own tuning cannot be one family: that chart is states.
-    assert listed["band-tuned SWR by gauge"]["workbench"]["states"] is not None
+    # Each gauge's own tuning is the same family, tuned per cell (AK#2115).
+    assert listed["band-tuned SWR by gauge"]["workbench"]["axes"] == ["step"]
 
 
 @pytest.mark.parametrize("values", [("28-awg-pvc", "30-awg-pvc"), (28, 22)])
