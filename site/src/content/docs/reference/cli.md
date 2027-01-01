@@ -119,7 +119,8 @@ the same one `analyze` and the workbench use. That is, first match wins:
    with its grid;
 2. a design's `ui_params["sweep_range"]`, else its `meas_freq_range`;
 3. its band policy: the amateur band holding its frequency when it is
-   band-locked, else its `sweep_policy` factors;
+   band-locked (on a design that declares its bands, only a band it has an
+   element for), else its `sweep_policy` factors;
 4. ×0.8–×1.25 of `freq`, in 21 points.
 
 Dan's `snDipoleVarLenSegs.ssn` sweeps its Generator's 14.0–14.35 MHz in 15
@@ -1141,8 +1142,9 @@ an.band_swr(
 - `variant=` sets a state over that variant's defaults
   (`dipoles.invvee:dipole`, as the registry spells it). It needs `design=`.
 - A group knob takes a tuple of its entries, each a dict of the group's own
-  leaves: `bands=({"freq": 14.3, "length_factor": 0.49}, ...)` for
-  `multiband.fandipole`. A value of the wrong shape is refused by name.
+  leaves: `bands=({"length_factor": 0.49}, ...)` for `multiband.fandipole`,
+  whose rows are its elements in the variant's order. Rows left out keep the
+  variant's values. A value of the wrong shape is refused by name.
 
 The workbench writes exactly these when it keeps what you built (see
 [keeping a chart or pins](/reference/web/#keeping-a-chart-or-pins)): pins

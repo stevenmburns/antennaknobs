@@ -151,6 +151,72 @@ Because orientation is a single rotation matrix, the Drone composes with the
 existing `Transform` machinery and has no gimbal-lock failure in the
 representation itself.
 
+## Writing a multiband design
+
+An antenna with an element per band says which bands those are with
+`operating_bands()`, and the workbench does the rest: the band list, the rings
+on the Smith chart and the tabs above the measurement dial all come from it.
+`multiband.fandipole` is the worked example. The pattern has three parts.
+
+**A table of frequencies, and one knob per dimension.** The frequency an
+element is cut for is a constant; the knob is the dimension you would trim.
+
+```python
+_BAND_MHZ = {"12 m": 24.97, "10 m": 28.47}
+
+"n_bands": 2,
+"bands": (
+    {"band": "12 m", "length_factor": 0.4971},
+    {"band": "10 m", "length_factor": 0.5004},
+),
+```
+
+Don't make the frequency a knob as well. A length that is
+`length_factor × c / freq` has two knobs for one dimension, and a reader who
+turns the frequency to look at another band has resized the antenna instead.
+
+**The declaration**, a list of labels and frequencies in MHz:
+
+```python
+def operating_bands(self):
+    return [
+        (b["band"], _BAND_MHZ[b["band"]])
+        for b in self.bands[: int(self.n_bands)]
+    ]
+```
+
+It is read at the current knobs, so a count or a variant that changes the
+elements changes the bands shown. The workbench shows the first eight.
+
+**The group's entry in `ui_params`**, so each row is headed by its band:
+
+```python
+"bands": {
+    "label_template": "{band}",
+    "repeat_count": "n_bands",
+    "max_repeats": 2,
+    "slot": ("band",),
+    "length_factor": {"min": 0.40, "max": 0.55, "step": 0.0001},
+},
+```
+
+`slot` names the leaves that say what a row is. They are shown in the heading
+and are never knobs, and a row may leave them out. If you take a knob out of a
+published design, name it under `retired` with a sentence on what to use
+instead (`{i}` stands for the row): an old link or study that sets it is then
+refused with that sentence.
+
+Two policies go with it:
+
+- `"sweep_policy": {"anchor": "meas_freq", "band_locked": True}` sweeps the
+  amateur band the dial is on, when it is one the design declares.
+- A band only some settings give, such as a trap's, belongs in
+  `operating_bands()` only while it is there.
+
+Declare bands the design fixes. A dipole that rides the design frequency, or a
+wire whose harmonics fall where its length puts them, declares nothing and
+works as any other design.
+
 {/* TODO: embed the rendered geometry of each variant (identical) side by side
     once the site can pull thumbnails from the package, and link each tab to
     the design's full source on the catalog page. */}

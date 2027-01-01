@@ -219,6 +219,12 @@ The measurement-frequency dial's own right-click menu is different: its
 described in [The measurement dial is the sweep range](#the-measurement-dial-is-the-sweep-range)
 below instead of a plain min/max.
 
+A design that declares the bands it works has a **tab per band** above the
+measurement dial, such as **20 m** to **10 m** on `multiband.fandipole`. A tab
+moves the dial to that band, and opens the lock if it was closed. No other
+knob moves the dial. See
+[Tuning for several bands](/advanced/multiband-tuning/).
+
 Every turn re-solves and redraws live (when **Live** is on — see below).
 
 ### A frequency outside the band list
@@ -991,15 +997,20 @@ link's length. Opening such a link opens the design and selects the analysis:
   (`knobs=sy_long_ft:33:15:36`). A deck's SY knob has no range of its own; the
   link's becomes its slider range and the range a hold or the optimizer
   searches. When the deck's own SY value lies outside it, the knob starts at
-  the nearer end. A catalog design keeps its own ranges, and a range there is
-  reported and ignored; the value still applies. Numbers are plain decimals.
+  the nearer end. On any other design the range is the knob's display range.
+  A knob of a repeated group is named by its group, its row from 0 and its own
+  name (`knobs=bands.0.length_factor:0.4875`). Numbers are plain decimals, and
+  a switch takes `true` or `false`.
   A dropdown knob takes one of its own options, spelled exactly
   (`knobs=cable:RG-213,wire_type:copper`), and no range. An option the
   dropdown does not offer is reported with the ones it does, and the rest of
   the link still applies. In an option, a `:` or `,` is written `%253A` or
   `%252C`, so a ratio such as 1:4 reads `ratio:1%253A4`; **link** writes this
-  for you. **link** writes every knob moved off its default, dropdowns
-  included, and an opened deck's ranged knobs always.
+  for you. **link** writes every knob moved off its default, a group's rows
+  and the dropdowns and switches included, every knob whose display range you
+  changed, and an opened deck's ranged knobs always. It holds 32 knobs in 2000
+  characters; past that **link** copies nothing and says so, and a link that
+  long is refused.
 - `analyses=` carries analyses as the Python a design's `build_analyses()`
   returns, compressed as a deck is. They are listed under **analysis** as
   *from the link*, and `analysis=` picks one by name. The server only reads

@@ -19,9 +19,9 @@ antenna below shows how to tell.
 ## The example: a fan dipole for 12 and 10 m
 
 [`multiband.twoband_fan_dipole`](/reference/catalog/) is two dipoles bonded at
-one feed, one cut for 12 m and one for 10 m. Its per-band knobs are grouped
-under **band 0** (the 12 m element) and **band 1** (the 10 m element); the one
-that matters here is each band's **length**. The numbers on this page are
+one feed, one cut for 12 m and one for 10 m. Its knobs are grouped by element,
+under **12 m** and **10 m**; the one that matters here is each element's
+**length**. The numbers on this page are
 momwire over average ground, the workbench's default.
 
 ## Set up the bands
@@ -29,59 +29,62 @@ momwire over average ground, the workbench's default.
 Both ways start from the band list, in the **Optimize** gear menu (the gear
 beside the **Optimize** toggle, next to **Live**):
 
-1. Open the gear menu and tick **Several bands at once**. On a design whose
-   bands have their own frequency knobs, as this one's do, the list starts
-   with those: here **24.97** and **28.47**, the frequencies its 12 m and 10 m
-   bands are set for. On other designs it starts with the measurement
+1. Open the gear menu. A design that declares its bands, as this one does,
+   has **Several bands at once** ticked and its bands listed: here **24.97**
+   and **28.47**, the frequencies its 12 m and 10 m elements are cut for. On
+   other designs tick it yourself; the list then starts with the measurement
    frequency.
 2. Add any other band you care about: type it in MHz and press **add**. Up to
    eight; **×** removes one.
 3. Close the menu.
 
 The list belongs to the design you set it on, and it stays while you work on
-that design.
+that design. Until you edit it, it follows the antenna: take an element out of
+use, or pick another variant, and the list changes with it.
+
+A design that declares its bands also has a **tab for each** above the
+measurement dial. Pick one to measure on that band: the readout, the SWR and
+the pattern go there. The dial still tunes freely in between.
 
 ## Tuning by hand
 
 With a band list set, the Smith chart lists its bands in its bottom-left
-corner, each in the colour its marker will be drawn in. **Click a band to
-show it.** From then on, every knob you drag shows that band's impedance
-moving on the chart with a short trail behind it, alongside the live dot for
-the measurement frequency. Click it again to hide it.
+corner, each in the colour its marker is drawn in. The bands a design declares
+are all shown to start with; **click a band to hide it, or to show it again.**
+Every knob you drag shows each shown band's impedance moving on the chart with
+a short trail behind it, alongside the live dot for the measurement frequency.
 
-Each band shown costs one more solve per knob change. That is why none is
-shown to start with, and why the toggles sit on the chart: show the bands the
-knob in your hand affects, hide the rest. The extra solves are cheap (the
+Each band shown costs one more solve per knob change. That is why a band you
+add yourself starts hidden, and why the toggles sit on the chart: show the
+bands the knob in your hand affects, hide the rest. The extra solves are cheap (the
 design is built once and read at every band, about twice as fast as a full
 solve per band), but on a large design they add up.
 
-Now drag **band 0 length**. Measured on this antenna, 5 cm either way:
+Now drag the **12 m length**. Measured on this antenna, 5 cm either way:
 
 | Change | 12 m (24.97 MHz) | 10 m (28.47 MHz) |
 |---|---|---|
 | as designed | 52.4 − j5.1 Ω, SWR 1.12 | 50.8 − j5.7 Ω, SWR 1.12 |
-| band 0 (12 m) length −5 cm | 50.3 − j15.6 Ω, SWR 1.36 | 50.7 − j6.4 Ω, SWR 1.14 |
-| band 0 (12 m) length +5 cm | 54.7 + j6.3 Ω, SWR 1.16 | 50.8 − j5.2 Ω, SWR 1.11 |
-| band 1 (10 m) length −5 cm | 52.4 − j5.3 Ω, SWR 1.12 | 44.2 − j39.5 Ω, SWR 2.29 |
-| band 1 (10 m) length +5 cm | 52.4 − j4.9 Ω, SWR 1.11 | 56.4 + j20.8 Ω, SWR 1.50 |
+| 12 m length −5 cm | 50.3 − j15.6 Ω, SWR 1.36 | 50.7 − j6.4 Ω, SWR 1.14 |
+| 12 m length +5 cm | 54.7 + j6.3 Ω, SWR 1.16 | 50.8 − j5.2 Ω, SWR 1.11 |
+| 10 m length −5 cm | 52.4 − j5.3 Ω, SWR 1.12 | 44.2 − j39.5 Ω, SWR 2.29 |
+| 10 m length +5 cm | 52.4 − j4.9 Ω, SWR 1.11 | 56.4 + j20.8 Ω, SWR 1.50 |
 
 Each element moves its own band and barely touches the other: 5 cm on the
 12 m element swings 12 m's reactance by about 11 Ω and 10 m's by half an ohm.
 On the chart, the 12 m ring travels while the 10 m ring sits still. An
-antenna like this tunes by hand, one knob per band, in turn: set band 0's
-length until the 12 m ring crosses the real axis near the centre, then band 1's
-for the 10 m ring, then a final touch on the first.
+antenna like this tunes by hand, one knob per band, in turn: set the 12 m
+length until the 12 m ring crosses the real axis near the centre, then the
+10 m length for the 10 m ring, then a final touch on the first.
 
 A few things help along the way:
 
 - **The live dot is the measurement frequency**, and the readout, the SWR and
   the pattern follow it. It is drawn over the band rings, so it stays visible
   when the dial sits on one of your bands.
-- **Touching a band's knob moves the dial**, on this design, while the dial's
-  lock is closed: the dial jumps to that band's own **freq** knob, the same
-  frequency the band list started from. So the live dot lands on the ring of
-  the band you are tuning, with its numbers in the readout. Open the lock to
-  keep the dial where you put it.
+- **Only you move the dial.** Turning a band's knob leaves it where it is.
+  Pick the tab of the band you are tuning to put the live dot on its ring,
+  with its numbers in the readout.
 - **To see the whole span**, a frequency sweep across both bands (the SWR view
   is the plainest) shows both dips. With **auto re-run** on, it re-sweeps half
   a second after you let go of a knob; with it off, the curve fades as stale
@@ -105,7 +108,7 @@ the best compromise across all the bands at once.
 1. **Mark the knobs it may move.** Right-click a knob, tick **Optimize this
    knob**, and set its **Optimize range**, the bounds it searches. (With a knob
    focused, **o** toggles the mark.) Knobs inside a band group are marked like
-   any other. Here: **band 0 length** and **band 1 length**, each left on the
+   any other. Here: the **12 m length** and the **10 m length**, each left on the
    range the design gives it.
 2. **Turn on Optimize.** With the band list set, the run tunes for every band
    in it rather than for the measurement frequency.

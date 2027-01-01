@@ -14,8 +14,8 @@ the CLI's version (`sweep --log --panels --callouts`).
   segment count: that is the number the user acts on, the same on every
   engine.
 - **Not sweepable in phase 1:** enum/bool knobs, group (per-band) knobs, and
-  knobs that drive a frequency (`linked_to_design_freq`,
-  `link_meas_freq_to_param`, `freq`, `design_freq`). The measurement
+  knobs that drive a frequency (`linked_to_design_freq`, `freq`,
+  `design_freq`). The measurement
   frequency stays fixed during a knob sweep; a knob that moved it would make
   the sweep a frequency sweep in disguise. Density stays offered on a deck
   with fixed segment counts, as the old switch was; its curve is then flat.
