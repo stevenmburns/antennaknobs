@@ -29,12 +29,20 @@ oracle sitting recorded with the census, ``scratch/maa-census/REPORT.md`` §7):
 * **Sources** ``POS, phase (deg), volts``: phase BEFORE magnitude.
 * **Loads** by type: 0 = ``L uH, C pF, Q`` (C = 0 an inductor, L = 0 a
   capacitor, both a parallel L||C trap); 1 = ``R, jX`` ohms, fixed at every
-  frequency; 2 = MMANA's Laplace (S) form, refused. The load count line's
+  frequency; 2 = MMANA's Laplace (S) form, a rational Z(s), spelled as the
+  R, L, C circuit it equals (`_foster`) or refused. The load count line's
   second field is the "Use loads" switch: 0 means the file's loads are off,
   and they are not applied.
 * **Segmentation** ``DM1, DM2, SC, EC``. MMANA's own mesher is not emulated
   (the 09-23 no-re-mesh-emulation precedent): every automatic wire is
-  meshed by `_auto_mesh` from these four numbers, and the note says so.
+  meshed by `_auto_mesh` from these four numbers, and the note says so. Where
+  MMANA's own pulses are measured, an offset is placed on them
+  (`_mmana_pulse`) and the wire is cut there.
+* **Joints.** MMANA joins wires only where their ends coincide. Wires that
+  cross, or an end on another wire's middle, stay unjoined
+  (`_keep_apart`, `WireSpec.passes_through`).
+* **Stacks.** A six-field wire count line, ``N, nH, nV, dH, dV, place``, is N
+  wires to be copied nH x nV times (`_stacked`).
 * **Ground** ``G, H, M, R, Az, El, X``: G 0 free, 1 perfect, 2 real; H is
   added to every z; M is the wire material; R the reference impedance for
   SWR; Az/El the F/B rear ranges (pattern readouts, not physics). MMANA's real
@@ -43,9 +51,9 @@ oracle sitting recorded with the census, ``scratch/maa-census/REPORT.md`` §7):
   settings), so a stated default soil is assumed.
 
 Whatever the file says that cannot be modelled is refused BY NAME, with its
-line: a stack, a Laplace load, an insulator wire, a user-defined or iron
-material, an offset on an automatically meshed wire (its pulse depends on
-MMANA's own mesh), a source or load at a free wire end, ... Nothing is
+line: an insulator wire, a user-defined or iron material, an offset on an
+automatic mesh no MMANA readout determines, a Laplace load with no plain R, L,
+C circuit, a source or load at a free wire end, ... Nothing is
 snapped: a position that is not on the mesh cuts the wire there.
 """
 
@@ -59,6 +67,7 @@ from dataclasses import dataclass, replace
 from .builder import C_LIGHT_MHZ_M
 from .deck_numbers import field
 from .nec_import import GeometryLimitError, GeometryLimits, NecDeck, parse_nec
+from .wire_catalog import PASSES_THROUGH_CARD, Wire, WireSpec, touching_pairs
 
 __all__ = [
     "MAA_DEFAULT_SOIL",
@@ -200,6 +209,9 @@ class _MaaFile:
     material: int
     ref_z: float
     tapers: tuple[_Taper, ...]
+    # Make Stack: (horizontal count, vertical count, spacings in metres), or
+    # None. `wires`, `sources` and `loads` are the single antenna's.
+    stack: tuple[int, int, float, float] | None = None
 
 
 class _Lines:
@@ -317,18 +329,33 @@ def _parse(text: str, name: str) -> _MaaFile:
     lines.header("Wires")
     k, f = lines.fields("wire count line")
     nw = _count(k, f, "wire", lines)
+    stack = None
     if len(f) == 6:
-        rows = _num(f[1], k, "the stack's first count", lines)
-        cols = _num(f[2], k, "the stack's second count", lines)
-        if rows * cols != 1:
+        nh = _int(f[1], k, "the stack's horizontal count", lines)
+        nv = _int(f[2], k, "the stack's vertical count", lines)
+        dh = _num(f[3], k, "the stack's horizontal spacing", lines)
+        dv = _num(f[4], k, "the stack's vertical spacing", lines)
+        place = _int(f[5], k, "the stack's vertical position", lines)
+        if not (1 <= nh <= 8 and 1 <= nv <= 8):
             raise lines.err(
                 k,
-                f"the wire count line {', '.join(f)} is MMANA's Make Stack "
-                f"setting: MMANA solves a {f[1]} x {f[2]} stack of these "
-                f"{nw} wires. The stack dialog's spacing axes and placement "
-                "are not yet mapped, so it is not built here -- and reading "
-                "only the first field would model one antenna of the stack",
+                f"the wire count line asks for a stack of {nh} x {nv} antennas; "
+                "MMANA's Make Stack takes 1 to 8 each way",
             )
+        if nh * nv > 1:
+            if (nh > 1 and dh <= 0) or (nv > 1 and dv <= 0):
+                raise lines.err(
+                    k, f"the stack's spacing ({dh:g}, {dv:g}) m is not positive"
+                )
+            if nv > 1 and place != 0:
+                raise lines.err(
+                    k,
+                    f"the stack's vertical position is {place}; every MMANA file "
+                    "seen writes 0 (around the original place), and which of "
+                    "MMANA's other two choices (above, below) a code names is "
+                    "not settled",
+                )
+            stack = (nh, nv, dh, dv)
     elif len(f) != 1:
         raise lines.err(
             k,
@@ -500,7 +527,39 @@ def _parse(text: str, name: str) -> _MaaFile:
         material=mat,
         ref_z=ref_z,
         tapers=tuple(tapers),
+        stack=stack,
     )
+
+
+def _stacked(f: _MaaFile) -> _MaaFile:
+    """``f`` with its stack built: every wire, source and load once per copy,
+    copy by copy, in the order bottom row first.
+
+    The vertical axis is z and the vertical count is field 3 (the sitting).
+    The horizontal axis is y: MMANA's beams fire along x, and 4X12.MAA (1.4 m
+    booms along x, 0.69 m apart) can stand side by side only in y. The stack
+    is centred on the antenna's own place, position 0's "around original
+    place"."""
+    if f.stack is None:
+        return f
+    nh, nv, dh, dv = f.stack
+    nw = len(f.wires)
+    wires, sources, loads = [], [], []
+    for c in range(nh * nv):
+        row, col = divmod(c, nh)
+        y = (col - (nh - 1) / 2) * dh
+        z = (row - (nv - 1) / 2) * dv
+
+        def moved(p, y=y, z=z):
+            return (p[0], p[1] + y, p[2] + z)
+
+        def on_copy(o, c=c):
+            return replace(o, pos=replace(o.pos, wire=o.pos.wire + c * nw))
+
+        wires += [replace(w, p1=moved(w.p1), p2=moved(w.p2)) for w in f.wires]
+        sources += [on_copy(o) for o in f.sources]
+        loads += [on_copy(o) for o in f.loads]
+    return replace(f, wires=tuple(wires), sources=tuple(sources), loads=tuple(loads))
 
 
 # --------------------------------------------------------------------------
@@ -566,6 +625,179 @@ def _auto_mesh(length: float, lam: float, seg: int, f: _MaaFile, radius: float):
     if seg == -2:
         return [*run, *mid]
     return [*mid, *reversed(run)]
+
+
+# MMANA rounds the count of equal segments to an even number, and two counts
+# are measured: 16.184 lambda/DM2 lengths became 16 segments (DP20's middle,
+# SEG -1) and 19.384 became 20 (DP20, SEG 0). Past a multiple of two, a
+# remainder up to the first rounds down and from the second rounds up; between
+# them the turning point is not measured.
+_ROUNDS_DOWN = 0.184
+_ROUNDS_UP = 1.383
+
+
+def _even_count(x: float) -> int:
+    base = 2 * math.floor(x / 2)
+    if base and x - base <= _ROUNDS_DOWN:
+        return base
+    if x - base >= _ROUNDS_UP:
+        return base + 2
+    raise _Refusal(
+        f"the wire takes {x:.2f} segments of lambda/DM2 and how MMANA rounds that "
+        "to a whole even count is not measured"
+    )
+
+
+def _mmana_pulse(
+    length: float, lam: float, seg: int, f: _MaaFile, anchor: str, offset: int
+) -> float:
+    """Where MMANA's own mesh puts pulse ``offset`` from ``anchor``, as a
+    distance from the wire's start. Raises `_Refusal` for a mesh no MMANA
+    readout determines.
+
+    Measured in MMANA-GAL Basic 3.5 (AK#1919), from pulse coordinates:
+
+    * DP20 (10.34 m, 14.05 MHz, 400/40/2/1, SEG -1): pulse spacings 0.054,
+      0.106, 0.214, 0.427, then 0.5395 m, symmetric. The first is the gap
+      between pulses 1 and 2, not the end segment: only lambda/DM1 times 1, 1,
+      2, 4, 8 at each end and 16 equal segments between add up to 10.34 m, and
+      that layout gives each printed figure to the millimetre.
+    * A 10.5 m wire at 7.15 MHz with 800/80/2 and EC = 2, one end joined: the
+      first and last pulses are 0.052 m in, lambda/DM1, so EC does not divide
+      the end segment. Its second pulse was not recorded.
+    * SEG 0: 20 equal segments on DP20.
+
+    So both of MMANA's defaults (DM1 = 10 DM2, SC = 2) are determined at the
+    wire's ends, and the middle where `_even_count` is."""
+    dmax = lam / f.dm2
+    if seg == 0:
+        n = _even_count(length / dmax)
+        knots = [length * k / n for k in range(n + 1)]
+    elif seg != -1:
+        raise _Refusal("MMANA's one-ended taper is not measured")
+    elif not (math.isclose(f.dm1, 10 * f.dm2) and f.sc == 2.0):
+        raise _Refusal(
+            "MMANA's taper is measured only for DM1 = 10 DM2 and SC = 2, its defaults"
+        )
+    elif f.ec not in (1, 2):
+        raise _Refusal("MMANA's taper is measured only for EC = 1 and EC = 2")
+    else:
+        d = lam / f.dm1
+        middle = (length - 32 * d) / dmax
+        if middle < 2:
+            raise _Refusal(
+                "the wire is too short for the whole taper at both ends, and how "
+                "MMANA shortens it is not measured"
+            )
+        if anchor != "c" and offset == 1:
+            return d if anchor == "b" else length - d
+        if f.ec != 1:
+            raise _Refusal("with EC = 2 only the first pulse from each end is measured")
+        run = [0.0, d, 2 * d, 4 * d, 8 * d, 16 * d]
+        if anchor != "c" and 0 < offset < len(run):
+            return run[offset] if anchor == "b" else length - run[offset]
+        n = _even_count(middle)
+        step = (length - 32 * d) / n
+        knots = [
+            *run,
+            *(16 * d + step * k for k in range(1, n)),
+            *(length - x for x in reversed(run)),
+        ]
+    n = len(knots) - 1
+    k = {"b": offset, "e": n - offset, "c": n // 2 + offset}[anchor]
+    if not 0 <= k <= n:
+        raise IndexError(n)
+    return knots[k]
+
+
+# --------------------------------------------------------------------------
+# The Laplace (S) load
+# --------------------------------------------------------------------------
+
+
+def _foster(values: tuple[float, ...]) -> list[tuple[int, float, float, float]]:
+    """A type-2 load as ``LD`` elements in series: ``[(LD type, R, L, C)]``.
+
+    The ten numbers are interleaved, ``A0, B0, A1, B1, ..., A4, B4``, and
+    Z(s) = sum(Ak s^k) / sum(Bk s^k) in ohms, henries and farads. Foster's
+    first form splits Z into partial fractions, and each that is one R, L or C
+    or one parallel RLC is an ``LD 0`` or ``LD 1`` card, exact at every
+    frequency. Raises `_Refusal` for a Z(s) these cannot spell with positive
+    elements."""
+    import numpy as np  # lazy: only a type-2 load needs it
+
+    num = np.array(values[0::2], dtype=float)
+    den = np.array(values[1::2], dtype=float)
+    if not den.any():
+        raise _Refusal("its denominator is zero")
+    if not num.any():
+        return []
+    # s = w * p, with w the polynomials' own scale, so the roots are near 1.
+    power = np.arange(5)
+    deg_n, deg_d = (int(np.flatnonzero(v)[-1]) for v in (num, den))
+    low_n, low_d = (int(np.flatnonzero(v)[0]) for v in (num, den))
+    top, low = (den, (low_d, deg_d)) if deg_d > low_d else (num, (low_n, deg_n))
+    w = (
+        abs(top[low[0]] / top[low[1]]) ** (1.0 / (low[1] - low[0]))
+        if low[1] > low[0]
+        else 1.0
+    )
+    num, den = num * w**power, den * w**power
+    z0 = np.abs(num).max() / np.abs(den).max()
+    num, den = num[: deg_n + 1][::-1] / z0, den[: deg_d + 1][::-1]
+    if deg_n > deg_d + 1 or low_d > low_n + 1:
+        raise _Refusal("it grows faster than an inductor or a capacitor can")
+    quotient, rest = np.polydiv(num, den)
+    tiny = 1e-9
+    r_total = float(quotient[-1]) if deg_n >= deg_d else 0.0
+    l_total = float(quotient[0]) if deg_n == deg_d + 1 else 0.0
+    c_inv = 0.0
+    parts: list[tuple[int, float, float, float]] = []  # (1, R, L, C), p units
+    poles = np.roots(den)
+    slope = np.polyder(den)
+    for i, p in enumerate(poles):
+        if any(abs(p - q) < 1e-6 * max(abs(p), 1e-3) for q in np.delete(poles, i)):
+            raise _Refusal("it has a repeated pole")
+        if p.imag < 0:
+            continue  # the conjugate of one taken below
+        res = complex(np.polyval(rest, p) / np.polyval(slope, p))
+        if abs(res) <= tiny:
+            continue
+        if p == 0:
+            c_inv = res.real
+        elif p.imag == 0:
+            a = -p.real
+            if a <= 0:
+                raise _Refusal("it has a growing (unstable) pole")
+            if res.real > 0:  # R || C
+                parts.append((1, res.real / a, 0.0, 1 / res.real))
+            else:  # R || L = R - R a / (p + a)
+                r = -res.real / a
+                r_total -= r
+                parts.append((1, r, r / a, 0.0))
+        else:
+            # (alpha p + beta) / (p^2 + gamma p + w0^2): a parallel RLC when
+            # beta = 0.
+            alpha = 2 * res.real
+            beta = -2 * (res * p.conjugate()).real
+            gamma, w02 = -2 * p.real, abs(p) ** 2
+            if abs(gamma) < tiny:
+                gamma = 0.0
+            if gamma < 0 or alpha <= 0 or abs(beta) > tiny * alpha:
+                raise _Refusal(
+                    "a resonance in it is not one parallel R, L and C (a lossy "
+                    "coil in a trap is such a case)"
+                )
+            c = 1 / alpha
+            parts.append((1, 1 / (gamma * c) if gamma else 0.0, 1 / (w02 * c), c))
+    if min(r_total, l_total, c_inv) < -tiny:
+        raise _Refusal("it needs a negative R, L or C")
+    r_total, l_total, c_inv = (
+        x if x > tiny else 0.0 for x in (r_total, l_total, c_inv)
+    )
+    if r_total or l_total or c_inv:
+        parts.insert(0, (0, r_total, l_total, 1 / c_inv if c_inv else 0.0))
+    return [(kind, r * z0, ind * z0 / w, c / (z0 * w)) for kind, r, ind, c in parts]
 
 
 @dataclass
@@ -694,6 +926,110 @@ def _mesh_wire(w: _Wire, f: _MaaFile, lam: float, tapers: dict, line_err) -> _Pi
 # --------------------------------------------------------------------------
 
 
+def _keep_apart(
+    wires, pieces, nodes, ends, degree, held, tapers, on_ground, line_err
+) -> list[tuple[int, int]]:
+    """The pairs of MMANA wires that touch without sharing an end
+    (`touching_pairs`), each left with no point where both have a segment end.
+
+    Where a mesh put one there, one wire's knot is replaced by two, a third of
+    a segment either side, so the touching point falls inside a segment. A
+    crossing at the middle of a segment of both gets a knot on one: NEC-5 and
+    razor2p join that one. No wire moves, with one exception: a free end on a
+    knot that holds a source or load backs off it by 0.2 % of a segment, twice
+    the reach within which NEC joins ends."""
+    radii = [
+        w.radius if w.radius > 0 else max(r for _, r in tapers[w.radius].sections)
+        for w in wires
+    ]
+    tups = [
+        Wire(
+            nodes[ends[(i, 0)]], nodes[ends[(i, 1)]], 1, spec=WireSpec(radius=radii[i])
+        )
+        for i in range(len(wires))
+    ]
+    pairs = list(touching_pairs(tups, 0.0))
+
+    def along(i, t):
+        return [a + (b - a) * t for a, b in zip(wires[i].p1, wires[i].p2, strict=True)]
+
+    def knot_at(i, t):
+        """The knot of wire ``i`` nearest ``t`` and its shorter segment, m."""
+        ks = pieces[i].knots
+        k = min(range(len(ks)), key=lambda k: abs(ks[k] - t))
+        sides = [ks[m + 1] - ks[m] for m in (k - 1, k) if 0 <= m < len(ks) - 1]
+        return k, min(sides) * math.dist(wires[i].p1, wires[i].p2)
+
+    def open_knot(i, k):
+        ks = pieces[i].knots
+        return 0 < k < len(ks) - 1 and ks[k] not in held.get(i, ())
+
+    def straddle(i, k):
+        pc = pieces[i]
+        t = pc.knots[k]
+        w = min(t - pc.knots[k - 1], pc.knots[k + 1] - t) / 3
+        pc.knots[k : k + 1] = [t - w, t + w]
+        pc.radii.insert(k, pc.radii[k - 1])
+
+    def at_middle(i, t):
+        ks = pieces[i].knots
+        k = next(k for k in range(1, len(ks)) if ks[k] >= t or k == len(ks) - 1)
+        return k, abs(t - (ks[k - 1] + ks[k]) / 2) <= 0.01 * (ks[k] - ks[k - 1])
+
+    backed_off: set[tuple[int, int]] = set()
+    for _ in range(4):
+        settled = True
+        for c in pairs:
+            i, j = c.i, c.j
+            if (i, j) in backed_off:
+                continue
+            (ki, si), (kj, sj) = knot_at(i, c.s), knot_at(j, c.t)
+            a, b = along(i, pieces[i].knots[ki]), along(j, pieces[j].knots[kj])
+            if math.dist(a, b) > 0.01 * min(si, sj):
+                (_, mid_i), (mj, mid_j) = at_middle(i, c.s), at_middle(j, c.t)
+                if mid_i and mid_j:
+                    pieces[j].knots.insert(mj, c.t)
+                    pieces[j].radii.insert(mj, pieces[j].radii[mj - 1])
+                    settled = False
+                continue
+            end_i = ki in (0, len(pieces[i].radii))
+            end_j = kj in (0, len(pieces[j].radii))
+            if end_i and end_j:
+                continue  # two ends with a real gap, or the file's own node
+            if open_knot(j, kj):
+                straddle(j, kj)
+                settled = False
+                continue
+            if open_knot(i, ki):
+                straddle(i, ki)
+                settled = False
+                continue
+            # Both are fixed: a port on each wire, or a port and an end.
+            for w, k, end in ((i, ki, end_i), (j, kj, end_j)):
+                e = 0 if k == 0 else 1
+                node = ends[(w, e)] if end else None
+                if end and degree[node] == 1 and not on_ground(w, e):
+                    length = math.dist(wires[w].p1, wires[w].p2)
+                    back = 2e-3 * max(si, sj) / length
+                    p = tuple(along(w, back if e == 0 else 1 - back))
+                    nodes[node] = p
+                    wires[w] = replace(wires[w], **{("p1", "p2")[e]: p})
+                    backed_off.add((i, j))
+                    break
+            else:
+                raise line_err(
+                    wires[i].line,
+                    f"wires {i + 1} and {j + 1} touch at a point where both must "
+                    "have a segment end (a source, a load or a joined wire end on "
+                    "each). MMANA keeps the two unjoined there; a deck here would "
+                    "join them. Move one a few radii off the other",
+                )
+            settled = False
+        if settled:
+            return [(c.i, c.j) for c in pairs]
+    raise line_err(None, "wires that touch without joining could not be meshed apart")
+
+
 @dataclass(frozen=True)
 class MaaImport:
     """A ``.maa`` read as a deck: the `NecDeck` the file designs build from,
@@ -730,6 +1066,22 @@ def read_maa(
 
     def line_err(line, msg):
         return ValueError(f"{name} line {line}: {msg}" if line else f"{name}: {msg}")
+
+    n_single = len(f.wires)
+    for what, objects in (
+        ("source", f.sources),
+        ("load", f.loads if f.loads_on else ()),
+    ):
+        for o in objects:
+            # Before the stack is built: a wire number past the single
+            # antenna's must not land on the next copy.
+            if not 1 <= o.pos.wire <= n_single:
+                raise line_err(
+                    o.line,
+                    f"{what} {o.pos.text} names wire {o.pos.wire}; the model has "
+                    f"{n_single} wires",
+                )
+    f = _stacked(f)
 
     lam = C_LIGHT_MHZ_M / f.freq_mhz
     h = f.height
@@ -794,9 +1146,8 @@ def read_maa(
     degree: dict[int, int] = {}
     for k in ends.values():
         degree[k] = degree.get(k, 0) + 1
-    # A wire end on another wire's INTERIOR: MMANA joins wires only at their
-    # ends, and a mesh here could put a segment end on that very point and
-    # join them, so the two programs would disagree. Refused, by name.
+    # Two wires in one line that overlap, an end of one inside the other: no
+    # engine here is asked what MMANA does with them. Refused, by name.
     for i, w in enumerate(wires):
         for j, v in enumerate(wires):
             if i == j:
@@ -808,146 +1159,142 @@ def read_maa(
                 if not (1e-9 < t < 1 - 1e-9):
                     continue
                 q = tuple(v.p1[k] + t * d[k] for k in range(3))
-                if math.dist(p, q) <= tol:
+                if math.dist(p, q) > tol:
+                    continue
+                u = [b - a for a, b in zip(w.p1, w.p2, strict=True)]
+                uu = sum(c * c for c in u)
+                uv = sum(x * y for x, y in zip(u, d, strict=True))
+                if uu * ln2 - uv * uv <= 1e-12 * uu * ln2:
                     raise line_err(
                         w.line,
                         f"wire {i + 1}'s {'start' if e == 0 else 'end'} lies on "
-                        f"wire {j + 1} between its ends; MMANA joins wires only "
-                        f"at their ends -- split wire {j + 1} there",
+                        f"wire {j + 1} between its ends and the two run along one "
+                        f"line, overlapping -- end one where the other starts",
                     )
-    # Two wires crossing between their ends: MMANA does not join them there
-    # (its own library has such crossovers, e.g. DL2KQ's multi-turn loops),
-    # so it solves two wires at zero spacing; a mesh here would join them
-    # wherever both put a segment end on the crossing. Neither is the
-    # antenna, so the model is refused by name.
-    for i, w in enumerate(wires):
-        u = [b - a for a, b in zip(w.p1, w.p2, strict=True)]
-        for j in range(i + 1, len(wires)):
-            v = wires[j]
-            vv = [b - a for a, b in zip(v.p1, v.p2, strict=True)]
-            r = [a - b for a, b in zip(w.p1, v.p1, strict=True)]
-            a_ = sum(c * c for c in u)
-            b_ = sum(x * y for x, y in zip(u, vv, strict=True))
-            c_ = sum(c * c for c in vv)
-            d_ = sum(x * y for x, y in zip(u, r, strict=True))
-            e_ = sum(x * y for x, y in zip(vv, r, strict=True))
-            den = a_ * c_ - b_ * b_
-            if den <= 1e-12 * a_ * c_:
-                continue  # parallel: an overlap puts an end inside, above
-            sp = (b_ * e_ - c_ * d_) / den
-            tq = (a_ * e_ - b_ * d_) / den
-            if not (1e-9 < sp < 1 - 1e-9 and 1e-9 < tq < 1 - 1e-9):
-                continue
-            pp = [w.p1[k] + sp * u[k] for k in range(3)]
-            qq = [v.p1[k] + tq * vv[k] for k in range(3)]
-            if math.dist(pp, qq) <= tol:
-                raise line_err(
-                    w.line,
-                    f"wires {i + 1} and {j + 1} cross between their ends. MMANA "
-                    "does not join wires there, so it solves two wires passing "
-                    "through each other at zero spacing, which no wire model "
-                    "here solves faithfully. Split both there to join them, or "
-                    "move one a few radii off the other (an insulated "
-                    "crossover)",
-                )
 
     def on_ground(i, e):
         return grounded and nodes[ends[(i, e)]][2] == 0.0
 
     notes: list[str] = []
     cut_notes: list[str] = []
-    cut_wires: set[int] = set()
 
-    def resolve(pos: _Pos, line: int, what: str) -> tuple[int, int]:
-        """``(wire index, knot)`` for a position, cutting the wire at an
-        exact centre that is not on the mesh."""
-        if not 1 <= pos.wire <= len(wires):
-            raise line_err(
-                line,
-                f"{what} {pos.text} names wire {pos.wire}; the model has "
-                f"{len(wires)} wires",
-            )
+    def resolve(pos: _Pos, line: int, what: str) -> tuple[int, float]:
+        """``(wire index, fraction along it)`` for a position, cutting an
+        automatic wire where its mesh has no segment end there."""
         i = pos.wire - 1
         pc = pieces[i]
         n = len(pc.radii)
-        if pos.offset and pc.manual is None:
-            raise line_err(
-                line,
-                f"{what} {pos.text} is {abs(pos.offset)} pulse"
-                f"{'s' if abs(pos.offset) != 1 else ''} from the wire's "
-                f"{_ANCHOR_WORD[pos.anchor]} on an automatically segmented wire "
-                f"(SEG {wires[i].seg}): where that pulse is depends on MMANA's "
-                "own mesh, which is not emulated here. Give the wire a manual "
-                "segment count in MMANA to place it",
-            )
-        if pos.anchor == "b":
-            knot = pos.offset
-        elif pos.anchor == "e":
-            knot = n - pos.offset
+        if pc.manual is not None:
+            knot = {"b": pos.offset, "e": n - pos.offset, "c": n // 2 + pos.offset}[
+                pos.anchor
+            ]
+            if not 0 <= knot <= n:
+                raise line_err(
+                    line,
+                    f"{what} {pos.text} is off wire {pos.wire}, which has {n} segments",
+                )
+            t = pc.knots[knot]
+        elif not pos.offset:
+            t = {"b": 0.0, "c": 0.5, "e": 1.0}[pos.anchor]
         else:
-            mid = next(
-                (k for k, t in enumerate(pc.knots) if abs(t - 0.5) <= _SAME_T), None
-            )
-            if mid is None or (pos.offset and i in cut_wires):
-                if pos.offset:
-                    raise line_err(
-                        line,
-                        f"{what} {pos.text} counts pulses from the centre of a "
-                        f"wire with an odd segment count ({n}), which has no "
-                        "pulse at its centre; which pulse MMANA takes as the "
-                        "centre there is not settled",
+            length = math.dist(wires[i].p1, wires[i].p2)
+            try:
+                if wires[i].radius < 0:
+                    raise _Refusal(
+                        "how MMANA meshes a stepped-radius wire is not measured"
                     )
-                # Cut, never snap: the wire gets a segment end at its centre.
-                k = next(k for k, t in enumerate(pc.knots) if t > 0.5)
-                pc.knots.insert(k, 0.5)
-                pc.radii.insert(k, pc.radii[k - 1])
-                cut_wires.add(i)
-                cut_notes.append(
-                    f"{pos.text}: wire {pos.wire} has no segment end at its "
-                    "centre, so it is cut there"
+                t = (
+                    _mmana_pulse(length, lam, wires[i].seg, f, pos.anchor, pos.offset)
+                    / length
                 )
-                mid = k
-            knot = mid + pos.offset
-        n = len(pc.radii)
-        if not 0 <= knot <= n:
+            except IndexError as e:
+                raise line_err(
+                    line,
+                    f"{what} {pos.text} is off wire {pos.wire}, which MMANA "
+                    f"meshes in {e.args[0]} segments",
+                ) from None
+            except _Refusal as e:
+                raise line_err(
+                    line,
+                    f"{what} {pos.text} is {abs(pos.offset)} pulse"
+                    f"{'s' if abs(pos.offset) != 1 else ''} from the wire's "
+                    f"{_ANCHOR_WORD[pos.anchor]} on an automatically segmented wire "
+                    f"(SEG {wires[i].seg}), and {e}. Give the wire a manual "
+                    "segment count in MMANA to place it",
+                ) from None
+        if 0.0 < t < 1.0:
+            t = hold(i, t, pos)
+            return i, t
+        e = int(t)
+        node = ends[(i, e)]
+        if degree[node] < 2 and not on_ground(i, e):
+            raw_z = (f.wires[i].p1 if e == 0 else f.wires[i].p2)[2]
+            if grounded and raw_z == 0.0 and h != 0.0:
+                why = (
+                    f" It is at z = 0 in the file, but the added height "
+                    f"H = {h:g} m lifts it off the ground, in MMANA too, which "
+                    "then solves an end-fed wire"
+                )
+            elif not grounded and raw_z == 0.0:
+                why = (
+                    " It is at z = 0, where MMANA puts a pulse over a "
+                    "ground; what it does there in free space (G = 0) is "
+                    "not settled"
+                )
+            else:
+                why = ""
             raise line_err(
                 line,
-                f"{what} {pos.text} is off wire {pos.wire}, which has {n} segments",
+                f"{what} {pos.text} is at a free wire end (wire {pos.wire}'s "
+                f"{'start' if e == 0 else 'end'} joins no other wire and "
+                "is not on the ground), where MININEC has no pulse." + why,
             )
-        if knot in (0, n):
-            e = 0 if knot == 0 else 1
-            node = ends[(i, e)]
-            if degree[node] < 2 and not on_ground(i, e):
-                raw_z = (f.wires[i].p1 if e == 0 else f.wires[i].p2)[2]
-                if grounded and raw_z == 0.0 and h != 0.0:
-                    why = (
-                        f" It is at z = 0 in the file, but the added height "
-                        f"H = {h:g} m lifts it off the ground; whether MMANA "
-                        "still puts a pulse there is not settled"
-                    )
-                elif not grounded and raw_z == 0.0:
-                    why = (
-                        " It is at z = 0, where MMANA puts a pulse over a "
-                        "ground; what it does there in free space (G = 0) is "
-                        "not settled"
-                    )
-                else:
-                    why = ""
-                raise line_err(
-                    line,
-                    f"{what} {pos.text} is at a free wire end (wire {pos.wire}'s "
-                    f"{'start' if e == 0 else 'end'} joins no other wire and "
-                    "is not on the ground), where MININEC has no pulse." + why,
-                )
-            if on_ground(i, e) and h != 0.0:
-                raise line_err(
-                    line,
-                    f"{what} {pos.text} is where wire {pos.wire} meets the "
-                    f"ground at z + H = 0, with the added height H = {h:g} m; "
-                    "whether MMANA puts a pulse there (z = 0 in the file, or "
-                    "z + H = 0) is not settled",
-                )
-        return i, knot
+        if on_ground(i, e) and h != 0.0:
+            raise line_err(
+                line,
+                f"{what} {pos.text} is where wire {pos.wire} meets the "
+                f"ground at z + H = 0, with the added height H = {h:g} m; "
+                "whether MMANA puts a pulse there (z = 0 in the file, or "
+                "z + H = 0) is not settled",
+            )
+        return i, t
+
+    # The interior knots a source or load sits on, per wire.
+    held: dict[int, set[float]] = {}
+
+    def hold(i: int, t: float, pos: _Pos) -> float:
+        """The knot of wire ``i`` at ``t``, cut there if the mesh has none.
+        Never snapped: an old knot that would leave a segment shorter than
+        two radii beside the cut goes instead, unless it holds a port."""
+        pc = pieces[i]
+        mine = held.setdefault(i, set())
+        k = min(range(len(pc.knots)), key=lambda k: abs(pc.knots[k] - t))
+        if abs(pc.knots[k] - t) <= _SAME_T:
+            mine.add(pc.knots[k])
+            return pc.knots[k]
+        k = next(k for k, x in enumerate(pc.knots) if x > t)
+        pc.knots.insert(k, t)
+        pc.radii.insert(k, pc.radii[k - 1])
+        mine.add(t)
+        floor = 2 * pc.radii[k] / math.dist(wires[i].p1, wires[i].p2)
+        for near in (k + 1, k - 1):
+            if (
+                0 < near < len(pc.knots) - 1
+                and abs(pc.knots[near] - t) < floor * (1 - 1e-9)
+                and pc.knots[near] not in mine
+                and pc.radii[near - 1] == pc.radii[near]
+            ):
+                del pc.knots[near], pc.radii[near]
+        where = (
+            "at its centre"
+            if pos.anchor == "c" and not pos.offset
+            else "at MMANA's pulse"
+        )
+        cut_notes.append(
+            f"{pos.text}: wire {pos.wire} has no segment end {where}, so it is "
+            "cut there"
+        )
+        return t
 
     # Sources.
     if not f.sources:
@@ -973,6 +1320,7 @@ def read_maa(
     # Loads.
     ld_cards = []  # (at, card mnemonic fields)
     q_notes = []
+    s_notes = []
     omega0 = 2.0 * math.pi * f.freq_mhz * 1e6
     if f.loads and not f.loads_on:
         notes.append(
@@ -982,11 +1330,24 @@ def read_maa(
         )
     for ld in f.loads if f.loads_on else ():
         if ld.kind == 2:
-            raise line_err(
-                ld.line,
-                f"the load at {ld.pos.text} is MMANA's Laplace (S) form, a "
-                "rational impedance Z(s) that no element here spells",
-            )
+            try:
+                elements = _foster(ld.values)
+            except _Refusal as e:
+                raise line_err(
+                    ld.line,
+                    f"the load at {ld.pos.text} is MMANA's Laplace (S) form, and "
+                    f"{e}, so no series of R, L, C and parallel RLC loads spells it",
+                ) from None
+            at = resolve(ld.pos, ld.line, "load")
+            for typ, r, ind, c in elements:
+                ld_cards.append((at, typ, r, ind, c, ld.pos.text))
+            if elements:
+                s_notes.append(
+                    f"{ld.pos.text} ("
+                    + " + ".join(_element_word(*el) for el in elements)
+                    + ")"
+                )
+            continue
         at = resolve(ld.pos, ld.line, "load")
         if ld.kind == 1:
             r, x = ld.values
@@ -1034,6 +1395,22 @@ def read_maa(
     # ends are a series gap in each of those wires, which is what MMANA's
     # position names; `addr` writes each on its own wire's end, and the deck
     # route gives each its own node gap (momwire#1300, AK#1886).
+
+    # Wires that touch away from a shared end. MMANA leaves them unjoined and
+    # says nothing (measured: a cross and a T carry 1e-9 A on the unfed wire,
+    # where the same cross drawn as four wires moves Z from 64 to 41 ohm). A
+    # deck joins two wires wherever a segment end of each is on one point, so
+    # no such point may have both.
+    touching = _keep_apart(
+        wires, pieces, nodes, ends, degree, held, tapers, on_ground, line_err
+    )
+
+    def indexed(at):
+        i, t = at
+        return i, pieces[i].knots.index(t)
+
+    feeds = [(indexed(at), v, s) for at, v, s in feeds]
+    ld_cards = [(indexed(at), *rest) for at, *rest in ld_cards]
 
     # Panels: one GW per run of equal segments of one radius, so every knot
     # a port lands on is a segment end of some GW. `seg_card` maps a wire's
@@ -1123,7 +1500,22 @@ def read_maa(
     # its exact digits, and the text parsed here is the deck AK shows.
     from .nec_export import fit_card  # lazy: it loads the engines
 
-    nec_text = "\n".join(fit_card(c) for c in cards) + "\n"
+    def deck_text(through=()):
+        marks = [
+            f"{PASSES_THROUGH_CARD} {' '.join(map(str, through[k : k + 12]))}"
+            for k in range(0, len(through), 12)
+        ]
+        return "\n".join(fit_card(c) for c in [*cards[:2], *marks, *cards[2:]]) + "\n"
+
+    # One wire of each touching pair passes through the other: the later one,
+    # unless the pair has one already. Every panel of it carries the mark.
+    through_wires: set[int] = set()
+    for i, j in touching:
+        if i not in through_wires and j not in through_wires:
+            through_wires.add(j)
+    nec_text = deck_text(
+        sorted({t for (i, _k), (t, _s) in seg_card.items() if i in through_wires})
+    )
 
     deck_limits = None
     if limits is not None:
@@ -1206,6 +1598,29 @@ def read_maa(
         )
     if cut_notes:
         out.append("Cut, not snapped: " + "; ".join(cut_notes) + ".")
+    if f.stack is not None:
+        nh, nv, dh, dv = f.stack
+        out.append(
+            f"A stack (MMANA's Make Stack): {nh * nv} copies of the file's "
+            f"{n_single} wires, {nh} across"
+            + (f" ({dh:g} m apart along y)" if nh > 1 else "")
+            + f" by {nv} up"
+            + (f" ({dv:g} m apart)" if nv > 1 else "")
+            + ", centred on the original place, every copy with its own sources "
+            "and loads. MMANA drives each copy with 1/N of the voltage, which "
+            "scales the currents and changes no impedance or pattern."
+        )
+    if touching:
+        shown = ", ".join(f"{i + 1} and {j + 1}" for i, j in touching[:6])
+        more = len(touching) - 6
+        out.append(
+            f"Wires that touch without sharing an end: {shown}"
+            + (f" and {more} more pairs" if more > 0 else "")
+            + ". MMANA joins wires only at shared ends, so they are solved "
+            "unjoined, as in MMANA; split both at the touching point if a joint "
+            "was meant. Use the default bs2 engine here: the sinusoidal bases are "
+            "not reliable where wires cross."
+        )
     if f.ground == 0:
         gnote = "Free space (G = 0)."
     elif f.ground == 1:
@@ -1232,6 +1647,11 @@ def read_maa(
             "coil) and becomes a loss resistance held at the file's "
             f"{f.freq_mhz:g} MHz: " + "; ".join(q_notes) + "."
         )
+    if s_notes:
+        out.append(
+            "A Laplace load is spelled as the R, L and C circuit it is equal to "
+            "at every frequency, in series: " + "; ".join(s_notes) + "."
+        )
     out.extend(notes)
     return MaaImport(
         deck=deck,
@@ -1254,6 +1674,15 @@ def read_maa(
 
 
 _ANCHOR_WORD = {"b": "start", "c": "centre", "e": "end"}
+
+
+def _element_word(typ: int, r: float, ind: float, c: float) -> str:
+    parts = [
+        f"{v * scale:.4g} {unit}"
+        for v, scale, unit in ((r, 1, "ohm"), (ind, 1e6, "uH"), (c, 1e12, "pF"))
+        if v
+    ]
+    return (" || " if typ == 1 else " + ").join(parts)
 
 
 def _len_word(m: float) -> str:
