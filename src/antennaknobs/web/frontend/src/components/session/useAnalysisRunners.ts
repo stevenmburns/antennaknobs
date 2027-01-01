@@ -53,9 +53,7 @@ const IMPEDANCE_ANALYSIS_EXEMPT = [...DISPLAY_ONLY_EXEMPT, "terrain"] as const;
 // geometry is built at the design frequency, never the measurement one. So
 // the dial slides the marker along the curve already drawn. Where the BAND
 // follows the dial (a sweep_policy anchored on meas_freq), the band's own
-// edges arrive through sweepRangeKey and re-sweep as before; a design that
-// links a knob to the dial (link_meas_freq_to_param) changes that knob, which
-// the signature sees. The parameter sweep solves AT the measurement
+// edges arrive through sweepRangeKey and re-sweep as before. The parameter sweep solves AT the measurement
 // frequency, so it keeps the field.
 const FREQ_SWEEP_EXEMPT = [...IMPEDANCE_ANALYSIS_EXEMPT, "measurement_freq_mhz"] as const;
 

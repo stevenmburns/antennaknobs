@@ -51,31 +51,33 @@
 //                                         knob values (AK#2045), set on the
 //                                         knob panel before `analysis` is
 //                                         picked or run; each entry a knob
-//                                         name (an identifier: an SY knob is
-//                                         sy_<name>), a value, and optionally
-//                                         a range. Numbers are decimal
-//                                         (sign, point, exponent; nothing
-//                                         else, never evaluated). A dropdown
-//                                         knob's value is one of its own
-//                                         options, matched exactly, its `,`
-//                                         `:` and `%` percent-encoded (so
-//                                         the option survives whole) and
-//                                         never read as anything but text;
-//                                         it takes no range (AK#2163). A range is
-//                                         for an opened deck's knob, which
-//                                         has none of its own: it is sent
-//                                         with the deck (`ranges`), is part
-//                                         of its key, and becomes the knob's
-//                                         min/max on the server, so a hold
-//                                         on it can run. On a catalog design
-//                                         a range is refused by name (the
-//                                         design's own stands) and the value
-//                                         still applies. The writer writes a
-//                                         knob moved off its default, and
-//                                         every knob the deck has a range
-//                                         for; at most MAX_LINK_KNOBS
-//                                         entries, MAX_LINK_KNOBS_CHARS
-//                                         characters
+//                                         name, a value, and optionally a
+//                                         range. A name is an identifier (an
+//                                         SY knob is sy_<name>), or a row of
+//                                         a repeated group and its knob,
+//                                         bands.0.length_factor, the rows
+//                                         from 0. Numbers are decimal (sign,
+//                                         point, exponent; nothing else,
+//                                         never evaluated). A dropdown knob's
+//                                         value is one of its own options,
+//                                         matched exactly, its `,` `:` and
+//                                         `%` percent-encoded (so the option
+//                                         survives whole) and never read as
+//                                         anything but text; a switch's is
+//                                         true or false; neither takes a
+//                                         range (AK#2163). An opened deck's
+//                                         range is sent with the deck
+//                                         (`ranges`), is part of its key, and
+//                                         becomes the knob's min/max on the
+//                                         server, so a hold on it can run. On
+//                                         any other design it is the knob's
+//                                         travel, as its menu sets it
+//                                         (AK#2321). The writer writes a knob
+//                                         moved off its default, and every
+//                                         knob whose range the deck carries
+//                                         or the reader changed; at most
+//                                         MAX_LINK_KNOBS entries,
+//                                         MAX_LINK_KNOBS_CHARS characters
 //
 // React-free, so the grammar and the resolution are tested alone. The
 // session (DesignSession) applies a parsed link in stages and reports what it
@@ -83,7 +85,17 @@
 
 import type { AnalysisEntry } from "./analyses";
 import { DECK_NS, isDialect, shareable, type DeckPayload } from "./decks";
-import { isGroup, type ExampleDescriptor, type SchemaItem, type SchemaParamSpec } from "./params";
+import {
+  isGroup,
+  knobPath,
+  retiredKnob,
+  setValueAtPath,
+  type ExampleDescriptor,
+  type KnobOpt,
+  type ParamValueBag,
+  type SchemaItem,
+  type SchemaParamSpec,
+} from "./params";
 import { MIN_POINTS, type ParamSweepSpec } from "./paramSweep";
 
 /** A family's spec as a link carries it: its knob, range, count and spacing
@@ -138,6 +150,8 @@ export type LinkKnob = { name: string; value: number | string; min?: number; max
 const MAX_LINK_OPTION_CHARS = 64;
 
 const KNOB_NAME = /^[A-Za-z_][A-Za-z0-9_]{0,63}$/;
+/** A row of a repeated group and its knob, as `knobKey` spells it. */
+const MEMBER_NAME = /^[A-Za-z_][A-Za-z0-9_]{0,63}\.(?:0|[1-9][0-9]?)\.[A-Za-z_][A-Za-z0-9_]{0,63}$/;
 const LINK_NUMBER = /^[+-]?(?:\d+(?:\.\d*)?|\.\d+)(?:[eE][+-]?\d+)?$/;
 
 /** `raw` as a link's number: decimal, finite; else null. `Number` alone
@@ -165,7 +179,7 @@ export function parseKnobs(raw: string): { knobs: LinkKnob[]; problems: string[]
   for (const entry of entries) {
     const f = entry.split(":");
     const shown = entry.length <= 80 ? entry : `${entry.slice(0, 77)}...`;
-    if ((f.length !== 2 && f.length !== 4) || !KNOB_NAME.test(f[0])) {
+    if ((f.length !== 2 && f.length !== 4) || !(KNOB_NAME.test(f[0]) || MEMBER_NAME.test(f[0]))) {
       problems.push(`knobs: "${shown}" is not <knob>:<value>[:<min>:<max>]`);
       continue;
     }
@@ -234,7 +248,7 @@ export function knobsParam(knobs: readonly LinkKnob[]): string {
  *  values are the panel's, never the deck's key's); "" for none. */
 export function knobRanges(knobs: readonly LinkKnob[]): string {
   return knobs
-    .filter((k) => k.min !== undefined && k.max !== undefined)
+    .filter((k) => k.min !== undefined && k.max !== undefined && !k.name.includes("."))
     .map((k) => `${k.name}:${k.min}:${k.max}`)
     .join(",");
 }
@@ -252,9 +266,24 @@ export function rangesOf(ranges: string | undefined): Map<string, [number, numbe
   return out;
 }
 
-/** A design's flat knob by name (a group's leaves are not link knobs). */
+/** A design's flat knob by name. */
 function flatKnob(schema: readonly SchemaItem[], name: string): SchemaParamSpec | undefined {
   return schema.find((x): x is SchemaParamSpec => !isGroup(x) && x.name === name);
+}
+
+/** The knob a link entry names on this design, a group's row included, or
+ *  why there is none. */
+function linkedKnob(schema: readonly SchemaItem[], name: string): SchemaParamSpec | string {
+  const [head, row, leaf] = name.split(".");
+  if (leaf === undefined) return flatKnob(schema, name) ?? `this design has no knob "${name}"`;
+  const group = schema.find((x) => x.name === head);
+  if (!group || !isGroup(group)) return `this design has no knob "${name}"`;
+  const spec = flatKnob(group.params, leaf);
+  if (!spec) return retiredKnob(schema, name) ?? `this design has no knob "${name}"`;
+  if (Number(row) >= group.max_repeats) {
+    return `this design has no knob "${name}": ${head} has ${group.max_repeats} rows, numbered from 0`;
+  }
+  return spec;
 }
 
 /** The option of dropdown `spec` a link value names: its text exactly, or,
@@ -296,133 +325,162 @@ export function linkOptionFamily(
   return { ok: true, value: f };
 }
 
-const fmt = (v: number | null) => (v === null ? "?" : String(v));
-
 /** The link's knob values as the panel takes them on this design
  *  (`schema`, the variant's), and each that it does not, by name:
  *
- *  - a knob the design lacks, or one that is not a number, is refused;
- *  - an integer knob takes a whole number only;
- *  - a range is an opened deck's (`deck`): the server made it the knob's
- *    min/max when it opened the deck. On a catalog design it is refused by
- *    name and the design's own range stands; the value still applies;
- *  - a value outside a range the design declares (the deck's, from the
- *    link) is refused. A knob whose range is only the app's own window
+ *  - a knob the design lacks (a group's row it does not have, or a leaf it
+ *    no longer has) is refused;
+ *  - an integer knob takes a whole number only, a switch true or false;
+ *  - a group's repeat count goes no higher than its rows;
+ *  - a range on an opened deck (`deck`) is its knob's min/max already; on any
+ *    other design it comes back in `ranges`, for the knob's menu settings;
+ *  - a value outside the knob's range (the link's, else one the design
+ *    declares) is refused. A knob whose range is only the app's own window
  *    (`auto_range`) takes any value, as its number field does. */
 export function linkKnobValues(
   knobs: readonly LinkKnob[],
   schema: readonly SchemaItem[],
   opts: { deck: boolean },
-): { values: Record<string, number | string>; problems: string[] } {
-  const values: Record<string, number | string> = {};
+): {
+  values: Record<string, number | string | boolean>;
+  ranges: Record<string, [number, number]>;
+  problems: string[];
+} {
+  const values: Record<string, number | string | boolean> = {};
+  const ranges: Record<string, [number, number]> = {};
   const problems: string[] = [];
+  const no = (why: string) => problems.push(`knobs: ${why}`);
   for (const k of knobs) {
-    const spec = flatKnob(schema, k.name);
-    if (!spec) {
-      problems.push(`knobs: this design has no knob "${k.name}"`);
+    const spec = linkedKnob(schema, k.name);
+    if (typeof spec === "string") {
+      no(spec);
       continue;
     }
-    if (spec.kind === "enum") {
+    if (spec.kind === "enum" || spec.kind === "bool") {
+      const what = spec.kind === "enum" ? "dropdown" : "switch";
       if (k.min !== undefined) {
-        problems.push(`knobs: ${k.name} is a dropdown, which takes no range`);
+        no(`${k.name} is a ${what}, which takes no range`);
+        continue;
+      }
+      if (spec.kind === "bool") {
+        if (k.value === "true" || k.value === "false") values[k.name] = k.value === "true";
+        else no(`${k.name} is a switch, which takes true or false, not "${k.value}"`);
         continue;
       }
       const option = linkOption(spec, k.value);
-      if (option === null) {
-        problems.push(`knobs: ${k.name} has no option "${k.value}"; it offers ${optionList(spec)}`);
-        continue;
-      }
-      values[k.name] = option;
+      if (option === null) no(`${k.name} has no option "${k.value}"; it offers ${optionList(spec)}`);
+      else values[k.name] = option;
       continue;
     }
     if (spec.kind !== "float" && spec.kind !== "int") {
-      problems.push(`knobs: "${k.name}" is not a numeric or dropdown knob`);
+      no(`"${k.name}" is not a knob a link can set`);
       continue;
     }
     if (typeof k.value !== "number") {
-      problems.push(`knobs: ${k.name} takes a number, not "${k.value}"`);
+      no(`${k.name} takes a number, not "${k.value}"`);
       continue;
     }
     if (spec.kind === "int" && !Number.isInteger(k.value)) {
-      problems.push(`knobs: "${k.name}" takes a whole number, not ${k.value}`);
+      no(`"${k.name}" takes a whole number, not ${k.value}`);
       continue;
     }
-    if (k.min !== undefined && !opts.deck) {
-      problems.push(
-        `knobs: ${k.name}'s range ${k.min}:${k.max} is not applied: a link gives a range only to an ` +
-          `opened deck's knob, and this design's own (${fmt(spec.min)} to ${fmt(spec.max)}) stands`,
-      );
+    const counted = schema.find((g) => isGroup(g) && g.repeat_count === k.name);
+    if (counted && isGroup(counted) && Math.max(k.value, k.max ?? k.value) > counted.max_repeats) {
+      no(`${k.name} is how many of ${counted.name} are used, at most ${counted.max_repeats}`);
+      continue;
     }
+    const ranged = k.min !== undefined && k.max !== undefined && !opts.deck;
     const declared = spec.auto_range !== true && spec.min !== null && spec.max !== null;
-    if (declared && (k.value < spec.min! || k.value > spec.max!)) {
-      problems.push(`knobs: ${k.name}'s value ${k.value} is outside its range ${spec.min} to ${spec.max}`);
+    if (!ranged && declared && (k.value < spec.min! || k.value > spec.max!)) {
+      no(`${k.name}'s value ${k.value} is outside its range ${spec.min} to ${spec.max}`);
       continue;
     }
     values[k.name] = k.value;
+    if (ranged) ranges[k.name] = [k.min!, k.max!];
   }
-  return { values, problems };
+  return { values, ranges, problems };
 }
 
-/** What a link writes of a design's knobs (`knobs=`): every flat numeric
- *  or dropdown knob moved off its default (`defaults`, the variant's), and
- *  every knob the opened deck has a link range for (`ranges`), with its
- *  range, in the schema's order. */
+/** `bag` with the link's values set, a group's rows by their path. */
+export function withLinkValues(
+  bag: ParamValueBag,
+  values: Readonly<Record<string, number | string | boolean>>,
+): ParamValueBag {
+  let out = bag;
+  for (const [name, v] of Object.entries(values)) {
+    out = setValueAtPath(out, knobPath(name), v) as ParamValueBag;
+  }
+  return out;
+}
+
+/** The knobs whose travel the reader changed in the knob menu (`settings`,
+ *  the design's `KnobOpt`s), each with the range it has now. */
+export function editedRanges(
+  schema: readonly SchemaItem[],
+  settings: Readonly<Record<string, Pick<KnobOpt, "dispMin" | "dispMax">>>,
+): Map<string, [number, number]> {
+  const out = new Map<string, [number, number]>();
+  for (const [name, o] of Object.entries(settings)) {
+    const spec = linkedKnob(schema, name);
+    if (typeof spec === "string" || !(o.dispMin < o.dispMax)) continue;
+    if (o.dispMin !== (spec.min ?? 0) || o.dispMax !== (spec.max ?? 1)) out.set(name, [o.dispMin, o.dispMax]);
+  }
+  return out;
+}
+
+/** What a link writes of a design's knobs (`knobs=`), in the schema's order:
+ *  every knob moved off its default (`defaults`, the variant's), a group's
+ *  rows in use or not, and every knob in `ranges` with its range. A value
+ *  outside the range it would be read against widens that range to hold it,
+ *  or the link would be refused; not an opened deck's (`deck`), whose ranges
+ *  are part of what it was opened as. */
 export function linkKnobsOf(
   schema: readonly SchemaItem[],
   values: Readonly<Record<string, unknown>>,
   defaults: Readonly<Record<string, unknown>>,
   ranges: ReadonlyMap<string, [number, number]>,
+  opts: { deck: boolean } = { deck: false },
 ): LinkKnob[] {
   const out: LinkKnob[] = [];
+  const row = (v: unknown, i: number) =>
+    ((Array.isArray(v) ? v[i] : undefined) ?? {}) as Readonly<Record<string, unknown>>;
   for (const item of schema) {
-    if (isGroup(item)) continue;
-    if (item.kind === "enum") {
-      const v = values[item.name];
-      if (typeof v === "string" && v !== String(defaults[item.name])) out.push({ name: item.name, value: v });
+    if (isGroup(item)) {
+      for (let i = 0; i < item.max_repeats; i++) {
+        const at = `${item.name}.${i}.`;
+        const own = new Map([...ranges].flatMap(([n, r]) => (n.startsWith(at) ? [[n.slice(at.length), r]] : [])));
+        const leaves = item.params.filter((p) => !isGroup(p));
+        for (const k of linkKnobsOf(leaves, row(values[item.name], i), row(defaults[item.name], i), own, opts)) {
+          out.push({ ...k, name: at + k.name });
+        }
+      }
       continue;
     }
-    if (item.kind !== "float" && item.kind !== "int") continue;
     const v = values[item.name];
-    if (typeof v !== "number" || !Number.isFinite(v)) continue;
-    const r = ranges.get(item.name);
-    if (r) out.push({ name: item.name, value: v, min: r[0], max: r[1] });
-    else if (v !== defaults[item.name]) out.push({ name: item.name, value: v });
+    const moved = v !== defaults[item.name];
+    if (item.kind === "enum") {
+      if (typeof v === "string" && v !== String(defaults[item.name])) out.push({ name: item.name, value: v });
+    } else if (item.kind === "bool") {
+      if (typeof v === "boolean" && moved) out.push({ name: item.name, value: String(v) });
+    } else if (typeof v === "number" && Number.isFinite(v)) {
+      const declared = item.auto_range !== true && item.min !== null && item.max !== null;
+      const outside = declared && (v < item.min! || v > item.max!);
+      const r = ranges.get(item.name) ?? (moved && outside && !opts.deck ? ([item.min!, item.max!] as const) : undefined);
+      if (r) out.push({ name: item.name, value: v, min: Math.min(r[0], v), max: Math.max(r[1], v) });
+      else if (moved) out.push({ name: item.name, value: v });
+    }
   }
   return out;
 }
 
-/** What a link cannot carry yet (AK#2321, interim): the members of a
- *  repeated group (a fan dipole's `bands`) moved off their defaults
- *  (`defaults`, the variant's). `linkKnobsOf` writes flat knobs only, so a
- *  retuned multiband design would otherwise be shared as the stock one with
- *  nothing said. One sentence naming the instances, or null when every
- *  shown instance is the design's own. */
-export function linkOmission(
-  schema: readonly SchemaItem[],
-  values: Readonly<Record<string, unknown>>,
-  defaults: Readonly<Record<string, unknown>>,
-): string | null {
-  const moved: string[] = [];
-  for (const item of schema) {
-    if (!isGroup(item)) continue;
-    const rows = values[item.name];
-    const base = defaults[item.name];
-    if (!Array.isArray(rows)) continue;
-    const count = values[item.repeat_count];
-    const n = typeof count === "number" ? Math.min(count, rows.length) : rows.length;
-    for (let i = 0; i < n; i++) {
-      const row = rows[i] as Record<string, unknown> | undefined;
-      const own = (Array.isArray(base) ? base[i] : undefined) as Record<string, unknown> | undefined;
-      if (!row) continue;
-      const off = item.params.some((p) => !isGroup(p) && row[p.name] !== own?.[p.name]);
-      if (off) moved.push(item.label_template.replace("{i}", String(i + 1)));
-    }
-  }
-  if (moved.length === 0) return null;
-  return (
-    `This link leaves out ${moved.join(", ")}: a link carries a design's single knobs only, so it opens ` +
-    "with the design's own settings there. Save the design or export a deck to share them"
-  );
+/** Why no link can carry these knobs, or null: more entries or characters
+ *  than `parseKnobs` reads. */
+export function linkOverCap(knobs: readonly LinkKnob[]): string | null {
+  const chars = knobsParam(knobs).length;
+  return knobs.length > MAX_LINK_KNOBS || chars > MAX_LINK_KNOBS_CHARS
+    ? `The knobs are ${knobs.length} entries, ${chars} characters: over the ${MAX_LINK_KNOBS} entries or ` +
+        `${MAX_LINK_KNOBS_CHARS} characters a link carries`
+    : null;
 }
 
 /** A parsed link. Every field is optional: an absent one is not part of the
@@ -705,9 +763,9 @@ export function linkSearch(search: string, state: LinkState): string {
     if (state.analyses && !state.deck) q.set("analyses", state.analyses);
   }
   if (state.knobs && state.knobs.length > 0) {
-    // A range rides only beside the deck it was opened with: the key alone
-    // (the deck too long to carry) already holds it.
-    const knobs = carried ? state.knobs : state.knobs.map((k) => ({ name: k.name, value: k.value }));
+    // A deck's range rides only beside the deck: the key alone (the deck too
+    // long to carry) already holds it.
+    const knobs = carried || !state.deck ? state.knobs : state.knobs.map((k) => ({ name: k.name, value: k.value }));
     q.set("knobs", knobsParam(knobs));
   }
   if (state.analysis) {

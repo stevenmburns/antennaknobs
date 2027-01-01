@@ -136,7 +136,6 @@ describe("which knobs sweep", () => {
       knob({ name: "n", label: "n", kind: "int" }),
       knob({ name: "design_freq", linked_to_design_freq: true }),
       knob({ name: "freq" }),
-      knob({ name: "f_band", link_meas_freq_to_param: "f_band" }),
       knob({ name: "mode", kind: "enum" }),
       knob({ name: "on", kind: "bool" }),
       { name: "bands", label: "bands", kind: "group", params: [] } as unknown as SchemaItem,

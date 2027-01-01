@@ -36,13 +36,12 @@ import {
   isCustomBand,
 } from "../../lib/bands";
 import {
-  bandAnchorFreqs,
+  defaultKnobOpt,
   findLinkedDesignFreq,
   groupExamplesForPicker,
   findKnobSpec,
   isGroup,
   knobKey,
-  linkedMeasFreqFor,
   overlaySchemaForVariant,
   seedDefaults,
   carryMovedKnobs,
@@ -197,21 +196,20 @@ import { mapSignature, useMapRun } from "./useMapRun";
 import { useDesignAnalyses } from "./useDesignAnalyses";
 import {
   type DeepLink,
-  knobsParam,
+  editedRanges,
   linkHref,
   linkKnobsOf,
-  linkOmission,
+  linkOverCap,
   linkKnobValues,
   linkSearch,
   type LinkState,
-  MAX_LINK_KNOBS,
-  MAX_LINK_KNOBS_CHARS,
   rangesOf,
   linkOptionFamily,
   resolveAnalysis,
   resolveDesign,
   resolveVariant,
   resolveView,
+  withLinkValues,
 } from "../../lib/deepLink";
 import {
   analysisBlocked,
@@ -241,7 +239,6 @@ import {
 } from "../../lib/keptRun";
 import {
   fmtFreq,
-  MAX_OPT_BANDS,
   liveBandReadings,
   nextBandMarks,
   type BandMarks,
@@ -762,29 +759,11 @@ function DesignSessionBody({
   // ["bands", 2, "freq"] for nested groups, or ["angle_deg"] for
   // scalars. Recursive clone along the path so React sees a new
   // reference at every level it watches.
-  function setParamAtPath(
-    path: (string | number)[],
-    value: number | string | boolean,
-    followMeas = true,
-  ) {
-    // Compute the new geometry bag eagerly (outside the setter) so the
-    // meas-freq follow logic below can read newRoot reliably. React's
-    // useState eager-bailout optimization runs the updater synchronously
-    // only when no updates are queued; rapid slider drags batch
-    // multiple updates, so a `newRoot` captured inside the updater
-    // closure is null on the fast path — which manifests as the linked
-    // measFreq snap working on slow drags but not on fast ones.
-    const newRoot = setValueAtPath(paramValues[geometry] ?? {}, path, value) as ParamValueBag;
+  function setParamAtPath(path: (string | number)[], value: number | string | boolean) {
     setParamValues((prev) => ({
       ...prev,
       [geometry]: setValueAtPath(prev[geometry] ?? {}, path, value) as ParamValueBag,
     }));
-
-    // Schema-driven meas-freq follow — see linkedMeasFreqFor for the two
-    // variants (group leaf vs. flat scalar `link_meas_freq_to_param`).
-    if (!linkMeas || !followMeas) return;
-    const freqValue = linkedMeasFreqFor(currentExample, path, newRoot);
-    if (freqValue != null) setMeasFreq(freqValue);
   }
 
   // A user-originated knob change (drag / arrow key) — the optimizer's own
@@ -2018,11 +1997,7 @@ function DesignSessionBody({
     autoSim,
     active,
     buildRequest,
-    // The optimiser's write-back of a group leaf (AK#1901) must not move the
-    // dial the way a hand on that band's knob does: the dial is one of the
-    // run's inputs, so moving it would re-tune at another frequency. A flat
-    // knob's write-back follows exactly as before.
-    setParamAtPath: (path, value) => setParamAtPath(path, value, path.length === 1),
+    setParamAtPath,
     zoOverride,
   });
   // What the solve effect re-runs on when a band is ticked or unticked: the
@@ -2049,10 +2024,13 @@ function DesignSessionBody({
       return bands.length ? { ...next, bands } : null;
     });
   }, [result, optBandsLive, optBands, optForm]);
-  // The bands the design declares (AK#2108), from its latest solve: they
-  // name the Smith chart's toggles and seed the band list.
+  // The bands the design declares (AK#2108), at the knobs of its latest solve
+  // or, before one (or with Live off), its latest preview: they fill the band
+  // list, name the Smith chart's toggles and the dial's tabs, and say which
+  // bands a band-locked sweep may take.
   const declaredBands =
-    result?.geometry === geometry ? (result?.operating_bands ?? null) : null;
+    (result?.geometry === geometry ? result : preview?.geometry === geometry ? preview : null)
+      ?.operating_bands ?? null;
   const declaredKey = declaredBands?.map((b) => `${b.label}@${b.freq_mhz}`).join(",") ?? "";
   const declaredBandFreqs = useMemo(
     () => (declaredBands ?? []).map((b) => b.freq_mhz),
@@ -2065,19 +2043,34 @@ function DesignSessionBody({
     // eslint-disable-next-line react-hooks/exhaustive-deps
     [declaredKey],
   );
-  // A design that declares its bands opens with them in the band list, every
-  // one shown on the Smith chart, once per design load: the user's own list
-  // wins, and switching the list off stays off.
-  const seededBandsFor = useRef<string | null>(null);
+  // The band list follows the declaration. A design opens with every band it
+  // declares listed and shown on the Smith chart, and a knob that changes them
+  // (a band count, a variant) changes the list with it, a band hidden before
+  // staying hidden. A list the user edited, or switched off, is theirs.
+  const seededBands = useRef<{ load: string; freqs: number[] } | null>(null);
   useEffect(() => {
-    const key = `${geometry}#${previewNonce}`;
-    if (declaredBandFreqs.length === 0 || seededBandsFor.current === key) return;
-    seededBandsFor.current = key;
-    if (optBands !== null) return;
-    // Seeding the band list from the design's declaration, once per load.
+    if (declaredBandFreqs.length === 0) return;
+    const load = `${geometry}#${previewNonce}`;
+    const was = seededBands.current?.load === load ? seededBands.current.freqs : null;
+    const same = (a: number[], b: number[]) => a.length === b.length && a.every((f, i) => f === b[i]);
+    if (was && same(was, declaredBandFreqs)) return;
+    seededBands.current = { load, freqs: declaredBandFreqs };
+    if (was === null ? optBands !== null : optBands === null || !same(optBands, was)) return;
     setOptBands(declaredBandFreqs);
-    setOptBandsShown(declaredBandFreqs);
-  }, [declaredBandFreqs, geometry, previewNonce, optBands, setOptBands, setOptBandsShown]);
+    setOptBandsShown(
+      was === null
+        ? declaredBandFreqs
+        : declaredBandFreqs.filter((f) => optBandsShown.includes(f) || !was.includes(f)),
+    );
+  }, [declaredBandFreqs, geometry, previewNonce, optBands, optBandsShown, setOptBands, setOptBandsShown]);
+  // The dial's tabs: the band list's bands, for a design that declares any.
+  const bandTabs =
+    declaredBandFreqs.length === 0
+      ? []
+      : (optBands ?? declaredBandFreqs).map((freq) => ({
+          freq,
+          label: declaredBandLabels.get(freq) ?? fmtFreq(freq),
+        }));
   // The design's band table as the SWR charts' band spans.
   const hamBandSpans = useMemo(
     () =>
@@ -2307,6 +2300,7 @@ function DesignSessionBody({
     freqWindowCeiling,
     measBandAnchor,
     measBandIsCustom,
+    operatingFreqs: declaredBandFreqs,
     sweepRangeEdit,
   };
   const resolvedSweepRange = resolveSweepRange(sweepRangeInputs);
@@ -2464,6 +2458,20 @@ function DesignSessionBody({
   }
   function selectCustomMeasBand(centerMhz: number, spanMhz: number) {
     applyMeasBand(addCustomBand(centerMhz, spanMhz));
+  }
+  // A tab of the design's own bands (AK#2110): the dial goes to the design's
+  // frequency in that band, not the band table's. A frequency no band of the
+  // table holds gets a band of its own, or the dial could not travel there.
+  function selectDeclaredBand(freq: number) {
+    const key = bandContaining(freq);
+    if (key === null) {
+      applyMeasBand(addCustomBand(freq, 0.03 * freq));
+      return;
+    }
+    if (measLocked) setLinkMeas(false);
+    setMeasBand(key);
+    setMeasFreq(freq);
+    setSweepRangeEdit(null);
   }
   function applyMeasBand(nb: BandSpec) {
     // Only a *live* lock needs breaking; an inert one (fixed-geometry
@@ -3892,14 +3900,23 @@ function DesignSessionBody({
     if (!currentExample || currentExample.name !== linkDesign) return;
     // On the variant's knobs (the stage before set it); a deck's ranges are
     // already its knobs' min/max, from the server.
-    const { values, problems } = linkKnobValues(deepLink.knobs ?? [], currentSchema, { deck: isDeck(geometry) });
+    const { values, ranges, problems } = linkKnobValues(deepLink.knobs ?? [], currentSchema, { deck: isDeck(geometry) });
     // eslint-disable-next-line react-hooks/set-state-in-effect
     for (const p of problems) linkProblem(p);
     if (Object.keys(values).length > 0) {
       setParamValues((prev) => ({
         ...prev,
-        [geometry]: { ...(prev[geometry] ?? seedDefaults(currentExample.param_schema)), ...values },
+        [geometry]: withLinkValues(prev[geometry] ?? seedDefaults(currentExample.param_schema), values),
       }));
+    }
+    if (Object.keys(ranges).length > 0) {
+      setKnobOpt((prev) => {
+        const own = { ...(prev[geometry] ?? {}) };
+        for (const [name, [dispMin, dispMax]] of Object.entries(ranges)) {
+          own[name] = { ...defaultKnobOpt(currentSchema, name, Number(values[name])), dispMin, dispMax };
+        }
+        return { ...prev, [geometry]: own };
+      });
     }
     setLinkStage(deepLink.analysis || deepLink.view || deepLink.family ? "analysis" : "done");
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -4012,24 +4029,19 @@ function DesignSessionBody({
   // What the URL records of this tab (AK#1838): its design and variant
   // (the design's first left out), and the first chart's analysis and view.
   // The knobs a link writes (AK#2045): the ones moved off the variant's
-  // defaults, and every knob the opened deck has a link range for.
+  // defaults, and every knob whose range the opened deck carries or, on any
+  // other design, the reader changed.
   const linkDeck = isDeck(geometry) ? (deckFor(geometry) ?? null) : null;
   const linkKnobs = currentExample
     ? linkKnobsOf(
         currentSchema,
         currentValues,
         { ...seedDefaults(currentExample.param_schema), ...(currentExample.variant_values?.[currentVariant] ?? {}) },
-        rangesOf(linkDeck?.ranges),
+        isDeck(geometry) ? rangesOf(linkDeck?.ranges) : editedRanges(currentSchema, knobOpt[geometry] ?? {}),
+        { deck: isDeck(geometry) },
       )
     : [];
-  // What that link cannot carry yet (AK#2321, interim): said beside each
-  // chart's link button, and so for the address bar too.
-  const linkOmits = currentExample
-    ? linkOmission(currentSchema, currentValues, {
-        ...seedDefaults(currentExample.param_schema),
-        ...(currentExample.variant_values?.[currentVariant] ?? {}),
-      })
-    : null;
+  const knobsTooMany = linkOverCap(linkKnobs);
   const linkStateOf = (m: ChartModel | null): LinkState => ({
     design: geometry,
     knobs: linkKnobs,
@@ -4108,14 +4120,10 @@ function DesignSessionBody({
     const exprs = await Promise.all(bodies.map((b) => fetchKeep(b).then((t) => t.expr)));
     if (exprs.some((e) => !e)) throw new Error("This server writes no analysis text for a link: it is older than this page");
     const packed = exprs.length > 0 ? await compressDeck(analysesText(exprs)) : null;
-    const knobsText = knobsParam(linkKnobs);
     const problem = linkPartsProblem({
       deck: linkDeck ? linkDeck.z.length : null,
       analyses: packed?.length ?? null,
-      knobs:
-        linkKnobs.length > MAX_LINK_KNOBS || knobsText.length > MAX_LINK_KNOBS_CHARS
-          ? `The knobs are ${linkKnobs.length} entries, ${knobsText.length} characters: over the ${MAX_LINK_KNOBS} entries or ${MAX_LINK_KNOBS_CHARS} characters a link carries`
-          : null,
+      knobs: knobsTooMany,
     });
     if (problem) throw new Error(problem);
     // The deck as it opened, with this link's analyses in place of its own.
@@ -4477,6 +4485,8 @@ function DesignSessionBody({
           measBand={measBand}
           selectMeasBand={selectMeasBand}
           onCustomMeasBand={selectCustomMeasBand}
+          bandTabs={currentExample ? bandTabs : []}
+          onBandTab={selectDeclaredBand}
           sweepRange={resolvedSweepRange.range}
           {...(currentExample
             ? { onSweepMenu: (x: number, y: number, touch: boolean) => setSweepMenu({ x, y, touch }) }
@@ -4506,9 +4516,7 @@ function DesignSessionBody({
             meanWeight: optMeanWeight,
             setMeanWeight: setOptMeanWeight,
             defaultFreq: measFreq,
-            seedFreqs: declaredBandFreqs.length
-              ? declaredBandFreqs
-              : bandAnchorFreqs(currentExample, currentValues, MAX_OPT_BANDS),
+            seedFreqs: declaredBandFreqs,
           }}
           optPaceMs={optPaceMs}
           kept={keptReadout}
@@ -5204,7 +5212,7 @@ function DesignSessionBody({
               ? { ...(editedValues ? { values: editedValues } : {}), ...(mapAxes ? { axes: mapAxes } : {}) }
               : null,
         }),
-      linkOmits,
+      linkOverCap: knobsTooMany,
       ...(charts.some((c) => c === null) ? { onDuplicate: () => duplicateChart(i) } : {}),
       ...(i > 0 ? { onClose: () => closeChart(i) } : {}),
     };

@@ -42,7 +42,7 @@ export type OptBandsControl = {
   setMeanWeight: (w: number) => void;
   /** The first band when the list is switched on: the measurement freq. */
   defaultFreq: number;
-  /** The design's own band frequencies (`bandAnchorFreqs`): the list starts
+  /** The bands the design declares (`operating_bands`): the list starts
    *  with these when it is switched on, else with `defaultFreq`. */
   seedFreqs?: number[];
 };

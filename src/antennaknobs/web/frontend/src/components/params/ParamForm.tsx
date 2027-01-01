@@ -1,6 +1,7 @@
 import type { CSSProperties } from "react";
 import {
   applyVisibility,
+  groupHeading,
   isGroup,
   knobKey,
   type KnobLayout,
@@ -82,7 +83,7 @@ export function ParamForm({
               {Array.from({ length: Math.min(count, instances.length) }, (_, i) => (
                 <div key={`${item.name}-${i}`} className="param-group-instance">
                   <div className="param-group-header">
-                    {item.label_template.replace("{i}", String(i))}
+                    {groupHeading(item, i, instances[i])}
                   </div>
                   {/* Wrap the band's controls in their own .param-grid so they
                       pack 3-across just like the top-level rail. Without this

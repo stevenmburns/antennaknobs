@@ -5,7 +5,6 @@
 // DOM/React dependency.
 import { describe, it, expect } from "vitest";
 import {
-  bandAnchorFreqs,
   applyVisibility,
   defaultKnobOpt,
   familyOf,
@@ -15,7 +14,6 @@ import {
   findLinkedDesignFreq,
   groupExamplesForPicker,
   isGroup,
-  linkedMeasFreqFor,
   matchesQuery,
   mergeSeededDefaults,
   overlaySchemaForVariant,
@@ -533,86 +531,6 @@ describe("setValueAtPath", () => {
   });
 });
 
-// --- linkedMeasFreqFor -----------------------------------------------------
-
-describe("linkedMeasFreqFor", () => {
-  const groupSchema = makeGroup({
-    name: "bands",
-    max_repeats: 2,
-    params: [makeParam({ name: "freq", kind: "float", default: 14.1 })],
-    default_overrides: [{}, {}],
-    link_meas_freq_to_param: "freq",
-  });
-  const flatSchema = makeParam({
-    name: "freq_02",
-    kind: "float",
-    link_meas_freq_to_param: "freq_02",
-  });
-
-  it("returns null when the example is undefined", () => {
-    expect(linkedMeasFreqFor(undefined, ["freq_02"], {})).toBeNull();
-  });
-
-  it("resolves a flat-scalar link (path length 1)", () => {
-    const ex = makeExample({ param_schema: [flatSchema] });
-    const newRoot: ParamValueBag = { freq_02: 21.2 };
-    expect(linkedMeasFreqFor(ex, ["freq_02"], newRoot)).toBe(21.2);
-  });
-
-  it("returns null for a flat scalar with no link_meas_freq_to_param declared", () => {
-    const unlinked = makeParam({ name: "angle_deg" });
-    const ex = makeExample({ param_schema: [unlinked] });
-    expect(linkedMeasFreqFor(ex, ["angle_deg"], { angle_deg: 30 })).toBeNull();
-  });
-
-  it("returns null when the flat-scalar linked value is non-numeric", () => {
-    const ex = makeExample({ param_schema: [flatSchema] });
-    const newRoot: ParamValueBag = { freq_02: "n/a" };
-    expect(linkedMeasFreqFor(ex, ["freq_02"], newRoot)).toBeNull();
-  });
-
-  it("resolves a group-leaf link (path = [groupName, instanceIdx, leafName])", () => {
-    const ex = makeExample({ param_schema: [groupSchema] });
-    const newRoot: ParamValueBag = {
-      bands: [{ freq: 7.1 }, { freq: 21.2 }],
-    };
-    expect(linkedMeasFreqFor(ex, ["bands", 1, "freq"], newRoot)).toBe(21.2);
-  });
-
-  it("returns null when the group-leaf linked value is non-numeric", () => {
-    const ex = makeExample({ param_schema: [groupSchema] });
-    const newRoot: ParamValueBag = { bands: [{ freq: "n/a" }] };
-    expect(linkedMeasFreqFor(ex, ["bands", 0, "freq"], newRoot)).toBeNull();
-  });
-
-  it("returns null for a group with no link_meas_freq_to_param declared", () => {
-    const unlinkedGroup = makeGroup({
-      name: "bands",
-      params: [makeParam({ name: "freq" })],
-    });
-    const ex = makeExample({ param_schema: [unlinkedGroup] });
-    const newRoot: ParamValueBag = { bands: [{ freq: 7.1 }] };
-    expect(linkedMeasFreqFor(ex, ["bands", 0, "freq"], newRoot)).toBeNull();
-  });
-
-  it("returns null when path.length is 2 (too short for the group-leaf shape)", () => {
-    const ex = makeExample({ param_schema: [groupSchema] });
-    expect(linkedMeasFreqFor(ex, ["bands", 0], { bands: [{ freq: 1 }] })).toBeNull();
-  });
-
-  it("returns null when the group instance index is out of range", () => {
-    const ex = makeExample({ param_schema: [groupSchema] });
-    const newRoot: ParamValueBag = { bands: [{ freq: 7.1 }] };
-    expect(linkedMeasFreqFor(ex, ["bands", 5, "freq"], newRoot)).toBeNull();
-  });
-
-  it("returns null when the group's current value isn't an array", () => {
-    const ex = makeExample({ param_schema: [groupSchema] });
-    const newRoot: ParamValueBag = { bands: "oops" };
-    expect(linkedMeasFreqFor(ex, ["bands", 0, "freq"], newRoot)).toBeNull();
-  });
-});
-
 // --- overlaySchemaForVariant -----------------------------------------------------
 
 describe("overlaySchemaForVariant", () => {
@@ -836,41 +754,5 @@ describe("defaultKnobOpt", () => {
       dispMax: 1,
       step: 0.001,
     });
-  });
-});
-
-describe("bandAnchorFreqs (the band list's seed)", () => {
-  const bands = makeGroup({
-    name: "bands",
-    repeat_count: "n_bands",
-    max_repeats: 3,
-    link_meas_freq_to_param: "freq",
-  });
-
-  it("reads each shown band's freq, in order, as many as the repeat count shows", () => {
-    const ex = makeExample({ param_schema: [bands] });
-    const values = {
-      n_bands: 2,
-      bands: [{ freq: 24.94 }, { freq: 28.5 }, { freq: 14.2 }],
-    };
-    expect(bandAnchorFreqs(ex, values, 8)).toEqual([24.94, 28.5]);
-  });
-
-  it("adds a flat knob linked to the dial, drops duplicates, and caps the list", () => {
-    const flat = makeParam({ name: "freq_40", link_meas_freq_to_param: "freq_40" });
-    const ex = makeExample({ param_schema: [bands, flat] });
-    const values = {
-      n_bands: 3,
-      bands: [{ freq: 7.1 }, { freq: 7.1 }, { freq: 14.2 }],
-      freq_40: 7.15,
-    };
-    expect(bandAnchorFreqs(ex, values, 8)).toEqual([7.1, 14.2, 7.15]);
-    expect(bandAnchorFreqs(ex, values, 2)).toEqual([7.1, 14.2]);
-  });
-
-  it("is empty for a design with no band knobs, or none at all", () => {
-    expect(bandAnchorFreqs(makeExample(), { freq: 14.1 }, 8)).toEqual([]);
-    expect(bandAnchorFreqs(makeExample({ param_schema: [makeGroup()] }), {}, 8)).toEqual([]);
-    expect(bandAnchorFreqs(undefined, {}, 8)).toEqual([]);
   });
 });

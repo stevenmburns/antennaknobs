@@ -17,7 +17,8 @@ export type SmithBandPicker = {
 // One toggle per band, on the chart, in its marker's colour (Steve,
 // 2026-10-28): only some bands matter for the knob in hand, so showing one is
 // a click where the markers are, not a trip into the optimize menu. Each band
-// shown is one more solve per knob change, so none starts on.
+// shown is one more solve per knob change, so a band the user adds starts off;
+// the bands a design declares start on.
 export function SmithBandToggles({ picker }: { picker: SmithBandPicker }) {
   if (picker.freqs.length === 0) return null;
   return (
