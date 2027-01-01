@@ -111,7 +111,7 @@ def sym_dz(za: complex, zb: complex) -> float:
 
 def _basis_label(meta: dict) -> str:
     """How to name the momwire side in every heading. "momwire" alone names a
-    package, not a solver: the portal's roster carries seven bases that
+    package, not a solver: its roster carries several bases that
     disagree with each other by design, so a census that says only "momwire"
     has named the package and not the instrument."""
     b = (meta.get("environment") or {}).get("basis") or {}
@@ -129,11 +129,15 @@ def main(argv=None) -> int:
     mm, rm = load(Path(a.momwire).expanduser())
     basis = _basis_label(mm)
     short = basis.split(" (")[0]  # "momwire bs2" after first use
+    # A report from before AK#1515 carries no reader: it was the portal.
+    nec5_reader = (mm.get("environment") or {}).get("reader") == "nec5"
+    reader = "NEC-5 reader" if nec5_reader else "NEC-2 portal"
     keys = sorted(set(r5) & set(rm))
 
     print("## Coverage\n")
     print(
-        f"The momwire side is **{basis}**, read from the portal's own banner and "
+        f"The momwire side is **{basis}**, read by momwire's {reader}, the basis "
+        "checked against the printout's own banner and "
         "recorded per run in the artifact's `_meta.environment.basis`; called "
         f"{short} below.\n"
     )
@@ -283,6 +287,14 @@ def main(argv=None) -> int:
     if any(feeds):
         offset = [f["offset_m"] for f in feeds if f and f.get("offset_m") is not None]
         print("\n## Where each engine feeds\n")
+    if any(feeds) and nec5_reader:
+        knots = sum(f["field4"] == 2 for f in feeds if f and f.get("resolved"))
+        print(
+            f"On **{knots}** of {len(rows)} comparable decks the EX card names a "
+            "knot (end selector 2). momwire's NEC-5 reader drives that knot, as "
+            "NEC-5 does, and both engines read the same bytes (AK#1515).\n"
+        )
+    elif any(feeds):
         print(
             f"On **{len(offset)}** of {len(rows)} comparable decks the EX card names "
             "a knot (end selector 2). NEC-5 drives that knot; momwire's portal "
