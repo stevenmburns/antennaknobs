@@ -1751,8 +1751,29 @@ it started while the others moved.
   residual is under `--tol` (default 0.5 Ω). It converges when each knob
   mostly drives its own band, and not otherwise.
 
+**Strategy** (`--strategy`, the `minimax` form's): how the knobs are searched.
+
+- `joint` (the default) moves every knob together. Each point it tries is a
+  fresh build of the antenna solved at every band.
+- `split` (opt-in) first finds which knobs only change the network: a tuner's
+  L and C, a trap's values, a feedline's length. Moving one of those leaves
+  the wires alone, so the antenna does not have to be solved again. These
+  *circuit* knobs are solved on the kept antenna, and only the *geometry*
+  knobs, the ones that move a wire or a port, cost builds. A knob that does
+  both is a geometry knob, and so is a load's position along its wire.
+
+`split` finds the circuit knobs by trying them, not by their names, and the
+report says what each knob was taken for, with the number of evaluations that
+took no build. It checks its answer against a full solve. Use it when a build
+is slow and some of the knobs are circuit knobs; on a small antenna a run is
+quick either way. With no circuit knob, or on an engine that is not momwire's,
+the joint search runs and the report says so. A run kept with `--keep` does
+not record the strategy, so running it again uses `joint`. The geometry search
+is SciPy's COBYQA, or Powell where SciPy is older than 1.14, which takes more
+builds.
+
 `--max-evals` caps the distinct points solved (default 60 per knob plus 40,
-at most 400). The run ends with the per-band table before and after, and the usual
+at most 400); under `split` it caps the builds. The run ends with the per-band table before and after, and the usual
 paste-ready params block. An opened file (`--builder @file.nec`, `@file.ssn`)
 has no params block to paste into, so the run lists the optimized knobs
 instead, each with its unit (`#   sy_cap2 = 47.3 pF`), to set in the file.
