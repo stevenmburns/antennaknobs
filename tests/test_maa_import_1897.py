@@ -25,6 +25,7 @@ from __future__ import annotations
 
 import cmath
 import math
+from itertools import pairwise
 
 import pytest
 
@@ -247,13 +248,115 @@ def test_an_off_mesh_centre_is_cut_not_snapped():
     assert any(n.startswith("Cut, not snapped: w1c") for n in imp.notes)
 
 
-def test_an_offset_on_an_auto_meshed_wire_is_refused_by_name():
-    """Where MMANA's pulse k is depends on its own mesh, which is not
-    emulated (the census: 41 corpus files)."""
-    with pytest.raises(
-        ValueError, match=r"line 9: source w1c1 .* automatically segmented"
-    ):
-        read_maa(maa([DIPOLE_WIRE], sources=("w1c1,\t0,\t1",)))
+# MMANA-GAL's pulse spacings on DP20 (10.34 m, 14.05 MHz, 400/40/2/1, SEG -1),
+# as read off its currents CSV, millimetre coordinates (AK#1919): the gaps
+# between consecutive pulses from one end to the uniform middle.
+DP20_GAPS = (0.054, 0.106, 0.214, 0.427)
+
+
+def test_mmanas_pulses_on_dp20_are_reproduced():
+    """25 pulses, every gap to the millimetre of the CSV, each position the
+    importer gives ``w1b<k>``, ``w1e<k>`` and ``w1c<k>``."""
+
+    def at(pos):
+        return _knot_feeds(read_maa(maa([DIPOLE_WIRE], sources=(f"{pos},0,1",))).deck)[
+            0
+        ][1]
+
+    y = [at(f"w1b{k}") for k in range(1, 26)]
+    mm = [round(v, 3) for v in y]
+    gaps = [round(b - a, 3) for a, b in pairwise(mm)]
+    assert tuple(gaps[:4]) == DP20_GAPS and tuple(gaps[:-5:-1]) == DP20_GAPS
+    assert len(gaps[4:-4]) == 16
+    assert sum(gaps[4:-4]) / 16 == pytest.approx(0.5395, abs=1e-4)
+    # The end segment the CSV cannot show (a free end has no pulse): lambda/DM1.
+    assert y[0] + 5.17 == pytest.approx(C_LIGHT_MHZ_M / 14.05 / 400)
+    for k in range(1, 13):
+        assert at(f"w1e{k}") == pytest.approx(-at(f"w1b{k}"), abs=1e-9)
+        assert at(f"w1c{k}") == pytest.approx(y[12 + k], abs=1e-9)
+        assert at(f"w1c-{k}") == pytest.approx(y[12 - k], abs=1e-9)
+
+
+def test_the_regular_mesh_of_dp20_is_mmanas_20_segments():
+    wire = DIPOLE_WIRE.replace("\t-1", "\t0")
+    imp = read_maa(maa([wire], sources=("w1b3,0,1",)))
+    assert _knot_feeds(imp.deck)[0][1] == pytest.approx(-5.17 + 3 * 0.517)
+
+
+@pytest.mark.parametrize(("pos", "z"), [("w1b1", 5.052), ("w1e1", 15.448)])
+def test_the_first_pulse_is_lambda_over_dm1_with_ec_2_too(pos, z):
+    """A 10.5 m vertical at 7.15 MHz, 800/80/2/2, H = 5: MMANA's pulses run
+    from z = 5.052 to 15.448. lambda/(DM1*EC), the help's form, is 5.026."""
+    wire = "0.0,\t0.0,\t0.0,\t0.0,\t0.0,\t10.5,\t0.0008,\t-1"
+    imp = read_maa(
+        maa(
+            [wire],
+            sources=(f"{pos},0,1",),
+            freq="7.15",
+            seg="800,\t80,\t2.0,\t2",
+            ground="2,\t5.0,\t0,\t50.0,\t120,\t60,\t0",
+        )
+    )
+    assert round(_knot_feeds(imp.deck)[0][2], 3) == z
+    assert any("at MMANA's pulse, so it is cut there" in n for n in imp.notes)
+
+
+@pytest.mark.parametrize(
+    ("kw", "wire", "pos", "why"),
+    [
+        ({"seg": "400,\t40,\t2.0,\t4"}, {}, "w1b1", "only for EC = 1 and EC = 2"),
+        ({"seg": "400,\t40,\t2.0,\t2"}, {}, "w1b2", "only the first pulse"),
+        ({"seg": "400,\t40,\t2.0,\t2"}, {}, "w1c1", "only the first pulse"),
+        ({"seg": "400,\t40,\t1.6,\t1"}, {}, "w1b1", "DM1 = 10 DM2 and SC = 2"),
+        ({"seg": "800,\t40,\t2.0,\t1"}, {}, "w1b1", "DM1 = 10 DM2 and SC = 2"),
+        ({}, {"5.17": "1.0"}, "w1c1", "too short for the whole taper"),
+        ({}, {"5.17": "5.3"}, "w1c1", "rounds that to a whole even count"),
+        ({}, {"\t-1": "\t-2"}, "w1b1", "one-ended taper"),
+    ],
+)
+def test_an_offset_no_readout_determines_is_refused(kw, wire, pos, why):
+    w = DIPOLE_WIRE
+    for a, b in wire.items():
+        w = w.replace(a, b)
+    with pytest.raises(ValueError, match=f"line 9: source {pos} .* segmented .*{why}"):
+        read_maa(maa([w], sources=(f"{pos},0,1",), **kw))
+
+
+def test_a_cut_leaves_no_segment_shorter_than_two_radii():
+    """The same vertical on 29 mm tube: this mesh's first knot is at two radii
+    (29.4 mm), 23 mm short of MMANA's pulse, so it goes and the pulse stays."""
+    wire = "0.0,\t0.0,\t0.0,\t0.0,\t0.0,\t10.5,\t0.0147,\t-1"
+    imp = read_maa(
+        maa([wire], sources=("w1b1,0,1",), freq="7.15", seg="800,\t80,\t2.0,\t2")
+    )
+    lam = C_LIGHT_MHZ_M / 7.15
+    assert _knot_feeds(imp.deck)[0][2] == pytest.approx(lam / 800)
+    shortest = min(math.dist(w.p1, w.p2) / w.n_seg for w in imp.deck.wires)
+    assert shortest >= 2 * 0.0147 * (1 - 1e-9)
+
+
+def test_an_offset_in_the_taper_needs_no_count_of_the_middle():
+    """10.6 m: how MMANA rounds the middle is open, the end pulses are not."""
+    w = DIPOLE_WIRE.replace("5.17", "5.3")
+    imp = read_maa(maa([w], sources=("w1b5,0,1",)))
+    lam = C_LIGHT_MHZ_M / 14.05
+    assert _knot_feeds(imp.deck)[0][1] == pytest.approx(-5.3 + 16 * lam / 400)
+
+
+def test_an_offset_off_an_auto_meshed_wire_is_refused():
+    with pytest.raises(ValueError, match="off wire 1, which MMANA meshes in 26"):
+        read_maa(maa([DIPOLE_WIRE], sources=("w1b30,0,1",)))
+
+
+def test_a_cut_after_another_position_leaves_it_where_it_was():
+    """The source at ``w1e`` is read before the load at ``w1c`` cuts wire 1,
+    which shifts every later segment's number."""
+    wires = [
+        "0.0,\t0.0,\t10.0,\t0.0,\t10.0,\t10.0,\t0.001,\t0",
+        "0.0,\t10.0,\t10.0,\t10.0,\t10.0,\t10.0,\t0.001,\t-1",
+    ]
+    imp = read_maa(maa(wires, sources=("w1e,0,1",), loads=("w1c,\t1,\t5.0,\t0.0",)))
+    assert _knot_feeds(imp.deck)[0] == pytest.approx((0.0, 10.0, 10.0))
 
 
 def test_an_offset_from_the_centre_of_an_odd_manual_wire_counts_on_the_even_mesh():
@@ -374,10 +477,82 @@ def test_switched_off_loads_are_not_applied_and_the_note_says_so():
         read_maa(_load_model("w13c,\t0,\t55.49,\t0.0,\t0.0", on=1))
 
 
-def test_a_laplace_load_is_refused_by_name():
-    s = "w1c,\t2,\t0.0,1.0,1.4e-06,0.0,0.0,1.3e-16,8.0e-23,0.0,0.0,3.7e-33"
-    with pytest.raises(ValueError, match=r"Laplace \(S\) form"):
-        read_maa(_load_model(s))
+def _s_load(num, den):
+    """A type-2 load line at ``w1b5``: the coefficients interleaved."""
+    num, den = [*num, *[0.0] * (5 - len(num))], [*den, *[0.0] * (5 - len(den))]
+    pairs = (f"{a!r},{b!r}" for a, b in zip(num, den, strict=True))
+    return "w1b5,\t2,\t" + ",".join(pairs)
+
+
+def _load_z(deck, w):
+    """The series sum of a deck's loads at ``w`` rad/s."""
+    total = 0j
+    for ld in deck.loads:
+        legs = [
+            x
+            for x in (
+                ld.r,
+                None if ld.l is None else 1j * w * ld.l,
+                None if ld.c is None else 1 / (1j * w * ld.c),
+            )
+            if x is not None
+        ]
+        total += 1 / sum(1 / x for x in legs) if ld.parallel else sum(legs)
+    return total
+
+
+@pytest.mark.parametrize(
+    ("num", "den", "count"),
+    [
+        # L1 || C1 || (L2 + C2), L1 1.5 uH, C1 30 pF, L2 1 uH, C2 50 pF: the
+        # shape of a two-band trap, two resonances in series.
+        ((0, 1.5e-6, 0, 7.5e-23), (1, 0, 1.7e-16, 0, 2.25e-33), 2),
+        # A series R, L, C (the help's own example): one card.
+        ((1, 5 * 20e-12, 2e-6 * 20e-12), (0, 20e-12), 1),
+        # 100 ohm || 1 uH, and 300 ohm || 40 pF.
+        ((0, 1e-6), (1, 1e-8), 1),
+        ((300.0,), (1, 300 * 40e-12), 1),
+        # A lossy tank: 5 kohm || 2 uH || 60 pF.
+        ((0, 2e-6), (1, 2e-6 / 5e3, 1.2e-16), 1),
+        ((75.0,), (1,), 1),
+    ],
+)
+def test_a_laplace_load_is_the_circuit_it_equals(num, den, count):
+    """Exact at every frequency, not only the file's."""
+    imp = read_maa(_load_model(_s_load(num, den)))
+    assert len(imp.deck.loads) == count
+    for mhz in (1.8, 7.0, 14.05, 29.0, 145.0):
+        w = 2 * math.pi * mhz * 1e6
+        s = 1j * w
+        want = sum(a * s**k for k, a in enumerate(num)) / sum(
+            b * s**k for k, b in enumerate(den)
+        )
+        assert _load_z(imp.deck, w) == pytest.approx(want, rel=1e-8)
+    assert any("Laplace load is spelled as" in n for n in imp.notes)
+
+
+def test_a_laplace_load_solves_as_its_plain_twin():
+    twin = _load_model("w1b5,\t0,\t1.5,\t30.0,\t0.0")
+    s = _load_model(_s_load((0, 1.5e-6), (1, 0, 1.5e-6 * 30e-12)))
+    assert _z(builder_from_text("s.maa", s)) == pytest.approx(
+        _z(builder_from_text("t.maa", twin)), rel=1e-9
+    )
+
+
+@pytest.mark.parametrize(
+    ("num", "den", "why"),
+    [
+        # (10 ohm + 2 uH) || 50 pF: the coil's loss is inside the trap.
+        ((10.0, 2e-6), (1, 10 * 50e-12, 1e-16), "not one parallel R, L and C"),
+        ((-50.0,), (1,), "negative R, L or C"),
+        ((0, 0, 1e-15), (1,), "grows faster"),
+        ((1.0,), (0,), "denominator is zero"),
+        ((1.0,), (1, 2e-8, 1e-16), "repeated pole"),
+    ],
+)
+def test_a_laplace_load_with_no_plain_circuit_is_refused(num, den, why):
+    with pytest.raises(ValueError, match=rf"Laplace \(S\) form.*{why}"):
+        read_maa(_load_model(_s_load(num, den)))
 
 
 # --- refusals by name ---------------------------------------------------------
@@ -386,7 +561,9 @@ def test_a_laplace_load_is_refused_by_name():
 @pytest.mark.parametrize(
     ("kw", "match"),
     [
-        ({"count": "1,\t2,\t2,\t10.0,\t10.0,\t0"}, "Make Stack"),
+        ({"count": "1,\t9,\t2,\t10.0,\t10.0,\t0"}, "Make Stack takes 1 to 8"),
+        ({"count": "1,\t1,\t2,\t10.0,\t10.0,\t1"}, "vertical position is 1"),
+        ({"count": "1,\t2,\t1,\t0.0,\t0.0,\t0"}, "spacing .* not positive"),
         ({"freq": "0.0"}, "built-in 14.15 MHz"),
         ({"ground": "0,\t0.0,\t7,\t50.0,\t120,\t60,\t0"}, "user-defined material"),
         ({"ground": "0,\t0.0,\t5,\t50.0,\t120,\t60,\t0"}, "iron wire"),
@@ -412,13 +589,139 @@ def test_an_insulator_wire_is_refused():
         read_maa(maa([DIPOLE_WIRE.replace("0.001", "0.0")]))
 
 
-def test_crossing_wires_and_an_end_on_a_wire_are_refused():
-    cross = [DIPOLE_WIRE, "-5.0,\t0.0,\t0.0,\t5.0,\t0.0,\t0.0,\t0.001,\t-1"]
-    with pytest.raises(ValueError, match="cross between their ends"):
-        read_maa(maa(cross))
-    tee = [DIPOLE_WIRE, "0.0,\t2.0,\t0.0,\t3.0,\t2.0,\t0.0,\t0.001,\t-1"]
-    with pytest.raises(ValueError, match="lies on wire 1 between its ends"):
-        read_maa(maa(tee))
+def test_a_stack_is_built_as_its_copies():
+    """2 across (y) by 2 up (z), around the original place, each copy with its
+    own source and load."""
+    text = maa(
+        ["0.0,\t-2.0,\t0.0,\t0.0,\t2.0,\t0.0,\t0.001,\t8"],
+        count="1,\t2,\t2,\t9.0,\t6.0,\t0",
+        loads=("w1b2,\t1,\t5.0,\t0.0",),
+        ground="1,\t20.0,\t0,\t50.0,\t120,\t60,\t0",
+    )
+    imp = read_maa(text)
+    assert _knot_feeds(imp.deck) == [
+        pytest.approx((0.0, y, z)) for z in (17.0, 23.0) for y in (-4.5, 4.5)
+    ]
+    assert len(imp.deck.loads) == 4
+    assert any("4 copies of the file's 1 wires, 2 across (9 m" in n for n in imp.notes)
+
+
+def test_a_stack_solves_as_the_same_antennas_written_out():
+    g = "1,\t10.0,\t0,\t50.0,\t120,\t60,\t0"
+    row = "0.0,\t-5.17,\t{z},\t0.0,\t5.17,\t{z},\t0.001,\t-1"
+    stack = maa([row.format(z=0.0)], count="1,\t1,\t2,\t7.0,\t7.0,\t0", ground=g)
+    plain = maa(
+        [row.format(z=-3.5), row.format(z=3.5)],
+        sources=("w1c,0,1", "w2c,0,1"),
+        ground=g,
+    )
+    za, zb = (
+        MomwireEngine(c(), ground=c.file_ground).impedance()
+        for c in (builder_from_text("a.maa", stack), builder_from_text("b.maa", plain))
+    )
+    assert len(za) == 2 and list(za) == pytest.approx(list(zb), rel=1e-12)
+
+
+def test_a_stacks_load_off_the_single_antenna_is_not_on_the_next_copy():
+    text = maa(
+        [DIPOLE_WIRE],
+        count="1,\t1,\t2,\t7.0,\t7.0,\t0",
+        loads=("w2c,\t1,\t5.0,\t0.0",),
+    )
+    with pytest.raises(ValueError, match="names wire 2; the model has 1 wires"):
+        read_maa(text)
+
+
+# --- wires that touch without joining ----------------------------------------
+
+# The sitting's pair (AK#1919): 10 m wires at 14.05 MHz, wire 1 fed at its
+# centre. MMANA reads 64.48 - j49.92 with wire 2 touching (1.4e-9 A on it) and
+# 41.46 - j49.62 with the cross drawn as four wires that share an end.
+FED = "0.0,\t-5.0,\t0.0,\t0.0,\t5.0,\t0.0,\t0.001,\t-1"
+CROSS = "-5.0,\t0.0,\t0.0,\t5.0,\t0.0,\t0.0,\t0.001,\t-1"
+TEE = "0.0,\t0.0,\t0.0,\t5.0,\t0.0,\t0.0,\t0.001,\t-1"
+
+
+@pytest.mark.parametrize("other", [CROSS, TEE])
+def test_wires_that_touch_are_not_joined(other):
+    """Each touches wire 1 on the very knot its source sits on, where a deck
+    joins whatever else has a segment end."""
+    text = maa([FED, other])
+    cls = builder_from_text("t.maa", text)
+    eng = MomwireEngine(cls(), ground=None)
+    z = complex(eng.impedance()[0])
+    assert z == pytest.approx(_z(builder_from_text("o.maa", maa([FED]))), rel=1e-6)
+    assert abs(z - (64.48 - 49.92j)) < 0.5
+    assert [a["category"] for a in eng.advisories] == ["UnjoinedCrossing"]
+    assert any("without sharing an end: 1 and 2" in n for n in read_maa(text).notes)
+
+
+def test_a_free_end_on_a_fed_knot_backs_off_a_hair():
+    """Manual counts, so both wires' segments are 0.5 m: the end moves by 0.2 %
+    of one, past NEC's 0.1 % joining reach, and nothing else moves."""
+    wires = [w.replace("\t-1", n) for w, n in ((FED, "\t20"), (TEE, "\t10"))]
+    d = read_maa(maa(wires)).deck
+    ends = sorted(p[0] for w in d.wires for p in (w.p1, w.p2) if p[0] > 0)
+    assert ends == [pytest.approx(1e-3), 5.0]
+
+
+def test_the_unfed_wire_of_a_cross_carries_no_current():
+    """MMANA: 1.23e-2 A on the fed wire, 1.4e-9 A on the other."""
+    cls = builder_from_text("t.maa", maa([FED, CROSS]))
+    peaks = {0: 0.0, 1: 0.0}
+    for wire in MomwireEngine(cls(), ground=None).current_distribution():
+        pts, cur = wire.knot_positions, wire.knot_currents
+        along_y = max(abs(p[1]) for p in pts) > max(abs(p[0]) for p in pts)
+        key = 0 if along_y else 1
+        peaks[key] = max(peaks[key], max(abs(c) for c in cur))
+    assert peaks[0] == pytest.approx(1.23e-2, rel=0.01)
+    assert peaks[1] < 1e-8
+
+
+def test_the_same_cross_drawn_as_four_wires_is_joined():
+    halves = [
+        "0.0,\t-5.0,\t0.0,\t0.0,\t0.0,\t0.0,\t0.001,\t-1",
+        "0.0,\t0.0,\t0.0,\t0.0,\t5.0,\t0.0,\t0.001,\t-1",
+        "-5.0,\t0.0,\t0.0,\t0.0,\t0.0,\t0.0,\t0.001,\t-1",
+        TEE,
+    ]
+    z = _z(builder_from_text("j.maa", maa(halves, sources=("w1e,0,1",))))
+    assert abs(z - (41.46 - 49.62j)) < 1.0
+
+
+def test_an_off_centre_crossing_couples_and_stays_unjoined():
+    """No symmetry hides a joint here. Licensed NEC-5 on the emitted deck
+    (numbers only, 2027-01-01): 104.31 - 48.123j."""
+    wires = [FED, "-2.0,\t1.3,\t0.0,\t8.0,\t2.7,\t0.0,\t0.001,\t-1"]
+    cls = builder_from_text("x.maa", maa(wires))
+    z = complex(make_engine_factory("momwire:razor2p", None)(cls()).impedance()[0])
+    assert abs(z - (104.31 - 48.123j)) < 0.05
+    assert abs(_z(cls) - (104.31 - 48.123j)) < 6.0
+
+
+def test_no_segment_end_is_shared_at_a_touching_point():
+    """The crossing falls inside a segment of the unfed wire, whose mesh is
+    otherwise its own; no wire moves."""
+    imp = read_maa(maa([FED, CROSS]))
+    near = [
+        abs(w.p1[0] + (w.p2[0] - w.p1[0]) * k / w.n_seg)
+        for w in imp.deck.wires
+        if w.p1[0] != w.p2[0]
+        for k in range(w.n_seg + 1)
+    ]
+    assert min(near) > 0.05
+    assert "CM antennaknobs: passes_through" in imp.nec_text
+
+
+def test_two_ports_on_one_touching_point_are_refused():
+    with pytest.raises(ValueError, match="wires 1 and 2 touch at a point where both"):
+        read_maa(maa([FED, CROSS], sources=("w1c,0,1", "w2c,0,1")))
+
+
+def test_wires_overlapping_along_one_line_are_refused():
+    over = "0.0,\t2.0,\t0.0,\t0.0,\t9.0,\t0.0,\t0.001,\t-1"
+    with pytest.raises(ValueError, match="run along one line, overlapping"):
+        read_maa(maa([FED, over]))
 
 
 def test_a_nec_deck_named_maa_is_refused():
@@ -598,15 +901,17 @@ def test_a_maa_opens_solves_and_shows_its_source_through_the_routes(monkeypatch)
         assert out["z_in_re"] == pytest.approx(71.51, rel=0.02)
         src = client.post("/design_source", json={"geometry": key}).json()
         assert src["text"] == text and src["language"] == "maa"
-        # A stack is refused by name, with the file's line.
+        # A stack position no file uses is refused by name, with its line.
         bad = client.post(
             "/deck",
             json={
                 "name": "stack.maa",
-                "text": maa([DIPOLE_WIRE], count="1,\t2,\t2,\t10.0,\t10.0,\t0"),
+                "text": maa([DIPOLE_WIRE], count="1,\t2,\t2,\t10.0,\t10.0,\t2"),
             },
         )
-        assert bad.status_code == 422 and "Make Stack" in bad.json()["detail"]
+        assert (
+            bad.status_code == 422 and "vertical position is 2" in bad.json()["detail"]
+        )
     finally:
         for k in list(server.EXAMPLES):
             if decks.is_deck(k):
