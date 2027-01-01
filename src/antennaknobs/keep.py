@@ -887,6 +887,10 @@ def _as_study(a: an.Analysis, tab: Mapping) -> an.Analysis:
     moved = {an.resolve(s.knob, probe).knob for s in a.sweeps}
     if a.hold is not None:
         moved |= {an.resolve(k, probe).knob for k in a.hold.adjust}
+    if a.tune is not None:
+        # A tuned knob's live value is not the curve's (AK#2115), and a state
+        # setting it would be refused beside the tune.
+        moved |= {an.resolve(k, probe).knob for k in a.tune.adjust}
     moved |= {
         an.resolve(c.step.knob, probe).knob for c in a.crosses if c.step is not None
     }

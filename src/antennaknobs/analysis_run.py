@@ -314,6 +314,9 @@ def summary(a: an.Analysis, builder) -> str:
         text += f"; hold {a.hold.objective} on {held}"
         if a.hold.bands:
             text += f" across {'/'.join(f'{b.freq:g}' for b in a.hold.bands)} MHz"
+    if a.tune is not None:
+        on = ", ".join(an._knob_name(k) for k in a.tune.adjust)
+        text += f"; each tuned for {hold.target_words(a.tune)} on {on}"
     return text + f"; views {', '.join(type(v).__name__ for v in a.views)}"
 
 
@@ -1108,6 +1111,7 @@ def run(
             design_seam=design_seam,
             fn=fn,
             csv=csv,
+            z0=z0,
         )
     knob = an.resolve(a.sweeps[0].knob, builder).knob
     is_map = len(a.sweeps) == 2
@@ -1140,6 +1144,11 @@ def run(
     # draws, so the metric plots read their metric at the same optimised
     # knobs the impedance views draw (AK#1828 composes with the hold).
     held: dict[str, list[hold.HeldPoint]] = {}
+    # A tuned analysis (AK#2115): each cell's builder is set to its own tune
+    # first, so everything below solves the tuned antenna.
+    tuned = tune_cells(prepared, a, z0, refused)
+    if a.tune is not None:
+        out["tuned"] = tuned
     if a.hold is not None:
         out["held"] = held
         for p in list(prepared):
@@ -1179,7 +1188,10 @@ def run(
                     # held knobs at each optimised point, as beside an `Rx`
                     # chart, so the CSV says what the hold reached.
                     [held_csv_curve(label, pts) for label, pts in held.items()]
-                    + [(label, xs, cols) for label, (xs, cols) in metric_cols.items()],
+                    + [
+                        (label, xs, [*cols, *tuned_csv_columns(tuned.get(label), xs)])
+                        for label, (xs, cols) in metric_cols.items()
+                    ],
                 )
             for label, pts in held.items():
                 for line in held_lines(label, knob, pts, a.hold):
@@ -1195,6 +1207,9 @@ def run(
                     a=a,
                     refused=list(refused),
                 )
+                save_or_show(plt, _views_fn(fn, "-knobs"))
+            if tuned and _has(a, an.Knobs):
+                _tuned_figure(a, tuned, list(refused))
                 save_or_show(plt, _views_fn(fn, "-knobs"))
             return out
 
@@ -1338,7 +1353,7 @@ def run(
                         ]
                     )
                 else:
-                    tuned: list = []
+                    boxes: list = []
                     zs = _solve_line(
                         p.builder,
                         s,
@@ -1346,12 +1361,12 @@ def run(
                         xs,
                         p.factory,
                         z0,
-                        on_engine=_tuning_recorder(tuned, z0)
+                        on_engine=_tuning_recorder(boxes, z0)
                         if _has(a, an.Table)
                         else None,
                     )
-                    if any(b is not None for b in tuned):
-                        tunings[p.label] = tuned
+                    if any(b is not None for b in boxes):
+                        tunings[p.label] = boxes
             except (ValueError, NotImplementedError) as e:
                 # HoldRefused is a ValueError: a cell the hold cannot serve
                 # (a knob with no range there, a multi-feed design).
@@ -1377,8 +1392,11 @@ def run(
                 + [
                     held_csv_curve(name, held[name])
                     if name in held
-                    else sweep_csv.impedance_curve(
-                        name, x, z, swr_of(z, z0) if frequency else None
+                    else _with_tuned_columns(
+                        sweep_csv.impedance_curve(
+                            name, x, z, swr_of(z, z0) if frequency else None
+                        ),
+                        tuned.get(name),
                     )
                     for name, x, z in curves
                     if not band_held
@@ -1394,8 +1412,8 @@ def run(
                 _print_held_table(knob, held, ground_label)
             else:
                 _print_sweep_table(knob, curves, ground_label)
-            for label, tuned in tunings.items():
-                _print_tuner_table(knob, label, out["curves"][label][0], tuned)
+            for label, boxes in tunings.items():
+                _print_tuner_table(knob, label, out["curves"][label][0], boxes)
         if tunings:
             out["tunings"] = tunings
         for label, pts in held.items():
@@ -1463,7 +1481,122 @@ def run(
         _knobs_figure(held, xlabel=xlabel, log_x=log, a=a, refused=list(refused))
         first = _has(a, an.Rx) or bool(panels) or bool(plots)
         save_or_show(plt, _views_fn(fn, "-knobs") if first else fn)
+    if tuned and _has(a, an.Knobs):
+        _tuned_figure(a, tuned, list(refused))
+        first = _has(a, an.Rx) or bool(panels) or bool(plots)
+        save_or_show(plt, _views_fn(fn, "-knobs") if first else fn)
     return out
+
+
+# ── one tune per cell (AK#2115) ──────────────────────────────────────────
+
+
+def tune_prepared(p: _Prepared, h: an.Hold, z0: float) -> hold.Tuned:
+    """One prepared cell tuned (`hold.tune_cell`) on its own builder and
+    engine factory, from that builder's values (its design's defaults, a
+    state's or family's settings over them), at the tune's Z0 (the session's
+    when it names none). The builder is left AT the tune."""
+    from . import band_opt
+
+    z0h = h.z0 if h.z0 is not None else z0
+    free = hold.tune_free_of(h, p.builder)
+    t = hold.tune_cell(
+        h,
+        free,
+        hold.tune_start_of(h, p.builder, free),
+        solve_fn=hold.builder_solve_fn(p.builder, p.factory, z0h),
+        sweep_fn=band_opt.builder_sweep_fn(p.builder, p.factory, z0h),
+    )
+    band_opt.apply(p.builder, t.params)
+    return t
+
+
+def tune_cells(
+    prepared: list[_Prepared], a: an.Analysis, z0: float, refused: dict[str, str]
+) -> dict[str, hold.Tuned]:
+    """``a``'s tune run once on each cell of ``prepared``, ``{label:
+    Tuned}``, its knobs printed per cell. A cell the optimizer does not
+    converge on is taken out of ``prepared`` and named in ``refused``. Empty
+    when ``a`` has no tune."""
+    if a.tune is None:
+        return {}
+    out: dict[str, hold.Tuned] = {}
+    for p in list(prepared):
+        try:
+            t = tune_prepared(p, a.tune, z0)
+            why = t.refused
+        except (ValueError, NotImplementedError) as e:
+            # HoldRefused and the engine declining a candidate are both
+            # ValueErrors, as they are for a held cell.
+            why = str(e)
+        if why is not None:
+            refused[p.label] = f"not tuned: {why}"
+            prepared.remove(p)
+            continue
+        out[p.label] = t
+    for line in tuned_lines(a.tune, out):
+        print(line)
+    return out
+
+
+def _tuned_reading(h: an.Hold, t: hold.Tuned) -> str:
+    """What a tune reached: a band tune's worst SWR, else its Z."""
+    if h.bands and t.worst_swr is not None:
+        return f"worst SWR {t.worst_swr:.3f}"
+    return f"Z {t.z.real:.2f}{t.z.imag:+.2f}j"
+
+
+def tuned_lines(h: an.Hold, tuned: dict[str, hold.Tuned]) -> list[str]:
+    """Each cell's tuned knobs and what they reached, as printed, with the
+    knobs that ended at a bound or never moved (`hold.tuned_notes`)."""
+    if not tuned:
+        return []
+    lines = [f"tuned once per curve, {hold.target_words(h)}:"]
+    for label, t in tuned.items():
+        knobs = ", ".join(f"{k} = {v:.6g}" for k, v in t.params.items())
+        lines.append(f"  {label}: {knobs}; {_tuned_reading(h, t)}; {t.n_solves} solves")
+        lines += [f"    {note}" for note in hold.tuned_notes(t)]
+    return lines
+
+
+def tuned_csv_columns(t: hold.Tuned | None, xs) -> list[tuple[str, list]]:
+    """A tuned curve's knobs as CSV columns, one value down every row."""
+    if t is None:
+        return []
+    return [(k, [v] * len(xs)) for k, v in t.params.items()]
+
+
+def _with_tuned_columns(curve: sweep_csv.Curve, t: hold.Tuned | None):
+    label, xs, cols = curve
+    return label, xs, [*cols, *tuned_csv_columns(t, xs)]
+
+
+def _tuned_figure(a: an.Analysis, tuned: dict[str, hold.Tuned], refused) -> None:
+    """The `Knobs` view of a tuned analysis: a panel per tuned knob, a mark
+    per cell, one that ended at its bound drawn hollow."""
+    import matplotlib.pyplot as plt
+
+    names = list(dict.fromkeys(k for t in tuned.values() for k in t.params))
+    labels = list(tuned)
+    fig, axes = plt.subplots(
+        len(names), 1, figsize=(9.0, 1.6 + 2.2 * len(names)), sharex=True, squeeze=False
+    )
+    for ax, n in zip(axes[:, 0], names, strict=True):
+        for i, t in enumerate(tuned.values()):
+            edge = any(b["name"] == n for b in t.at_bound)
+            ax.plot(
+                i, t.params[n], "o", color=f"C{i % 10}", mfc="none" if edge else None
+            )
+        ax.set_ylabel(n)
+        ax.yaxis.get_major_formatter().set_useOffset(False)
+        ax.grid(True, alpha=0.3)
+    last = axes[-1, 0]
+    last.set_xticks(range(len(labels)), labels, rotation=20, ha="right", fontsize=8)
+    title = f"{a.name}: each curve's knobs, tuned for {hold.target_words(a.tune)}"
+    if refused:
+        title += f"\nrefused: {', '.join(refused)}"
+    axes[0, 0].set_title(title, fontsize=10)
+    fig.tight_layout()
 
 
 # ── holds (AK#1757 step 6) ───────────────────────────────────────────────
@@ -1747,6 +1880,7 @@ def _run_patterns(
     design_seam: DesignSeam | None,
     fn: str | None,
     csv: CsvOut | None,
+    z0: float = 50.0,
 ) -> dict:
     """A pattern analysis: each cell solved once on its own builder and
     engine (`_prepare`, as every analysis's cell), its far field read on
@@ -1766,6 +1900,7 @@ def _run_patterns(
             prepared.append(_prepare(cell, a, session, design_seam, False))
         except _Refused as e:
             refused[cell.label] = str(e)
+    tuned = tune_cells(prepared, a, z0, refused)
     solved: dict[str, PatternCell] = {}
     for p in prepared:
         # As for a curve: an engine declining the design is a refused cell,
@@ -1810,7 +1945,11 @@ def _run_patterns(
     if csv is not None:
         if cut_views:
             csv.write_rows(
-                *sweep_csv.pattern_table(cuts, [cut_name(v) for v in cut_views])
+                *sweep_csv.pattern_table(
+                    cuts,
+                    [cut_name(v) for v in cut_views],
+                    {label: t.params for label, t in tuned.items()},
+                )
             )
             if user:
                 print(
@@ -1824,6 +1963,7 @@ def _run_patterns(
                     {label: c.metrics for label, c in solved.items()},
                     [(mx.column_heading(m), m.name) for m in user],
                     {label: c.values for label, c in solved.items()},
+                    {label: t.params for label, t in tuned.items()},
                 )
             )
     if cut_views:
@@ -1833,7 +1973,19 @@ def _run_patterns(
 
         _pattern_figure(a, cut_views, cuts, list(refused))
         save_or_show(plt, fn)
-    return {"patterns": solved, "cuts": cuts, "refused": refused}
+    if tuned and _has(a, an.Knobs):
+        import matplotlib.pyplot as plt
+
+        from .core import save_or_show
+
+        _tuned_figure(a, tuned, list(refused))
+        save_or_show(plt, _views_fn(fn, "-knobs") if cut_views else fn)
+    return {
+        "patterns": solved,
+        "cuts": cuts,
+        "refused": refused,
+        **({"tuned": tuned} if a.tune is not None else {}),
+    }
 
 
 def _pattern_figure(a: an.Analysis, cut_views, cuts, refused) -> None:

@@ -107,6 +107,7 @@ def density_curve(name: str, rows, z0: float) -> Curve:
 def pattern_table(
     cuts: Mapping[str, Mapping[str, tuple[Sequence[float], Sequence[float]]]],
     order: Sequence[str],
+    knobs: Mapping[str, Mapping[str, float]] | None = None,
 ) -> tuple[list[str], list[list[str]]]:
     """``(header, rows)`` for a pattern analysis's cuts: ``cuts`` maps each
     cell's label to ``{cut name: (angles, dBi)}``, ``order`` the cut names
@@ -115,13 +116,17 @@ def pattern_table(
     runs 1..179 over the zenith, an azimuth cut's 0..359): ``cut,
     angle_deg, <cell> gain_dBi, ...``. Every cell is read on the same grid,
     so a cut's rows line up across cells; a cell with no sample at an angle
-    is left empty, as `table` leaves one."""
+    is left empty, as `table` leaves one. ``knobs`` (AK#2115) is each tuned
+    cell's knobs, a column each after the gains, one value down every row."""
+    own = [(f"{lab} {k}", _cell(v)) for lab, ks in (knobs or {}).items() if lab in cuts
+           for k, v in ks.items()]  # fmt: skip
     header = ["cut", "angle_deg"] + [f"{label} gain_dBi" for label in cuts]
+    header += [name for name, _ in own]
     rows = []
     for name in order:
         curves = [(label, *per[name]) for label, per in cuts.items()]
         _h, block = table("angle_deg", [(lab, xs, [("g", g)]) for lab, xs, g in curves])
-        rows += [[name, *r] for r in block]
+        rows += [[name, *r, *(v for _, v in own)] for r in block]
     return header, rows
 
 
@@ -144,14 +149,17 @@ def metrics_table(
     table: Mapping[str, Mapping],
     user: Sequence[tuple[str, str]],
     values: Mapping[str, Mapping],
+    knobs: Mapping[str, Mapping[str, float]] | None = None,
 ) -> tuple[list[str], list[list[str]]]:
     """``(header, rows)`` for a pattern analysis that draws only its
     `PatternTable` (AK#1828): one row per cell, ``cell``, the fixed columns
     (`_TABLE_COLUMNS`), then a column per user metric. ``table`` maps each
     cell's label to its fixed metrics, ``values`` to its user metrics by
     name, ``user`` is ``(heading, name)`` per user metric. A value the
-    table has none of (an RDF it cannot take) is left empty."""
-    header = ["cell", *(h for h, _ in _TABLE_COLUMNS), *(h for h, _ in user)]
+    table has none of (an RDF it cannot take) is left empty. ``knobs``
+    (AK#2115) is each tuned cell's knobs, a column each, last."""
+    tuned = list(dict.fromkeys(k for ks in (knobs or {}).values() for k in ks))
+    header = ["cell", *(h for h, _ in _TABLE_COLUMNS), *(h for h, _ in user), *tuned]
     rows = []
     for label, m in table.items():
         rows.append(
@@ -159,6 +167,7 @@ def metrics_table(
                 label,
                 *(_cell(m.get(k)) for _, k in _TABLE_COLUMNS),
                 *(_cell(values[label].get(n)) for _, n in user),
+                *(_cell((knobs or {}).get(label, {}).get(k)) for k in tuned),
             ]
         )
     return header, rows

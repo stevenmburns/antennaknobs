@@ -150,6 +150,14 @@ def _fold_words(res: dict) -> str:
     return f"J = (1 - {w:g}) max {v} + {w:g} mean {v}"
 
 
+def bound_sentence(b: Mapping) -> str:
+    """The plain sentence for one knob that ended at a bound of its range."""
+    return (
+        f"{b['name']} ended at its {b['bound']} ({b['value']:.6g}): the "
+        "optimum may lie outside the range; widen it and run again"
+    )
+
+
 def stuck_sentence(k: Mapping) -> str:
     """The plain sentence for one knob the run could not move (AK#2275)."""
     if k.get("reason") == "zero_slope":
@@ -213,11 +221,7 @@ def report_lines(res: dict) -> list[str]:
             f"stopped at the time limit ({res['time_budget_s']:g} s): the answer "
             "is the best point solved by then"
         )
-    for b in res.get("at_bound") or []:
-        lines.append(
-            f"{b['name']} ended at its {b['bound']} ({b['value']:.6g}): the "
-            "optimum may lie outside the range; widen it and run again"
-        )
+    lines.extend(bound_sentence(b) for b in res.get("at_bound") or [])
     lines.extend(stuck_sentence(k) for k in res.get("stuck") or [])
     if res.get("far_from_match"):
         lines.append(
