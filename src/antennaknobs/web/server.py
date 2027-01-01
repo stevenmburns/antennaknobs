@@ -25,6 +25,7 @@ from __future__ import annotations
 import asyncio
 import concurrent.futures
 import dataclasses
+import functools
 import hashlib
 import inspect
 import json
@@ -5687,6 +5688,36 @@ def _seed_knob_groups(base: dict, names: list[str], ex, *, flat: bool = False) -
             base[h] = plain(vp[h])
 
 
+class _LaneSplit:
+    """A `knob_split.PortYCache` whose every call is a turn on the session's
+    lane, as the joint strategy's evaluations are: a split run computes beside
+    nothing of the session's, and Cancel stops it at its next call."""
+
+    def __init__(self, split, turn):
+        self._split = split
+        self._turn = turn
+
+    def sweep(self, *args, **kwargs):
+        with self._turn() as token:
+            return self._split.sweep(*args, cancel=token, **kwargs)
+
+    def classify(self, *args):
+        with self._turn():
+            return self._split.classify(*args)
+
+    def gradient(self, *args):
+        with self._turn():
+            return self._split.gradient(*args)
+
+    def key_at(self, req):
+        with self._turn():
+            return self._split.key_at(req)
+
+    def holds(self, req, freqs):
+        with self._turn():
+            return self._split.holds(req, freqs)
+
+
 def _optimizer_evals(ex, backend, req: dict, session, kind: str, token) -> tuple:
     """The optimizer's ``(solve_fn, sweep_fn)`` on ``req``'s own engine
     (``backend``, None for momwire): what /optimize and /tune evaluate with,
@@ -5897,6 +5928,7 @@ async def optimize_endpoint(req: dict, request: Request):
           "objective_form": "balanced" | "softmax" | "clipped_sum",  # bands
           "target": <a band value's "good enough" floor, optional>,  # bands
           "p_norm": <softmax's p, default 8>,                  # with bands
+          "strategy": "joint" | "split", default joint,        # with bands
         }
     Returns the best params found + before/after metrics. The objective is
     evaluated at the request's measurement frequency with no far field, so a
@@ -5916,6 +5948,10 @@ async def optimize_endpoint(req: dict, request: Request):
     B-spline's resonance and then re-solved on NEC-5 there — ~2.4 ohm of jX
     short on AC6LA's inverted V. The response's ``solver`` names the engine
     the objective was measured on.
+
+    ``strategy`` "split" (AK#2280) solves the knobs that only change the
+    network on the kept antenna (`knob_split`), inside a search of the rest;
+    the answer then names each knob's kind. Without ``bands`` it is refused.
 
     With `Accept: text/event-stream` the same run is streamed instead: one
     `progress` event per eval, then exactly one terminal `result` (that same
@@ -5990,6 +6026,9 @@ async def optimize_endpoint(req: dict, request: Request):
 
     bands_spec = opt.get("bands")
     bands = None
+    strategy = opt.get("strategy") or "joint"
+    if strategy != "joint" and bands_spec is None:
+        return _reject({"error": "strategy is a multi-band option; give bands"})
     if bands_spec is not None:
         from .adapter import fixed_frequency_advisories
         from .optimize_bands import (
@@ -6094,6 +6133,25 @@ async def optimize_endpoint(req: dict, request: Request):
         if bands is not None:
             from .optimize_bands import optimize_bands
 
+            split = {}
+            if strategy != "joint":
+                make = None if backend is not None else ex.momwire_split
+                split = {
+                    "strategy": strategy,
+                    "split": None
+                    if make is None
+                    else _LaneSplit(
+                        make(),
+                        functools.partial(
+                            _turn_from_thread,
+                            asyncio.get_running_loop(),
+                            req,
+                            session,
+                            "optimize",
+                            token,
+                        ),
+                    ),
+                }
             return run_in_threadpool(
                 _shed,
                 optimize_bands,
@@ -6113,6 +6171,7 @@ async def optimize_endpoint(req: dict, request: Request):
                     for k in ("objective_form", "target", "p_norm")
                     if opt.get(k) is not None
                 },
+                **split,
             )
         return run_in_threadpool(
             _shed,

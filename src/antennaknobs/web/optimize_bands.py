@@ -49,6 +49,15 @@ Three forms (``mode``):
   Dan proposed tuning his antenna. It converges when each knob mostly drives
   its own band, and not otherwise.
 
+**Strategy** (``strategy``, the minimax form's): how the search moves the
+knobs. ``joint``, the default, is all of the above: every knob in one SLSQP,
+every evaluation a build. ``split`` (opt-in, AK#2280) separates the knobs by
+what they touch. A CIRCUIT knob changes only the network's element values, so
+its evaluations terminate the antenna's kept port Y and cost a circuit
+reduction; those knobs are solved by the same SLSQP on exact gradients, inside
+an outer derivative-free search over the GEOMETRY knobs, which cost a build
+each (`run_split`). The caller supplies the kept Y (`knob_split.PortYCache`).
+
 Per band: its frequency, its objective, its Z0 (the request's when it names
 none) and WHICH FEED it is read at -- a multi-feed design (hexbeam_5band
 without its TL jumpers) drives one feed per band. Default feed 0. Bands
@@ -70,6 +79,7 @@ from typing import Callable
 import numpy as np
 from scipy.optimize import least_squares, minimize
 
+from ..knob_split import GeometryMoved
 from .optimize import (
     _ROOT_FTOL,
     DegenerateObjective,
@@ -156,6 +166,41 @@ _COND_MAX = 1e10
 #: each knob's range): far above a MoM solve's round-off, far below any
 #: curvature the bands' values have.
 _FD_U = 1e-6
+
+
+#: How the minimax form searches (see the module docstring, AK#2280).
+STRATEGIES = ("joint", "split")
+
+#: The split strategy's outer search, by preference: COBYQA (scipy 1.14)
+#: models the folded objective with quadratics and holds the bounds; Powell
+#: (scipy 1.5) is the fallback, and the answer names which ran.
+_OUTER_METHODS = ("COBYQA", "Powell")
+
+#: The outer search's first and last trust radius, in fractions of the knobs'
+#: ranges: `trust_region`'s own first step, and a tenth of a percent.
+_OUTER_TR = (0.1, 1e-3)
+
+#: Circuit evaluations one inner solve may spend. None costs a build; this
+#: ends a search that creeps along a flat valley.
+_INNER_CAP = 400
+
+#: The first inner solve's extra starts: this many points of a Halton sequence
+#: over the circuit knobs' ranges are read, and the best few solved from too.
+_SCREEN = (32, 3)
+
+#: The central-difference step on the unit cube for a circuit knob with no
+#: analytic derivative. A reduction is good to about 1e-13, so this leaves
+#: 1e-8 of round-off and a truncation far below it.
+_FD_CIRCUIT_U = 1e-5
+
+#: The split strategy's progress frames between builds: a circuit evaluation
+#: takes about a millisecond, and a client draws none of them faster than this.
+_FRAME_S = 0.1
+
+#: The split answer's check against a full solve, relative in Z. Both read one
+#: reducer over one Y, so they agree to the last bits; this is far above that
+#: and far below anything a knob does.
+_SPLIT_CHECK_REL = 1e-6
 
 
 class _OutOfEvals(Exception):
@@ -366,6 +411,56 @@ def _smooth_value(band: Band, rec: dict) -> float:
     return math.sqrt(d * d + _SMOOTH_OHM**2) - _SMOOTH_OHM
 
 
+def _d_smooth_value(band: Band, rec: dict, dz) -> np.ndarray:
+    """`_smooth_value`'s derivative along ``dz`` (dZ per knob)."""
+    z = complex(rec["z_re"], rec["z_im"])
+    dz = np.asarray(dz, dtype=complex)
+    z0 = rec["z0_ohms"]
+    if not (math.isfinite(z.real) and math.isfinite(z.imag)) or z + z0 == 0:
+        return np.zeros(dz.shape)
+    if band.objective == "swr":
+        gamma = (z - z0) / (z + z0)
+        root = math.sqrt(abs(gamma) ** 2 + _SMOOTH_GAMMA**2)
+        g = root - _SMOOTH_GAMMA
+        if g >= 1.0 - 1e-9:
+            return np.zeros(dz.shape)
+        dgamma = 2.0 * z0 * dz / (z + z0) ** 2
+        dg = np.real(gamma.conjugate() * dgamma) / root
+        return 2.0 * dg / (1.0 - g) ** 2
+    if band.objective == "resonance":
+        return z.imag * dz.imag / math.hypot(z.imag, _SMOOTH_OHM)
+    d = z - z0
+    return np.real(d.conjugate() * dz) / math.hypot(abs(d), _SMOOTH_OHM)
+
+
+def _halton(count: int, dim: int) -> np.ndarray:
+    """The first ``count`` points of the Halton sequence on the unit cube
+    (`scipy.stats.qmc` has it, at a second's import)."""
+    primes: list[int] = []
+    k = 2
+    while len(primes) < dim:
+        if all(k % p for p in primes):
+            primes.append(k)
+        k += 1
+    out = np.zeros((count, dim))
+    for j, p in enumerate(primes):
+        for i in range(count):
+            m, f = i + 1, 1.0
+            while m:
+                f /= p
+                out[i, j] += f * (m % p)
+                m //= p
+    return out
+
+
+def _outer_methods() -> tuple[str, ...]:
+    """`_OUTER_METHODS` this scipy has: COBYQA arrived in 1.14."""
+    import scipy
+
+    version = tuple(int(p) for p in scipy.__version__.split(".")[:2])
+    return _OUTER_METHODS if version >= (1, 14) else _OUTER_METHODS[1:]
+
+
 def _worst(recs: list[dict]) -> tuple[int, float]:
     i = max(range(len(recs)), key=lambda k: recs[k]["value"])
     return i, recs[i]["value"]
@@ -502,6 +597,8 @@ def optimize_bands(
     objective_form: str = DEFAULT_OBJECTIVE_FORM,
     target: float | None = None,
     p_norm: float = DEFAULT_P_NORM,
+    strategy: str = "joint",
+    split=None,
 ) -> dict:
     """Tune ``free`` (``[{name, min, max}]``, flat or dotted group-leaf names)
     so the bands in ``bands`` meet their objectives. See the module docstring.
@@ -524,6 +621,12 @@ def optimize_bands(
     slow design cannot hold a machine): past it no fresh point is solved, and
     the answer is the best full-band point solved so far, with ``stopped:
     "time"``. ``knob_units`` (knob name -> unit) only words the refusals.
+
+    ``strategy`` "split" (AK#2280) searches the circuit knobs on ``split``'s
+    kept port Y (`knob_split.PortYCache`) inside the geometry knobs; without
+    one (an engine that keeps no Y) every knob is a geometry knob. The budget
+    then counts builds, and the answer carries ``strategy``, ``knob_kinds``,
+    ``n_circuit`` and ``notes`` beside the usual fields.
     """
     if not free:
         raise BandsRefused("no free params selected to optimise")
@@ -565,6 +668,13 @@ def optimize_bands(
             f"mode {mode!r} has none"
         )
 
+    if strategy not in STRATEGIES:
+        raise BandsRefused(f"unknown strategy {strategy!r} ({', '.join(STRATEGIES)})")
+    if strategy == "split" and mode != "minimax":
+        raise BandsRefused(
+            f"strategy split searches the minimax form; mode {mode!r} has its own"
+        )
+
     names = [f["name"] for f in free]
     if len(set(names)) != len(names):
         raise BandsRefused("a knob is listed twice among the free knobs")
@@ -574,7 +684,7 @@ def optimize_bands(
         bad = [nm for nm, a, b in zip(names, lo, hi, strict=True) if not a < b]
         raise BandsRefused(f"{', '.join(bad)}: min must be below max")
     span = hi - lo
-    n = len(names)
+    n = n_all = len(names)
 
     n_eq = sum(b.n_equations for b in bands)
     all_roots = all(b.n_equations for b in bands)
@@ -646,6 +756,7 @@ def optimize_bands(
         return np.clip((np.asarray(x, float) - lo) / span, 0.0, 1.0)
 
     all_idx = tuple(range(len(bands)))
+    freqs_all = sorted({b.freq_mhz for b in bands})
     n_evals = 0
     # The budget counts FRESH evaluations (memo misses): SLSQP asks for the
     # same point's value, constraints and gradient base separately, and the
@@ -673,6 +784,16 @@ def optimize_bands(
     best_frame: dict | None = None
     # The first full-band eval's objective: where the run started.
     objective_start: float | None = None
+    # The split strategy (AK#2280): the kept-Y evaluator while it is the one
+    # evaluating, whether an evaluation may build, and what it did. The start
+    # is solved through it, so the first inner solve has its Y.
+    cache = split if strategy == "split" else None
+    may_build = True
+    n_circuit = 0
+    frame_at = -math.inf
+    frame_solves = [0]
+    notes: list[str] = []
+    knob_kinds: dict[str, dict] = {}
 
     def _req_at(x) -> tuple[dict, dict]:
         req = dict(base_req)
@@ -683,14 +804,29 @@ def optimize_bands(
             params[name] = val
         return req, params
 
+    def _before_build():
+        """The split strategy's budget gate, at an evaluation that misses the
+        kept Y (`fresh` already counts it)."""
+        if hard_cap and fresh > cap_now:
+            raise _OutOfEvals
+
     def _sweep(x, freqs):
         """One build at ``x`` solved at ``freqs``: (len(freqs), n_feeds)."""
-        nonlocal n_solves, n_freq_solves, last_ms
+        nonlocal n_solves, n_freq_solves, last_ms, fresh, n_circuit
         req, _ = _req_at(x)
         t0 = time.perf_counter()
-        out = sweep_fn(req, list(freqs))
-        n_solves += 1
-        n_freq_solves += len(freqs)
+        if cache is None:
+            out = sweep_fn(req, list(freqs))
+        else:
+            out = cache.sweep(
+                req, list(freqs), before_build=_before_build, may_build=may_build
+            )
+        if out.get("built", True):
+            n_solves += 1
+            n_freq_solves += len(freqs)
+        else:
+            fresh -= 1  # a circuit reduction: the budget counts builds
+            n_circuit += 1
         ms = out.get("solve_ms")
         last_ms = (
             float(ms)
@@ -717,19 +853,23 @@ def optimize_bands(
     def evaluate(x, idx=all_idx) -> list[dict]:
         """Solve at the bands ``idx`` (one build, every band's frequency),
         returning their records in ``idx`` order."""
-        nonlocal n_evals, fresh, best_frame, objective_start
+        nonlocal n_evals, fresh, best_frame, objective_start, frame_at
         x = np.asarray(x, dtype=float)
         freqs = sorted({bands[i].freq_mhz for i in idx})
         key = (tuple(float(v) for v in x), tuple(freqs))
         hit = memo.get(key)
-        if hit is None and hard_cap and fresh >= cap_now:
+        if hit is None and cache is None and hard_cap and fresh >= cap_now:
             raise _OutOfEvals
         if hit is None and t_end is not None and fresh and time.monotonic() > t_end:
             raise _OutOfTime
         n_evals += 1
         if hit is None:
             fresh += 1
-            zs, out = _sweep(x, freqs)
+            try:
+                zs, out = _sweep(x, freqs)
+            except (GeometryMoved, _OutOfEvals):
+                fresh -= 1  # refused before anything was solved
+                raise
             z0_req = float(out.get("z0_ohms") or 50.0)
             tuner = out.get("tuner") or [None] * len(freqs)
             recs = []
@@ -772,6 +912,13 @@ def optimize_bands(
                     "objective": jv_all,
                     "metrics": _band_metrics(recs[wi_all]),
                 }
+        solved = n_solves
+        if cache is not None and solved == frame_solves[0]:
+            now = time.monotonic()
+            if now - frame_at < _FRAME_S:
+                return recs
+            frame_at = now
+        frame_solves[0] = solved
         if on_progress is not None:
             wi, _ = _worst(recs)
             jv, mx, mn = terms(recs)
@@ -882,11 +1029,27 @@ def optimize_bands(
         ur, ok, reason = newton_u(probe, us, n, budget - fresh, J0=J0)
         return to_x(ur), ("ftol" if ok else reason), None
 
-    def run_minimax(xs) -> tuple[np.ndarray, bool, str]:
+    def run_minimax(xs, cols=None, d_z=None, fit=True) -> tuple[np.ndarray, bool, str]:
         """A least-squares start, then the epigraph form by SLSQP in a moving
-        trust region. (answer, whether the minimax converged, its message)."""
+        trust region. (answer, whether the minimax converged, its message).
+
+        ``cols`` searches those knobs alone, the others held at ``xs``, and
+        ``d_z(u_full)`` is then the bands' exact dZ over them, in place of
+        finite differences (`run_split`'s inner solve, at most `_INNER_CAP`
+        evaluations; ``fit=False`` skips the least-squares start)."""
         nonlocal phase, hard_cap, cap_now
         seen: list[tuple[float, np.ndarray]] = []
+        u_held = to_u(xs)
+        idx = range(n_all) if cols is None else list(cols)
+        n = len(idx)
+        spent = 0
+
+        def full(u):
+            if cols is None:
+                return u
+            uu = u_held.copy()
+            uu[idx] = np.clip(np.asarray(u, float), 0.0, 1.0)
+            return uu
 
         # The balanced form is the epigraph problem (minimise (1 - w) t + w
         # mean, every band's value <= t, and t >= target when one is set);
@@ -914,7 +1077,12 @@ def optimize_bands(
             return fold_values(v, w_run, objective_form=objective_form, p_norm=p_run)
 
         def recs_at(u):
-            recs = evaluate(to_x(u))
+            nonlocal spent
+            if cols is not None:
+                spent += 1
+                if spent > _INNER_CAP:
+                    raise _OutOfEvals
+            recs = evaluate(to_x(full(u)))
             seen.append((stage_score(recs), np.clip(np.asarray(u, float), 0.0, 1.0)))
             return recs
 
@@ -941,6 +1109,45 @@ def optimize_bands(
 
         grads: dict[tuple, tuple[np.ndarray, np.ndarray]] = {}
 
+        def exact_grad(recs, dzs):
+            """(comps, mean)'s derivatives from the bands' dZ (``dzs``, a row
+            per band): the chain rule through `comps` and `mean_of`."""
+            v = vals(recs)
+            dv = np.array(
+                [
+                    _d_smooth_value(b, r, d)
+                    for b, r, d in zip(bands, recs, dzs, strict=True)
+                ]
+            )
+            Jc = []
+            for b, d, row in zip(bands, dzs, dv, strict=True):
+                if b.objective == "resonance":
+                    Jc += [d.imag, -d.imag]
+                else:
+                    Jc.append(row)
+            if t_run is not None:
+                dv = dv * np.array(
+                    [
+                        [
+                            0.5
+                            * (
+                                1.0
+                                + (x - t_run) / math.hypot(x - t_run, _SMOOTH_TARGET)
+                            )
+                        ]
+                        for x in v
+                    ]
+                )
+            if epigraph:
+                Jm = dv.sum(axis=0) / len(v)
+            elif objective_form == "softmax":
+                c = np.array(cvals(recs))
+                j = float(np.sum(c**p_run)) ** (1.0 / p_run)
+                Jm = ((c / j) ** (p_run - 1.0)) @ dv
+            else:
+                Jm = dv.sum(axis=0)
+            return np.array(Jc), Jm
+
         def grad(u):
             """Forward differences of (comps, mean) on the unit cube, stepped
             inward at a bound; one per distinct point and stage, shared by the
@@ -950,6 +1157,9 @@ def optimize_bands(
             if key in grads:
                 return grads[key]
             r0 = recs_at(u)
+            if d_z is not None:
+                grads[key] = exact_grad(r0, d_z(full(u)))
+                return grads[key]
             c0, m0 = comps(r0), mean_of(r0)
             Jc = np.zeros((len(c0), n))
             Jm = np.zeros(n)
@@ -966,7 +1176,9 @@ def optimize_bands(
                 # output: the mark of a step the finite difference sits in.
                 first_slope_read.append(True)
                 zero_slope.update(
-                    names[j] for j in range(n) if not Jc[:, j].any() and Jm[j] == 0.0
+                    names[idx[j]]
+                    for j in range(n)
+                    if not Jc[:, j].any() and Jm[j] == 0.0
                 )
             return grads[key]
 
@@ -1062,10 +1274,14 @@ def optimize_bands(
         # fit of Gamma, both settled in neighbouring basins (worst-band SWR 2
         # to 28 on the five-band fan from +/-5 % starts). Then the epigraph
         # minimax on J itself, from the better of the start and that fit.
-        u_best = to_u(xs)
+        u_best = to_u(xs)[list(idx)]
         ok, msg = False, "out of evals"
         hard_cap = True
         try:
+            if not fit:
+                phase = "circuit"
+                u_best, ok, msg = trust_region(u_best)
+                return to_x(full(u_best)), ok, msg
             phase = "least squares"
 
             def reactances(u):
@@ -1104,7 +1320,8 @@ def optimize_bands(
                 u_ls = min(ls_seen, key=lambda t: t[0])[1] if ls_seen else u_best
             finally:
                 cap_now = budget
-            if score(evaluate(to_x(u_ls))) < score(evaluate(to_x(u_best))):
+                spent = 0
+            if score(evaluate(to_x(full(u_ls)))) < score(evaluate(to_x(full(u_best)))):
                 u_best = u_ls
             phase = "minimax"
             u_best, ok, msg = trust_region(u_best)
@@ -1113,12 +1330,196 @@ def optimize_bands(
                 # The budget ran out mid-search: the best SOLVED point by the
                 # objective itself.
                 u_best = min(
-                    ((score(evaluate(to_x(u))), u) for _j, u in seen),
+                    ((score(evaluate(to_x(full(u)))), u) for _j, u in seen),
                     key=lambda t: t[0],
                 )[1]
         finally:
             hard_cap = False
-        return to_x(u_best), ok, msg
+        return to_x(full(u_best)), ok, msg
+
+    def run_split(xs) -> tuple[np.ndarray, bool, str]:
+        """The circuit knobs solved exactly inside a derivative-free search of
+        the geometry knobs (AK#2280): (answer, converged, method).
+
+        The outer search minimises phi(g) = min over the circuit knobs of
+        J(g, c). One build gives the antenna's Y at g; everything inside is a
+        reduction of it. The first inner solve starts from several points
+        (`_SCREEN`): one start was enough on five catalog networks of two and
+        three knobs, and was trapped from half of ten random starts on the
+        trapped fan's four. Later ones start from the incumbent's circuit
+        values alone: near one geometry the best network moves little.
+
+        With no circuit knob there is nothing to split, and the joint search
+        runs: on geometry knobs alone it was never worse than the
+        derivative-free one, and better on the five-knob hexbeam.
+
+        A knob that turns out to move a wire where the classification did not
+        look (`GeometryMoved`) is made a geometry knob and the search goes on
+        from the best point."""
+        nonlocal cache, may_build, hard_cap, phase
+        u_best = to_u(xs)
+        j_best = score(recs0)
+        fell_back: dict[str, str] = {}
+        reads = [(b.freq_mhz, b.feed) for b in bands]
+        freqs = sorted({f for f, _feed in reads})
+
+        def req_at(u):
+            return _req_at(to_x(u))[0]
+
+        if split is None:
+            why = "this engine does not keep its port Y"
+            knob_kinds.update({nm: {"kind": "geometry", "why": why} for nm in names})
+        else:
+            knob_kinds.update(split.classify(req_at, names, u_best))
+
+        def of_kind(kind):
+            return [j for j, nm in enumerate(names) if knob_kinds[nm]["kind"] == kind]
+
+        def demote(err):
+            """Make the knob that moved the antenna at ``err.req`` a geometry
+            knob: the circuit knob that moves it alone, else all of them."""
+            circuit = of_kind("circuit")
+            u_err = to_u([_get_knob(err.req, nm) for nm in names])
+            at = u_err.copy()
+            at[circuit] = u_best[circuit]
+            key = split.key_at(req_at(at))
+            moved = []
+            for j in circuit:
+                u = at.copy()
+                u[j] = u_err[j]
+                if key is None or split.key_at(req_at(u)) != key:
+                    moved.append(j)
+            for j in moved or circuit:
+                knob_kinds[names[j]] = {
+                    "kind": "geometry",
+                    "why": "moved the wires or ports during the search",
+                }
+                notes.append(
+                    f"{names[j]} moved the wires or ports during the search: "
+                    "searched as a geometry knob from there on"
+                )
+
+        def search() -> tuple[bool, str]:
+            nonlocal cache, may_build, hard_cap, phase, u_best, j_best, fresh
+            circuit, geometry = of_kind("circuit"), of_kind("geometry")
+            if not circuit:
+                why = sorted({k["why"] for k in knob_kinds.values()})
+                notes.append(
+                    f"no circuit knobs to split off ({'; '.join(why)}): the "
+                    "joint search ran"
+                )
+                cache, may_build = None, True
+                x, done, _msg = run_minimax(to_x(u_best))
+                if score(evaluate(x)) < j_best:
+                    u_best = to_u(x)
+                return done, "slsqp minimax (trust region)"
+
+            def d_z(u):
+                dz, missing = split.gradient(req_at, u, circuit, reads)
+                for c, why in missing.items():
+                    fell_back.setdefault(names[c], why)
+                    up, dn = u.copy(), u.copy()
+                    up[c] = min(u[c] + _FD_CIRCUIT_U, 1.0)
+                    dn[c] = max(u[c] - _FD_CIRCUIT_U, 0.0)
+                    zs = [
+                        split.sweep(req_at(v), freqs, may_build=False)["zs"]
+                        for v in (up, dn)
+                    ]
+                    col = circuit.index(c)
+                    for i, (f, feed) in enumerate(reads):
+                        k = freqs.index(f)
+                        dz[i, col] = (zs[0][k, feed] - zs[1][k, feed]) / (up[c] - dn[c])
+                return dz
+
+            def screen(u):
+                """`_SCREEN`'s starts beside ``u``, on the kept Y."""
+                count, keep = _SCREEN
+                tried = []
+                for p in _halton(count, len(circuit)):
+                    v = u.copy()
+                    v[circuit] = p
+                    tried.append((score(evaluate(to_x(v))), v))
+                tried.sort(key=lambda t: t[0])
+                return [v for _j, v in tried[:keep]]
+
+            def solve_at(g, first=False) -> float:
+                nonlocal may_build, hard_cap, phase, u_best, j_best, fresh
+                u = u_best.copy()
+                u[geometry] = np.clip(g, 0.0, 1.0)
+                phase, hard_cap, may_build = "geometry", True, True
+                try:
+                    evaluate(to_x(u))
+                    if not split.holds(req_at(u), freqs):
+                        # Solved before, its Y since dropped.
+                        fresh += 1
+                        _sweep(to_x(u), freqs)
+                finally:
+                    hard_cap, may_build = False, False
+                starts = [u]
+                if first:
+                    starts += screen(u)
+                j = math.inf
+                for u0 in starts:
+                    x1, _ok, _msg = run_minimax(to_x(u0), circuit, d_z, first)
+                    j1 = score(evaluate(x1))
+                    if j1 < j:
+                        j, x = j1, x1
+                if j < j_best:
+                    j_best, u_best = j, to_u(x)
+                return j
+
+            solve_at(u_best[geometry], first=True)
+            if not geometry:
+                return True, "split: slsqp circuit knobs on one build"
+            name = _outer_methods()[0]
+            opts = {"maxfev": max(budget - fresh, 1)}
+            if name == "COBYQA":
+                opts |= {
+                    "initial_tr_radius": _OUTER_TR[0],
+                    "final_tr_radius": _OUTER_TR[1],
+                }
+            else:
+                opts |= {"xtol": _OUTER_TR[1], "ftol": 1e-5}
+            how = f"split: {name} geometry knobs, slsqp circuit knobs"
+            try:
+                res = minimize(
+                    solve_at,
+                    u_best[geometry],
+                    method=name,
+                    bounds=[(0.0, 1.0)] * len(geometry),
+                    options=opts,
+                )
+            except _OutOfEvals:
+                return False, how
+            return bool(res.success), how
+
+        try:
+            while True:
+                try:
+                    ok, how = search()
+                    break
+                except GeometryMoved as err:
+                    demote(err)
+        finally:
+            cache, may_build, hard_cap = None, True, False
+            notes.extend(
+                f"{nm}: gradient by central differences on the kept Y ({why})"
+                for nm, why in fell_back.items()
+            )
+        return to_x(u_best), ok, how
+
+    def split_checks(x) -> bool:
+        """Whether a full solve at ``x`` reads what the kept Y read there."""
+        kept = evaluate(x)
+        zs, _out = _sweep(np.asarray(x, float), freqs_all)
+        for b, r in zip(bands, kept, strict=True):
+            z = complex(zs[freqs_all.index(b.freq_mhz), b.feed])
+            got = complex(r["z_re"], r["z_im"])
+            if np.isfinite(z) != np.isfinite(got):
+                return False
+            if np.isfinite(z) and abs(z - got) > _SPLIT_CHECK_REL * abs(z):
+                return False
+        return True
 
     def series_root_1d(i, j, x, cap, ftol) -> np.ndarray:
         """Band ``i``'s resonance on knob ``j`` alone: Newton, then -- when it
@@ -1266,7 +1667,10 @@ def optimize_bands(
             x_best, passes, fixed = run_sequential(x0)
         else:
             method = "slsqp minimax (trust region)"
-            x_best, converged, _msg = run_minimax(x0)
+            if strategy == "split":
+                x_best, converged, method = run_split(x0)
+            else:
+                x_best, converged, _msg = run_minimax(x0)
     except _OutOfTime:
         timed_out = True
         x_best = best_full[1]
@@ -1274,6 +1678,23 @@ def optimize_bands(
         # Every check after this point (the answer's own read, the slope
         # checks) solves again; the budget has done its job.
         t_end = None
+    if n_circuit and not split_checks(x_best):
+        # Nothing read off the kept Y stands. The start is solved afresh, and
+        # the joint search runs from it unless the time is spent.
+        memo.clear()
+        best_full[:] = [math.inf, None]
+        best_frame = None
+        notes.append(
+            "the kept port Y did not reproduce a full solve at the answer, so "
+            "the split search was discarded"
+        )
+        recs0 = evaluate(x0)
+        if timed_out:
+            x_best, converged = x0, False
+        else:
+            method = "slsqp minimax (trust region)"
+            notes[-1] += " and the joint search ran"
+            x_best, converged, _msg = run_minimax(x0)
 
     # The answer is a SOLVED point (each path returns one). A minimax or
     # sequential run that made things worse hands back the start; a root run's
@@ -1335,6 +1756,16 @@ def optimize_bands(
         elif any(moved[k] >= _MOVED_U for k in range(n) if k != j):
             stuck.append({"name": nm, "reason": "did_not_move"})
     worst_after = max(r["swr"] for r in recs_end)
+    extra = {}
+    if strategy == "split":
+        extra = {
+            "strategy": strategy,
+            # What each knob was searched as, and why (AK#2280).
+            "knob_kinds": knob_kinds,
+            # Evaluations served by reducing the kept port Y: no build.
+            "n_circuit": n_circuit,
+            "notes": notes,
+        }
     return json_safe(
         {
             "objective": "bands",
@@ -1407,6 +1838,7 @@ def optimize_bands(
             "stuck": stuck,
             # No band is anywhere near a match at the answer (AK#1909).
             "far_from_match": not worst_after <= FAR_FROM_MATCH_SWR,
+            **extra,
         }
     )
 
