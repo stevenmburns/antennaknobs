@@ -137,6 +137,7 @@ from __future__ import annotations
 
 import base64
 import binascii
+import functools
 import math
 import re
 import xml.etree.ElementTree as ET
@@ -1016,6 +1017,16 @@ def _complex_param(text: str | None, where: str) -> complex:
     return complex(float(m.group(1)), -im if m.group(2) == "-" else im)
 
 
+@functools.lru_cache(maxsize=16)
+def _parsed_s2p(text: str, path: str):
+    """An S block's file, parsed once per text: the network is rebuilt at
+    every evaluation of a run, and the parse (and its advisory, when it has
+    one) was most of that (AK#2280)."""
+    from .touchstone import parse_touchstone  # noqa: PLC0415 — on use
+
+    return parse_touchstone(text, nports=2, name=path)
+
+
 def _scattering_branch(el: SsnElement, a: str, b: str, files):
     """An S block (SimNEC's SCATTERING element) between the generator-side
     node ``a`` and the antenna-side ``b`` (AK#2200).
@@ -1046,10 +1057,8 @@ def _scattering_branch(el: SsnElement, a: str, b: str, files):
                 "with read_ssn / read_ssn_station so the file can be found next "
                 "to it"
             )
-        from .touchstone import parse_touchstone  # noqa: PLC0415 — on use
-
         path = _sibling_path(src)
-        data = parse_touchstone(files(path), nports=2, name=path)
+        data = _parsed_s2p(files(path), path)
         zref = el.get("Zref")
         if zref is not None and not math.isclose(
             _chain_f(el, "Zref"), data.z0, rel_tol=1e-9
