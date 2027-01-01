@@ -152,8 +152,10 @@ def _fold_words(res: dict) -> str:
 
 def bound_sentence(b: Mapping) -> str:
     """The plain sentence for one knob that ended at a bound of its range."""
+    # A zero bound comes back as 1e-13 or 0 with the BLAS thread count.
+    at = 0.0 if abs(b["value"]) < 1e-9 else b["value"]
     return (
-        f"{b['name']} ended at its {b['bound']} ({b['value']:.6g}): the "
+        f"{b['name']} ended at its {b['bound']} ({at:.6g}): the "
         "optimum may lie outside the range; widen it and run again"
     )
 

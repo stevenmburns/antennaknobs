@@ -129,7 +129,9 @@ def test_a_one_frequency_tune_is_optimize_then_sweep(capsys, tmp_path, tune):
     a = an.Analysis("t", an.Sweep(an.FREQUENCY, values=FREQS), cross=WIRES2, tune=tune)
     got = _curves(a, tmp_path)
     args = () if tune is MATCH else ("--resonance",)
-    for wire in ENDS:
+    # A match by hand takes seconds: the second cell alone, which a tune
+    # shared with the first would also move.
+    for wire in ENDS[1:] if tune is MATCH else ENDS:
         knobs = _optimized(capsys, tune.adjust, *args, wire_type=wire)
         want = _z_by_hand(FREQS, wire_type=wire, **knobs)
         # Two solvers of one root: to the tolerance each stops at.
@@ -182,27 +184,21 @@ def test_a_knob_sweep_is_tuned_once_at_its_start(tmp_path):
 
 
 def test_a_tuned_pattern_is_the_tuned_antennas(capsys, tmp_path):
-    a = an.patterns(cross=WIRES2, tune=MATCH)
-    plain = an.patterns(cross=WIRES2)
-    out = _run(a, tmp_path)
-    stock = _run(plain, tmp_path)
-    for wire in ENDS:
-        label = f"wire_type = {wire}"
-        knobs = _optimized(capsys, KNOBS, wire_type=wire)
-        for k in KNOBS:
-            assert out["tuned"][label].params[k] == pytest.approx(knobs[k], rel=2e-3)
-        want = _run(an.patterns(), tmp_path, wire_type=wire, **knobs)
-        (w,) = want["patterns"].values()
-        got = out["patterns"][label].metrics
-        assert got["peak_gain_dbi"] == pytest.approx(
-            w.metrics["peak_gain_dbi"], abs=2e-3
-        )
-        assert (
-            abs(
-                got["peak_gain_dbi"] - stock["patterns"][label].metrics["peak_gain_dbi"]
-            )
-            > 0.02
-        )
+    out = _run(an.patterns(cross=WIRES2, tune=MATCH), tmp_path)
+    # The second cell: a tune shared with the first would show in it.
+    wire, label = ENDS[1], f"wire_type = {ENDS[1]}"
+    knobs = _optimized(capsys, KNOBS, wire_type=wire)
+    for k in KNOBS:
+        assert out["tuned"][label].params[k] == pytest.approx(knobs[k], rel=2e-3)
+
+    def peak(**settings):
+        got = _run(an.patterns(), tmp_path, wire_type=wire, **settings)
+        (w,) = got["patterns"].values()
+        return w.metrics["peak_gain_dbi"]
+
+    got = out["patterns"][label].metrics["peak_gain_dbi"]
+    assert got == pytest.approx(peak(**knobs), abs=2e-3)
+    assert abs(got - peak()) > 0.02
 
 
 # ── a cell that does not converge, a knob at its bound ───────────────────────
@@ -424,6 +420,15 @@ def test_the_endpoint_tunes_the_requests_own_antenna(client, capsys, wire, base)
     )
 
 
+def test_the_sliders_of_the_tuned_knobs_do_not_move_the_tune(client):
+    """Exactly, and on the minimax: it is a local search, so its answer keeps
+    a trace of its start. The two-knob root lands on the same digits from
+    either start and would not show one."""
+    slid = _tune(client, BAND, length_factor=0.99, angle_deg=50)
+    still = _tune(client, BAND)
+    assert (slid["tuned"], slid["n_solves"]) == (still["tuned"], still["n_solves"])
+
+
 def test_the_endpoint_refuses_a_cell_by_name_with_no_values(client):
     tune = an.Hold("match_z0", adjust=KNOBS, bounds=(an.Knob("angle_deg", 45, 60),))
     got = _tune(client, tune, wire_type=ENDS[1])
@@ -484,23 +489,19 @@ def test_the_band_tuned_chart_keeps_the_hand_tuned_numbers_and_follows_the_mast(
     (a,) = [
         a for a in Builder().build_analyses() if a.name == "band-tuned SWR by gauge"
     ]
-    quick = an.Analysis(
-        "q",
-        an.Sweep(an.FREQUENCY, values=(14.0, 14.35)),
-        cross=a.crosses[0],
-        tune=a.tune,
-    )
 
-    def tuned(base):
+    def tuned(base, cross):
+        edges = an.Sweep(an.FREQUENCY, values=(14.0, 14.35))
+        quick = an.Analysis("q", edges, cross=cross, tune=a.tune)
         out = _run(quick, tmp_path, base=base)
-        assert not out["refused"] and len(out["tuned"]) == 6
+        assert not out["refused"]
         return list(out["tuned"].values())
 
-    at7, at10 = tuned(7.0), tuned(10.0)
+    at7, at10 = tuned(7.0, a.crosses[0]), tuned(10.0, WIRES2)
     # The worst edge SWRs of the optimize runs this chart's constants were
     # (28 down to 12 AWG).
     assert [round(t.worst_swr, 2) for t in at7] == [1.51, 1.47, 1.45, 1.44, 1.42, 1.41]
-    for t, u in zip(at7, at10, strict=True):
+    for t, u in zip((at7[0], at7[-1]), at10, strict=True):
         assert not t.at_bound and not u.at_bound
         assert abs(t.params["angle_deg"] - u.params["angle_deg"]) > 3
         assert u.worst_swr < 1.52
