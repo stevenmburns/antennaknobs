@@ -54,6 +54,10 @@ DESIGNS = (
     "wire.efhw_sloper",
 )
 
+# Settable, but no knob: one wears a jacket in one variant only, the other
+# keeps every loss assumption off the workbench.
+HIDDEN = ("verticals.buried_radial_vertical", "wire.doublet_remote_tuner")
+
 
 def _pota(tand=0.05, **params):
     b = Pota()
@@ -225,8 +229,7 @@ def test_every_wire_type_design_has_the_knob_at_zero():
         assert params[KNOB] == 0.0
         ex = adapter._make_example(d, _class(d), defer_hints=True)
         shown = [p for p in ex.param_schema if p.name == KNOB]
-        # buried_radial_vertical wears a jacket in one variant only.
-        assert len(shown) == (d != "verticals.buried_radial_vertical")
+        assert len(shown) == (d not in HIDDEN)
         for p in shown:
             assert (p.min, p.max, p.label) == (0.0, 0.3, "jacket loss tangent")
 
