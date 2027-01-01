@@ -742,6 +742,16 @@ def refuse_degenerate_segments(tups, labels=None) -> None:
 # applies before it joins wire ends.
 JUNCTION_NODE_M = 1e-6
 
+# How far the ends of a wire in a straight run may stand off the run's line:
+# this fraction of its radius, and this fraction of its length (so no piece
+# turns more than about a degree). Coordinates rounded in a deck put them there
+# (3.4 um on a 10 mm wire for 5-decimal metres), so `JUNCTION_NODE_M` alone is
+# too strict. The first must stay well under 1: that is what keeps a contact the
+# run hides inside the overlap of the two straight conductors at their joint
+# (`_StraightRuns`). The second keeps a curve of short fat pieces from being one.
+RUN_STRAIGHT_RADII = 0.1
+RUN_STRAIGHT_LENGTHS = 0.01
+
 #: How a NEC deck marks wires that may pass through others without joining
 #: them (`WireSpec.passes_through`): this comment card followed by GW tags,
 #: ``CM antennaknobs: passes_through 3 4``. Repeated cards add to the list;
@@ -829,13 +839,17 @@ def crossing_wire_contacts(tups, labels, default_radius):
     * the closest approach of the two wire AXES is under the sum of the two
       conductor radii, i.e. the two conductors touch or pass through each
       other. That is nec2++'s own test (`nec_wire::intersect`), so the
-      SimNEC export, whose deck PyNEC reads, and every solve agree; and
+      SimNEC export, whose deck PyNEC reads, and every solve agree (nec2++
+      also refuses a segment whose middle lies inside the other conductor, at
+      a joint too, so PyNEC can refuse a very short first piece); and
     * the wires do not share an end. Two straight wires that share an end
       come closest there (a non-parallel pair meets once), so a shared end
       is the junction and is legal; any other contact counts: a crossing
       between both wires' ends, one wire's end touching the other between
       its ends (a T whose bar was not split), or two ends that touch without
-      meeting.
+      meeting. Pieces joined end to end in a straight line are one wire for
+      this (AK#2494): a taper's second piece may overlap the wire its first
+      piece is joined to, as the whole wire would.
 
     PARALLEL pairs are left alone, as nec2++ leaves them. Collinear pieces of
     one wire (a split, a graded run) meet end to end; an exact duplicate is
@@ -878,10 +892,125 @@ class TouchingPair(NamedTuple):
     reach: float
 
 
+class _StraightRuns:
+    """Which wires are joined at one node through straight runs (AK#2494).
+
+    A wire's run from a node X is the chain of wires, each sharing an end with
+    the next (`JUNCTION_NODE_M`), that leads from X to the wire's far end
+    along the straight line between the two: every end on that line
+    (`RUN_STRAIGHT_RADII`, `RUN_STRAIGHT_LENGTHS`), and each wire further out
+    than the last. Two wires with runs from one X are two whole straight wires
+    that share the end X, so the contact is the junction's own.
+
+    What that leaves refused: a gap in the chain, a bend (once a joint leaves
+    the line, a polyline is not one wire), a wire that doubles back over X,
+    and a run with no node where the other wire has one.
+    """
+
+    def __init__(self, p0, p1, radius):
+        import numpy as np
+
+        self.ends = np.concatenate([p0, p1])  # wire k's are k and k + n
+        self.points = [tuple(p) for p in self.ends.tolist()]
+        self.n = len(p0)
+        length = np.sqrt(np.sum((p1 - p0) ** 2, axis=1))
+        slack = np.minimum(RUN_STRAIGHT_RADII * radius, RUN_STRAIGHT_LENGTHS * length)
+        self.slack = np.maximum(JUNCTION_NODE_M, slack).tolist()
+        self._last: tuple = (None, None)  # wire i and its `_starts`
+        self._cells: dict[tuple, list[int]] = {}
+        for e, p in enumerate(self.points):
+            self._cells.setdefault(self._cell(p), []).append(e)
+
+    @staticmethod
+    def _cell(p):
+        return tuple(math.floor(c / JUNCTION_NODE_M) for c in p)
+
+    def _ends_at(self, p):
+        x, y, z = self._cell(p)
+        for dx, dy, dz in itertools.product((-1, 0, 1), repeat=3):
+            for e in self._cells.get((x + dx, y + dy, z + dz), ()):
+                if math.dist(self.points[e], p) <= JUNCTION_NODE_M:
+                    yield e
+
+    def _far_near(self, x, k):
+        """Wire ``k``'s ends, the one further from ``x`` first."""
+        a, b = self.points[k], self.points[k + self.n]
+        return (a, b) if math.dist(x, a) > math.dist(x, b) else (b, a)
+
+    def _starts(self, k, among=None):
+        """The wire ends (of ``among``, else of all) from which a straight
+        line could run out along wire ``k``; whether wires fill that line is
+        `_reaches`'s to say."""
+        import numpy as np
+
+        x = self.ends if among is None else self.ends[among]
+        to_a, to_b = self.ends[k] - x, self.ends[k + self.n] - x
+        aa = np.einsum("ij,ij->i", to_a, to_a)
+        bb = np.einsum("ij,ij->i", to_b, to_b)
+        ab = np.einsum("ij,ij->i", to_a, to_b)
+        # The nearer end's distance along, and off, the line to the further.
+        far2, near2 = np.maximum(aa, bb), np.minimum(aa, bb)
+        length = np.sqrt(far2)
+        off2 = near2 - (ab / length) ** 2
+        # Their difference carries the rounding of the squares.
+        ok = (ab >= -JUNCTION_NODE_M * length) & (
+            off2 <= self.slack[k] ** 2 + 1e-14 * far2
+        )
+        return np.flatnonzero(ok) if among is None else among[ok]
+
+    def _reaches(self, x, k):
+        """Whether wire ``k``'s run from the point ``x`` is filled by wires."""
+        far, near = self._far_near(x, k)
+        length = math.dist(x, far)
+        u = [(f - c) / length for f, c in zip(far, x, strict=True)]
+
+        def on_line(p, slack):
+            d = [c - o for c, o in zip(p, x, strict=True)]
+            along = sum(c * v for c, v in zip(d, u, strict=True))
+            off = math.hypot(*(c - along * v for c, v in zip(d, u, strict=True)))
+            return along, off <= slack
+
+        along, on = on_line(near, self.slack[k])
+        if not on or along < -JUNCTION_NODE_M:
+            return False
+        seen, todo = {k}, [near]
+        while todo:
+            q = todo.pop()
+            if math.dist(q, x) <= JUNCTION_NODE_M:
+                return True
+            for e in self._ends_at(q):
+                w = e % self.n
+                if w in seen:
+                    continue
+                other = self.points[(e + self.n) % (2 * self.n)]
+                here, here_on = on_line(self.points[e], self.slack[w])
+                there, there_on = on_line(other, self.slack[w])
+                if here_on and there_on and -JUNCTION_NODE_M <= there < here:
+                    seen.add(w)
+                    todo.append(other)
+        return False
+
+    def share_a_joint(self, i, j):
+        """Whether wires ``i`` and ``j`` both have a run from one node."""
+
+        def both(x):
+            return self._reaches(x, i) and self._reaches(x, j)
+
+        # Usually the node is an end of one of them: no scan of every end.
+        if any(both(self.points[e]) for e in (i, i + self.n, j, j + self.n)):
+            return True
+        if self._last[0] != i:
+            self._last = (i, self._starts(i))
+        return any(
+            both(self.points[e]) for e in self._starts(j, self._last[1]).tolist()
+        )
+
+
 def touching_pairs(tups, default_radius):
     """The pairs `crossing_wire_contacts` judges, as bare geometry
     (`TouchingPair`), in wire order: every non-parallel pair whose conductors
-    touch and that does not share an end. This is the one statement of the
+    touch and that does not share an end, its own or that of the straight run
+    it continues (`_StraightRuns`). This is the one statement of the
     touching rule; `crossing_wire_contacts` words it, and `wire_grid` (AK#2451)
     cuts wires where it says. A wire's radius is its spec's, else
     ``default_radius``."""
@@ -904,6 +1033,7 @@ def touching_pairs(tups, default_radius):
     length = np.sqrt(uu)
     lo = np.minimum(p0, p1) - radius[:, None]
     hi = np.maximum(p0, p1) + radius[:, None]
+    runs = None  # built for the first touching pair that shares no end
     for i in range(n - 1):
         j = np.arange(i + 1, n)
         # Axis-aligned boxes grown by each radius first: most pairs are far.
@@ -940,6 +1070,10 @@ def touching_pairs(tups, default_radius):
                 for y in (p0[jj], p1[jj])
             ):
                 continue  # a shared end: the junction itself
+            if runs is None:
+                runs = _StraightRuns(p0, p1, radius)
+            if runs.share_a_joint(i, jj):
+                continue  # the same, each wire written as several pieces
             yield TouchingPair(
                 i,
                 jj,

@@ -930,7 +930,9 @@ def _keep_apart(
     wires, pieces, nodes, ends, degree, held, tapers, on_ground, line_err
 ) -> list[tuple[int, int]]:
     """The pairs of MMANA wires that touch without sharing an end
-    (`touching_pairs`), each left with no point where both have a segment end.
+    (`touching_pairs`, which counts a straight run of wires as one: MMANA joins
+    that run to the other wire), each left with no point where both have a
+    segment end.
 
     Where a mesh put one there, one wire's knot is replaced by two, a third of
     a segment either side, so the touching point falls inside a segment. A

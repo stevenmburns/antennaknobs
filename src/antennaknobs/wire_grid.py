@@ -131,10 +131,10 @@ def join_crossings(
     ``wires`` are ``build_wires()`` entries (``Wire`` or plain tuples), each
     straight from ``p0`` to ``p1``. Every pair that touches away from a shared
     end (the rule the refusal applies: closest approach under the REACH, the
-    sum of the two radii) is a crossing, and ``join`` decides it: ``True``
-    (the default) joins every crossing, ``False`` leaves every one unjoined,
-    and a callable ``join(i, j, point)`` decides each, ``i < j`` indexing
-    ``wires``.
+    sum of the two radii; a straight run of pieces counts as one wire) is a
+    crossing, and ``join`` decides it: ``True`` (the default) joins every
+    crossing, ``False`` leaves every one unjoined, and a callable
+    ``join(i, j, point)`` decides each, ``i < j`` indexing ``wires``.
 
     A **joined** crossing cuts both wires at one node, so the pieces share
     their ends there. Where the contact lies within the reach of one wire's
