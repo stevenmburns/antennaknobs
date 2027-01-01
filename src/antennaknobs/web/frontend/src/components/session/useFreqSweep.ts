@@ -1,6 +1,7 @@
 import type { FillReport } from "../../lib/fillReport";
 import { useEffect, useRef, useState, type MutableRefObject } from "react";
 import type { SolveRequest, SweepData } from "../../lib/api";
+import { applyTuned, batchGen, fetchTune, type Tuned, type TuneRun } from "../../lib/cellTune";
 import type { BackendEntry } from "../../lib/backends";
 import type { GroundModel } from "../../lib/ground";
 import { refineSweepFreqs, type SweepProjectionSet } from "../../lib/refine";
@@ -188,6 +189,9 @@ export type FreqSweepOptions = {
    *  old curve under another cell's legend row (AC6LA, QRZ, on v0.97.1: a
    *  Sommerfeld sweep drawn as "free space"). Absent: not tracked. */
   cell?: string | undefined;
+  /** The curve's tune (AK#2115), run once before its own run; absent or
+   *  null, none. Its signature is then the tuned one (lib/cellTune.ts). */
+  tune?: TuneRun | null | undefined;
 };
 
 /** What a frequency sweep runner publishes, and its controls. */
@@ -245,6 +249,7 @@ export function useFreqSweep({
   seqRef,
   approvedComboRef,
   cell,
+  tune,
 }: FreqSweepOptions): FreqSweepHandle {
   // An analysis's explicit frequency list is swept exactly (AK#1757 step 5
   // unit 5): no refinement adds points between its points, as `antennaknobs
@@ -525,8 +530,8 @@ export function useFreqSweep({
     ).freqs;
 
     const base = buildRequest();
-    const body = {
-      ...base,
+    const body = (tuned: Tuned | null) => ({
+      ...applyTuned(base, tuned),
       freqs_mhz: freqs,
       // Opt-in cache read-through (issue #763): a knob scrub back to an
       // already-swept state may reuse the per-freq Z this session itself
@@ -539,9 +544,9 @@ export function useFreqSweep({
       // Lane metadata (issue #382): issued-at generation (a newer knob drag
       // supersedes this batch server-side) + the gate's approval, which the
       // server requires for a warned batch (poor-match combo backstop).
-      _gen: seqRef.current,
+      ...batchGen(tuned, seqRef.current),
       _approved: approvedComboRef.current,
-    };
+    });
     setSweepRunning(true);
     // Settledness for this sweep (issue #866): with refinement on, the lean
     // base grid is provisional until the refine pass lands; with it off, the
@@ -551,11 +556,15 @@ export function useFreqSweep({
     let planned: SweepData | null = null;
     let timeStopped = false;
     try {
+      const approved = approvedComboRef.current;
+      const tuned = tune ? await fetchTune(base, tune, { signal: controller.signal, approved }) : null;
+      if (tune && !tuned) return;
+      const own = (s: SweepData): SweepData => (tuned ? { ...s, tuned } : s);
       // New object per point so React re-renders the Smith chart as the
       // sweep fills in. The counter reads the snapshot's own length, so it
       // is the number of points that actually landed (AK#1682).
-      planned = await streamSweep(body, controller, (snapshot) => {
-        setSweep(snapshot);
+      const landed = await streamSweep(body(tuned), controller, (snapshot) => {
+        setSweep(own(snapshot));
         setSweepProgress({
           phase: "base",
           received: snapshot.freqs_mhz.length,
@@ -569,6 +578,7 @@ export function useFreqSweep({
         setSweepAdvisories(closingAdvisories(closing));
         setSweepFill(closing.fill_report ?? null);
       });
+      planned = own(landed);
     } catch (e: unknown) {
       if (e instanceof DOMException && e.name === "AbortError") return;
       console.error("sweep error", e);
@@ -662,14 +672,14 @@ export function useFreqSweep({
         });
         const extra = await streamSweep(
           {
-            ...buildRequest(),
+            ...applyTuned(buildRequest(), base.tuned),
             freqs_mhz: want,
             // Lane metadata (issue #382) + the refinement marker the server
             // reads for its lane kind (issue #744). `_refine` is pure
             // scheduling — it is on the server's cache-key blocklist, so a
             // refinement request hits the same per-freq entries a base
             // sweep would.
-            _gen: seqRef.current,
+            ...batchGen(base.tuned, seqRef.current),
             _approved: approvedComboRef.current,
             _refine: true,
           },

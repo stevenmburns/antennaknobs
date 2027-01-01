@@ -15,6 +15,8 @@ export type PatternCellRow = {
   /** Why the cell drew nothing (refused, or its solve failed), or null. */
   refused: string | null;
   stale: boolean;
+  /** A tuned cell's knobs (AK#2115), and what its tune says of a bound. */
+  tuned?: { text: string; note: { short: string; full: string } | null } | null;
 };
 
 // The box FILLS the chart's square (height, not maxHeight), as a chart does.
@@ -38,6 +40,17 @@ export function PatternCellsTable({ rows, size }: { rows: readonly PatternCellRo
               <td className="compare-name">
                 <span className="compare-swatch" style={{ background: r.color ?? "transparent" }} />
                 {r.label}
+                {r.tuned && (
+                  <span className="chart-legend-tuned">
+                    {r.tuned.text}
+                    {r.tuned.note && (
+                        <span className="chart-legend-tuned-note" title={r.tuned.note.full}>
+                          {" · "}
+                          {r.tuned.note.short}
+                        </span>
+                      )}
+                  </span>
+                )}
               </td>
               {r.refused ? (
                 <td colSpan={5} className="compare-refused">

@@ -13,6 +13,7 @@ import {
 import { axisTicks, formatTick, type AxisDomain } from "./sweepAxis";
 import { isGroup, type SchemaItem, type SchemaParamSpec } from "./params";
 import type { HoldRun } from "./analyses";
+import type { Tuned } from "./cellTune";
 import type { CurrentAlongPayload } from "./currentAlong";
 
 /** The density parameter: the request's `n_per_wire` (segments per λ/4 at the
@@ -117,6 +118,8 @@ export function meshStepOf(raw: unknown): MeshStep[] | null {
  *  CLI's own), density only, and null until three points are in;
  *  `z_extrap_p` / `z_extrap_status` say how it was reached. */
 export type ParamSweepData = {
+  /** A tuned curve's knobs (AK#2115), set once before its first point. */
+  tuned?: Tuned;
   param: string;
   label: string;
   values: number[];

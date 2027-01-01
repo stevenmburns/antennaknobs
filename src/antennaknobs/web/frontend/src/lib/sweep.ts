@@ -447,6 +447,8 @@ export function mergeSweepPoints(base: SweepData, extra: SweepData): SweepData {
     z_im: rows.map((r) => (r.from === "base" ? base : extra).z_im[r.i]),
     ...(feedsRe ? { feeds_z_re: feedsRe } : {}),
     ...(feedsIm ? { feeds_z_im: feedsIm } : {}),
+    // One antenna's points: refinement solves at the base sweep's tune.
+    ...(base.tuned ? { tuned: base.tuned } : {}),
   };
 }
 

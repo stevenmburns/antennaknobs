@@ -5714,6 +5714,17 @@ div.opt-bands-readout {
 .chart-legend-swatch.is-none {
   border: none;
 }
+/* A tuned curve's own knobs (AK#2115), under its label. */
+.chart-legend-tuned {
+  display: block;
+  color: var(--muted);
+}
+.chart-legend-tuned.is-stale {
+  opacity: 0.55;
+}
+.chart-legend-tuned-note {
+  color: var(--fg);
+}
 .chart-legend-why {
   color: var(--danger);
 }
@@ -5798,6 +5809,10 @@ div.opt-bands-readout {
 }
 .analysis-pattern-table .compare-name {
   max-width: 24ch;
+}
+/* A tuned cell's knobs (AK#2115) are read, not recognised: never cut. */
+.analysis-pattern-table .compare-name:has(.chart-legend-tuned) {
+  max-width: none;
 }
 .analysis-pattern-table .compare-refused {
   text-align: left;

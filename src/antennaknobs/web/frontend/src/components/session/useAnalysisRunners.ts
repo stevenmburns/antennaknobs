@@ -5,6 +5,7 @@ import {
   type MutableRefObject,
 } from "react";
 import type { NormCheckData, SolveRequest } from "../../lib/api";
+import { tunedSignature, type TuneRun } from "../../lib/cellTune";
 import { type BackendEntry, exactPatternRefusal } from "../../lib/backends";
 import type { CellState, FamilyStep } from "../../lib/chartCells";
 import { type GroundModel } from "../../lib/ground";
@@ -201,6 +202,7 @@ export function useAnalysisRunners({
   approvedComboRef,
   chartCell,
   chartCellKey,
+  chartTune,
   buildCellRequest,
 }: {
   backend: BackendEntry;
@@ -300,6 +302,8 @@ export function useAnalysisRunners({
   /** What the chart's first curve is drawn as (useChartCells' `cellKey`),
    *  so a stale curve is kept only for the same cell. */
   chartCellKey?: string;
+  /** The first curve's tune (AK#2115), or absent / null. */
+  chartTune?: TuneRun | null;
 }) {
   // The range the sweep grids (AK#1682): the caller's, or the design's own.
   const effectiveSweepRange =
@@ -333,8 +337,8 @@ export function useAnalysisRunners({
   // slot's density, for a density sweep) moves the chart's current-value
   // guide and re-solves nothing (the #1755 lesson). The ladder itself is
   // part of the key: a new range is a new sweep.
-  const paramSweepSig = paramSweepSignature(cellReq, paramSweepReq);
-  const freqSweepSig = freqSweepSignature(cellReq);
+  const paramSweepSig = tunedSignature((q) => paramSweepSignature(q, paramSweepReq), cellReq, chartTune);
+  const freqSweepSig = tunedSignature(freqSweepSignature, cellReq, chartTune);
   const solveSig = solveSignature(req, { exempt: DISPLAY_ONLY_EXEMPT });
 
   // The freq sweep: the analysis chart's, when it shows a frequency sweep
@@ -365,6 +369,7 @@ export function useAnalysisRunners({
     seqRef,
     approvedComboRef: cellApprovedRef,
     cell: chartCellKey,
+    tune: chartTune,
   });
 
   // The parameter sweep: the analysis chart's knob or density sweep, drawn
@@ -383,6 +388,7 @@ export function useAnalysisRunners({
     seqRef,
     approvedComboRef: cellApprovedRef,
     cell: chartCellKey,
+    tune: chartTune,
   });
 
   const [normCheck, setNormCheck] = useState<NormCheckData | null>(null);

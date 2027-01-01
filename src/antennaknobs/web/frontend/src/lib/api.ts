@@ -1,5 +1,6 @@
 import type { FillReport } from "./fillReport";
 import type { GroundModel, SoilParams } from "./ground";
+import type { Tuned } from "./cellTune";
 import type { Projection } from "./view";
 
 export type Wire = {
@@ -517,6 +518,8 @@ export type SweepData = {
    *  the legacy single-trajectory render driven by z_re/z_im. */
   feeds_z_re?: number[][];
   feeds_z_im?: number[][];
+  /** A tuned curve's knobs (AK#2115): what every point was solved at. */
+  tuned?: Tuned;
 };
 
 /** A measured VNA sweep uploaded for the measured-vs-modeled overlay

@@ -5,6 +5,7 @@
 // (step 7). React-free, so the mapping is
 // tested alone.
 
+import { parseTune, type TuneRun } from "./cellTune";
 import type {
   CrossKind,
   DesignCross,
@@ -81,6 +82,7 @@ export type KnobWorkbench = {
   metrics?: MetricSpec[];
   /** The hold at every point (step 6), or absent / null: none. */
   hold?: HoldRun | null;
+  tune?: TuneRun | null;
   note: string | null;
 } & Listed;
 
@@ -122,6 +124,8 @@ export type FrequencyWorkbench = {
   freqs?: number[] | null;
   views: FrequencyView[];
   swr: { scale: "auto" | "reciprocal" | "rho" | null; threshold: number | null };
+  /** Each curve tuned once first (AK#2115), or absent / null: none. */
+  tune?: TuneRun | null;
   note: string | null;
 } & Listed;
 
@@ -142,6 +146,7 @@ export type PatternWorkbench = {
   kind: "pattern";
   views: PatternViewSpec[];
   freq: number | null;
+  tune?: TuneRun | null;
   note: string | null;
 } & Listed;
 
@@ -549,6 +554,8 @@ function parseFrequency(o: Record<string, unknown>, note: string | null): Analys
     FREQUENCY_VIEWS.includes(v as FrequencyView),
   );
   if (views.length === 0) return null;
+  const tune = parseTune(o.tune);
+  if (tune === undefined) return null;
   const swr = (o.swr ?? {}) as Record<string, unknown>;
   const scale =
     swr.scale === "auto" || swr.scale === "reciprocal" || swr.scale === "rho" ? swr.scale : null;
@@ -561,6 +568,7 @@ function parseFrequency(o: Record<string, unknown>, note: string | null): Analys
     freqs: freqList(o.freqs),
     views,
     swr: { scale, threshold: isNum(swr.threshold) ? swr.threshold : null },
+    ...(tune ? { tune } : {}),
     ...parseListed(o),
     note,
   };
@@ -623,12 +631,14 @@ function parsePatternView(v: unknown): PatternViewSpec | null {
 function parsePattern(o: Record<string, unknown>, note: string | null): AnalysisWorkbench | null {
   if (!Array.isArray(o.views)) return null;
   const views = o.views.map(parsePatternView).filter((v): v is PatternViewSpec => v !== null);
-  if (views.length === 0) return null;
+  const tune = parseTune(o.tune);
+  if (views.length === 0 || tune === undefined) return null;
   return {
     runs: true,
     kind: "pattern",
     views,
     freq: isNum(o.freq) && o.freq > 0 ? o.freq : null,
+    ...(tune ? { tune } : {}),
     ...parseListed(o),
     note,
   };
@@ -646,7 +656,8 @@ function parseWorkbench(w: unknown): AnalysisWorkbench | null {
     const values = o.values.filter(isNum);
     if (values.length === 0 || values.length !== o.values.length) return null;
     const hold = parseHold(o.hold);
-    if (hold === undefined) return null;
+    const tune = parseTune(o.tune);
+    if (hold === undefined || tune === undefined) return null;
     const views = Array.isArray(o.views)
       ? o.views.filter(
           (v): v is KnobView => KNOB_VIEWS.includes(v as KnobView) && (v !== "Knobs" || hold !== null),
@@ -668,6 +679,7 @@ function parseWorkbench(w: unknown): AnalysisWorkbench | null {
       ...(metric ? { metric } : {}),
       ...(metric && metrics.length > 1 ? { metrics } : {}),
       ...(hold ? { hold } : {}),
+      ...(tune ? { tune } : {}),
       ...parseListed(o),
       note,
     };

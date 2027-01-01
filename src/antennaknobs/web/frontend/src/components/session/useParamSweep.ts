@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState, type MutableRefObject } from "react";
 import type { SolveRequest } from "../../lib/api";
+import { applyTuned, batchGen, fetchTune, TuneRefused, type Tuned, type TuneRun } from "../../lib/cellTune";
 import type { BackendEntry } from "../../lib/backends";
 import { closingAdvisories } from "../../lib/sweep";
 import {
@@ -42,6 +43,9 @@ export type ParamSweepOptions = {
    *  old curve under another cell's legend row (AC6LA, QRZ, on v0.97.1: a
    *  Sommerfeld sweep drawn as "free space"). Absent: not tracked. */
   cell?: string | undefined;
+  /** The curve's tune (AK#2115), run once before its own run; absent or
+   *  null, none. Its signature is then the tuned one (lib/cellTune.ts). */
+  tune?: TuneRun | null | undefined;
 };
 
 /** What a parameter sweep runner publishes, and its controls. */
@@ -80,6 +84,7 @@ export function useParamSweep({
   seqRef,
   approvedComboRef,
   cell,
+  tune,
 }: ParamSweepOptions): ParamSweepHandle {
 
   const [paramSweep, setParamSweep] = useState<ParamSweepData | null>(null);
@@ -220,8 +225,8 @@ export function useParamSweep({
 
     const { param, values, label, metric, metrics, refine, currents } = paramSweepReq;
     const hold = paramSweepReq.hold ?? null;
-    const body = {
-      ...buildRequest(),
+    const body = (req: SolveRequest, tuned: Tuned | null) => ({
+      ...applyTuned(req, tuned),
       param,
       values,
       ...(metric !== undefined ? { metric } : {}),
@@ -233,9 +238,9 @@ export function useParamSweep({
       ...(refine ? { refine } : {}),
       // I(s) per rung (AK#2467): absent unless the Currents view asks.
       ...(currents ? { currents: true } : {}),
-      _gen: seqRef.current,
+      ...batchGen(tuned, seqRef.current),
       _approved: approvedComboRef.current,
-    };
+    });
     setParamSweepRunning(true);
     // feeds_* fields start OMITTED, same reasoning as runSweep's acc above.
     const acc: ParamSweepData = {
@@ -302,10 +307,15 @@ export function useParamSweep({
     };
     let dropped = false;
     try {
+      const req = buildRequest();
+      const approved = approvedComboRef.current;
+      const tuned = tune ? await fetchTune(req, tune, { signal: controller.signal, approved }) : null;
+      if (tune && !tuned) return;
+      if (tuned) acc.tuned = tuned;
       const resp = await apiFetch("/param_sweep", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(body),
+        body: JSON.stringify(body(req, tuned)),
         signal: controller.signal,
       });
       if (!resp.ok) {
@@ -482,6 +492,12 @@ export function useParamSweep({
       if (closed) paramSweepReissuesRef.current = 0;
     } catch (e: unknown) {
       if (e instanceof DOMException && e.name === "AbortError") return;
+      if (e instanceof TuneRefused) {
+        acc.error = e.message;
+        if (e.status !== undefined) acc.errorStatus = e.status;
+        publish();
+        return;
+      }
       console.error("param sweep error", e);
     } finally {
       if (paramSweepAbortRef.current === controller) {

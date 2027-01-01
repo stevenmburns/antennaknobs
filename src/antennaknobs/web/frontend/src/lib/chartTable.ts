@@ -51,6 +51,9 @@ export type TableCurve = {
    *  difference from the curve's reference (index aligned; null: none). */
   metric?: readonly (number | null)[];
   relative?: readonly (number | null)[];
+  /** A tuned curve's knobs (AK#2115): a column each, last, one value down
+   *  every row, as `analyze --csv` writes them. */
+  tuned?: Readonly<Record<string, number>>;
 };
 
 /** A knob table's metric columns (AK#1867): the metric's heading and, on a
@@ -159,11 +162,12 @@ export function chartTable(
     const knobs = kind === "knob" ? Object.keys(c.held ?? {}) : [];
     const steps = kind === "density" && c.meshStep ? 1 : 0;
     const width = COLUMNS[kind].length + knobs.length + metricCols.length + steps;
+    const own = Object.values(c.tuned ?? {}).map((v) => formatG(v, 6));
     const metricAt = (i: number) =>
       metricCols.length === 0
         ? []
         : [metricCell(c.metric?.[i]), ...(metric?.relative ? [metricCell(c.relative?.[i])] : [])];
-    return (x: number): string[] => {
+    const at = (x: number): string[] => {
       const i = c.xs.findIndex((v) => sameX(v, x));
       if (i < 0) {
         const gap = (c.gaps ?? []).find((g) => sameX(g.value, x));
@@ -189,6 +193,7 @@ export function chartTable(
         ...(steps ? [c.meshStep?.[i] ?? ""] : []),
       ];
     };
+    return (x: number) => [...at(x), ...own];
   });
   const xCell = (x: number) => (kind === "density" ? String(Math.round(x)) : formatG(x, 6));
   return {
@@ -196,12 +201,12 @@ export function chartTable(
     xName: tableXName(kind, param),
     groups: curves.map((c) => ({
       label: c.label,
-      columns:
-        kind === "knob"
-          ? [...COLUMNS[kind], ...Object.keys(c.held ?? {}), ...metricCols]
-          : kind === "density" && c.meshStep
-            ? [...COLUMNS[kind], MESH_STEP_COLUMN]
-            : COLUMNS[kind],
+      columns: [
+        ...COLUMNS[kind],
+        ...(kind === "knob" ? [...Object.keys(c.held ?? {}), ...metricCols] : []),
+        ...(kind === "density" && c.meshStep ? [MESH_STEP_COLUMN] : []),
+        ...Object.keys(c.tuned ?? {}),
+      ],
     })),
     rows: rowXs.map((x) => [xCell(x), ...cells.flatMap((cell) => cell(x))]),
   };

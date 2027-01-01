@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState, type MutableRefObject } from "react";
 import type { SolveRequest, SolveResponse } from "../../lib/api";
+import { applyTuned, batchGen, fetchTune, TuneRefused, type Tuned, type TuneRun } from "../../lib/cellTune";
 import type { BackendEntry } from "../../lib/backends";
 import type { PatternMetrics } from "../charts/types";
 import { apiFetch } from "../../lib/pin";
@@ -26,6 +27,8 @@ export type PatternCellData = {
   error?: string;
   errorStatus?: number;
   stale?: boolean;
+  /** A tuned cell's knobs (AK#2115). */
+  tuned?: Tuned;
 };
 
 export type PatternCellOptions = {
@@ -53,6 +56,9 @@ export type PatternCellOptions = {
    *  old curve under another cell's legend row (AC6LA, QRZ, on v0.97.1: a
    *  Sommerfeld sweep drawn as "free space"). Absent: not tracked. */
   cell?: string | undefined;
+  /** The curve's tune (AK#2115), run once before its own run; absent or
+   *  null, none. Its signature is then the tuned one (lib/cellTune.ts). */
+  tune?: TuneRun | null | undefined;
 };
 
 export type PatternCellHandle = {
@@ -84,6 +90,7 @@ export function usePatternCell({
   seqRef,
   approvedComboRef,
   cell,
+  tune,
 }: PatternCellOptions): PatternCellHandle {
   const [data, setData] = useState<PatternCellData | null>(null);
   const [running, setRunning] = useState(false);
@@ -158,14 +165,18 @@ export function usePatternCell({
     abortRef.current = controller;
     setRunning(true);
     try {
+      const req = buildRequest();
+      const approved = approvedComboRef.current;
+      const tuned = tune ? await fetchTune(req, tune, { signal: controller.signal, approved }) : null;
+      if (tune && !tuned) return;
       const resp = await apiFetch("/pattern_cell", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
-          ...buildRequest(),
+          ...applyTuned(req, tuned),
           elev_az_deg: elevAzDeg,
           az_elev_deg: azElevDeg,
-          _gen: seqRef.current,
+          ...batchGen(tuned, seqRef.current),
           _approved: approvedComboRef.current,
         }),
         signal: controller.signal,
@@ -192,13 +203,22 @@ export function usePatternCell({
       };
       if (controller.signal.aborted) return;
       if (body.available && body.solve) {
-        setData({ result: body.solve, metrics: body.metrics ?? null });
+        setData({ result: body.solve, metrics: body.metrics ?? null, ...(tuned ? { tuned } : {}) });
       } else if (typeof body.error === "string") {
         setData({ result: null, metrics: null, error: body.error });
       }
       // Neither: superseded on the lane by a newer ask, which draws instead.
     } catch (e: unknown) {
       if (e instanceof DOMException && e.name === "AbortError") return;
+      if (e instanceof TuneRefused && !controller.signal.aborted) {
+        setData({
+          result: null,
+          metrics: null,
+          error: e.message,
+          ...(e.status !== undefined ? { errorStatus: e.status } : {}),
+        });
+        return;
+      }
       console.error("pattern cell error", e);
     } finally {
       if (abortRef.current === controller) {
