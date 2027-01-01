@@ -1,7 +1,7 @@
 """EZNEC capture 0206 (Dipole1, 0.5 m, eps_r 2.5, 1.0 mm, loss tangent 0.01)
 with the loss written as EZNEC wrote it (LD 2's R') and as momwire models it
 (on the charge), loss on and off. momwire's own engines and NEC-2 (PyNEC) only:
-the NEC-5 printout of this capture is not in the repo.
+the README's NEC-5 row is the licensed program on the same two decks.
 
     .venv/bin/python scratch/1997-jacket-loss/crosscheck_0206.py
 """

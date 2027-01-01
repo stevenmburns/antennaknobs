@@ -24,11 +24,11 @@ deck and saying so. Run 2027-01-01 at momwire v0.112.0, free space.
 | razor2p, on the charge | 90.750 + 101.291j | 91.257 + 101.202j | +0.508 - 0.089j |
 | razor2p, EZNEC's cards | 90.750 + 101.291j | 91.247 + 101.225j | +0.497 - 0.066j |
 | NEC-2 (PyNEC), EZNEC's cards | 91.328 + 118.086j | 91.822 + 118.033j | +0.493 - 0.052j |
+| NEC-5, EZNEC's cards | 90.737 + 101.25j | 91.234 + 101.18j | +0.497 - 0.07j |
 
-**NEC-5's own answer is not here.** Its printout of this capture
-(`NEC5.OUT`, 51881 bytes, sha256 3ba49dc6...) is in the manifest but not in the
-repo. Comparing with it needs that printout and one of the same deck with the
-loss tangent at 0 (`LD 2,1,0,0,0.,1.3183E-7,0.`).
+NEC-5 was run on the captured deck as EZNEC wrote it, and again with the loss
+taken out (`LD 2,1,0,0,0.,1.318335E-7,0.`). Its change is razor2p's on the same
+cards, and 2 % under razor2p's with the loss on the charge.
 
 ## Over the length
 

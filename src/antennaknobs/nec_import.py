@@ -6056,13 +6056,11 @@ def _translate_network_cards(
             # engines._nec_wire.nec_wire_material): GW carries the fattened
             # equivalent radius a', and F2 here is the jacket's series
             # inductance L' [H/m] alone (F1 = F3 = 0). A real capture can
-            # carry a nonzero F1 too (the wire's own per-length resistance,
-            # e.g. EZNEC's own R' at its design frequency) — that is not
-            # the jacket's dielectric loss at one frequency, written as a series
-            # resistance (`engines._nec_wire`'s docstring, AK#1997), which this
-            # reader does not turn back into a loss tangent. It is dropped and
-            # named: the wire's own loss is LD 5 / WireSpec conductivity, a
-            # separate card, not this one. A nonzero F3 (C')
+            # carry a nonzero F1 too: EZNEC's R', the jacket's dielectric loss
+            # at one frequency written as a series resistance
+            # (`engines._nec_wire`'s docstring, AK#1997), which this reader does
+            # not turn back into a loss tangent. It is dropped and named. The
+            # conductor's own loss is a separate card, LD 5. A nonzero F3 (C')
             # is genuine distributed capacitance the pair never writes, so
             # it is the discriminator that keeps a true distributed-RLC LD 2
             # from being misread as a jacket.
