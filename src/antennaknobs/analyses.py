@@ -2030,6 +2030,58 @@ def density_knob(builder) -> str | None:
     return resolve(DENSITY, builder).knob
 
 
+def dropdown_options(builder, knob: str) -> list[str] | None:
+    """The options dropdown ``knob`` offers on ``builder``, as the page's
+    select lists them, or None where it is no dropdown (`web.adapter.
+    _spec_from_default`'s rule: a text default whose ``ui_params`` declare
+    ``enum_options``, each a string or a ``{value, label}``)."""
+    params = _params(builder)
+    if not isinstance(params.get(knob), str):
+        return None
+    meta = _ui(params).get(knob)
+    opts = meta.get("enum_options") if isinstance(meta, Mapping) else None
+    if opts is None:
+        return None
+    return [str(o["value"] if isinstance(o, Mapping) else o) for o in opts]
+
+
+def option_refusal(knob: str, values, options: list[str]) -> str | None:
+    """Why ``values`` are not dropdown ``knob``'s, or None (AK#2114): each
+    must be one of its options, spelled exactly. The design's builder would
+    take any text and fail at every solve."""
+    for v in values:
+        if not isinstance(v, str) or v not in options:
+            return f"{v!r} is not an option of {knob}; it offers {', '.join(options)}"
+    return None
+
+
+def family_refusal(step: Sweep, builder) -> str | None:
+    """Why the family ``step`` cannot be set on ``builder``, or None: the
+    design the analysis runs on (`problems`), or another design or state it
+    is crossed with (`analysis_run._prepare`, the workbench's
+    ``/analyses``). A knob that design lacks, numeric or not (AK#2114: set
+    there regardless, the field would be ignored and every curve of the
+    family drawn alike); a dropdown given no values, or one it does not
+    offer; text on a numeric knob."""
+    r = resolve(step.knob, builder)
+    if r.knob is None:
+        return f"the family over {_knob_name(step.knob)}: {r.reason}"
+    who = f"the family over {r.knob}"
+    options = dropdown_options(builder, r.knob)
+    if options is not None:
+        if step.values is None:
+            return (
+                f"{who}: it is a dropdown, which has no range; list the options to "
+                f"compare as values=(...): {', '.join(options)}"
+            )
+        why = option_refusal(r.knob, step.values, options)
+        return f"{who}: {why}" if why else None
+    if isinstance(_params(builder).get(r.knob), str):
+        return None  # free text: the design's own builder judges it
+    text = next((v for v in step.values or () if isinstance(v, str)), None)
+    return None if text is None else f"{who}: {text!r} is not a number"
+
+
 #: Where an offered analysis comes from (AK#1935, Steve: "I don't like the
 #: magical cases"): the design's own ``build_analyses()`` (one inherited from
 #: a parent Builder included), or the library's generic ones, which every
@@ -2168,6 +2220,8 @@ def state_refusal(
     silently undo or never make, so each is refused by name:
 
     - a knob the design does not have (a typo, or another design's knob);
+    - a dropdown knob set to an option it does not offer (AK#2114), which
+      the design's builder would fail on at every solve;
     - the density knob: on a ladder it is the swept knob, and on any other
       sweep the engine holds the solve at its own density (#1543), so the
       state's value would be overwritten at every solve;
@@ -2199,6 +2253,9 @@ def state_refusal(
         why = _shape_refusal(k, v, params[k])
         if why:
             return f"{who} sets {why}"
+        options = dropdown_options(builder, k)
+        if options is not None and (why := option_refusal(k, (v,), options)):
+            return f"{who} sets {k}: {why}"
     if fixed:
         return None
     for s in analysis.sweeps:
@@ -2413,6 +2470,11 @@ def _optimize_problems(o: Optimize, builder) -> list[str]:
     for k in o.start.settings:
         if k not in params or k == "ui_params":
             out.append(f"UNAVAILABLE: the start sets {k!r}, which this design lacks")
+            continue
+        options = dropdown_options(builder, k)
+        why = options and option_refusal(k, (o.start.settings[k],), options)
+        if why:
+            out.append(f"REFUSED: the start sets {k}: {why}")
     return out
 
 
@@ -2444,7 +2506,7 @@ def _tune_problems(analysis: Analysis, builder, swept) -> list[str]:
 
 def problems(analysis: Analysis, builder) -> list[str]:
     """Why ``analysis`` cannot run on ``builder``, as listed: an unresolved
-    sweep (UNAVAILABLE), a product over `CURVE_CAP`, a cross naming one
+    sweep (UNAVAILABLE), a family or a state its knob cannot take, a product over `CURVE_CAP`, a cross naming one
     value twice, and a knob both swept and stepped. Empty: it can. A kept
     multi-band run (`Optimize`): a knob its design lacks."""
     if isinstance(analysis, Optimize):
@@ -2504,6 +2566,8 @@ def problems(analysis: Analysis, builder) -> list[str]:
                 out.append(
                     f"REFUSED: the family steps {r.knob}, which is the swept knob"
                 )
+            elif why := family_refusal(c.step, builder):
+                out.append(f"REFUSED: {why}")
     if analysis.hold is not None:
         for k in analysis.hold.adjust:
             r = resolve(k, builder)

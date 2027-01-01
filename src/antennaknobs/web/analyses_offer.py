@@ -519,7 +519,11 @@ def _design_entry(
     if why is None and state is not None:
         why = an.state_refusal(state, a, b)
     if why is None:
-        why = _option_family_refusal(a, b)
+        # A family this design cannot take (AK#2114), whatever its values.
+        why = next(
+            (w for c in a.crosses if c.step and (w := an.family_refusal(c.step, b))),
+            None,
+        )
     if why:
         return {**out, "refused": why}
     if state is not None:
@@ -616,61 +620,6 @@ def _frequency_values(raw) -> list[float]:
     return out
 
 
-def _family_numbers(raw) -> list[float]:
-    """A numeric family's values as floats, or `ParamSweepError` naming the
-    one that is text (a dropdown's option on a numeric knob)."""
-    for v in raw:
-        if isinstance(v, str):
-            raise ParamSweepError(f"{v!r} is not a number")
-    return [float(v) for v in raw]
-
-
-def _dropdown_options(builder, knob: str) -> list[str] | None:
-    """The options dropdown ``knob`` offers on ``builder``, as the page's
-    select lists them, or None where it is no dropdown (`adapter.
-    _spec_from_default`'s rule: a text default whose ``ui_params`` declare
-    ``enum_options``, each a string or a ``{value, label}``)."""
-    params = an._params(builder)
-    if not isinstance(params.get(knob), str):
-        return None
-    ui = getattr(builder, "ui_params", None)
-    meta = ui.get(knob) if isinstance(ui, Mapping) else None
-    opts = meta.get("enum_options") if isinstance(meta, Mapping) else None
-    if opts is None:
-        return None
-    return [str(o["value"] if isinstance(o, Mapping) else o) for o in opts]
-
-
-def _option_refusal(knob: str, raw, options: list[str]) -> str | None:
-    """Why a family's values ``raw`` are not dropdown ``knob``'s, or None
-    (AK#2114): each must be one of its options, spelled exactly. The design's
-    builder would take any text and fail at every solve of that curve."""
-    for v in raw:
-        if not isinstance(v, str) or v not in options:
-            return f"{v!r} is not an option of {knob}; it offers {', '.join(options)}"
-    return None
-
-
-def _option_family_refusal(a: an.Analysis, builder) -> str | None:
-    """Why ``a``'s family over a dropdown's options cannot be set on
-    ``builder``, another design (or a state's) it is crossed with, or None.
-    Set there regardless, the request's field would be ignored or fail, and
-    every curve of the family would be drawn alike."""
-    for c in a.crosses:
-        if c.step is None or not any(isinstance(v, str) for v in c.step.values or ()):
-            continue
-        r = an.resolve(c.step.knob, builder)
-        if r.knob is None:
-            return r.reason
-        options = _dropdown_options(builder, r.knob)
-        if options is None:
-            return f"the family over {r.knob}: it is not a dropdown on this design"
-        why = _option_refusal(r.knob, c.step.values, options)
-        if why:
-            return f"the family over {r.knob}: {why}"
-    return None
-
-
 def _step_entry(s: an.Sweep, builder, req: Mapping) -> dict:
     """A family: the knob each cell sets, its values as ``/param_sweep``
     would take them, and each cell's label part. A family over the
@@ -682,23 +631,15 @@ def _step_entry(s: an.Sweep, builder, req: Mapping) -> dict:
     is its options, served as the strings they are: each cell's request sets
     the knob to one, over the live knobs, as a numeric family's does."""
     knob = an.resolve(s.knob, builder).knob
-    options = _dropdown_options(builder, knob)
+    # `an.problems` has refused values the knob cannot take (`family_refusal`).
     try:
-        if options is not None and s.values is None:
-            raise ParamSweepError(
-                "it is a dropdown, which has no range; list the options to "
-                f"compare as values=(...): {', '.join(options)}"
-            )
         raw = ar.step_values(s, builder)
-        if options is not None:
-            why = _option_refusal(knob, raw, options)
-            if why:
-                raise ParamSweepError(why)
+        if an.dropdown_options(builder, knob) is not None:
             values = list(raw)
         elif knob == "freq":
             values = _frequency_values(raw)
         else:
-            values = sweep_values(req, knob, _family_numbers(raw))
+            values = sweep_values(req, knob, [float(v) for v in raw])
     except (SystemExit, ParamSweepError) as e:
         raise _Refusal(f"the family over {knob}: {e}") from None
     return {

@@ -503,7 +503,10 @@ def build_analyses(self):
 Two knobs cannot be the same knob: a family that steps the swept knob, a map
 with one knob on both axes, and a cross that names a value twice are refused
 when listed. The density knob is not stepped or mapped (its ladder is
-`an.convergence`); cross the other knob as a family instead.
+`an.convergence`); cross the other knob as a family instead. A family over a
+dropdown is refused when one of its values is not an option, with the options
+it offers, and on a design that lacks the stepped knob the curve is refused by
+name rather than drawn with the knob ignored.
 
 ### States
 
@@ -577,6 +580,8 @@ Refused by name, when listed or, for another design's knob, when that curve
 is built:
 
 - a knob the design does not have;
+- a dropdown option the knob does not offer (`wire_type="30-awg-pvc"`), with the
+  options it does;
 - the knob the analysis sweeps (a height sweep and a state setting `base`),
   the knob its family steps, or one its hold adjusts;
 - the density knob (`nominal_nsegs`): a ladder sweeps it, and any other sweep
