@@ -216,7 +216,10 @@ wires, which NEC-5 (and momwire's razor2p) solves as connected, and that license
 refuses it. To keep an intended crossing unconnected in every engine, give one wire an odd
 segment count and the other an even one, so it falls mid-segment on one and on a segment end
 of the other. (Two wires count as
-touching when their closest approach is less than the sum of their radii.)
+touching when their closest approach is less than the sum of their radii.
+Cards that continue each other end to end in a straight line, such as a taper,
+count as one wire, so a short first card at a joint is not refused for lying
+close to the wire it is joined to.)
 
 - To join them, split both wires at the crossing so that the pieces share
   an end.
