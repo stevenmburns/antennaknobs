@@ -157,6 +157,7 @@ from pathlib import PurePath
 from .. import analyses as an
 from .. import analysis_run as ar
 from .. import hold as hd
+from .. import param_groups
 from .param_sweep import DENSITY, ParamSweepError, sweep_values
 
 _logger = logging.getLogger(__name__)
@@ -898,10 +899,15 @@ def _optimize_run(o: an.Optimize, builder, req: Mapping) -> dict:
             "why": f"kept on the {kept} variant: switch to it to jump to this run",
         }
     r = o.result
+    params = an._params(builder)
     return {
         "runs": True,
         "kind": "optimize",
-        "state": {k: v for k, v in o.start.settings.items()},
+        # Rows whole, each with its slot's band (`an.problems` checked them).
+        "state": {
+            k: param_groups.checked_rows(type(builder), k, v, params[k])
+            for k, v in o.start.settings.items()
+        },
         "free": [{"name": k.name, "min": k.min, "max": k.max} for k in o.knobs],
         "bands": [
             {

@@ -6,12 +6,13 @@ two near-parallel vertical planes, splitting at the feed a distance `s` out, and
 each band is tuned by its own ABSOLUTE length. Band 0 fans to +x, band 1 to -x;
 with `gap_angle_deg = 0` the two stay in their own x = ±s/√2 planes.
 
-Each band is tuned by its absolute length rather than freq×factor, and the
+Each band is tuned by its absolute length rather than a factor of its
+wavelength, and the
 feed-junction spacing `s` is a knob of its own. (A spacing sweep of variants,
 s01..s07, once rode along; its lengths had gone stale against the geometry
 and it was dropped, 2026-10-28.)
 
-Per-band knobs (freq / length / droop angle) are grouped under `bands`, the
+Per-band knobs (length / droop angle) are grouped under `bands`, the
 shared multiband-design idiom (cf. fandipole, trap_fan_dipole); the feed-split
 `s`, feed-gap `eps`, and in-plane `gap_angle_deg` are shared across both bands.
 """
@@ -26,19 +27,21 @@ from antennaknobs.network import Wire
 
 logger = logging.getLogger(__name__)
 
+# The frequency (MHz) each band is measured at. No dimension reads it: a
+# band's length is its own absolute knob.
+_BAND_MHZ = {"12 m": 24.97, "10 m": 28.47}
+
 
 class Builder(AntennaBuilder):
     default_params = MappingProxyType(
         {
             # Measurement frequency the live solve evaluates Z_in at. Geometry
             # doesn't read it — each band sizes itself from its own `length`.
-            # The band group's link_meas_freq_to_param wires each band's `freq`
-            # leaf to this when a band row is selected.
-            "freq": 28.47,
+            "freq": _BAND_MHZ["10 m"],
             # Geometry is hand-tuned per band in absolute metres;
             # design_freq only anchors auto_mesh's density scale
             # (nominal_nsegs per quarter-wave), so it is hidden from the UI.
-            "design_freq": 28.47,
+            "design_freq": _BAND_MHZ["10 m"],
             "base": 7.0,
             # In-plane spread of the two bands about the y axis (deg). 0 keeps
             # each band in its own x = ±s/√2 plane (a true parallel fan).
@@ -59,12 +62,11 @@ class Builder(AntennaBuilder):
             # feed). Exposed so the `bands` group has a repeat_count to
             # reference, satisfying the schema adapter's contract.
             "n_bands": 2,
-            # Per-band knobs grouped: each band carries its own freq (meas-freq
-            # anchor) / absolute length / droop angle. Band 0 = 12m (+x),
-            # band 1 = 10m (-x).
+            # Per-band knobs grouped: each band carries its own absolute length and
+            # droop angle. Row 0 = 12 m (+x), row 1 = 10 m (-x).
             "bands": (
-                {"freq": 24.97, "length": 5.877, "angle_deg": 26.5651},
-                {"freq": 28.47, "length": 5.19, "angle_deg": 26.5651},
+                {"band": "12 m", "length": 5.877, "angle_deg": 26.5651},
+                {"band": "10 m", "length": 5.19, "angle_deg": 26.5651},
             ),
             "ui_params": MappingProxyType(
                 {
@@ -77,16 +79,14 @@ class Builder(AntennaBuilder):
                     # tuple-of-dicts becomes a ParamGroupSpec; this dict tells the
                     # adapter how to render each band row + per-leaf ranges.
                     "bands": {
-                        "label_template": "band {i}",
+                        "label_template": "{band}",
                         "repeat_count": "n_bands",
                         "max_repeats": 2,
-                        "link_meas_freq_to_param": "freq",
-                        "freq": {
-                            "min": 13.5,
-                            "max": 30.2,
-                            "step": 0.001,
-                            "precision": 3,
-                            "unit": " MHz",
+                        "slot": ("band",),
+                        "retired": {
+                            "freq": "it never changed the antenna. Resize the "
+                            "element with bands.{i}.length, and move the "
+                            "measurement frequency to measure on a band.",
                         },
                         "length": {
                             "min": 3.0,
@@ -107,6 +107,12 @@ class Builder(AntennaBuilder):
     )
 
     # invvee reference 5.8408
+
+    def operating_bands(self):
+        """Each dipole in use, at its band's frequency."""
+        return [
+            (b["band"], _BAND_MHZ[b["band"]]) for b in self.bands[: int(self.n_bands)]
+        ]
 
     def build_wires(self):
         eps = self.eps

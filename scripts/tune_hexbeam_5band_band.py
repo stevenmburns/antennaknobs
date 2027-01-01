@@ -28,21 +28,19 @@ from antennaknobs.engines.pynec import PyNECEngine
 def tune(
     band_idx: int,
     param_names: list[str],
-    freq_mhz: float | None,
     z0: float,
     resonance_only: bool,
 ) -> dict:
     b = Builder()
     full_bands = tuple(b.bands)
     band = dict(full_bands[band_idx])
-    if freq_mhz is not None:
-        band["freq"] = freq_mhz
+    freq_mhz = dict(b.operating_bands())[band["band"]]
 
     # Strip the multi-band setup down to just the band we're tuning.
     b.n_bands = 1
     b.bands = (band,)
-    b.freq = band["freq"]
-    b.design_freq = band["freq"]
+    b.freq = freq_mhz
+    b.design_freq = freq_mhz
 
     x0 = [band[p] for p in param_names]
     bounds = [(x * 0.7, x * 1.3) for x in x0]
@@ -67,7 +65,7 @@ def tune(
 
     target = f"Z = {z0:.1f} + 0j Ω" if not resonance_only else "Im(Z) = 0"
     print(
-        f"Tuning band {band_idx} at {band['freq']:.3f} MHz on knobs {param_names} → {target}"
+        f"Tuning band {band_idx} at {freq_mhz:.3f} MHz on knobs {param_names} → {target}"
     )
     if not resonance_only and len(param_names) < 2:
         print(
@@ -97,12 +95,6 @@ def main():
         "two DOFs for matching Z = z0 + 0j)",
     )
     ap.add_argument(
-        "--freq",
-        type=float,
-        default=None,
-        help="Override the band's freq (MHz) before tuning",
-    )
-    ap.add_argument(
         "--z0",
         type=float,
         default=50.0,
@@ -114,7 +106,7 @@ def main():
         help="Optimise |Im(Z)| only, ignore resistance — one knob is enough",
     )
     args = ap.parse_args()
-    tune(args.band, args.param, args.freq, args.z0, args.resonance)
+    tune(args.band, args.param, args.z0, args.resonance)
 
 
 if __name__ == "__main__":

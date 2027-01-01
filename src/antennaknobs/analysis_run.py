@@ -744,7 +744,7 @@ def frequency_range(s: an.Sweep, builder) -> fr.FrequencyRange:
         return fr.FrequencyRange(
             float(s.lo), float(s.hi), "analysis", s.spacing or "lin", points=s.points
         )
-    r = fr.design_range(builder._params)
+    r = fr.builder_range(builder)
     if s.points is not None:
         r = dataclasses.replace(r, step=None, points=s.points)
     if s.spacing is not None and s.spacing != r.spacing:

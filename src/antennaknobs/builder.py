@@ -1,5 +1,6 @@
 from collections.abc import Mapping
 
+from . import param_groups
 from .core import save_or_show
 from .network import Wire, as_wire
 import numpy as np
@@ -132,6 +133,9 @@ class AntennaBuilder:
             k in self.__class__.default_params or k in self.FRAMEWORK_PARAMS
             for k in self._params.keys()
         )
+        for k, v in merged.items():
+            if isinstance(v, (tuple, list)):
+                merged[k] = param_groups.checked_rows(type(self), k, v, None)
 
     def __getattr__(self, nm):
         if nm in self._params:
@@ -143,6 +147,8 @@ class AntennaBuilder:
             raise AttributeError(msg)
 
     def __setattr__(self, nm, v):
+        if param_groups.group_config(type(self), nm) is not None:
+            v = param_groups.checked_rows(type(self), nm, v, self._params.get(nm))
         self._params[nm] = v
 
     def __str__(self):

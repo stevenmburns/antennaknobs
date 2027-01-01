@@ -66,6 +66,7 @@ from collections.abc import Iterator, Mapping
 from dataclasses import dataclass
 from typing import ClassVar
 
+from . import param_groups
 from .engine_names import canonical_engine_spec
 
 #: The most curves one analysis may draw: the product of its crosses.
@@ -1999,7 +2000,8 @@ def resolve(target: str | Role, builder) -> Resolved:
     if isinstance(target, str):
         if target in params and target != "ui_params":
             return Resolved(target)
-        return Resolved(None, f"this design has no knob {target!r}")
+        why = param_groups.refusal(type(builder), target)
+        return Resolved(None, why or f"this design has no knob {target!r}")
     if target == FREQUENCY:
         return (
             Resolved("freq")
@@ -2250,7 +2252,16 @@ def state_refusal(
             )
         if k not in params:
             return f"{who} sets {k}, and this design has no knob {k!r}"
-        why = _shape_refusal(k, v, params[k])
+        if isinstance(v, tuple) and param_groups.group_config(type(builder), k):
+            try:
+                param_groups.checked_rows(
+                    type(builder), k, state.settings[k], params[k]
+                )
+            except ValueError as e:
+                return f"{who} sets {k}: {e}"
+            why = None
+        else:
+            why = _shape_refusal(k, v, params[k])
         if why:
             return f"{who} sets {why}"
         options = dropdown_options(builder, k)
@@ -2456,7 +2467,12 @@ def is_leaf(name, builder) -> bool:
     if not index.isdigit() or not isinstance(entries, (list, tuple)):
         return False
     i = int(index)
-    return i < len(entries) and isinstance(entries[i], Mapping) and leaf in entries[i]
+    return (
+        i < len(entries)
+        and isinstance(entries[i], Mapping)
+        and leaf in entries[i]
+        and param_groups.refusal(type(builder), name) is None
+    )
 
 
 def _optimize_problems(o: Optimize, builder) -> list[str]:
@@ -2466,8 +2482,9 @@ def _optimize_problems(o: Optimize, builder) -> list[str]:
     out = []
     for k in o.knobs:
         if not (k.name in params or is_leaf(k.name, builder)):
-            out.append(f"UNAVAILABLE: this design has no knob {k.name!r}")
-    for k in o.start.settings:
+            why = param_groups.refusal(type(builder), k.name)
+            out.append(f"UNAVAILABLE: {why or f'this design has no knob {k.name!r}'}")
+    for k, v in o.start.settings.items():
         if k not in params or k == "ui_params":
             out.append(f"UNAVAILABLE: the start sets {k!r}, which this design lacks")
             continue
@@ -2475,6 +2492,10 @@ def _optimize_problems(o: Optimize, builder) -> list[str]:
         why = options and option_refusal(k, (o.start.settings[k],), options)
         if why:
             out.append(f"REFUSED: the start sets {k}: {why}")
+        try:
+            param_groups.checked_rows(type(builder), k, v, params[k])
+        except ValueError as e:
+            out.append(f"UNAVAILABLE: the start sets {k}: {e}")
     return out
 
 

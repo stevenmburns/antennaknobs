@@ -232,7 +232,7 @@ def test_frequency_pins_with_a_group_knob_keep_as_a_plain_cross_bit_equal(
     as_built, bands = cross.states
     assert as_built == an.State("as built", design=FAN)
     assert bands.name == "bands set" and dict(bands.settings)["bands"][4] == {
-        "freq": 28.47,
+        "band": "10 m",
         "length_factor": 0.49,
     }
     assert a.engine == BSPLINE and a.sweep == an.Sweep(

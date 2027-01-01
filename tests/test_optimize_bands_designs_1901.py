@@ -35,7 +35,9 @@ def test_five_band_fan_has_a_root_newton_finds_from_a_perturbed_start():
             {"name": f"bands.{i}.length_factor", "min": 0.40, "max": 0.55}
             for i in range(5)
         ],
-        parse_bands(",".join(f"{b['freq']}:res" for b in bp)),
+        parse_bands(
+            ",".join(f"{f}:res" for _, f in ex.builder_cls().operating_bands())
+        ),
         sweep_fn=_sweep(ex),
         mode="root",
     )
@@ -70,7 +72,7 @@ def test_hexbeam_one_coax_has_a_root_from_opt():
     res = optimize_bands(
         req,
         free,
-        parse_bands(",".join(f"{b['freq']}:z0" for b in bp)),
+        parse_bands(",".join(f"{f}:z0" for _, f in ex.builder_cls().operating_bands())),
         sweep_fn=_sweep(ex),
         mode="root",
     )
@@ -86,7 +88,7 @@ def test_hexbeam_multi_feed_swr_minimax_beats_opt_coupled():
     do), so the default SWR minimax is the objective: from `opt` it must
     reach a worst-band SWR at or under opt_coupled's (1.197 on momwire)."""
     ex, req, bp, free = _hex(daisy=False)
-    freqs = [b["freq"] for b in bp]
+    freqs = [f for _, f in ex.builder_cls().operating_bands()]
     spec = ",".join(f"{f}:feed={i}" for i, f in enumerate(freqs))
     _, ref_req, _, _ = _hex(daisy=False, variant="opt_coupled")
     ref = optimize_bands(

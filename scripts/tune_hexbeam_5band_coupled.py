@@ -51,6 +51,11 @@ def _max_distance_from_target(zs: list[complex], z0: float) -> float:
     return max(abs(z - z0) for z in zs)
 
 
+def _mhz(b: Builder, i: int) -> float:
+    """The frequency row ``i`` is sized to."""
+    return b.operating_bands()[i][1]
+
+
 def tune_band_in_place(
     b: Builder,
     band_idx: int,
@@ -65,7 +70,7 @@ def tune_band_in_place(
     band = cur_bands[band_idx]
     x0 = [band[p] for p in param_names]
     bounds = [(x * 0.7, x * 1.3) for x in x0]
-    b.freq = float(band["freq"])
+    b.freq = _mhz(b, band_idx)
 
     def objective(xs):
         for name, x in zip(param_names, xs, strict=True):
@@ -109,13 +114,12 @@ def run(passes: int, tol: float, z0: float, param_names: list[str], verbose: boo
 
     initial_zs = []
     for i in range(n_bands):
-        b.freq = float(b.bands[i]["freq"])
+        b.freq = _mhz(b, i)
         initial_zs.append(_solve_all(b)[i])
     print("Initial driving-point Z (all bands present, opt_params):")
     for i, z in enumerate(initial_zs):
         print(
-            f"  band {i} @ {b.bands[i]['freq']:>7.3f} MHz: "
-            f"Z = {z.real:6.2f}{z.imag:+6.2f}j Ω"
+            f"  band {i} @ {_mhz(b, i):>7.3f} MHz: Z = {z.real:6.2f}{z.imag:+6.2f}j Ω"
         )
 
     for pass_idx in range(passes):
@@ -125,12 +129,12 @@ def run(passes: int, tol: float, z0: float, param_names: list[str], verbose: boo
 
         zs = []
         for i in range(n_bands):
-            b.freq = float(b.bands[i]["freq"])
+            b.freq = _mhz(b, i)
             zs.append(_solve_all(b)[i])
         print("After pass driving-point Z:")
         for i, z in enumerate(zs):
             print(
-                f"  band {i} @ {b.bands[i]['freq']:>7.3f} MHz: "
+                f"  band {i} @ {_mhz(b, i):>7.3f} MHz: "
                 f"Z = {z.real:6.2f}{z.imag:+6.2f}j Ω"
             )
         worst = _max_distance_from_target(zs, z0)
@@ -144,7 +148,7 @@ def run(passes: int, tol: float, z0: float, param_names: list[str], verbose: boo
     for bd in b.bands:
         print(
             "    {"
-            f'"freq": {bd["freq"]}, '
+            f'"band": "{bd["band"]}", '
             f'"halfdriver_factor": {bd["halfdriver_factor"]:.5f}, '
             f'"tipspacer_factor": {bd["tipspacer_factor"]}, '
             f'"t0_factor": {bd["t0_factor"]:.5f}'

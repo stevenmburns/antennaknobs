@@ -92,16 +92,6 @@ class ParamSpec:
     global designFreq state on the frontend. Fan_dipole uses it on
     `bands[0].freq` so the first band's frequency stays the antenna's
     design frequency without a separate global slider.
-
-    `link_meas_freq_to_param` is the flat-schema sibling of
-    ParamGroupSpec.link_meas_freq_to_param: when this scalar slider
-    moves, push the current value of the named sibling param into the
-    global measFreq state (gated by the frontend's linkMeas toggle).
-    Used by multi-band antennas with parallel `length_NN` / `freq_NN`
-    params so dragging length_20 jumps the measurement-freq slider to
-    the 20m band's freq. A self-reference (param links to itself, e.g.
-    freq_20 → freq_20) is the natural way to mark "this slider's own
-    value is a measurement-frequency anchor".
     """
 
     name: str
@@ -118,7 +108,6 @@ class ParamSpec:
     range_from_enum_option: Optional[dict] = None
     on_change_set: Optional[dict] = None
     linked_to_design_freq: bool = False
-    link_meas_freq_to_param: Optional[str] = None
     sweepable: bool = False
     # Optional explicit placement in the param grid, opting this knob out
     # of the default auto-flow packing. Shape: {"row", "col", "row_span",
@@ -174,7 +163,8 @@ class ParamGroupSpec:
     cut. Adding deeper nesting is a frontend-only change.
 
     `label_template` is the heading shown above each instance with
-    {i} substituted to the 0-indexed instance number, e.g. "band {i}".
+    {i} substituted to the 0-indexed instance number, e.g. "band {i}", and
+    {leaf} to a slot leaf's text, e.g. "{band}".
 
     `repeat_count` names a scalar param (kind="int") elsewhere in the
     same schema whose value determines how many instances render.
@@ -195,18 +185,12 @@ class ParamGroupSpec:
     # match max_repeats; missing indices fall back to the ParamSpec
     # default.
     default_overrides: tuple[dict, ...] = ()
-    # When set, names a param inside `params` (e.g. "freq") whose
-    # current per-instance value drives the global measFreq state
-    # *every time any leaf in the touched instance changes*. UX
-    # rationale: tuning any knob of band i (length factor, t0 factor,
-    # ...) signals the user is focused on band i, so the live
-    # simulation should track that band's freq. Distinct from
-    # ParamSpec.linked_to_design_freq, which is a steady-state link
-    # to a single fixed instance (always band 0). This is a
-    # per-interaction "follow the user's focus" link, fan_dipole and
-    # hexbeam_5band both use "freq".
-    # Gated by the frontend's linkMeas toggle.
-    link_meas_freq_to_param: Optional[str] = None
+    # Leaves of a row that say what it is and are no knob (`param_groups`):
+    # the band an element is built for. They travel in `default_overrides`
+    # and a variant's values, and the heading may name them.
+    slot: tuple[str, ...] = ()
+    # {leaf: sentence}: leaves the design no longer has, and what to use.
+    retired: dict = field(default_factory=dict)
 
 
 @dataclass(frozen=True)

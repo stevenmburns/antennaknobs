@@ -16,31 +16,40 @@ logger = logging.getLogger(__name__)
 _MAX_BANDS = 5
 
 
+# The frequency (MHz) each band's element is sized to and measured at.
+_BAND_MHZ = {
+    "20 m": 14.300,
+    "17 m": 18.1575,
+    "15 m": 21.383,
+    "12 m": 24.97,
+    "10 m": 28.47,
+}
+
 # Canonical per-band defaults. Variants pick a subset (n_bands of these
 # slots become the active bands) but always carry a length-5 tuple so
 # selectVariant's wholesale overlay of `bands` keeps the frontend's
 # preallocated group instances aligned with max_repeats.
-_BAND_20M = {"freq": 14.300, "length_factor": 0.4892}
-_BAND_17M = {"freq": 18.1575, "length_factor": 0.4994}
-_BAND_15M = {"freq": 21.383, "length_factor": 0.4984}
-_BAND_12M = {"freq": 24.97, "length_factor": 0.4971}
-_BAND_10M = {"freq": 28.47, "length_factor": 0.5004}
+_BAND_20M = {"band": "20 m", "length_factor": 0.4892}
+_BAND_17M = {"band": "17 m", "length_factor": 0.4994}
+_BAND_15M = {"band": "15 m", "length_factor": 0.4984}
+_BAND_12M = {"band": "12 m", "length_factor": 0.4971}
+_BAND_10M = {"band": "10 m", "length_factor": 0.5004}
 
 
 class Builder(AntennaBuilder):
-    # Each band's element is a half-wave dipole sized to its own band
-    # frequency: half_length = length_factor × (c / freq). The factor
+    # Each band's element is a half-wave dipole sized to its own band's
+    # frequency: length = length_factor × (c / _BAND_MHZ[band]). The factor
     # ≈ 0.5 (slight end-effect shortening on the higher bands). The
     # cone-spoke layout is fixed at _MAX_BANDS spokes; n_bands controls
     # how many of `bands` get realised, so the same Builder backs the
     # 5-band, 17/15 pair, and 12/10 pair variants.
     default_params = MappingProxyType(
         {
-            "freq": _BAND_10M["freq"],
+            "freq": _BAND_MHZ["10 m"],
             # Geometry is sized per band from `bands`; design_freq only
             # anchors auto_mesh's density scale (nominal_nsegs per
             # quarter-wave), so it is hidden from the UI.
-            "design_freq": _BAND_10M["freq"],
+            "design_freq": _BAND_MHZ["10 m"],
             "base": 7.0,
             "angle_deg": 26.5651,
             "n_bands": _MAX_BANDS,
@@ -55,19 +64,18 @@ class Builder(AntennaBuilder):
                     # becomes a ParamGroupSpec in the schema. The dict
                     # under the same key gives the adapter the group's
                     # label_template, repeat_count name, max_repeats,
-                    # link_meas_freq_to_param, plus per-leaf override
-                    # hints (precision, range, step).
+                    # which leaves are the slot's own or retired
+                    # (param_groups), plus per-leaf override hints
+                    # (precision, range, step).
                     "bands": {
-                        "label_template": "band {i}",
+                        "label_template": "{band}",
                         "repeat_count": "n_bands",
                         "max_repeats": _MAX_BANDS,
-                        "link_meas_freq_to_param": "freq",
-                        "freq": {
-                            "min": 13.5,
-                            "max": 30.2,
-                            "step": 0.001,
-                            "precision": 3,
-                            "unit": " MHz",
+                        "slot": ("band",),
+                        "retired": {
+                            "freq": "each element is built for a fixed band. "
+                            "Resize it with bands.{i}.length_factor, and move "
+                            "the measurement frequency to measure on a band.",
                         },
                         "length_factor": {
                             "min": 0.40,
@@ -98,7 +106,7 @@ class Builder(AntennaBuilder):
     # each drops n_bands to 2 and reorders the band tuple to lead with its pair.
     pair_17_15_params = MappingProxyType(
         {
-            "freq": _BAND_15M["freq"],
+            "freq": _BAND_MHZ["15 m"],
             "n_bands": 2,
             "bands": (_BAND_17M, _BAND_15M, _BAND_20M, _BAND_12M, _BAND_10M),
         }
@@ -107,11 +115,17 @@ class Builder(AntennaBuilder):
     # 12m/10m pair.
     pair_12_10_params = MappingProxyType(
         {
-            "freq": _BAND_10M["freq"],
+            "freq": _BAND_MHZ["10 m"],
             "n_bands": 2,
             "bands": (_BAND_12M, _BAND_10M, _BAND_20M, _BAND_17M, _BAND_15M),
         }
     )
+
+    def operating_bands(self):
+        """Each element in use, at the frequency it is sized to."""
+        return [
+            (b["band"], _BAND_MHZ[b["band"]]) for b in self.bands[: int(self.n_bands)]
+        ]
 
     def build_wires(self):
         eps = 0.01
@@ -167,9 +181,9 @@ class Builder(AntennaBuilder):
         logger.debug("t0: %s dists from C: %s", t0, [dist(C, a) for a in A])
         logger.debug("radius: %s dists from S: %s", radius, [dist(S, a) for a in A])
 
-        # Per-band physical length = length_factor × (c / freq).
+        # Per-band physical length = length_factor × (c / band frequency).
         lengths = [
-            float(b["length_factor"]) * (C_LIGHT_MHZ_M / float(b["freq"]))
+            float(b["length_factor"]) * (C_LIGHT_MHZ_M / _BAND_MHZ[b["band"]])
             for b in active_bands
         ]
 

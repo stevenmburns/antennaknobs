@@ -94,19 +94,19 @@ def test_z_stagger_band0_on_top():
     assert math.isclose(zs[-1], 10.0)
 
 
-def test_per_band_freq_scales_geometry():
-    """Halving the band freq should roughly double its radius (linear in λ)."""
+def test_the_band_of_a_row_sizes_its_hex():
+    """A row sized to 20 m is about 28.47/14.3 the radius of a 10 m one."""
     b = Builder()
     b.n_bands = 2
     bands = (
         {
-            "freq": 28.0,
+            "band": "10 m",
             "halfdriver_factor": 1.0,
             "tipspacer_factor": 0.13,
             "t0_factor": 0.13,
         },
         {
-            "freq": 14.0,
+            "band": "20 m",
             "halfdriver_factor": 1.0,
             "tipspacer_factor": 0.13,
             "t0_factor": 0.13,
@@ -118,7 +118,7 @@ def test_per_band_freq_scales_geometry():
     s0, s1 = tups[0], tups[per_band]
     dist0 = math.dist(s0[0], s0[1])
     dist1 = math.dist(s1[0], s1[1])
-    assert dist1 / dist0 == pytest.approx(2.0, rel=0.05)
+    assert dist1 / dist0 == pytest.approx(28.47 / 14.3, rel=0.05)
 
 
 def test_registered_single_feed_by_default():
@@ -142,7 +142,7 @@ def test_opt_physical_variant_keeps_one_coax_mode():
     assert int(b.n_bands) == 5
     assert len(b.bands) == 5
     for band, coupled in zip(b.bands, Builder.opt_coupled_params["bands"], strict=True):
-        assert band["freq"] == coupled["freq"]
+        assert band["band"] == coupled["band"]
         # Same knob family as the other tunes; factors stay in UI bounds.
         assert 0.9 < band["halfdriver_factor"] < 1.2
         assert 0.05 < band["t0_factor"] < 0.30

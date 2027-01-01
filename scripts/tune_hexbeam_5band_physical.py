@@ -67,6 +67,11 @@ def _loss_at(b: Builder, freq: float, z0: float) -> tuple[float, complex]:
     return abs(z - z0), z
 
 
+def _mhz(b: Builder, i: int) -> float:
+    """The frequency row ``i`` is sized to."""
+    return b.operating_bands()[i][1]
+
+
 def tune_band_in_place(
     b: Builder,
     band_idx: int,
@@ -81,7 +86,7 @@ def tune_band_in_place(
     band = cur_bands[band_idx]
     x0 = [band[p] for p in param_names]
     bounds = [(x * 0.7, x * 1.3) for x in x0]
-    freq = float(band["freq"])
+    freq = _mhz(b, band_idx)
 
     def objective(xs):
         for name, x in zip(param_names, xs, strict=True):
@@ -111,7 +116,7 @@ def tune_band_in_place(
 def eval_all(b: Builder, z0: float) -> list[complex]:
     zs = []
     for i in range(int(b.n_bands)):
-        _, z = _loss_at(b, float(b.bands[i]["freq"]), z0)
+        _, z = _loss_at(b, _mhz(b, i), z0)
         zs.append(z)
     return zs
 
@@ -156,7 +161,7 @@ def run(passes: int, tol: float, z0: float, param_names: list[str], verbose: boo
     for bd in b.bands:
         print(
             "    {"
-            f'"freq": {bd["freq"]}, '
+            f'"band": "{bd["band"]}", '
             f'"halfdriver_factor": {bd["halfdriver_factor"]:.5f}, '
             f'"tipspacer_factor": {bd["tipspacer_factor"]}, '
             f'"t0_factor": {bd["t0_factor"]:.5f}'

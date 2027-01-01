@@ -50,7 +50,7 @@ from collections.abc import Callable, Mapping
 from pathlib import Path
 
 from . import analyses as an
-from . import studies
+from . import param_groups, studies
 from .engine_names import RetiredEngineName, canonical_engine_spec, canonical_model
 
 #: What each keep was made from, in the header's words.
@@ -1150,6 +1150,8 @@ def optimize_from_run(
     solved = _solved_builder(cls, tab)
     fresh = _solved_builder(cls, {"geometry": design, "variant": variant or "default"})
     for n in names:
+        if (why := param_groups.refusal(cls, n)) is not None:
+            raise KeepError(why)
         try:
             _set_path(solved, n, float(before[n]))
         except (AttributeError, KeyError, IndexError, TypeError, ValueError):
