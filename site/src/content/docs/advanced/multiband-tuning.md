@@ -190,3 +190,19 @@ It prints the knobs' ranges, the per-band table before and after, and a
 params block to paste over the design's. `--mean-weight` is the balance,
 `--bound NAME=LO:HI` a knob's range, and `--ground` the ground (average ground
 when not given).
+
+When some of the knobs belong to the network rather than the antenna (a tuner's
+L and C, a trap's values, a feedline's length), add `--strategy split`. It
+solves those on the antenna it already has and builds a new one only when a
+wire moves. On the trap dipole, two trap values and two lengths tuned for
+20 m and 10 m:
+
+```bash
+python -m antennaknobs optimize --builder multiband.trap_dipole \
+    --bands 14.15,28.4 \
+    --params trap_L_uH trap_C_pF outer_arm_m length_factor --strategy split
+```
+
+Both strategies end at SWR 1.31 on both bands: the default in 195 builds,
+`split` in 22. [Optimizing across bands](/reference/cli/#optimizing-across-bands)
+says when it pays.
