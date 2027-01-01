@@ -438,13 +438,15 @@ function withLegend(p: ViewRenderProps, chart: ReactElement): ReactElement {
   if (!legendShown(p.chartLegend)) return chart;
   // The Table names every drawn curve in its column groups, and the legend
   // laid over it covered the header (AK#1757 unit 6); it stays only to name
-  // a refused cell, which has no column.
+  // a refused cell, which has no column, or a tuned knob that ended at its
+  // bound (AK#2115), whose column cannot say so.
   // A pattern's table names every cell, refused ones too, in its rows.
   if (p.chartPattern?.view.view === "PatternTable") return chart;
   const table = p.chartFrequency
     ? p.chartFrequency.view === "Table"
     : (p.zparam ?? DEFAULT_ZPARAM).view === "Table";
-  if (table && refusedCount(p.chartLegend) === 0) return chart;
+  const bound = p.chartLegend.entries.some((e) => e.tuned?.note);
+  if (table && refusedCount(p.chartLegend) === 0 && !bound) return chart;
   return (
     <div className="analysis-chart-cells" style={{ width: p.size, height: p.size }}>
       {chart}

@@ -1,5 +1,6 @@
 import type { MutableRefObject } from "react";
 import type { SolveRequest } from "../../lib/api";
+import { tunedSignature, type TuneRun } from "../../lib/cellTune";
 import type { BackendEntry } from "../../lib/backends";
 import type { ParamSweepRequest } from "../../lib/paramSweep";
 import type { SweepProjectionSet } from "../../lib/refine";
@@ -42,6 +43,8 @@ export type CellRun = {
    *  name, while a lone curve still stays, dimmed, through a ground or
    *  solver change ("re-run?"). Absent: not tracked. */
   cellKey?: string;
+  /** The curve's tune (AK#2115, lib/cellTune.ts), or absent / null. */
+  tune?: TuneRun | null;
   freq: {
     range: SweepRange;
     wanted: boolean;
@@ -96,7 +99,7 @@ export function useChartCells(o: ChartCellsOptions): CellRunners[] {
     const on = run !== undefined;
     return {
       range: r.freq.range,
-      sig: on ? freqSweepSignature(build(r.cell)) : "",
+      sig: on ? tunedSignature(freqSweepSignature, build(r.cell), r.tune) : "",
       enabled: on && r.freq.wanted,
       resident: on && r.freq.wanted,
       auto: r.freq.auto,
@@ -117,6 +120,7 @@ export function useChartCells(o: ChartCellsOptions): CellRunners[] {
       seqRef: o.seqRef,
       approvedComboRef: r.cell.onActiveSlot ? approvedComboRef : NOT_APPROVED,
       cell: on ? r.cellKey : undefined,
+      tune: r.tune,
     };
   };
   const paramOptions = (run: CellRun | undefined) => {
@@ -124,7 +128,7 @@ export function useChartCells(o: ChartCellsOptions): CellRunners[] {
     const on = run !== undefined;
     return {
       req: r.param.req,
-      sig: on ? paramSweepSignature(build(r.cell), r.param.req) : "",
+      sig: on ? tunedSignature((q) => paramSweepSignature(q, r.param.req), build(r.cell), r.tune) : "",
       wanted: on && r.param.wanted,
       autoSim: o.autoSim,
       active: o.active,
@@ -135,13 +139,14 @@ export function useChartCells(o: ChartCellsOptions): CellRunners[] {
       seqRef: o.seqRef,
       approvedComboRef: r.cell.onActiveSlot ? approvedComboRef : NOT_APPROVED,
       cell: on ? r.cellKey : undefined,
+      tune: r.tune,
     };
   };
   const patternOptions = (run: CellRun | undefined) => {
     const r = run ?? o.idle;
     const on = run !== undefined;
     return {
-      sig: on ? patternSignature(build(r.cell)) : "",
+      sig: on ? tunedSignature(patternSignature, build(r.cell), r.tune) : "",
       wanted: on && r.pattern.wanted,
       auto: r.pattern.auto,
       elevAzDeg: r.pattern.elevAzDeg,
@@ -155,6 +160,7 @@ export function useChartCells(o: ChartCellsOptions): CellRunners[] {
       seqRef: o.seqRef,
       approvedComboRef: r.cell.onActiveSlot ? approvedComboRef : NOT_APPROVED,
       cell: on ? r.cellKey : undefined,
+      tune: r.tune,
     };
   };
   const mapOptions = (run: CellRun | undefined) => {

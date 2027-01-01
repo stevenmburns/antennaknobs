@@ -793,5 +793,7 @@ export function refusedLines(plan: CrossPlan): string[] {
  *  message's own words (analysis_run.run). */
 export function engineRefusal(error: string | null | undefined): string | null {
   const m = error ? /^(?:ValueError|NotImplementedError): ([\s\S]+)$/.exec(error) : null;
-  return m ? m[1] : null;
+  if (m) return m[1];
+  // A curve the optimizer did not converge on (AK#2115), its reason as is.
+  return error?.startsWith("not tuned: ") ? error : null;
 }

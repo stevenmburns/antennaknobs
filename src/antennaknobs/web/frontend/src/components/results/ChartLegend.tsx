@@ -40,6 +40,9 @@ export type ChartLegendEntry = {
   /** Why a drawn curve is missing all the same (the server refused its
    *  sweep), or null. */
   error?: string | null;
+  /** A tuned curve's own knobs (AK#2115), what it says of them when one
+   *  ended at its bound (`note`), and whether they are a dimmed curve's. */
+  tuned?: { text: string; note: { short: string; full: string } | null; stale: boolean } | null;
 };
 
 /** A pinned sweep's row. */
@@ -98,8 +101,11 @@ export function refusedCount(l: ChartLegendData): number {
 export function chipText(l: ChartLegendData): string {
   const drawn = l.capRefusal ? 0 : l.entries.filter((e) => !e.refused).length;
   const k = refusedCount(l);
+  const bound = l.capRefusal ? 0 : l.entries.filter((e) => e.tuned?.note).length;
   return (
-    `${drawn} curve${drawn === 1 ? "" : "s"}${pinsText(l)} ▾` + (k > 0 ? ` · ${k} refused` : "")
+    `${drawn} curve${drawn === 1 ? "" : "s"}${pinsText(l)} ▾` +
+    (k > 0 ? ` · ${k} refused` : "") +
+    (bound > 0 ? ` · ${bound} at a bound` : "")
   );
 }
 
@@ -114,7 +120,7 @@ export function legendShown(l: ChartLegendData | null | undefined): l is ChartLe
     !!l &&
     (l.capRefusal !== null ||
       l.entries.length > 1 ||
-      l.entries.some((e) => e.refused) ||
+      l.entries.some((e) => e.refused || e.tuned) ||
       !!l.note ||
       (l.pins?.length ?? 0) > 0)
   );
@@ -185,7 +191,21 @@ export function ChartLegend({ legend }: { legend: ChartLegendData }) {
                   <span className="chart-legend-why">: {e.refused}</span>
                 </span>
               ) : (
-                <span className="chart-legend-label">{e.label}</span>
+                <span className="chart-legend-label">
+                  {e.label}
+                  {e.tuned && (
+                    <span className={`chart-legend-tuned${e.tuned.stale ? " is-stale" : ""}`}>
+                      {e.tuned.text}
+                      {e.tuned.stale ? " (before the last change)" : ""}
+                      {e.tuned.note && (
+                        <span className="chart-legend-tuned-note" title={e.tuned.note.full}>
+                          {" · "}
+                          {e.tuned.note.short}
+                        </span>
+                      )}
+                    </span>
+                  )}
+                </span>
               )}
               {!e.refused && e.error && <span className="chart-legend-why">: {e.error}</span>}
             </li>

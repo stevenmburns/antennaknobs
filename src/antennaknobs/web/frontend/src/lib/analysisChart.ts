@@ -20,6 +20,7 @@
 // to the browser's storage or to settings.toml. Only the design's .py file
 // is remembered between sessions.
 
+import type { TuneRun } from "./cellTune";
 import type {
   AnalysisWorkbench,
   FrequencyView,
@@ -434,6 +435,9 @@ export type AnalysisChartState = {
     /** It lists a Currents view on the density ladder (AK#2467): the chart
      *  offers "Currents", and its sweep reads I(s) off every rung. */
     currents?: boolean;
+    /** Each curve tuned once before it runs (AK#2115), on any kind that
+     *  draws curves (`chartTune`). */
+    tune?: TuneRun | null;
   } | null;
   /** The dwell switch: re-run after the knobs settle. Null until the viewer
    *  flips it, and then the kind's default (`chartDwell`). */
@@ -628,6 +632,11 @@ export function chartCurrents(c: AnalysisChartState): boolean {
 export function chartHold(c: AnalysisChartState): HoldRun | null {
   return c.kind === "knob" && pickedName(c) !== null ? (c.knob.hold ?? null) : null;
 }
+/** The tune the chart runs (AK#2115): the picked analysis's, while the chart
+ *  still runs that pick, whatever it sweeps. */
+export function chartTune(c: AnalysisChartState): TuneRun | null {
+  return pickedName(c) !== null ? (c.picked?.tune ?? null) : null;
+}
 export function chartView(c: AnalysisChartState): ChartView {
   if (c.kind === "map") return "Map";
   if (c.kind === "pattern") return patternViewId(c.pattern?.view ?? 0);
@@ -734,6 +743,7 @@ export function pickKnob(
   metric?: MetricSpec | null,
   hold?: HoldRun | null,
   metrics?: readonly MetricSpec[],
+  tune?: TuneRun | null,
 ): AnalysisChartState {
   const held = name === null ? null : (hold ?? null);
   // The Currents view (AK#2467) only on the density ladder it reads.
@@ -769,6 +779,7 @@ export function pickKnob(
             ...(metric ? { metric } : {}),
             ...(metric && metrics && metrics.length > 1 ? { metrics: [...metrics] } : {}),
             ...(currents ? { currents: true } : {}),
+            ...(tune ? { tune } : {}),
           },
     knob: { ...c.knob, spec, xLog: null, view, hold: held },
   };
@@ -788,7 +799,7 @@ export function pickFrequency(
   return {
     ...c,
     kind: "frequency",
-    picked: { name, kind: "frequency", spec: null },
+    picked: { name, kind: "frequency", spec: null, ...(w.tune ? { tune: w.tune } : {}) },
     frequency: {
       analysisRange: pick.range,
       rangeEdit: null,
@@ -809,7 +820,7 @@ export function pickPattern(c: AnalysisChartState, name: string, w: PatternWorkb
   return {
     ...c,
     kind: "pattern",
-    picked: { name, kind: "pattern", spec: null },
+    picked: { name, kind: "pattern", spec: null, ...(w.tune ? { tune: w.tune } : {}) },
     pattern: { views: [...w.views], view: 0 },
   };
 }

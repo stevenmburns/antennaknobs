@@ -1,5 +1,6 @@
 import type { ReactElement } from "react";
 import type { SweepData } from "../../lib/api";
+import type { Tuned } from "../../lib/cellTune";
 import { chartTable, type TableCurve, type TableKind } from "../../lib/chartTable";
 import { metricColumns, relativeAt } from "../../lib/metricPlot";
 import { isDensity, meshStepText, type ParamSweepData, RX_AUTO } from "../../lib/paramSweep";
@@ -36,13 +37,16 @@ function labelAt(p: ViewRenderProps, k: number): string {
   return p.chartCellLabels?.[k] ?? "";
 }
 
+/** A tuned curve's knobs as table columns (AK#2115). */
+const tunedColumns = (t: Tuned | undefined): Pick<TableCurve, "tuned"> => (t ? { tuned: t.knobs } : {});
+
 /** The Table view of a frequency sweep: MHz, and R, X and SWR per curve. */
 function frequencyTable(p: ViewRenderProps, f: ChartFrequencyRender): ReactElement {
   const z0 = p.zparam?.z0 ?? p.result?.z0_ohms ?? 50;
   const curves: TableCurve[] = [];
   const add = (s: SweepData | null | undefined, k: number) => {
     if (s && s.freqs_mhz.length > 0) {
-      curves.push({ label: labelAt(p, k), xs: s.freqs_mhz, re: s.z_re, im: s.z_im });
+      curves.push({ label: labelAt(p, k), xs: s.freqs_mhz, re: s.z_re, im: s.z_im, ...tunedColumns(s.tuned) });
     }
   };
   add(f.sweep, 0);
@@ -81,6 +85,7 @@ export function knobTable(p: ViewRenderProps, param: string): ReactElement {
         ...(d.mesh_step ? { meshStep: d.mesh_step.map(meshStepText) } : {}),
         // A held sweep's knobs and gaps (AK#1757 step 6).
         ...(d.held ? { held: d.held } : {}),
+        ...tunedColumns(d.tuned),
         ...(d.gaps && d.gaps.length > 0 ? { gaps: d.gaps } : {}),
         ...(cm ? { metric: d.values.map((_, i) => d.metric?.[i] ?? null) } : {}),
         ...(cm && cm.metric.relativeTo !== null ? { relative: relativeAt(s, d.values) } : {}),

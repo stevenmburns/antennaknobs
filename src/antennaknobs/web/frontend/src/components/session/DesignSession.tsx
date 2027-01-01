@@ -257,6 +257,7 @@ import {
   chartFamily,
   chartOptions,
   chartHold,
+  chartTune,
   chartForNewDesign,
   chartFrequencyRange,
   chartLinkCut,
@@ -300,6 +301,7 @@ import {
   setChartView,
   withListed,
 } from "../../lib/analysisChart";
+import { applyTuned, tunedNote, tunedSignature, tunedText, type Tuned } from "../../lib/cellTune";
 import {
   DEFAULT_DENSITY_SPEC,
   defaultKnobSpec,
@@ -3161,6 +3163,9 @@ function DesignSessionBody({
         // A chart of one cell names no curve, so its curve is "solo"
         // whatever cell it is on (CellRun.cellKey).
         cellKey: plan.cells.length === 1 ? "solo" : c.key,
+        // Each curve's own tune (AK#2115); a fixed reference takes none, as
+        // it takes no hold.
+        tune: servedCell(c, listedNow)?.fixed ? null : chartTune(now),
         freq: band ? { ...inputs.freq, range: band } : inputs.freq,
         param: paramReq === inputs.param.req ? inputs.param : { ...inputs.param, req: paramReq },
         // A pattern cell is one solve (step 7): its request is the cell's.
@@ -3408,7 +3413,7 @@ function DesignSessionBody({
     // A held analysis (step 6) carries its hold onto the chart: every curve
     // re-solves the hold's knobs at each point, on Run.
     const picked = pickCross(
-      pickKnob(m.state, entry.name, next, w.views, w.metric, w.hold ?? null, w.metrics),
+      pickKnob(m.state, entry.name, next, w.views, w.metric, w.hold ?? null, w.metrics, w.tune ?? null),
       w,
     );
     start("param", picked, m.state.kind === "knob" && sameSpec(next, m.spec));
@@ -3537,7 +3542,7 @@ function DesignSessionBody({
       seqRef,
       approvedComboRef,
       ...(primaryRun
-        ? { chartCell: primaryRun.cell, chartCellKey: primaryRun.cellKey, buildCellRequest }
+        ? { chartCell: primaryRun.cell, chartCellKey: primaryRun.cellKey, chartTune: primaryRun.tune ?? null, buildCellRequest }
         : {}),
     });
   // The first chart's first pattern cell (AK#1757 step 7): the chart's
@@ -3546,7 +3551,8 @@ function DesignSessionBody({
   // no cell) and the same approval rule.
   const primaryPatternBuild = primaryRun ? () => buildCellRequest(primaryRun.cell) : buildRequest;
   const primaryPattern = usePatternCell({
-    sig: primaryRun ? patternSignature(primaryPatternBuild()) : "",
+    sig: primaryRun ? tunedSignature(patternSignature, primaryPatternBuild(), primaryRun.tune) : "",
+    tune: primaryRun?.tune,
     wanted: !!primaryRun && chartInputs.pattern.wanted,
     auto: chartInputs.pattern.auto,
     elevAzDeg: chartInputs.pattern.elevAzDeg,
@@ -4971,6 +4977,9 @@ function DesignSessionBody({
               hi: Math.max(...m.values),
             };
     const chartZ0 = shownResult?.z0_ohms ?? z0;
+    // A tuned curve's pin is the antenna it was tuned to (AK#2115), its
+    // request carrying those knobs, so a kept pin re-solves that one.
+    const tunedLabel = (t: Tuned | undefined) => (t ? ` · tuned: ${tunedText(t)}` : "");
     const pinnable: PinnableCurve[] = m.drawn.flatMap((c, k) => {
       const r = runners[k];
       if (!r || isPattern || isMap) return [];
@@ -4982,7 +4991,18 @@ function DesignSessionBody({
       if (isFreq) {
         const sw = r.freq.sweep;
         return sw && sw.freqs_mhz.length > 0
-          ? [{ xs: sw.freqs_mhz, zRe: sw.z_re, zIm: sw.z_im, x: FREQUENCY_X, label: pinContext(c, null), cell, design, req }]
+          ? [
+              {
+                xs: sw.freqs_mhz,
+                zRe: sw.z_re,
+                zIm: sw.z_im,
+                x: FREQUENCY_X,
+                label: pinContext(c, null) + tunedLabel(sw.tuned),
+                cell,
+                design,
+                req: applyTuned(req, sw.tuned),
+              },
+            ]
           : [];
       }
       const d = r.param.data;
@@ -4991,8 +5011,9 @@ function DesignSessionBody({
       // A held curve's pin carries its hold (step 6): its Z at each x is the
       // optimum's, which a study keeping it must re-solve the same way.
       const held = m.runs[k].param.req.hold;
-      const pinReq = held ? { ...req, hold: held.spec } : req;
-      return [{ xs: d.values, zRe: d.z_re, zIm: d.z_im, x, label: pinContext(c, d.param), cell, design, req: pinReq }];
+      const pinReq = applyTuned(held ? { ...req, hold: held.spec } : req, d.tuned);
+      const label = pinContext(c, d.param) + tunedLabel(d.tuned);
+      return [{ xs: d.values, zRe: d.z_re, zIm: d.z_im, x, label, cell, design, req: pinReq }];
     });
     // Pin snapshots the curves as they stand, so not while any is still
     // moving (a run, a refinement, or a dwell about to re-run), refused, or
@@ -5242,7 +5263,21 @@ function DesignSessionBody({
         // is a refused cell, in the server's words, as the CLI names it.
         const declined = engineRefusal(error);
         if (declined) return { key: c.key, label: caption(c), color: null, refused: declined };
-        return { key: c.key, label: caption(c), color: cellColor(k), refused: null, error: error ?? null };
+        const cellData = isPattern ? r?.pattern.data : freqState ? r?.freq.sweep : r?.param.data;
+        const t = cellData?.tuned;
+        const tuned = t && {
+          text: tunedText(t),
+          note: tunedNote(t),
+          stale: isPattern ? !!r?.pattern.data?.stale : freqState ? !!r?.freq.stale : !!r?.param.data?.stale,
+        };
+        return {
+          key: c.key,
+          label: caption(c),
+          color: cellColor(k),
+          refused: null,
+          error: error ?? null,
+          ...(tuned ? { tuned } : {}),
+        };
       }),
       capRefusal: m.plan.capRefusal,
       // The listed engines no slot holds, skipped rather than refused
@@ -5832,6 +5867,7 @@ function DesignSessionBody({
           color: refused ? null : cellColor(k),
           metrics: d?.metrics ?? null,
           refused,
+          ...(d?.tuned ? { tuned: { text: tunedText(d.tuned), note: tunedNote(d.tuned) } } : {}),
           stale: !!d?.stale,
         };
       }),
