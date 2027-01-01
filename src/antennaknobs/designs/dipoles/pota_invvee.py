@@ -96,8 +96,8 @@ class Builder(InvVee):
         The band tune's droop is bounded to 30-55 degrees, inside the
         knob's own 0-60, because the worst edge SWR has more than one valley:
         over the whole range 28 AWG at 7 m stalls on a flat dipole (0 degrees,
-        SWR 1.84), and a bound of 20 lets some gauges settle near 23 degrees
-        at 7-9 m (1.56-1.70 for the 1.41-1.51 they can have). A mast where the
+        SWR 1.84), and a bound of 20 or 25 lets some gauges settle near 23-28 degrees
+        at 7-9 m (1.54-1.70 for the 1.40-1.51 they can have). A mast where the
         best droop is shallower than 30 (about 12-14 m) ends at the bound, and
         the curve says so."""
         gauges = an.Cross(step=an.Sweep("wire_type", values=PVC_WIRES))

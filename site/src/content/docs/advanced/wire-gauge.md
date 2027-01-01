@@ -106,9 +106,9 @@ changes. Then flip 22 AWG PVC to bare 22 AWG and watch the whole
 resonance walk up the band — the velocity factor, live.
 
 The design also carries the comparison as charts, under **Wire gauge** in
-the chart picker, each with one curve per PVC gauge. The first three follow
-your other knobs: raise **base** and every gauge's R, X and pattern move with
-it; flatten the droop and so does the resonant length, which sweeps **base**
+the chart picker, each with one curve per PVC gauge. They follow your other
+knobs: raise **base** and every gauge's R, X, pattern and tuning move with it;
+flatten the droop and so does the resonant length, which sweeps **base**
 itself.
 
 - **Z vs length by gauge** — R and X against `length_factor`. Each wire's
@@ -119,6 +119,10 @@ itself.
 - **patterns by gauge** — the elevation and azimuth cuts and the pattern
   table. The shapes lie on top of each other; only the peak gain moves,
   by the loss column above (4.94 dBi for 28 AWG, 5.23 dBi for 12 AWG).
+- **matched patterns by gauge** — the same cuts with each wire's length and
+  droop first tuned to 50 Ω at 14.1 MHz, so the antennas compared are the ones
+  you would hang: 4.36 dBi for 28 AWG, 4.80 dBi for 12 AWG, all at about 45° of
+  droop.
 - **band-tuned SWR by gauge** — each wire with its length *and* droop angle
   tuned for the band edges (the worse of the SWRs at 14.0 and 14.35 MHz as
   low as it goes), swept wide enough to show the whole 2:1 window.
@@ -139,10 +143,11 @@ and covers all of 20 m:
 
 Tuned for the band, gauge is worth about a tenth of an SWR unit at the
 edges. On this antenna, bandwidth alone is no reason to carry heavier wire.
-The tunings are fixed numbers for the stock 7 m mast; move the mast and
-they no longer apply.
+The table is for the stock 7 m mast. Move **base** and the chart tunes every
+wire again: at 10 m the droop comes down to 38-39° and the worst edges stay at
+1.51 to 1.41, where the 7 m cuts hung at 10 m would be 1.94 to 1.86.
 
-The same four run from the command line:
+The same five run from the command line:
 
 ```bash
 python -m antennaknobs analyze --builder dipoles.pota_invvee --list

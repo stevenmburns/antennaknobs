@@ -592,6 +592,18 @@ per held knob, and a gap's row gives its reason. The held knobs start from
 the design's defaults, not from their sliders, so moving one does not make
 the curve stale. Moving any other knob does.
 
+An analysis that [tunes each curve once](/reference/cli/#tuning-each-curve-once),
+such as the POTA inverted vee's **band-tuned SWR by gauge**, tunes every curve's
+own antenna on the server and then sweeps it. The legend (the Table, a pattern's
+table) names each curve's tuned knobs, and a knob that ended at its bound.
+Move any other knob and the curves go blank at once; the chart tunes again when
+the knob has been still for half a second, once per curve, and never during the
+drag. The tuned knobs' own sliders are not the curves': each tune starts from
+the design's defaults, so moving one changes nothing here. A curve the
+optimizer did not converge on is refused in the legend with the reason. A pin
+of a tuned curve is the antenna at its tuned numbers, and its label says so;
+**copy**, **keep** and **link** carry the tune itself.
+
 ### The Table
 
 The **Table** view prints what `antennaknobs analyze` prints for an
