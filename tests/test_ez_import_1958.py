@@ -909,7 +909,7 @@ def test_a_typed_load_where_a_line_lands_sits_between_the_wire_and_the_line(
 
 
 @pytest.mark.parametrize("pct", [75.0, 50.0])
-def test_a_lossless_and_a_barely_lossy_stub_sit_in_the_same_place(pct, monkeypatch):
+def test_a_lossless_and_a_barely_lossy_stub_sit_in_the_same_place(pct):
     lossless = ez_file(DIPOLE, lines=((1, pct, -1, 0.0, 50.0, 2.0, 0.8),))
     lossy = ez_file(
         DIPOLE,
@@ -917,8 +917,7 @@ def test_a_lossless_and_a_barely_lossy_stub_sit_in_the_same_place(pct, monkeypat
         blocks=[line_loss_block([(1e-6, F0)])],
     )
     z0 = _z(_open(lossless))
-    assert _z(_open(lossy)) == pytest.approx(z0, rel=1e-4)  # strict: held at F0
-    monkeypatch.setenv(ez_import.ACCEPT_GUESSES_ENV, "1")
+    assert _z(_open(lossy)) == pytest.approx(z0, rel=1e-4)
     for f in SWEEP:
         assert _z(_open(lossy), f) == pytest.approx(_z(_open(lossless), f), rel=1e-4)
 
@@ -959,22 +958,6 @@ def test_a_cr_or_lf_in_the_title_or_name_stays_on_its_comment_card():
     imp = read_ez(ez_file(DIPOLE, title="two\r\nlines"), name="a\nb.ez")
     head = imp.nec_text.splitlines()[:2]
     assert head == ["CM two  lines", "CM read from a b.ez (EZNEC .ez)"]
-
-
-def test_a_lossy_line_with_no_loss_frequency_is_held_at_the_model_frequency():
-    """How a loss given at no frequency varies is not defined: held at the
-    model frequency and flagged, or held at every frequency on request."""
-    raw = ez_file(
-        PAIR,
-        lines=((1, 50.0, 2, 50.0, 50.0, 6.0, 0.66),),
-        blocks=[line_loss_block([(0.02, 0.0)])],
-    )
-    deck = read_ez(raw).deck
-    assert deck.fixed_frequency_nts() == (1,)
-    assert any("NT card #1" in n for n in read_ez(raw).notes)
-    imp = read_ez(raw, accept_guesses=True)
-    assert imp.deck.fixed_frequency_nts() == ()
-    assert any("holds at every frequency" in n for n in imp.notes)
 
 
 def test_a_lossy_line_follows_root_f():

@@ -95,6 +95,7 @@ def deck_key(
     ranges: dict[str, tuple[float, float]] | None = None,
     accept_guesses: bool = False,
     decimal_knobs: tuple[str, ...] = (),
+    line_loss: str | None = None,
 ) -> str:
     """The design key for a deck: its file name and text, hashed. The name is
     in the hash because it is the design's label, so the same text opened
@@ -122,7 +123,10 @@ def deck_key(
     ``decimal_knobs`` (AK#2297, `payload_decimal_knobs`): the knobs read as
     decimals rather than the whole numbers the import made them, so the
     same deck with and without the switch is two designs; empty hashes as
-    before."""
+    before.
+
+    ``line_loss`` (AK#1973, `payload_line_loss`): the law an ``.ez``'s lossy
+    lines follow when it is not the default one; None hashes as before."""
     tail = "" if dialect is None else f"\0{dialect}"
     if analyses is not None:
         # After the dialect, behind a marker no dialect spells.
@@ -133,6 +137,8 @@ def deck_key(
         tail += "\0accept_guesses"
     if decimal_knobs:
         tail += f"\0decimal\0{','.join(decimal_knobs)}"
+    if line_loss is not None:
+        tail += f"\0line_loss\0{line_loss}"
     h = hashlib.sha256(f"{name}\0{text}{tail}".encode("utf-8", "surrogatepass"))
     return f"{_PREFIX}{h.hexdigest()[:12]}"
 
@@ -312,6 +318,27 @@ def payload_accept_guesses(payload) -> bool:
     if not isinstance(payload, dict) or payload.get("accept_guesses") is not True:
         return False
     return PurePath(str(payload.get("name", ""))).suffix.lower() == ".ez"
+
+
+def payload_line_loss(payload) -> str | None:
+    """The lossy-line law a deck payload chooses (``line_loss``, AK#1973), or
+    None for the default one ("sqrt", which an absent or empty value is too,
+    so one choice is one key). It means nothing for a file that is not an
+    ``.ez``, so it is None there; a word that is no law is refused by name."""
+    from antennaknobs.ez_import import LINE_LOSS_LAWS
+
+    if not isinstance(payload, dict):
+        return None
+    law = payload.get("line_loss")
+    if law is None or law == "":
+        return None
+    if law not in LINE_LOSS_LAWS:
+        raise DeckError(
+            f"line_loss must be one of {', '.join(LINE_LOSS_LAWS)}, not {law!r}"
+        )
+    if PurePath(str(payload.get("name", ""))).suffix.lower() != ".ez":
+        return None
+    return None if law == LINE_LOSS_LAWS[0] else law
 
 
 def payload_decimal_knobs(payload) -> tuple[str, ...]:
@@ -900,6 +927,7 @@ class DeckStore:
         ranges: dict[str, tuple[float, float]] | None = None,
         accept_guesses: bool = False,
         decimal_knobs: tuple[str, ...] = (),
+        line_loss: str | None = None,
     ) -> tuple[str, bool]:
         """Parse and register a deck; ``(key, new)``. A deck already open is
         only touched. Parse errors and limit refusals raise `DeckError`.
@@ -916,7 +944,9 @@ class DeckStore:
         lift says so (``deck_status`` "undefined", ``reading``).
         ``decimal_knobs`` (`payload_decimal_knobs`) reads those whole-number
         knobs as decimals, part of the key; a name that is no whole-number
-        knob of the deck is refused by name."""
+        knob of the deck is refused by name. ``line_loss``
+        (`payload_line_loss`) is an ``.ez``'s lossy-line law, None for the
+        default, part of the key."""
         from antennaknobs.ez_import import EzUndefined
         from antennaknobs.file_designs import builder_from_text
         from antennaknobs.nec_import import GeometryLimitError
@@ -929,6 +959,7 @@ class DeckStore:
             ranges,
             accept_guesses,
             decimal_knobs,
+            line_loss,
         )
         if self.get(key) is not None:
             return key, False
@@ -949,6 +980,14 @@ class DeckStore:
                     dialect=dialect,
                     accept_guesses=accept_guesses,
                     decimal_knobs=decimal_knobs,
+                    # An opened .ez is the link's whole state: the default
+                    # law is asked for by name, never left to the server's
+                    # ANTENNAKNOBS_EZ_LINE_LOSS.
+                    line_loss=(
+                        (line_loss or "sqrt")
+                        if PurePath(name).suffix.lower() == ".ez"
+                        else None
+                    ),
                 )
             cls, refused = with_ranges(cls, ranges or {})
             cls()  # default_params construct, as user designs are checked

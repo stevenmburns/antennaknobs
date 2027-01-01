@@ -62,7 +62,13 @@ from types import MappingProxyType
 
 from .builder import C_LIGHT_MHZ_M, AntennaBuilder
 from .deck_pragma_note import env_feature, pragma_notes
-from .ez_import import accept_guesses_from_env, export_dialect, read_ez
+from .ez_import import (
+    accept_guesses_from_env,
+    export_dialect,
+    line_loss_from_env,
+    lossy_lines,
+    read_ez,
+)
 from .frequency_range import DEFAULT_AMATEUR_BANDS
 from .maa_import import decode_maa, read_maa
 from .nec_import import _NEC_SMIN, NEC_C_LIGHT_MHZ_M, SySymbol, classify_sy, parse_nec
@@ -1262,6 +1268,7 @@ def _ez_builder(
     limits=None,
     dialect=None,
     accept_guesses: bool | None = None,
+    line_loss: str | None = None,
 ):
     """An EZNEC ``.ez`` model (AK#1958, `ez_import.read_ez`): binary, so
     ``text`` carries its bytes one character per byte (latin-1, see
@@ -1270,7 +1277,9 @@ def _ez_builder(
     solved at the file's frequency. The readings the format leaves undefined
     are taken only when ``accept_guesses`` asks, or, when it is None, when
     ``ANTENNAKNOBS_EZ_ACCEPT_GUESSES`` does (the web app's Open… passes the
-    page's choice, AK#2173)."""
+    page's choice, AK#2173). ``line_loss`` is the law its lossy lines follow
+    (AK#1973, `ez_import.LINE_LOSS_LAWS`), or, when it is None,
+    ``ANTENNAKNOBS_EZ_LINE_LOSS``'s, else the default."""
     if refine != 1:
         raise SystemExit(
             f"{path.name}: an EZNEC model has no refinement path; set its "
@@ -1291,6 +1300,7 @@ def _ez_builder(
             accept_guesses_from_env() if accept_guesses is None else accept_guesses
         ),
         reading=dialect,
+        line_loss=line_loss_from_env() if line_loss is None else line_loss,
     )
     deck = imp.deck
     cls = _make_builder(
@@ -1314,6 +1324,9 @@ def _ez_builder(
     # that dialect; the .ez itself is binary.
     cls.file_ez_reading = dialect
     cls.file_ez_dialect = export_dialect(imp.model, dialect)
+    # The law its lossy lines follow (AK#1973), None for a file with none:
+    # the workbench shows the choice only when there is something to choose.
+    cls.file_ez_line_loss = imp.line_loss if lossy_lines(imp.model) else None
     return cls
 
 
@@ -1357,8 +1370,26 @@ def _decimal_kw(loader, path: Path, decimal_knobs) -> dict:
     return {"decimal": names}
 
 
+def _line_loss_kw(loader, path: Path, line_loss) -> dict:
+    """The loader's ``line_loss`` argument, or nothing when none was asked
+    for. Only an ``.ez`` has lines with EZNEC's loss; any other file refuses
+    it."""
+    if line_loss is None:
+        return {}
+    if loader is not _ez_builder:
+        raise ValueError(
+            f"{path.name}: line_loss is for an EZNEC .ez model's lossy lines; "
+            f"a {path.suffix.lower()} file says its own"
+        )
+    return {"line_loss": line_loss}
+
+
 def builder_from_file(
-    spec: str, refine: int = 1, dialect: str | None = None, decimal_knobs=()
+    spec: str,
+    refine: int = 1,
+    dialect: str | None = None,
+    decimal_knobs=(),
+    line_loss: str | None = None,
 ):
     """The builder class for an ``@``-spec path (the leading ``@`` already
     stripped): dispatch on the extension, parse once, and synthesize the
@@ -1368,7 +1399,9 @@ def builder_from_file(
     file, line, card — reaches the user. ``dialect`` ("nec2" / "nec5", None to
     detect) overrides a ``.nec`` deck's detected dialect (`parse_nec`).
     ``decimal_knobs`` names knobs the import made whole-number to read as
-    decimals instead (AK#2297, `_read_as_decimal`)."""
+    decimals instead (AK#2297, `_read_as_decimal`). ``line_loss`` ("sqrt" /
+    "held", an ``.ez`` only) is the law its lossy lines follow (AK#1973);
+    None takes ``ANTENNAKNOBS_EZ_LINE_LOSS``'s, else "sqrt"."""
     path = Path(spec).expanduser()
     loader = _LOADERS.get(path.suffix.lower())
     if loader is None:
@@ -1386,6 +1419,7 @@ def builder_from_file(
         refine=refine,
         dialect=dialect,
         **_decimal_kw(loader, path, decimal_knobs),
+        **_line_loss_kw(loader, path, line_loss),
     )
 
 
@@ -1397,6 +1431,7 @@ def builder_from_text(
     dialect=None,
     accept_guesses=None,
     decimal_knobs=(),
+    line_loss=None,
 ):
     """The builder class for a design file's TEXT, named ``name``:
     the hosted workbench's opened decks, which never touch the disk.
@@ -1408,7 +1443,7 @@ def builder_from_text(
     bounds the import and every knob re-parse; ``dialect`` is
     `builder_from_file`'s. ``accept_guesses`` (an ``.ez`` only; None: the
     environment's) takes the readings the ``.ez`` format leaves undefined.
-    ``decimal_knobs`` is `builder_from_file`'s."""
+    ``decimal_knobs`` and ``line_loss`` are `builder_from_file`'s."""
     path = Path(Path(name).name)
     loader = _LOADERS.get(path.suffix.lower())
     if loader is None:
@@ -1418,8 +1453,14 @@ def builder_from_text(
             f"{' / '.join(sorted(_LOADERS))} antenna files"
         )
     decimal = _decimal_kw(loader, path, decimal_knobs)
+    law = _line_loss_kw(loader, path, line_loss)
     if loader is _ez_builder:
         return loader(
-            path, text, limits=limits, dialect=dialect, accept_guesses=accept_guesses
+            path,
+            text,
+            limits=limits,
+            dialect=dialect,
+            accept_guesses=accept_guesses,
+            **law,
         )
     return loader(path, text, limits=limits, dialect=dialect, **decimal)
