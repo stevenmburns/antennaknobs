@@ -5682,6 +5682,200 @@ def _seed_knob_groups(base: dict, names: list[str], ex, *, flat: bool = False) -
             base[h] = plain(vp[h])
 
 
+def _optimizer_evals(ex, backend, req: dict, session, kind: str, token) -> tuple:
+    """The optimizer's ``(solve_fn, sweep_fn)`` on ``req``'s own engine
+    (``backend``, None for momwire): what /optimize and /tune evaluate with,
+    each eval a turn of ``kind`` on the session's lane. Called on the event
+    loop; the two functions run on a worker thread."""
+    loop = asyncio.get_running_loop()
+
+    def _eval_solve(r: dict) -> dict:
+        with _turn_from_thread(loop, req, session, kind, token) as turn:
+            if backend is None:
+                return ex.momwire_solve(r, cancel=turn)
+            # Start gate + subprocess kill switch under the turn's token, as
+            # for a live external solve (AK#1712).
+            out = _external_call(backend.solve, r, cancel=turn)
+        # An eval's deck/printout are not a Files-view answer: nothing keys
+        # them, and holding one per eval would grow with the run.
+        out.pop("_engine_runs", None)
+        return out
+
+    def _eval_bands(r: dict, freqs: list[float]) -> dict:
+        """One multi-band eval (AK#1901): one build solved at every band.
+        momwire: the example's one-build sweep. An external engine solves
+        each band as its own frequency sweep does, one run per frequency."""
+        from .optimize_bands import bands_from_solves
+
+        with _turn_from_thread(loop, req, session, kind, token) as turn:
+            if backend is None:
+                fn = getattr(ex, "momwire_bands", None)
+                if fn is not None:
+                    return fn(r, freqs, cancel=turn)
+                outs = [
+                    ex.momwire_solve({**r, "measurement_freq_mhz": f}, cancel=turn)
+                    for f in freqs
+                ]
+            else:
+                outs = [
+                    _external_call(
+                        backend.solve, {**r, "measurement_freq_mhz": f}, cancel=turn
+                    )
+                    for f in freqs
+                ]
+        for o in outs:
+            o.pop("_engine_runs", None)
+        return bands_from_solves(outs)
+
+    return _eval_solve, _eval_bands
+
+
+def _tune_setup(req: dict, tune_data) -> tuple:
+    """A cell's ``(tune, free, start)`` on the design ``req`` names, or a 422
+    naming why not (AK#2115). As `_held_setup`, for the same reasons: the
+    `an.Hold` comes as the data ``/analyses`` served and is resolved on this
+    curve's own design, its start the design's defaults (its variant's) and
+    never the tab's live value of a knob it tunes."""
+    from antennaknobs import analyses as an
+    from antennaknobs import hold as hd
+
+    from .analyses_offer import builder_for
+
+    try:
+        t = an.from_data(tune_data)
+    except (TypeError, ValueError) as e:
+        raise HTTPException(status_code=422, detail=f"tune: {e}") from None
+    if not isinstance(t, an.Hold):
+        raise HTTPException(status_code=422, detail="tune is an an.Hold, as data")
+    geometry = req.get("geometry", next(iter(EXAMPLES)))
+    cls = getattr(example_for(geometry), "builder_cls", None)
+    if cls is None:
+        raise HTTPException(
+            status_code=422, detail=f"{geometry!r} has no knobs to tune"
+        )
+    sub = {"geometry": geometry}
+    if req.get("variant") is not None:
+        sub["variant"] = req["variant"]
+    try:
+        why = hd.analysis_refusal(an.patterns(tune=t))
+        if why:
+            raise hd.HoldRefused(why)
+        free = hd.tune_free_of(t, builder_for(cls, req))
+        start = hd.tune_start_of(t, builder_for(cls, sub), free)
+    except hd.HoldRefused as e:
+        raise HTTPException(status_code=422, detail=str(e)) from None
+    return t, free, start
+
+
+@app.post("/tune")
+async def tune_endpoint(req: dict, request: Request):
+    """One analysis curve tuned once, before its sweep or pattern runs
+    (AK#2115, ``Analysis(tune=an.Hold(...))``).
+
+    The request is the curve's own solve request plus ``tune``, the `an.Hold`
+    as ``/analyses`` served it (``workbench.tune.spec``). The run is
+    `antennaknobs.hold.tune_cell`, the CLI's, with /optimize's evaluations on
+    the request's own engine, from the design's defaults for the tuned knobs
+    and the request's values for every other.
+
+    Answers ``{available: true, tuned, set, at_bound, notes, z_re, z_im,
+    worst_swr, bands, method, n_solves, solver}``: ``tuned`` the knobs by
+    name, ``set`` the request fields that carry them (a group knob whole), to
+    lay over the curve's request. A curve the optimizer did not converge on is
+    ``{available: false, error}`` with the optimizer's reason and no values,
+    so there is nothing to draw it at; ``{available: false}`` alone is a run
+    cancelled. The user's Cancel and a client gone away stop it at the next
+    checkpoint. A newer knob generation does not, as for /optimize: a curve
+    that follows no live knob would be dropped by every one. The page aborts
+    the ones whose own inputs moved."""
+    from antennaknobs import hold as hd
+
+    from .optimize import DegenerateObjective
+    from .optimize_bands import BandsRefused
+
+    base = {k: v for k, v in req.items() if k != "tune"}
+    t, free, start = _tune_setup(base, req.get("tune"))
+    backend = _external_backend(base)
+    use_pynec = backend is not None
+    _refuse_or_withhold(_admit(base, kind="converge", use_pynec=use_pynec), base)
+    try:
+        _check_solve_size(base, use_pynec=use_pynec)
+    except SolveTooLargeError as e:
+        return {"available": False, "error": str(e)}
+    ex = example_for(base.get("geometry", next(iter(EXAMPLES))))
+    _seed_knob_groups(base, [f["name"] for f in free], ex, flat=True)
+    token = momwire.CancelToken()
+    session, _ = _lane_key(base)
+    solve_eval, bands_eval = _optimizer_evals(ex, backend, base, session, "tune", token)
+
+    def solve_fn(r: dict) -> dict:
+        out = solve_eval(r)
+        feeds = out.get("feeds")
+        if feeds and len(feeds) > 1:
+            raise hd.HoldRefused(
+                f"this design drives {len(feeds)} feeds: a tune drives one "
+                "feed's Z to its target (tune swr across bands=, each naming "
+                "its feed)"
+            )
+        return out if t.z0 is None else {**out, "z0_ohms": t.z0}
+
+    def sweep_fn(r: dict, freqs: list[float]) -> dict:
+        out = bands_eval(r, freqs)
+        return out if t.z0 is None else {**out, "z0_ohms": t.z0}
+
+    def work():
+        return hd.tune_cell(
+            t,
+            free,
+            start,
+            solve_fn=solve_fn,
+            sweep_fn=sweep_fn,
+            base=base,
+            max_evals=_MAX_OPT_EVALS if _HOSTED else None,
+            time_budget_s=float(_MAX_OPT_SECONDS) if _HOSTED else None,
+        )
+
+    try:
+        async with cancel_on_disconnect(request, token):
+            r = await run_in_threadpool(_shed, work)
+    except (momwire.SolveAborted, Superseded):
+        return {"available": False}
+    except (hd.HoldRefused, DegenerateObjective, BandsRefused) as e:
+        return {"available": False, "error": f"not tuned: {e}"}
+    except Exception as e:  # noqa: BLE001 — an engine refusing a candidate, or a user design's build error, refuses the curve by name
+        return {
+            "available": False,
+            "error": f"not tuned: {user_designs.format_solve_error(e)}",
+        }
+    if r.refused is not None:
+        return {"available": False, "error": f"not tuned: {r.refused}"}
+    return {
+        "available": True,
+        "tuned": r.params,
+        "set": _tuned_fields(base, r.params),
+        "at_bound": list(r.at_bound),
+        "notes": hd.tuned_notes(r),
+        "z_re": r.z.real if math.isfinite(r.z.real) else None,
+        "z_im": r.z.imag if math.isfinite(r.z.imag) else None,
+        "worst_swr": r.worst_swr,
+        "bands": [{"freq_mhz": b["freq_mhz"], "swr": b["swr"]} for b in r.bands],
+        "method": r.method,
+        "n_solves": r.n_solves,
+        "solver": _BACKEND_NAME[backend] if backend is not None else "momwire",
+    }
+
+
+def _tuned_fields(base: dict, params: dict) -> dict:
+    """The top-level request fields that carry ``params`` over ``base``: each
+    flat knob, and a group leaf's whole group with the leaf set."""
+    from .optimize import _with_knob
+
+    r = dict(base)
+    for k, v in params.items():
+        _with_knob(r, k, v)
+    return {h: r[h] for h in dict.fromkeys(k.split(".", 1)[0] for k in params)}
+
+
 @app.post("/optimize")
 async def optimize_endpoint(req: dict, request: Request):
     """Tune a chosen subset of knobs to optimise an electrical objective.
@@ -5875,45 +6069,10 @@ async def optimize_endpoint(req: dict, request: Request):
     # an optimize run never computes beside the session's live solve, its
     # sweeps, or a second optimize run: two runs interleave eval by eval.
     session, _ = _lane_key(req)
-    loop = asyncio.get_running_loop()
 
-    def _eval_solve(r: dict) -> dict:
-        with _turn_from_thread(loop, req, session, "optimize", token) as turn:
-            if backend is None:
-                return ex.momwire_solve(r, cancel=turn)
-            # Start gate + subprocess kill switch under the turn's token, as
-            # for a live external solve (AK#1712).
-            out = _external_call(backend.solve, r, cancel=turn)
-        # An eval's deck/printout are not a Files-view answer: nothing keys
-        # them, and holding one per eval would grow with the run.
-        out.pop("_engine_runs", None)
-        return out
-
-    def _eval_bands(r: dict, freqs: list[float]) -> dict:
-        """One multi-band eval (AK#1901): one build solved at every band.
-        momwire: the example's one-build sweep. An external engine solves
-        each band as its own frequency sweep does, one run per frequency."""
-        from .optimize_bands import bands_from_solves
-
-        with _turn_from_thread(loop, req, session, "optimize", token) as turn:
-            if backend is None:
-                fn = getattr(ex, "momwire_bands", None)
-                if fn is not None:
-                    return fn(r, freqs, cancel=turn)
-                outs = [
-                    ex.momwire_solve({**r, "measurement_freq_mhz": f}, cancel=turn)
-                    for f in freqs
-                ]
-            else:
-                outs = [
-                    _external_call(
-                        backend.solve, {**r, "measurement_freq_mhz": f}, cancel=turn
-                    )
-                    for f in freqs
-                ]
-        for o in outs:
-            o.pop("_engine_runs", None)
-        return bands_from_solves(outs)
+    _eval_solve, _eval_bands = _optimizer_evals(
+        ex, backend, req, session, "optimize", token
+    )
 
     def _run(on_progress):
         # THE dispatch, shared by both representations so _shed can never be
