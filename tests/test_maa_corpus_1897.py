@@ -81,7 +81,7 @@ _CATEGORIES = (
     ("offset from an odd wire's centre (E4)", r"odd segment count"),
     ("free wire end", r"at a free wire end"),
     ("ground pulse under an added height (E2)", r"meets the ground at z \+ H"),
-    ("stack", r"Make Stack"),
+    ("stack", r"Make Stack|the stack's"),
     ("Laplace load", r"Laplace \(S\) form"),
     ("starred taper type (E10)", r"taper wire set type"),
     ("manual count on a taper wire", r"stepped-radius taper"),
@@ -93,8 +93,8 @@ _CATEGORIES = (
     ("position off the model", r"names wire \d+; the model has"),
     ("incomplete ground line", r"the line is incomplete"),
     ("not an MMANA file", r"not an MMANA-GAL"),
-    ("end on a wire's interior", r"between its ends; MMANA joins"),
-    ("wires cross", r"cross between their ends"),
+    ("wires overlap along one line", r"run along one line, overlapping"),
+    ("ports where wires touch", r"touch at a point where both"),
     ("zero-length wire", r"zero length"),
     ("port model cannot place them", r"cannot be placed here"),
 )
@@ -104,17 +104,20 @@ _CATEGORIES = (
 # offset from an odd wire's centre) imports, unrecorded. AK#1886 then served
 # the 7 "objects at one junction" files: 6 import, and Short gp80-40.maa
 # reaches the #824 refusal (one segment's piece claimed twice at a K = 3 node).
+#
+# Re-recorded 2027-01-01 (AK#1919), 859 -> 892 imported:
+# * offsets, 30 -> 22: 11 files sit on pulses MMANA's readouts determine, and 3
+#   with a crossing as well now reach this refusal;
+# * wires crossing (17) and an end on a middle (3), all gone: 15 import, 3 are
+#   the offset files above, 2 have no source (40CQ / 40HL Frame);
+# * stacks, 5 -> 0, and Laplace loads, 2 -> 0 (both MCQM copies).
 _EXPECTED = {
-    "imported": 859,
-    "offset on an automatically meshed wire": 30,
-    "wires cross": 17,
+    "imported": 892,
+    "offset on an automatically meshed wire": 22,
     "starred taper type (E10)": 8,
-    "stack": 5,
-    "end on a wire's interior": 3,
-    "no frequency": 2,
-    "Laplace load": 2,
-    "no source": 2,
+    "no source": 4,
     "port model cannot place them": 3,
+    "no frequency": 2,
     "not an MMANA file": 1,
     "insulator wire": 1,
     "iron": 1,
