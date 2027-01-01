@@ -722,14 +722,15 @@ from the session's slots, and the legend names every curve:
   `an.Sweep("wire_type", values=("28-awg-pvc", "22-awg-pvc"))` draws one curve
   per wire, each following your other knobs. A value the dropdown does not
   offer refuses the analysis by name, and the design's other analyses still
-  list;
+  list. Beside a `designs=` cross, a design without the second knob is a refused
+  curve (*"this design has no knob 'angle_deg'"*);
 - **a state** curve (`an.Cross(states=…)`, see
   [States](/reference/cli/#states)) is a design with a few named knobs set
   over its **defaults**, labelled by the state's name. Your own knob settings
   do not leak into it, so the inverted vee's **height states** draws its 5 m,
   7 m and 12 m masts wherever you have dragged the base. A state that names
-  another design is that design's curve. A knob the design lacks is a
-  refused curve, in the command line's words. States come from the `.py`;
+  another design is that design's curve. A knob the design lacks, or a
+  dropdown option it does not offer, is refused in the command line's words. States come from the `.py`;
   the chart does not author them yet.
 
 These multiply with the engines and grounds you tick: two designs on three

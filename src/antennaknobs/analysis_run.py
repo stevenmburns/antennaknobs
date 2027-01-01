@@ -958,9 +958,13 @@ def _prepare(
         raise _Refused(moved)
     if cell.step is not None:
         target, value = cell.step
+        why = next(
+            (w for c in a.crosses if c.step and (w := an.family_refusal(c.step, b))),
+            None,
+        )
+        if why:
+            raise _Refused(why)
         r = an.resolve(target, b)
-        if r.knob is None:
-            raise _Refused(r.reason)
         if r.knob in knobs:
             raise _Refused(f"the family steps {r.knob}, the swept knob on this design")
         setattr(b, r.knob, value)

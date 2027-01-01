@@ -17,11 +17,11 @@ endpoints the page uses (``/analyses``, ``/param_sweep``, ``/pattern_cell``,
   reason: the design's others still list.
 
 Mutation notes (run by hand, 2026-12-31; each reverted after):
-  - `_option_refusal` returning None always: the unknown-option tests fail
+  - `analyses.option_refusal` returning None always: the unknown-option tests fail
     (the family is served runnable with the unknown wire in it);
   - `_entry` calling `_served_entry` with no try: every refused-entry test
     fails (422 for a ValueError, the exception itself for the others);
-  - `_option_family_refusal` returning None: the designs-cross test fails.
+  - the designs cross skipping `analyses.family_refusal`: its test fails.
 """
 
 from __future__ import annotations
@@ -37,9 +37,11 @@ from antennaknobs.cli import cli, get_builder
 from antennaknobs.designs.dipoles.pota_invvee import PVC_WIRES, Builder
 from antennaknobs.network import WIRES
 from antennaknobs.web import server
+from antennaknobs.web.adapter import list_designs
 
 POTA = "dipoles.pota_invvee"
 INVVEE = "dipoles.invvee"
+YAGI = "beams.owa_yagi"
 GAUGE = ("Z vs length by gauge", "resonant length by gauge", "patterns by gauge")
 ENDS = (PVC_WIRES[0], PVC_WIRES[-1])
 REL = 1e-9
@@ -156,7 +158,7 @@ def test_an_option_the_dropdown_does_not_offer_is_refused_by_name(
     bad = next(v for v in values if v not in WIRES)
     assert w["runs"] is False
     assert w["why"].startswith(
-        f"the family over wire_type: {bad!r} is not an option of wire_type; it offers "
+        f"REFUSED: the family over wire_type: {bad!r} is not an option of wire_type; it offers "
     )
     assert "12-awg-pvc" in w["why"]
     # The others still list, the library's own included.
@@ -195,7 +197,7 @@ def test_text_on_a_numeric_knob_is_refused_by_name(monkeypatch, client):
     w = _listed(client, {"geometry": POTA})["t"]["workbench"]
     assert w == {
         "runs": False,
-        "why": "the family over base: 'low' is not a number",
+        "why": "REFUSED: the family over base: 'low' is not a number",
     }
 
 
@@ -216,6 +218,124 @@ def test_a_design_without_the_dropdown_is_a_refused_cell(monkeypatch, client):
     mine, other = w["designs"]
     assert mine["refused"] is None
     assert "wire_type" in other["refused"]
+
+
+@pytest.mark.parametrize("values", [(20.0, 40.0), None])
+def test_a_design_without_the_numeric_knob_is_a_refused_cell(
+    monkeypatch, client, values
+):
+    """The same for a NUMERIC family (AK#2114 follow-up): the workbench served
+    the other design's cells runnable, its request ignored the field, and the
+    curves were one antenna under several names."""
+    step = (
+        an.Sweep("angle_deg", values=values)
+        if values
+        else an.Sweep("angle_deg", 20.0, 40.0, points=2)
+    )
+    a = an.Analysis(
+        "n",
+        an.Sweep("length_factor", 0.93, 0.95, points=2),
+        cross=(an.Cross(designs=(POTA, YAGI)), an.Cross(step=step)),
+    )
+    assert "angle_deg" not in get_builder(YAGI)()._params
+    _offer(monkeypatch, a)
+    w = _listed(client, {"geometry": POTA})["n"]["workbench"]
+    assert w["runs"] is True
+    mine, other = w["designs"]
+    assert mine["refused"] is None
+    assert other["refused"] == (
+        "the family over angle_deg: this design has no knob 'angle_deg'"
+    )
+
+
+def _analyze(monkeypatch, tmp_path, *extra, analysis):
+    _offer(monkeypatch, analysis)
+    cli(["analyze", "--builder", POTA, *extra, "--ground", "free",
+         "--engine", "momwire:bs2", "--nominal-nsegs", "11",
+         "--fn", str(tmp_path / "f.png")])  # fmt: skip
+
+
+@pytest.mark.parametrize("pattern", [False, True])
+def test_analyze_refuses_an_unknown_option_by_name(monkeypatch, tmp_path, pattern):
+    """``analyze`` set the option, built the design and died on a KeyError
+    from the wire table."""
+    values = ("28-awg-pvc", "30-awg-pvc")
+    a = (
+        an.patterns(
+            name="bad", cross=an.Cross(step=an.Sweep("wire_type", values=values))
+        )
+        if pattern
+        else _family("bad", values)
+    )
+    with pytest.raises(SystemExit) as e:
+        _analyze(monkeypatch, tmp_path, "--analysis", "bad", analysis=a)
+    words = str(e.value)
+    assert "REFUSED: the family over wire_type: '30-awg-pvc' is not an option" in words
+    assert all(w in words for w in WIRES)
+
+
+def test_analyze_lists_the_refusal(monkeypatch, tmp_path, capsys):
+    _analyze(monkeypatch, tmp_path, "--list", analysis=_family("bad", ("nope",)))
+    out = capsys.readouterr().out
+    assert "REFUSED: the family over wire_type: 'nope' is not an option" in out
+
+
+def test_analyze_refuses_the_cells_of_a_design_without_the_knob(
+    monkeypatch, tmp_path, capsys
+):
+    a = an.Analysis(
+        "n",
+        an.Sweep("length_factor", 0.93, 0.95, points=2),
+        cross=(
+            an.Cross(designs=(POTA, YAGI)),
+            an.Cross(step=an.Sweep("angle_deg", values=(20.0, 40.0))),
+        ),
+    )
+    _analyze(monkeypatch, tmp_path, "--analysis", "n", analysis=a)
+    out = capsys.readouterr().out
+    assert out.count("the family over angle_deg: this design has no knob") == 2
+
+
+# ── states ───────────────────────────────────────────────────────────────────
+
+
+@pytest.mark.parametrize("option", ["30-awg-pvc", 28])
+def test_a_state_naming_an_unknown_option_is_refused_by_name(
+    monkeypatch, client, tmp_path, option
+):
+    def analysis(**kw):
+        return an.Analysis(
+            "s",
+            an.Sweep("length_factor", 0.93, 0.95, points=2),
+            cross=an.Cross(
+                states=(
+                    an.State("thin", wire_type="28-awg-pvc", **kw),
+                    an.State("typo", wire_type=option, **kw),
+                )
+            ),
+        )
+
+    words = f"state 'typo' sets wire_type: {option!r} is not an option of wire_type"
+    _offer(monkeypatch, analysis())
+    w = _listed(client, {"geometry": POTA})["s"]["workbench"]
+    assert w["runs"] is False
+    assert words in w["why"] and "12-awg-pvc" in w["why"]
+    with pytest.raises(SystemExit, match="is not an option of wire_type; it offers"):
+        _analyze(monkeypatch, tmp_path, "--analysis", "s", analysis=analysis())
+    # A state on a design it names is its own cell's refusal: the rest runs.
+    _offer(monkeypatch, analysis(design=POTA))
+    w = _listed(client, {"geometry": POTA})["s"]["workbench"]
+    assert w["runs"] is True
+    good, bad = w["states"]
+    assert good["refused"] is None and words in bad["refused"]
+
+
+def test_every_catalog_state_and_family_names_real_options():
+    """The new refusals cost no shipped analysis its run."""
+    for name in list_designs():
+        b = get_builder(name)()
+        for a in b.build_analyses():
+            assert not [p for p in an.problems(a, b) if "not an option" in p], name
 
 
 # ── one bad analysis is one refused entry ────────────────────────────────────
