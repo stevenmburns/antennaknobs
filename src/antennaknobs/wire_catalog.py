@@ -27,7 +27,7 @@ from __future__ import annotations
 
 import itertools
 import math
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from typing import NamedTuple
 
 # `Cable` is the network layer's — promoted in momwire#456 ws2 from a local
@@ -85,7 +85,9 @@ class WireSpec:
     this via `Builder.build_wire_material()` — momwire models both
     effects, and the NEC engines write both as cards: conductor loss as
     LD 5, a jacket as the equivalent radius plus LD 2 (issue #1523,
-    `engines/_nec_wire.py`).
+    `engines/_nec_wire.py`). A jacket's loss tangent is in momwire's answers
+    (except the pulse basis) and not in the NEC cards, whose decks and answers
+    say so (AK#1997).
     """
 
     radius: float  # conductor radius, m
@@ -111,7 +113,9 @@ class WireSpec:
 # and for the insulated variants a representative PVC hookup-wire jacket
 # (εr ≈ 3.5 at HF, jacket ODs typical of stranded hookup wire — vendor
 # constructions vary, treat as representative). Weights from copper at
-# 8.96 g/cm³ + PVC at 1.4 g/cm³.
+# 8.96 g/cm³ + PVC at 1.4 g/cm³. No jacket here has a loss tangent: it varies
+# several-fold with the compound, and a design's ``insulation_loss_tangent``
+# sets it (`with_jacket_loss`).
 WIRES = {
     "28-awg": WireSpec(
         radius=0.160e-3, conductivity=COPPER_CONDUCTIVITY, weight_g_per_m=0.72
@@ -182,6 +186,36 @@ def wire_from_catalog(name):
     if name not in WIRES:
         raise KeyError(f"unknown wire {name!r}; available: {', '.join(sorted(WIRES))}")
     return WIRES[name]
+
+
+# The workbench knob over a design's ``insulation_loss_tangent``, for the
+# ``ui_params`` of a design with a ``wire_type``.
+JACKET_LOSS_KNOB = {
+    "label": "jacket loss tangent",
+    "description": (
+        "Dielectric loss tangent of the wire's insulation; 0 is lossless. "
+        "A bare wire ignores it."
+    ),
+    "min": 0.0,
+    "max": 0.3,
+    "step": 0.001,
+    "precision": 3,
+}
+
+
+def with_jacket_loss(spec: WireSpec | None, tan_delta: float | None):
+    """``spec`` with its jacket's dielectric loss tangent set to ``tan_delta``
+    (AK#1997). A bare wire (or None) has no jacket to be lossy and comes back
+    as it is, so a ``wire_type`` dropdown can move between bare and insulated
+    wires with the knob left where it is. 0 or None is the catalog's own."""
+    tand = float(tan_delta or 0.0)
+    if not (math.isfinite(tand) and tand >= 0.0):
+        raise ValueError(
+            f"insulation_loss_tangent must be finite and >= 0, got {tan_delta!r}"
+        )
+    if not tand or spec is None or not spec.insulation_radius:
+        return spec
+    return replace(spec, insulation_loss_tangent=tand)
 
 
 # ---------------------------------------------------------------------------

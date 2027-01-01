@@ -63,7 +63,7 @@ each wire's **mesh**, as a `$GW_<tag>.JamSegments(N)` carrying the deck's own
 segment count, so SimNEC solves the mesh you asked for instead of
 re-meshing it away — unless `--seg-per-wl` is given, which skips these and
 asks for SimNEC's own density instead; and an **insulation jacket**, as
-`NECOptions.Insulation("W7EL", thickness, εr, 0)` — the EZNEC correction
+`NECOptions.Insulation("W7EL", thickness, εr, loss tangent)` — the EZNEC correction
 model, set inside `if (NECOptions.Engine == 2)` since it applies on SimNEC's
 NEC2 engine only, with an `errorOutln` for any other engine. A jacket is one
 value for every wire, so a design whose wires carry different jackets is

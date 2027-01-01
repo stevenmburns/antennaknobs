@@ -227,7 +227,13 @@ from antennaknobs.network import (
 )
 from antennaknobs.schematic import node, series, shunt
 from antennaknobs.station import l_network_tuner
-from antennaknobs.wire_catalog import WIRES, cable_from_catalog, wire_from_catalog
+from antennaknobs.wire_catalog import (
+    JACKET_LOSS_KNOB,
+    WIRES,
+    cable_from_catalog,
+    wire_from_catalog,
+    with_jacket_loss,
+)
 
 #: One foot, in metres.
 FT = 0.3048
@@ -330,6 +336,9 @@ class Builder(AntennaBuilder):
             # Mike's comparison is modelled), or a catalog wire, whose ohmic
             # loss is then its own row of the power budget.
             "wire_type": "ideal",
+            # The jacket's dielectric loss tangent (AK#1997): 0 is lossless,
+            # and a bare wire has no jacket to be lossy.
+            "insulation_loss_tangent": 0.0,
             # 30 ft of Wireman #552 window line: his measured VF and the
             # nominal Z0 he gives; the loss is the catalog window line's.
             "line_ft": 30.0,
@@ -424,6 +433,7 @@ class Builder(AntennaBuilder):
                     },
                     "balun_ratio": {"enum_options": tuple(BALUN_RATIOS)},
                     "wire_type": {"enum_options": ("ideal", *sorted(WIRES))},
+                    "insulation_loss_tangent": JACKET_LOSS_KNOB,
                     # The MFJ-926B's ranges: Optimize searches inside them.
                     # A knob sweep traces each part's path on the Smith chart
                     # (AK#1975): log from 0.05 µH / 1 pF, as 0 has no log.
@@ -509,7 +519,11 @@ class Builder(AntennaBuilder):
         ]
 
     def build_wire_material(self):
-        return None if self.wire_type == "ideal" else wire_from_catalog(self.wire_type)
+        if self.wire_type == "ideal":
+            return None
+        return with_jacket_loss(
+            wire_from_catalog(self.wire_type), self.insulation_loss_tangent
+        )
 
     # ---- geometry -------------------------------------------------------
     def build_wires(self):

@@ -46,6 +46,42 @@ copper loss stays the real conductor's. Each pairing is a cross-engine
 oracle in the test suite — two independent implementations of the same
 physics, kept honest against each other.
 
+## Lossy insulation
+
+The insulation also burns a little power. Its **jacket loss tangent** knob sets
+how much; it is 0 (lossless) as shipped, and a bare wire ignores it. In your own
+design it is `WireSpec(insulation_loss_tangent=…)`, or an
+`insulation_loss_tangent` parameter beside `wire_type`. An EZNEC or SimNEC file
+brings its own.
+
+What it costs on a 14.1 MHz half-wave dipole in free space, cut to resonance
+(momwire `bs2`; PVC, εr 3.5):
+
+| loss tangent | 18 AWG PVC, feed R | wire loss | 28 AWG PVC, feed R | wire loss |
+|---|---|---|---|---|
+| 0 | 69.6 Ω | 2.3 % | 71.4 Ω | 7.3 % |
+| 0.01 | 69.8 Ω | 2.6 % | 71.8 Ω | 7.7 % |
+| 0.05 | 70.6 Ω | 3.8 % | 73.1 Ω | 9.4 % |
+| 0.16 | 72.9 Ω | 6.7 % | 76.8 Ω | 13.7 % |
+
+0.01 is a data sheet's figure for rigid PVC at 1 MHz
+([GEHR PVC-U](https://www.slideshare.net/slideshow/pvc-u-properties-data-sheet-gehr/14245823)).
+0.16 is the top of a published range for PVC wire insulation, 0.009 to 0.16,
+measured at 1 kHz
+([RF Cafe](https://rfcafe.com/references/electrical/insulation-jacketing-properties.htm)).
+We have no measurement of hookup wire at HF, so treat the knob as a what-if and
+not as your wire's value. The loss is largest where the voltage is, so an
+antenna much shorter than a half wave pays far more for the same jacket.
+
+The momwire solvers include this loss, in the **wire loss (I²R)** row of the
+power budget beside the copper's, with one exception: `pulse` models no wire
+material. The NEC engines leave it out. A NEC jacket is written with cards that
+hold no dielectric loss, and the nearest one, a series resistance, puts the loss
+where the current is instead of the voltage. That is within about 20 % on a
+resonant half-wave dipole and misses nearly all of it on a tenth-wave one. So PyNEC,
+OpenNEC, NEC-2, NEC-4.2 and NEC-5 solve the jacket as lossless and say so in an
+advisory, and a downloaded NEC deck says so in its comments.
+
 ## The numbers
 
 The stock design, PVC-insulated wire, with the dropdown flipped and

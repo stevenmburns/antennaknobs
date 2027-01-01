@@ -265,14 +265,19 @@ class AntennaBuilder:
         the antenna wire's conductor and insulation, or None for the classic
         idealization (PEC, 0.5 mm radius). Default behavior: a design with a
         `wire_type` param (usually an enum knob over the WIRES catalog keys)
-        resolves it here; empty string / None / absent = ideal wire. Engines
+        resolves it here; empty string / None / absent = ideal wire. An
+        `insulation_loss_tangent` param beside it (0 when absent) is the
+        jacket's dielectric loss, ignored on a bare wire. Engines
         consume the spec for the wire radius, skin-effect loss, and — on
         solvers that model it — the insulated-wire velocity factor."""
         wire_type = getattr(self, "wire_type", None)
         if wire_type:
-            from .network import wire_from_catalog
+            from .wire_catalog import wire_from_catalog, with_jacket_loss
 
-            return wire_from_catalog(wire_type)
+            return with_jacket_loss(
+                wire_from_catalog(wire_type),
+                getattr(self, "insulation_loss_tangent", 0.0),
+            )
         return None
 
     def segs_for(self, length, ref):

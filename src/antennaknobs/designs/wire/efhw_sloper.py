@@ -73,6 +73,7 @@ from antennaknobs.network import (
     as_wire,
     cable_from_catalog,
 )
+from antennaknobs.wire_catalog import JACKET_LOSS_KNOB
 from antennaknobs.station import unun
 
 # unun_ratio dropdown → transformer turns ratio (feed side : rig side).
@@ -103,6 +104,9 @@ class Builder(AntennaBuilder):
             # over average ground.
             "length_factor": 0.8965,
             "wire_type": "28-awg-pvc",
+            # The jacket's dielectric loss tangent (AK#1997): 0 is lossless,
+            # and a bare wire has no jacket to be lossy.
+            "insulation_loss_tangent": 0.0,
             # ~0.05 λ on 20 m — the classic minimal counterpoise.
             "cp_len_m": 1.05,
             "unun_ratio": "49:1",
@@ -180,6 +184,7 @@ class Builder(AntennaBuilder):
                     "h_feed": {"min": 0.2, "max": 4.0, "unit": "m"},
                     "cp_len_m": {"min": 0.3, "max": 6.0, "unit": "m"},
                     "wire_type": {"enum_options": tuple(sorted(WIRES))},
+                    "insulation_loss_tangent": JACKET_LOSS_KNOB,
                     "unun_ratio": {"enum_options": tuple(UNUN_TURNS)},
                     "lmag_uH": {"min": 1.0, "max": 50.0},
                     "qlmag": {"min": 0.0, "max": 200.0},

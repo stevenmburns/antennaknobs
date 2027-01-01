@@ -175,6 +175,7 @@ from antennaknobs.catenary import (
     weight_n_per_m,
 )
 from antennaknobs.network import WIRES, Wire
+from antennaknobs.wire_catalog import JACKET_LOSS_KNOB
 
 # lbf per newton (exact: 1 lbf = 0.45359237 kg * 9.80665 m/s^2).
 _N_PER_LBF = 4.4482216152605
@@ -302,6 +303,9 @@ class Builder(AntennaBuilder):
             # Real wire is mandatory (a weightless wire has no catenary);
             # 18 AWG PVC is a common real-world halyard-fed hookup wire.
             "wire_type": "18-awg-pvc",
+            # The jacket's dielectric loss tangent (AK#1997): 0 is lossless,
+            # and a bare wire has no jacket to be lossy.
+            "insulation_loss_tangent": 0.0,
             "ui_params": MappingProxyType(
                 {
                     "length_factor": {"min": 0.8, "max": 1.25},
@@ -328,6 +332,7 @@ class Builder(AntennaBuilder):
                     "rope_weight_g_per_m": {"min": 1.0, "max": 50.0},
                     "chords_per_arm": {"min": 6, "max": 32, "step": 1},
                     "wire_type": {"enum_options": tuple(sorted(WIRES))},
+                    "insulation_loss_tangent": JACKET_LOSS_KNOB,
                 }
             ),
         }
