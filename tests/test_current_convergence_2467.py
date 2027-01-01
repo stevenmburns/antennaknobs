@@ -901,6 +901,10 @@ def _app_rel_l2(rungs: list[dict]) -> list[tuple[int, float]]:
 
 #: The served payload's six significant digits, against the CLI's doubles.
 _SIG6 = 1e-4
+#: That rounding is an absolute error on a rel L2, whatever its size: up to
+#: 1.3e-7 on the 0.111.0 ladder and 1.7e-7 on 0.112.0's, where it passes
+#: 1e-4 of the smallest rung (1.2e-3). Unrounded, the two agree to 1e-13.
+_SIG6_FLOOR = 5e-7
 
 
 def test_the_fixture_is_the_cli_today_and_the_app_reads_the_cli_numbers():
@@ -926,6 +930,6 @@ def test_the_fixture_is_the_cli_today_and_the_app_reads_the_cli_numbers():
         app = _app_rel_l2(rungs)
         for (n_ach, e), row in zip(app, fresh["rows"], strict=True):
             assert n_ach == row["N_ach"]
-            assert e == pytest.approx(row["rel_L2"], rel=_SIG6, abs=1e-12)
+            assert e == pytest.approx(row["rel_L2"], rel=_SIG6, abs=_SIG6_FLOOR)
         slope = cc.order([(0, n, e) for n, e in app])
         assert slope == pytest.approx(fresh["slope"], abs=1e-3)
