@@ -187,8 +187,8 @@ def ranges(monkeypatch):
     seen = []
     inner = fr.design_range
 
-    def wrapped(params):
-        r = inner(params)
+    def wrapped(params, *operating):
+        r = inner(params, *operating)
         seen.append(r.level)
         return r
 

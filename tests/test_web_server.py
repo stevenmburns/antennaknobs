@@ -516,7 +516,9 @@ def test_examples_serialize_param_groups_with_kind_group(client: TestClient):
     assert g["repeat_count"] == "n_bands"
     assert g["max_repeats"] == 5
     # Inner params are serialized as a list of ParamSpec dicts.
-    assert {p["name"] for p in g["params"]} == {"freq", "length_factor"}
+    assert {p["name"] for p in g["params"]} == {"length_factor"}
+    assert g["slot"] == ["band"]
+    assert set(g["retired"]) == {"freq"}
 
 
 def test_enum_options_always_serialize_as_value_label_dicts(client: TestClient):

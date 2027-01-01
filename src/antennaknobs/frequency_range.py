@@ -11,7 +11,8 @@ rungs a design states outright). First match wins:
 2. ``"design"``: a design's ``ui_params["sweep_range"]``, else its
    ``meas_freq_range`` (the dial span it has always declared).
 3. ``"policy"``: its ``sweep_policy``: the band holding the anchor when
-   band-locked, else the policy's factors around it.
+   band-locked (one the design works on, where it declares its
+   ``operating_bands()``), else the policy's factors around it.
 4. ``"default"``: ×1/1.25–×1.25 of the measurement frequency, the CLI's
    historical window.
 
@@ -29,7 +30,7 @@ points; the workbench's is its adaptive log grid.
 from __future__ import annotations
 
 import math
-from collections.abc import Mapping
+from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
 
 import numpy as np
@@ -297,9 +298,40 @@ def _bands(ui: Mapping) -> tuple[BandSpec, ...]:
     return DEFAULT_AMATEUR_BANDS
 
 
-def design_range(params: Mapping) -> FrequencyRange:
+def operating_bands(builder) -> list[tuple[str, float]]:
+    """The bands a multiband design is built to work on, ``[(label, MHz)]``,
+    from its ``operating_bands()`` method, read at the knobs ``builder`` holds,
+    so a knob that changes how many bands the design has changes the list.
+    Empty for a design without the method; each frequency once. A frequency
+    that is not finite and positive, or a label that is not text, is the
+    design's bug and refuses by name."""
+    bands = getattr(builder, "operating_bands", None)
+    if not callable(bands):
+        return []
+    out: list[tuple[str, float]] = []
+    for item in bands() or ():
+        label, freq = item
+        f = float(freq)
+        if not isinstance(label, str) or not math.isfinite(f) or f <= 0.0:
+            raise ValueError(
+                f"{type(builder).__name__}.operating_bands(): {item!r} is not "
+                "(label, freq_mhz) with a positive frequency"
+            )
+        if all(known != f for _, known in out):
+            out.append((label, f))
+    return out
+
+
+def builder_range(builder) -> FrequencyRange:
+    """`design_range` of a builder, its declared bands included."""
+    return design_range(builder._params, [f for _, f in operating_bands(builder)])
+
+
+def design_range(params: Mapping, operating: Sequence[float] = ()) -> FrequencyRange:
     """The frequency sweep's range on a design with ``params`` (a builder's
-    ``_params``: its knobs and ``ui_params``), rungs 1–4 (module doc)."""
+    ``_params``: its knobs and ``ui_params``), rungs 1–4 (module doc).
+    ``operating``: the MHz of its declared bands; a band lock then takes only
+    a band holding one of them."""
     own = declared(params)
     if own is not None:
         return own
@@ -314,7 +346,10 @@ def design_range(params: Mapping) -> FrequencyRange:
         )
         if policy.band_locked:
             for band in _bands(ui):
-                if band.min_mhz <= anchor <= band.max_mhz:
+                if band.min_mhz <= anchor <= band.max_mhz and (
+                    not operating
+                    or any(band.min_mhz <= f <= band.max_mhz for f in operating)
+                ):
                     return FrequencyRange(band.min_mhz, band.max_mhz, "policy")
         # Off every band, a lock falls back to its factors around ITS anchor
         # (`SweepPolicy`), which need not be ``freq``.

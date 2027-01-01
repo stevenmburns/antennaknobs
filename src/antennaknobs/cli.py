@@ -383,12 +383,24 @@ def _parse_knob_value(default, text):
     return text
 
 
+def refuse_retired(command, factory, names):
+    """Exit naming the first of ``names`` the design says is no knob."""
+    from . import param_groups
+
+    cls = type(factory())
+    for name in names or ():
+        if (why := param_groups.refusal(cls, name)) is not None:
+            raise SystemExit(f"{command}: {why}")
+
+
 def _with_params(factory, assignments):
     """``factory`` with ``NAME=VALUE`` assignments applied to every builder it
     makes (`sweep --set`). An unknown name refuses, naming the knobs there
     are, rather than silently sweeping the design's defaults."""
     if not assignments:
         return factory
+    from . import param_groups
+
     probe = factory()
     known = dict(getattr(probe, "_params", {}))
     values = {}
@@ -397,10 +409,16 @@ def _with_params(factory, assignments):
         name = name.strip()
         if not sep or not name:
             raise SystemExit(f"--set takes NAME=VALUE, got {item!r}")
+        if (why := param_groups.refusal(type(probe), name)) is not None:
+            raise SystemExit(f"--set: {why}")
         if name not in known or name == "ui_params":
             knobs = ", ".join(sorted(k for k in known if k != "ui_params"))
             raise SystemExit(f"--set: no knob {name!r} here; knobs: {knobs}")
         values[name] = _parse_knob_value(known[name], text)
+        try:
+            setattr(probe, name, values[name])
+        except ValueError as e:
+            raise SystemExit(f"--set: {e}") from None
 
     def make():
         b = factory()
@@ -1107,9 +1125,9 @@ def _echo_fixed_frequency_nt(builder, make, args, npoints):
         return
     antenna = make()
     if args.swr and (args.range, args.center, args.fraction) == (None, None, None):
-        from .frequency_range import design_range
+        from .frequency_range import builder_range
 
-        xs = design_range(antenna._params).grid(args.npoints)
+        xs = builder_range(antenna).grid(args.npoints)
     else:
         from .sweep import gen_xs
 
@@ -1749,6 +1767,7 @@ def cli(arguments=None):
         # --set applies to the instances the sweep solves; `builder` itself
         # stays the resolved class/partial, whose attributes (a deck's EK
         # flag, its ground) the engine setup reads.
+        refuse_retired("sweep", builder, [args.param])
         make = _with_params(builder, args.set_params)
         from .analyses import density_knob
 
@@ -1868,9 +1887,9 @@ def cli(arguments=None):
                 # rule `analyze` and the workbench read. --npoints alone keeps
                 # that span and replaces its density; --center / --fraction
                 # are the relative window they always were.
-                from .frequency_range import design_range
+                from .frequency_range import builder_range
 
-                xs = design_range(antenna._params).grid(args.npoints)
+                xs = builder_range(antenna).grid(args.npoints)
             sweep_swr(
                 antenna,
                 args.param,
@@ -2642,6 +2661,7 @@ def cli(arguments=None):
         if args.bands is not None:
             run_bands(args, builder, engine, fresh)
             return
+        refuse_retired("optimize", fresh, args.params)
         opt_builder = optimize(
             builder(),
             args.params,
@@ -2785,6 +2805,7 @@ def cli(arguments=None):
     )
 
     def f(args):
+        refuse_retired("fit", get_builder(args.builder), args.params)
         pairs = None
         if args.bounds is not None:
             if len(args.bounds) != 2 * len(args.params):

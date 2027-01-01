@@ -80,6 +80,7 @@ from . import (
 )
 from .examples import REGISTRY as EXAMPLES
 from .examples import UnknownGeometryError, example_for
+from .. import param_groups
 from ..engines._external import cancel_scope as _engine_cancel_scope
 from .lane import STREAM_SEP, LaneRegistry, Superseded, cancel_on_disconnect
 from .progress_stream import ProgressStream, ProgressStreamClosed
@@ -6035,6 +6036,13 @@ async def optimize_endpoint(req: dict, request: Request):
                 }
             )
 
+    # A leaf the design no longer has is refused with what to use instead.
+    cls = getattr(ex, "builder_cls", None)
+    for name in [f.get("name") for f in free] + [
+        k for b in (bands or []) for k in b.knobs
+    ]:
+        if (why := param_groups.refusal(cls, name)) is not None:
+            return _reject({"error": why})
     # A dotted free knob (`bands.0.length`, AK#1901) is a group leaf. The
     # client sends its groups whole, but one it left out is seeded from the
     # design's variant so the leaf has a group to land in.
@@ -6225,7 +6233,8 @@ def _serialize_schema_item(item) -> dict:
             "max_repeats": item.max_repeats,
             "params": [_serialize_schema_item(p) for p in item.params],
             "default_overrides": list(item.default_overrides),
-            "link_meas_freq_to_param": item.link_meas_freq_to_param,
+            "slot": list(item.slot),
+            "retired": dict(item.retired),
         }
     return {
         "name": item.name,
@@ -6244,7 +6253,6 @@ def _serialize_schema_item(item) -> dict:
         "range_from_enum_option": item.range_from_enum_option,
         "on_change_set": item.on_change_set,
         "linked_to_design_freq": item.linked_to_design_freq,
-        "link_meas_freq_to_param": item.link_meas_freq_to_param,
         "layout": item.layout,
         "description": item.description,
         "auto_range": item.auto_range,

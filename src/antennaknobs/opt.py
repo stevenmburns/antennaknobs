@@ -1,4 +1,4 @@
-from . import Antenna
+from . import Antenna, param_groups
 from .far_field import get_elevation
 
 import numpy as np
@@ -20,10 +20,17 @@ def _parse_path(name: str):
     return parts
 
 
+def _checked(obj, name):
+    """Refuse a group leaf the design says is no knob (`param_groups`)."""
+    if (why := param_groups.refusal(type(obj), name)) is not None:
+        raise ValueError(why)
+
+
 def _get_path(obj, name):
     """Walk a dotted path. Tries dict-key, sequence-index, then attribute
     at each step — so it works against Builder attrs, the bands tuple,
     and per-band dicts in one expression."""
+    _checked(obj, name)
     for p in _parse_path(name):
         if isinstance(obj, dict):
             obj = obj[p]
@@ -79,6 +86,7 @@ def _set_path(obj, name, value):
         setattr(cur, head, new_child)
         return cur
 
+    _checked(obj, name)
     _recur(obj, 0)
 
 

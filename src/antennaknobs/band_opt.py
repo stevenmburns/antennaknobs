@@ -6,14 +6,14 @@ from the builder at its own ``freq`` and solved at every band's frequency by
 the engine's ``impedance_sweep`` (the frequency sweep's one-build path, as
 ``sweep.swr_curve`` sweeps ``freq``). The builder's ``freq`` is never moved
 to evaluate a band, so every band of an evaluation sees one geometry and one
-mesh, and a band's own ``freq`` param (a multiband design's sizing anchor)
-stays where the design put it.
+mesh.
 """
 
 from __future__ import annotations
 
 from collections.abc import Callable, Mapping, Sequence
 
+from . import param_groups
 from .opt import _get_path, _set_path
 
 #: The default search box around a knob with no ui_params range of its own:
@@ -90,6 +90,8 @@ def free_for(
         )
     out = []
     for nm in names:
+        if (why := param_groups.refusal(type(builder), nm)) is not None:
+            raise SystemExit(f"optimize: {why}")
         try:
             v = float(_get_path(builder, nm))
         except (AttributeError, KeyError, IndexError, TypeError, ValueError):

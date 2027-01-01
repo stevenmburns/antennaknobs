@@ -32,11 +32,11 @@ INVVEE = "dipoles.invvee"
 FAN = "multiband.fandipole"
 
 BANDS = (
-    {"freq": 14.3, "length_factor": 0.4892},
-    {"freq": 18.1575, "length_factor": 0.4994},
-    {"freq": 21.383, "length_factor": 0.4984},
-    {"freq": 24.97, "length_factor": 0.4971},
-    {"freq": 28.47, "length_factor": 0.49},
+    {"band": "20 m", "length_factor": 0.4892},
+    {"band": "17 m", "length_factor": 0.4994},
+    {"band": "15 m", "length_factor": 0.4984},
+    {"band": "12 m", "length_factor": 0.4971},
+    {"band": "10 m", "length_factor": 0.49},
 )
 
 
@@ -190,12 +190,10 @@ def test_a_group_knob_of_the_wrong_shape_is_refused_by_name():
         "a group knob"
     ]
     assert listed(bands=(*BANDS, BANDS[0])) == [
-        "REFUSED: state 's' sets bands to 6 entries, and the design's bands holds "
-        "at most 5"
+        "REFUSED: state 's' sets bands: bands has 6 rows; this design has at most 5"
     ]
-    assert listed(bands=({"freq": 14.3},)) == [
-        "REFUSED: state 's' sets bands entry 1 with the leaves freq; the group's "
-        "leaves are freq, length_factor"
+    assert listed(bands=({"band": "20 m"},)) == [
+        "REFUSED: state 's' sets bands: bands.0 has no length_factor"
     ]
 
 
@@ -213,7 +211,7 @@ def test_cells_variants_and_groups_print_back_and_read_back():
     )
     text = an.to_code(a)
     assert (
-        'variant="dipole"' in text and '{"freq": 28.47, "length_factor": 0.49}' in text
+        'variant="dipole"' in text and '{"band": "10 m", "length_factor": 0.49}' in text
     )
     assert eval(text, {"an": an}) == a
     assert an.from_data(json.loads(json.dumps(an.to_data(a)))) == a

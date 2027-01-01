@@ -40,11 +40,15 @@ import math
 from types import MappingProxyType
 
 
-# Defaults: 5 µH traps, C chosen so each trap LC-resonates at its trap_freq.
+# The frequency (MHz) each band is sized to and measured at: a spoke's full
+# length to its full_band, its inner length and its trap to its trap_band.
+_BAND_MHZ = {"17 m": 18.1575, "15 m": 21.383, "12 m": 24.97, "10 m": 28.47}
+
+# Defaults: 5 µH traps, C chosen so each trap LC-resonates at its trap band.
 # length_factor ≈ 0.49 captures the usual end-effect shortening on a fan
 # spoke; tweak per band if a sweep shows the resonance off-target.
 # All four bands tuned by `cli optimize --resonance`. Both traps have
-# their L/C decoupled from the usual L↔C lockstep at ω₀ = trap_freq, in
+# their L/C decoupled from the usual L↔C lockstep at the trap band's ω₀, in
 # opposite directions:
 #   - Band 1: L pushed DOWN to ~0.2 µH (with C → ~159 pF). The 10m trap
 #     is only ~7 MHz above 15m, so the stock 5 µH puts ~+j1.4 kΩ on the
@@ -87,8 +91,8 @@ from types import MappingProxyType
 # converged SWR50 stays ≤ 1.10 on all four bands, so the L/C values
 # above remain valid without a retune.
 _BAND_17_12 = {
-    "full_freq": 18.1575,
-    "trap_freq": 24.97,
+    "full_band": "17 m",
+    "trap_band": "12 m",
     "full_length_factor": 0.442400,
     "inner_length_factor": 0.498100,
     # L=3 µH well below the parallel-resonance "cliff" (the regime
@@ -100,15 +104,15 @@ _BAND_17_12 = {
     # 24.97 MHz given this L.
     "trap_L_uH": 3.0,
     # Per-band trap resonant-freq multiplier (dimensionless). The tank's
-    # C is computed from L and (trap_freq × freq_shift) at network-build
+    # C is computed from L and (trap-band frequency × freq_shift) at network-build
     # time, so freq_shift detunes ω₀ without an explicit C knob. Band-0's
     # shift has near-zero leverage on Re(Z) at 17m so it stays at 1.0.
     "freq_shift": 1.0,
 }
 
 _BAND_15_10 = {
-    "full_freq": 21.383,
-    "trap_freq": 28.47,
+    "full_band": "15 m",
+    "trap_band": "10 m",
     "full_length_factor": 0.453200,
     "inner_length_factor": 0.447400,
     # L=1 µH — practical minimum for a hand-wound air-core coil
@@ -131,15 +135,15 @@ class Builder(AntennaBuilder):
         {
             # `freq` is the measurement frequency the live solve evaluates
             # Z_in at. Geometry doesn't read it — each band sizes itself
-            # from per-band full_freq / trap_freq / *_length_factor. The
+            # from its bands and *_length_factor. The
             # frontend overwrites it from the meas-freq slider on every
             # tick; this default only seeds the very first response.
-            "freq": _BAND_15_10["trap_freq"],
-            # Geometry is sized from each band's full_freq / trap_freq /
-            # length factors; design_freq only anchors auto_mesh's density
+            "freq": _BAND_MHZ["10 m"],
+            # Geometry is sized from each spoke's bands and length
+            # factors; design_freq only anchors auto_mesh's density
             # scale (nominal_nsegs per quarter-wave), so it is hidden from
             # the UI.
-            "design_freq": _BAND_15_10["trap_freq"],
+            "design_freq": _BAND_MHZ["10 m"],
             "base": 7.0,
             # Same fan-spoke droop angle as fandipole — each spoke drops at
             # this droop angle (deg) from the cone apex outward
@@ -169,23 +173,20 @@ class Builder(AntennaBuilder):
                     "n_bands": {"min": 1, "max": 2, "step": 1},
                     "design_freq": {"hidden": True},
                     "bands": {
-                        "label_template": "band {i}",
+                        "label_template": "{full_band} / {trap_band}",
                         "repeat_count": "n_bands",
                         "max_repeats": 2,
-                        "link_meas_freq_to_param": "full_freq",
-                        "full_freq": {
-                            "min": 13.5,
-                            "max": 30.2,
-                            "step": 0.001,
-                            "precision": 3,
-                            "unit": " MHz",
-                        },
-                        "trap_freq": {
-                            "min": 13.5,
-                            "max": 30.2,
-                            "step": 0.001,
-                            "precision": 3,
-                            "unit": " MHz",
+                        "slot": ("full_band", "trap_band"),
+                        "retired": {
+                            "full_freq": "each spoke is built for two fixed "
+                            "bands. Resize it with bands.{i}.full_length_factor, "
+                            "and move the measurement frequency to measure on a "
+                            "band.",
+                            "trap_freq": "each spoke is built for two fixed "
+                            "bands. Retune the trap with bands.{i}.freq_shift, "
+                            "resize the part inside it with "
+                            "bands.{i}.inner_length_factor, and move the "
+                            "measurement frequency to measure on a band.",
                         },
                         "full_length_factor": {
                             "min": 0.30,
@@ -219,8 +220,8 @@ class Builder(AntennaBuilder):
                     },
                 }
             ),
-            # Per-band tuning. Each entry: low-band freq (full antenna),
-            # high-band freq (trap resonance + inner stub length), per-band
+            # Per-band tuning. Each entry: low band (full antenna),
+            # high band (trap resonance + inner stub length), per-band
             # length-factor knobs, and the trap's L/C.
             "bands": (_BAND_17_12, _BAND_15_10),
         }
@@ -233,10 +234,16 @@ class Builder(AntennaBuilder):
     # above these are just convenience entry points.
     # Overlay default_params, anchoring only `freq` (band1_inner's target
     # equals the default freq, so it resolves back to the default geometry).
-    band0_inner_params = MappingProxyType({"freq": _BAND_17_12["trap_freq"]})
-    band1_inner_params = MappingProxyType({"freq": _BAND_15_10["trap_freq"]})
-    band0_full_params = MappingProxyType({"freq": _BAND_17_12["full_freq"]})
-    band1_full_params = MappingProxyType({"freq": _BAND_15_10["full_freq"]})
+    band0_inner_params = MappingProxyType({"freq": _BAND_MHZ["12 m"]})
+    band1_inner_params = MappingProxyType({"freq": _BAND_MHZ["10 m"]})
+    band0_full_params = MappingProxyType({"freq": _BAND_MHZ["17 m"]})
+    band1_full_params = MappingProxyType({"freq": _BAND_MHZ["15 m"]})
+
+    def operating_bands(self):
+        """Every spoke in use on both its bands, lowest frequency first."""
+        rows = self.bands[: int(self.n_bands)]
+        used = [b[k] for b in rows for k in ("full_band", "trap_band")]
+        return sorted(((b, _BAND_MHZ[b]) for b in used), key=lambda x: x[1])
 
     def build_wires(self):
         eps = 0.01
@@ -296,10 +303,10 @@ class Builder(AntennaBuilder):
         spokes = []
         for i, b in enumerate(bands):
             full_half = float(b["full_length_factor"]) * (
-                0.5 * C_LIGHT_MHZ_M / float(b["full_freq"])
+                0.5 * C_LIGHT_MHZ_M / _BAND_MHZ[b["full_band"]]
             )
             inner_half = float(b["inner_length_factor"]) * (
-                0.5 * C_LIGHT_MHZ_M / float(b["trap_freq"])
+                0.5 * C_LIGHT_MHZ_M / _BAND_MHZ[b["trap_band"]]
             )
 
             q1 = inner_half - dist(S, A[i])
@@ -308,13 +315,13 @@ class Builder(AntennaBuilder):
                 raise ValueError(
                     f"band {i}: inner half-length {inner_half:.3f} m is "
                     f"shorter than the cone segment {dist(S, A[i]):.3f} m — "
-                    "shorten the cone or pick a lower trap_freq"
+                    "shorten the cone or raise inner_length_factor"
                 )
             if q2 <= 0:
                 raise ValueError(
                     f"band {i}: full half-length {full_half:.3f} m leaves no "
                     f"room past the trap (inner {inner_half:.3f} + trap "
-                    f"{trap_seg:.3f}) — pick a lower full_freq or shorter inner"
+                    f"{trap_seg:.3f}) — raise full_length_factor or lower inner_length_factor"
                 )
 
             trap_in = offset_outward(A[i], q1)
@@ -371,11 +378,11 @@ class Builder(AntennaBuilder):
         branches = []
         for i, b in enumerate(bands):
             L = float(b["trap_L_uH"]) * 1e-6
-            # Tank C is whatever LC-resonates at (trap_freq × freq_shift)
+            # Tank C is whatever LC-resonates at (trap band × freq_shift)
             # given L. freq_shift = 1 ⇒ tank resonates exactly at
-            # trap_freq; values <1 push ω₀ down, >1 push it up.
+            # the trap band; values <1 push ω₀ down, >1 push it up.
             shift = float(b.get("freq_shift", 1.0))
-            omega0 = 2 * math.pi * float(b["trap_freq"]) * 1e6 * shift
+            omega0 = 2 * math.pi * _BAND_MHZ[b["trap_band"]] * 1e6 * shift
             C = 1.0 / (omega0**2 * L)
             for sign in ("p", "n"):
                 name = f"trap_{sign}_b{i}"

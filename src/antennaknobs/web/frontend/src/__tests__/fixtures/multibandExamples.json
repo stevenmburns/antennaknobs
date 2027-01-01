@@ -1,0 +1,1890 @@
+{
+ "multiband.fandipole": {
+  "backend_cost": {
+   "bands": {
+    "arrayblock": {
+     "band": "instant",
+     "peak_gb": null
+    },
+    "bs2": {
+     "band": "instant",
+     "peak_gb": null
+    },
+    "hmatrix": {
+     "band": "instant",
+     "peak_gb": null
+    },
+    "opennec": {
+     "band": "instant",
+     "peak_gb": null
+    },
+    "pulse": {
+     "band": "instant",
+     "peak_gb": null
+    },
+    "pynec": {
+     "band": "instant",
+     "peak_gb": null
+    },
+    "razor2p": {
+     "band": "instant",
+     "peak_gb": null
+    },
+    "sg": {
+     "band": "instant",
+     "peak_gb": null
+    },
+    "sinusoidal": {
+     "band": "instant",
+     "peak_gb": null
+    }
+   },
+   "reference": {
+    "box": "haswell-server",
+    "cpus": 8,
+    "measured": "2026-12-19"
+   }
+  },
+  "backend_coverage": {
+   "needs": [],
+   "refusals": {}
+  },
+  "backend_restriction": null,
+  "bands": [
+   {
+    "freq_mhz": 1.9,
+    "key": "160m",
+    "label": "160m",
+    "max_mhz": 2.0,
+    "min_mhz": 1.8
+   },
+   {
+    "freq_mhz": 3.75,
+    "key": "80m",
+    "label": "80m",
+    "max_mhz": 4.0,
+    "min_mhz": 3.5
+   },
+   {
+    "freq_mhz": 7.15,
+    "key": "40m",
+    "label": "40m",
+    "max_mhz": 7.3,
+    "min_mhz": 7.0
+   },
+   {
+    "freq_mhz": 10.125,
+    "key": "30m",
+    "label": "30m",
+    "max_mhz": 10.15,
+    "min_mhz": 10.1
+   },
+   {
+    "freq_mhz": 14.3,
+    "key": "20m",
+    "label": "20m",
+    "max_mhz": 14.35,
+    "min_mhz": 14.0
+   },
+   {
+    "freq_mhz": 18.1575,
+    "key": "17m",
+    "label": "17m",
+    "max_mhz": 18.168,
+    "min_mhz": 18.068
+   },
+   {
+    "freq_mhz": 21.383,
+    "key": "15m",
+    "label": "15m",
+    "max_mhz": 21.45,
+    "min_mhz": 21.0
+   },
+   {
+    "freq_mhz": 24.97,
+    "key": "12m",
+    "label": "12m",
+    "max_mhz": 24.99,
+    "min_mhz": 24.89
+   },
+   {
+    "freq_mhz": 28.47,
+    "key": "10m",
+    "label": "10m",
+    "max_mhz": 29.7,
+    "min_mhz": 28.0
+   },
+   {
+    "freq_mhz": 50.15,
+    "key": "6m",
+    "label": "6m",
+    "max_mhz": 54.0,
+    "min_mhz": 50.0
+   },
+   {
+    "freq_mhz": 146.0,
+    "key": "2m",
+    "label": "2m",
+    "max_mhz": 148.0,
+    "min_mhz": 144.0
+   },
+   {
+    "freq_mhz": 435.0,
+    "key": "70cm",
+    "label": "70cm",
+    "max_mhz": 450.0,
+    "min_mhz": 420.0
+   }
+  ],
+  "blocks": false,
+  "converged_feed_suggested": false,
+  "default_backend": null,
+  "default_design_freq": 28.47,
+  "default_freq": 28.47,
+  "default_view": "yz",
+  "extended_kernel_default": false,
+  "fixed_segment_counts": false,
+  "ground_card": null,
+  "ground_medium": null,
+  "ground_requirement": null,
+  "ground_seed": null,
+  "has_buried_wire": false,
+  "has_design_freq": true,
+  "has_stepped_radius_junction": false,
+  "label": "multiband.fandipole",
+  "layout": null,
+  "meas_freq_range_mhz": null,
+  "multi_feed": false,
+  "name": "multiband.fandipole",
+  "note_lists": [],
+  "notes": null,
+  "param_schema": [
+   {
+    "auto_range": true,
+    "default": 7.0,
+    "description": null,
+    "enum_options": null,
+    "kind": "float",
+    "label": "base",
+    "layout": null,
+    "linked_to_design_freq": false,
+    "max": 10.5,
+    "min": 3.5,
+    "name": "base",
+    "on_change_set": null,
+    "precision": 3,
+    "range_from_enum_option": null,
+    "role": null,
+    "step": 0.01,
+    "sweep": null,
+    "unit": null,
+    "visible_when": null,
+    "whole_numbers": null
+   },
+   {
+    "auto_range": true,
+    "default": 26.5651,
+    "description": null,
+    "enum_options": null,
+    "kind": "float",
+    "label": "angle",
+    "layout": null,
+    "linked_to_design_freq": false,
+    "max": 39.84765,
+    "min": 13.28255,
+    "name": "angle_deg",
+    "on_change_set": null,
+    "precision": 2,
+    "range_from_enum_option": null,
+    "role": null,
+    "step": 0.5,
+    "sweep": null,
+    "unit": "°",
+    "visible_when": null,
+    "whole_numbers": null
+   },
+   {
+    "auto_range": false,
+    "default": 5,
+    "description": null,
+    "enum_options": null,
+    "kind": "int",
+    "label": "n_bands",
+    "layout": null,
+    "linked_to_design_freq": false,
+    "max": 5.0,
+    "min": 1.0,
+    "name": "n_bands",
+    "on_change_set": null,
+    "precision": 0,
+    "range_from_enum_option": null,
+    "role": null,
+    "step": 1.0,
+    "sweep": null,
+    "unit": null,
+    "visible_when": null,
+    "whole_numbers": null
+   },
+   {
+    "default_overrides": [
+     {
+      "band": "20 m",
+      "length_factor": 0.4892
+     },
+     {
+      "band": "17 m",
+      "length_factor": 0.4994
+     },
+     {
+      "band": "15 m",
+      "length_factor": 0.4984
+     },
+     {
+      "band": "12 m",
+      "length_factor": 0.4971
+     },
+     {
+      "band": "10 m",
+      "length_factor": 0.5004
+     }
+    ],
+    "kind": "group",
+    "label_template": "{band}",
+    "max_repeats": 5,
+    "name": "bands",
+    "params": [
+     {
+      "auto_range": false,
+      "default": 0.4892,
+      "description": null,
+      "enum_options": null,
+      "kind": "float",
+      "label": "length_factor",
+      "layout": null,
+      "linked_to_design_freq": false,
+      "max": 0.55,
+      "min": 0.4,
+      "name": "length_factor",
+      "on_change_set": null,
+      "precision": 4,
+      "range_from_enum_option": null,
+      "role": null,
+      "step": 0.0001,
+      "sweep": null,
+      "unit": null,
+      "visible_when": null,
+      "whole_numbers": null
+     }
+    ],
+    "repeat_count": "n_bands",
+    "retired": {
+     "freq": "each element is built for a fixed band. Resize it with bands.{i}.length_factor, and move the measurement frequency to measure on a band."
+    },
+    "slot": [
+     "band"
+    ]
+   }
+  ],
+  "requires_backends": null,
+  "result_schema": [],
+  "sweep_policy": {
+   "anchor": "meas_freq",
+   "band_locked": true,
+   "hi_factor": 1.25,
+   "lo_factor": 0.8
+  },
+  "sweep_range": null,
+  "variant_ui": {},
+  "variant_values": {
+   "default": {
+    "angle_deg": 26.5651,
+    "bands": [
+     {
+      "band": "20 m",
+      "length_factor": 0.4892
+     },
+     {
+      "band": "17 m",
+      "length_factor": 0.4994
+     },
+     {
+      "band": "15 m",
+      "length_factor": 0.4984
+     },
+     {
+      "band": "12 m",
+      "length_factor": 0.4971
+     },
+     {
+      "band": "10 m",
+      "length_factor": 0.5004
+     }
+    ],
+    "base": 7.0,
+    "design_freq": 28.47,
+    "freq": 28.47,
+    "n_bands": 5
+   },
+   "five_band": {
+    "angle_deg": 26.5651,
+    "bands": [
+     {
+      "band": "20 m",
+      "length_factor": 0.4892
+     },
+     {
+      "band": "17 m",
+      "length_factor": 0.4994
+     },
+     {
+      "band": "15 m",
+      "length_factor": 0.4984
+     },
+     {
+      "band": "12 m",
+      "length_factor": 0.4971
+     },
+     {
+      "band": "10 m",
+      "length_factor": 0.5004
+     }
+    ],
+    "base": 7.0,
+    "design_freq": 28.47,
+    "freq": 28.47,
+    "n_bands": 5
+   },
+   "pair_12_10": {
+    "angle_deg": 26.5651,
+    "bands": [
+     {
+      "band": "12 m",
+      "length_factor": 0.4971
+     },
+     {
+      "band": "10 m",
+      "length_factor": 0.5004
+     },
+     {
+      "band": "20 m",
+      "length_factor": 0.4892
+     },
+     {
+      "band": "17 m",
+      "length_factor": 0.4994
+     },
+     {
+      "band": "15 m",
+      "length_factor": 0.4984
+     }
+    ],
+    "base": 7.0,
+    "design_freq": 28.47,
+    "freq": 28.47,
+    "n_bands": 2
+   },
+   "pair_17_15": {
+    "angle_deg": 26.5651,
+    "bands": [
+     {
+      "band": "17 m",
+      "length_factor": 0.4994
+     },
+     {
+      "band": "15 m",
+      "length_factor": 0.4984
+     },
+     {
+      "band": "20 m",
+      "length_factor": 0.4892
+     },
+     {
+      "band": "12 m",
+      "length_factor": 0.4971
+     },
+     {
+      "band": "10 m",
+      "length_factor": 0.5004
+     }
+    ],
+    "base": 7.0,
+    "design_freq": 28.47,
+    "freq": 21.383,
+    "n_bands": 2
+   }
+  },
+  "variants": [
+   "default",
+   "five_band",
+   "pair_12_10",
+   "pair_17_15"
+  ]
+ },
+ "multiband.hexbeam_5band": {
+  "backend_cost": {
+   "bands": {
+    "arrayblock": {
+     "band": "instant",
+     "peak_gb": null
+    },
+    "bs2": {
+     "band": "instant",
+     "peak_gb": null
+    },
+    "hmatrix": {
+     "band": "instant",
+     "peak_gb": null
+    },
+    "opennec": {
+     "band": "instant",
+     "peak_gb": null
+    },
+    "pulse": {
+     "band": "instant",
+     "peak_gb": null
+    },
+    "pynec": {
+     "band": "instant",
+     "peak_gb": null
+    },
+    "razor2p": {
+     "band": "instant",
+     "peak_gb": null
+    },
+    "sg": {
+     "band": "instant",
+     "peak_gb": null
+    },
+    "sinusoidal": {
+     "band": "instant",
+     "peak_gb": null
+    }
+   },
+   "reference": {
+    "box": "haswell-server",
+    "cpus": 8,
+    "measured": "2026-12-19"
+   }
+  },
+  "backend_coverage": {
+   "needs": [
+    "network_reduction"
+   ],
+   "refusals": {}
+  },
+  "backend_restriction": null,
+  "bands": [
+   {
+    "freq_mhz": 1.9,
+    "key": "160m",
+    "label": "160m",
+    "max_mhz": 2.0,
+    "min_mhz": 1.8
+   },
+   {
+    "freq_mhz": 3.75,
+    "key": "80m",
+    "label": "80m",
+    "max_mhz": 4.0,
+    "min_mhz": 3.5
+   },
+   {
+    "freq_mhz": 7.15,
+    "key": "40m",
+    "label": "40m",
+    "max_mhz": 7.3,
+    "min_mhz": 7.0
+   },
+   {
+    "freq_mhz": 10.125,
+    "key": "30m",
+    "label": "30m",
+    "max_mhz": 10.15,
+    "min_mhz": 10.1
+   },
+   {
+    "freq_mhz": 14.3,
+    "key": "20m",
+    "label": "20m",
+    "max_mhz": 14.35,
+    "min_mhz": 14.0
+   },
+   {
+    "freq_mhz": 18.1575,
+    "key": "17m",
+    "label": "17m",
+    "max_mhz": 18.168,
+    "min_mhz": 18.068
+   },
+   {
+    "freq_mhz": 21.383,
+    "key": "15m",
+    "label": "15m",
+    "max_mhz": 21.45,
+    "min_mhz": 21.0
+   },
+   {
+    "freq_mhz": 24.97,
+    "key": "12m",
+    "label": "12m",
+    "max_mhz": 24.99,
+    "min_mhz": 24.89
+   },
+   {
+    "freq_mhz": 28.47,
+    "key": "10m",
+    "label": "10m",
+    "max_mhz": 29.7,
+    "min_mhz": 28.0
+   },
+   {
+    "freq_mhz": 50.15,
+    "key": "6m",
+    "label": "6m",
+    "max_mhz": 54.0,
+    "min_mhz": 50.0
+   },
+   {
+    "freq_mhz": 146.0,
+    "key": "2m",
+    "label": "2m",
+    "max_mhz": 148.0,
+    "min_mhz": 144.0
+   },
+   {
+    "freq_mhz": 435.0,
+    "key": "70cm",
+    "label": "70cm",
+    "max_mhz": 450.0,
+    "min_mhz": 420.0
+   }
+  ],
+  "blocks": false,
+  "converged_feed_suggested": false,
+  "default_backend": null,
+  "default_design_freq": 14.3,
+  "default_freq": 14.3,
+  "default_view": "xy",
+  "extended_kernel_default": false,
+  "fixed_segment_counts": false,
+  "ground_card": null,
+  "ground_medium": null,
+  "ground_requirement": null,
+  "ground_seed": null,
+  "has_buried_wire": false,
+  "has_design_freq": true,
+  "has_stepped_radius_junction": false,
+  "label": "multiband.hexbeam 5band",
+  "layout": null,
+  "meas_freq_range_mhz": null,
+  "multi_feed": false,
+  "name": "multiband.hexbeam_5band",
+  "note_lists": [],
+  "notes": null,
+  "param_schema": [
+   {
+    "auto_range": true,
+    "default": 7.0,
+    "description": null,
+    "enum_options": null,
+    "kind": "float",
+    "label": "base",
+    "layout": null,
+    "linked_to_design_freq": false,
+    "max": 10.5,
+    "min": 3.5,
+    "name": "base",
+    "on_change_set": null,
+    "precision": 3,
+    "range_from_enum_option": null,
+    "role": null,
+    "step": 0.01,
+    "sweep": null,
+    "unit": null,
+    "visible_when": null,
+    "whole_numbers": null
+   },
+   {
+    "auto_range": false,
+    "default": 0.2,
+    "description": null,
+    "enum_options": null,
+    "kind": "float",
+    "label": "z_spacing",
+    "layout": null,
+    "linked_to_design_freq": false,
+    "max": 3.0,
+    "min": 0.05,
+    "name": "z_spacing",
+    "on_change_set": null,
+    "precision": 2,
+    "range_from_enum_option": null,
+    "role": null,
+    "step": 0.01,
+    "sweep": null,
+    "unit": " m",
+    "visible_when": null,
+    "whole_numbers": null
+   },
+   {
+    "auto_range": false,
+    "default": true,
+    "description": null,
+    "enum_options": null,
+    "kind": "bool",
+    "label": "Single common feed (daisy-chain)",
+    "layout": null,
+    "linked_to_design_freq": false,
+    "max": null,
+    "min": null,
+    "name": "daisy_chain",
+    "on_change_set": null,
+    "precision": 3,
+    "range_from_enum_option": null,
+    "role": null,
+    "step": null,
+    "sweep": null,
+    "unit": null,
+    "visible_when": null,
+    "whole_numbers": null
+   },
+   {
+    "auto_range": false,
+    "default": 5,
+    "description": null,
+    "enum_options": null,
+    "kind": "int",
+    "label": "n_bands",
+    "layout": null,
+    "linked_to_design_freq": false,
+    "max": 5.0,
+    "min": 1.0,
+    "name": "n_bands",
+    "on_change_set": null,
+    "precision": 0,
+    "range_from_enum_option": null,
+    "role": null,
+    "step": 1.0,
+    "sweep": null,
+    "unit": null,
+    "visible_when": null,
+    "whole_numbers": null
+   },
+   {
+    "default_overrides": [
+     {
+      "band": "20 m",
+      "halfdriver_factor": 1.071,
+      "t0_factor": 0.1243,
+      "tipspacer_factor": 0.1312
+     },
+     {
+      "band": "17 m",
+      "halfdriver_factor": 1.071,
+      "t0_factor": 0.1243,
+      "tipspacer_factor": 0.1312
+     },
+     {
+      "band": "15 m",
+      "halfdriver_factor": 1.071,
+      "t0_factor": 0.1243,
+      "tipspacer_factor": 0.1312
+     },
+     {
+      "band": "12 m",
+      "halfdriver_factor": 1.071,
+      "t0_factor": 0.1243,
+      "tipspacer_factor": 0.1312
+     },
+     {
+      "band": "10 m",
+      "halfdriver_factor": 1.071,
+      "t0_factor": 0.1243,
+      "tipspacer_factor": 0.1312
+     }
+    ],
+    "kind": "group",
+    "label_template": "{band}",
+    "max_repeats": 5,
+    "name": "bands",
+    "params": [
+     {
+      "auto_range": false,
+      "default": 1.071,
+      "description": null,
+      "enum_options": null,
+      "kind": "float",
+      "label": "halfdriver_factor",
+      "layout": null,
+      "linked_to_design_freq": false,
+      "max": 1.2,
+      "min": 0.9,
+      "name": "halfdriver_factor",
+      "on_change_set": null,
+      "precision": 4,
+      "range_from_enum_option": null,
+      "role": null,
+      "step": 0.001,
+      "sweep": null,
+      "unit": null,
+      "visible_when": null,
+      "whole_numbers": null
+     },
+     {
+      "auto_range": false,
+      "default": 0.1312,
+      "description": null,
+      "enum_options": null,
+      "kind": "float",
+      "label": "tipspacer_factor",
+      "layout": null,
+      "linked_to_design_freq": false,
+      "max": 0.3,
+      "min": 0.05,
+      "name": "tipspacer_factor",
+      "on_change_set": null,
+      "precision": 5,
+      "range_from_enum_option": null,
+      "role": null,
+      "step": 0.0001,
+      "sweep": null,
+      "unit": null,
+      "visible_when": null,
+      "whole_numbers": null
+     },
+     {
+      "auto_range": false,
+      "default": 0.1243,
+      "description": null,
+      "enum_options": null,
+      "kind": "float",
+      "label": "t0_factor",
+      "layout": null,
+      "linked_to_design_freq": false,
+      "max": 0.3,
+      "min": 0.05,
+      "name": "t0_factor",
+      "on_change_set": null,
+      "precision": 5,
+      "range_from_enum_option": null,
+      "role": null,
+      "step": 0.0001,
+      "sweep": null,
+      "unit": null,
+      "visible_when": null,
+      "whole_numbers": null
+     }
+    ],
+    "repeat_count": "n_bands",
+    "retired": {
+     "freq": "each hex is built for a fixed band. Resize it with bands.{i}.halfdriver_factor, and move the measurement frequency to measure on a band."
+    },
+    "slot": [
+     "band"
+    ]
+   }
+  ],
+  "requires_backends": null,
+  "result_schema": [],
+  "sweep_policy": {
+   "anchor": "meas_freq",
+   "band_locked": true,
+   "hi_factor": 1.25,
+   "lo_factor": 0.8
+  },
+  "sweep_range": null,
+  "variant_ui": {},
+  "variant_values": {
+   "default": {
+    "bands": [
+     {
+      "band": "20 m",
+      "halfdriver_factor": 1.071,
+      "t0_factor": 0.1243,
+      "tipspacer_factor": 0.1312
+     },
+     {
+      "band": "17 m",
+      "halfdriver_factor": 1.071,
+      "t0_factor": 0.1243,
+      "tipspacer_factor": 0.1312
+     },
+     {
+      "band": "15 m",
+      "halfdriver_factor": 1.071,
+      "t0_factor": 0.1243,
+      "tipspacer_factor": 0.1312
+     },
+     {
+      "band": "12 m",
+      "halfdriver_factor": 1.071,
+      "t0_factor": 0.1243,
+      "tipspacer_factor": 0.1312
+     },
+     {
+      "band": "10 m",
+      "halfdriver_factor": 1.071,
+      "t0_factor": 0.1243,
+      "tipspacer_factor": 0.1312
+     }
+    ],
+    "base": 7.0,
+    "daisy_chain": true,
+    "design_freq": 14.3,
+    "freq": 14.3,
+    "n_bands": 5,
+    "z_spacing": 0.2
+   },
+   "opt": {
+    "bands": [
+     {
+      "band": "20 m",
+      "halfdriver_factor": 1.0533,
+      "t0_factor": 0.1448,
+      "tipspacer_factor": 0.1312
+     },
+     {
+      "band": "17 m",
+      "halfdriver_factor": 1.0556,
+      "t0_factor": 0.1431,
+      "tipspacer_factor": 0.1312
+     },
+     {
+      "band": "15 m",
+      "halfdriver_factor": 1.0572,
+      "t0_factor": 0.1417,
+      "tipspacer_factor": 0.1312
+     },
+     {
+      "band": "12 m",
+      "halfdriver_factor": 1.059,
+      "t0_factor": 0.1403,
+      "tipspacer_factor": 0.1312
+     },
+     {
+      "band": "10 m",
+      "halfdriver_factor": 1.0582,
+      "t0_factor": 0.1379,
+      "tipspacer_factor": 0.1312
+     }
+    ],
+    "base": 7.0,
+    "daisy_chain": true,
+    "design_freq": 14.3,
+    "freq": 14.3,
+    "n_bands": 5,
+    "z_spacing": 0.2
+   },
+   "opt_coupled": {
+    "bands": [
+     {
+      "band": "20 m",
+      "halfdriver_factor": 1.04834,
+      "t0_factor": 0.14394,
+      "tipspacer_factor": 0.1312
+     },
+     {
+      "band": "17 m",
+      "halfdriver_factor": 1.05036,
+      "t0_factor": 0.14025,
+      "tipspacer_factor": 0.1312
+     },
+     {
+      "band": "15 m",
+      "halfdriver_factor": 1.04961,
+      "t0_factor": 0.14056,
+      "tipspacer_factor": 0.1312
+     },
+     {
+      "band": "12 m",
+      "halfdriver_factor": 1.04908,
+      "t0_factor": 0.14045,
+      "tipspacer_factor": 0.1312
+     },
+     {
+      "band": "10 m",
+      "halfdriver_factor": 1.06693,
+      "t0_factor": 0.14665,
+      "tipspacer_factor": 0.1312
+     }
+    ],
+    "base": 7.0,
+    "daisy_chain": true,
+    "design_freq": 14.3,
+    "freq": 14.3,
+    "n_bands": 5,
+    "z_spacing": 0.2
+   },
+   "opt_physical": {
+    "bands": [
+     {
+      "band": "20 m",
+      "halfdriver_factor": 1.06951,
+      "t0_factor": 0.14969,
+      "tipspacer_factor": 0.1312
+     },
+     {
+      "band": "17 m",
+      "halfdriver_factor": 1.04649,
+      "t0_factor": 0.13153,
+      "tipspacer_factor": 0.1312
+     },
+     {
+      "band": "15 m",
+      "halfdriver_factor": 1.06392,
+      "t0_factor": 0.16136,
+      "tipspacer_factor": 0.1312
+     },
+     {
+      "band": "12 m",
+      "halfdriver_factor": 1.06099,
+      "t0_factor": 0.16279,
+      "tipspacer_factor": 0.1312
+     },
+     {
+      "band": "10 m",
+      "halfdriver_factor": 1.07225,
+      "t0_factor": 0.16442,
+      "tipspacer_factor": 0.1312
+     }
+    ],
+    "base": 7.0,
+    "daisy_chain": true,
+    "design_freq": 14.3,
+    "freq": 14.3,
+    "n_bands": 5,
+    "z_spacing": 0.2
+   }
+  },
+  "variants": [
+   "default",
+   "opt",
+   "opt_coupled",
+   "opt_physical"
+  ]
+ },
+ "multiband.trap_fan_dipole": {
+  "backend_cost": {
+   "bands": {
+    "arrayblock": {
+     "band": "instant",
+     "peak_gb": null
+    },
+    "bs2": {
+     "band": "instant",
+     "peak_gb": null
+    },
+    "hmatrix": {
+     "band": "instant",
+     "peak_gb": null
+    },
+    "opennec": {
+     "band": "instant",
+     "peak_gb": null
+    },
+    "pulse": {
+     "band": "instant",
+     "peak_gb": null
+    },
+    "pynec": {
+     "band": "instant",
+     "peak_gb": null
+    },
+    "razor2p": {
+     "band": "instant",
+     "peak_gb": null
+    },
+    "sg": {
+     "band": "instant",
+     "peak_gb": null
+    },
+    "sinusoidal": {
+     "band": "instant",
+     "peak_gb": null
+    }
+   },
+   "reference": {
+    "box": "haswell-server",
+    "cpus": 8,
+    "measured": "2026-12-19"
+   }
+  },
+  "backend_coverage": {
+   "needs": [],
+   "refusals": {}
+  },
+  "backend_restriction": null,
+  "bands": [
+   {
+    "freq_mhz": 1.9,
+    "key": "160m",
+    "label": "160m",
+    "max_mhz": 2.0,
+    "min_mhz": 1.8
+   },
+   {
+    "freq_mhz": 3.75,
+    "key": "80m",
+    "label": "80m",
+    "max_mhz": 4.0,
+    "min_mhz": 3.5
+   },
+   {
+    "freq_mhz": 7.15,
+    "key": "40m",
+    "label": "40m",
+    "max_mhz": 7.3,
+    "min_mhz": 7.0
+   },
+   {
+    "freq_mhz": 10.125,
+    "key": "30m",
+    "label": "30m",
+    "max_mhz": 10.15,
+    "min_mhz": 10.1
+   },
+   {
+    "freq_mhz": 14.3,
+    "key": "20m",
+    "label": "20m",
+    "max_mhz": 14.35,
+    "min_mhz": 14.0
+   },
+   {
+    "freq_mhz": 18.1575,
+    "key": "17m",
+    "label": "17m",
+    "max_mhz": 18.168,
+    "min_mhz": 18.068
+   },
+   {
+    "freq_mhz": 21.383,
+    "key": "15m",
+    "label": "15m",
+    "max_mhz": 21.45,
+    "min_mhz": 21.0
+   },
+   {
+    "freq_mhz": 24.97,
+    "key": "12m",
+    "label": "12m",
+    "max_mhz": 24.99,
+    "min_mhz": 24.89
+   },
+   {
+    "freq_mhz": 28.47,
+    "key": "10m",
+    "label": "10m",
+    "max_mhz": 29.7,
+    "min_mhz": 28.0
+   },
+   {
+    "freq_mhz": 50.15,
+    "key": "6m",
+    "label": "6m",
+    "max_mhz": 54.0,
+    "min_mhz": 50.0
+   },
+   {
+    "freq_mhz": 146.0,
+    "key": "2m",
+    "label": "2m",
+    "max_mhz": 148.0,
+    "min_mhz": 144.0
+   },
+   {
+    "freq_mhz": 435.0,
+    "key": "70cm",
+    "label": "70cm",
+    "max_mhz": 450.0,
+    "min_mhz": 420.0
+   }
+  ],
+  "blocks": false,
+  "converged_feed_suggested": false,
+  "default_backend": null,
+  "default_design_freq": 28.47,
+  "default_freq": 28.47,
+  "default_view": "yz",
+  "extended_kernel_default": false,
+  "fixed_segment_counts": false,
+  "ground_card": null,
+  "ground_medium": null,
+  "ground_requirement": null,
+  "ground_seed": null,
+  "has_buried_wire": false,
+  "has_design_freq": true,
+  "has_stepped_radius_junction": false,
+  "label": "multiband.trap fan dipole",
+  "layout": null,
+  "meas_freq_range_mhz": null,
+  "multi_feed": false,
+  "name": "multiband.trap_fan_dipole",
+  "note_lists": [],
+  "notes": null,
+  "param_schema": [
+   {
+    "auto_range": true,
+    "default": 7.0,
+    "description": null,
+    "enum_options": null,
+    "kind": "float",
+    "label": "base",
+    "layout": null,
+    "linked_to_design_freq": false,
+    "max": 10.5,
+    "min": 3.5,
+    "name": "base",
+    "on_change_set": null,
+    "precision": 3,
+    "range_from_enum_option": null,
+    "role": null,
+    "step": 0.01,
+    "sweep": null,
+    "unit": null,
+    "visible_when": null,
+    "whole_numbers": null
+   },
+   {
+    "auto_range": true,
+    "default": 34.2157,
+    "description": null,
+    "enum_options": null,
+    "kind": "float",
+    "label": "angle",
+    "layout": null,
+    "linked_to_design_freq": false,
+    "max": 51.32355,
+    "min": 17.10785,
+    "name": "angle_deg",
+    "on_change_set": null,
+    "precision": 2,
+    "range_from_enum_option": null,
+    "role": null,
+    "step": 0.5,
+    "sweep": null,
+    "unit": "°",
+    "visible_when": null,
+    "whole_numbers": null
+   },
+   {
+    "auto_range": true,
+    "default": 0.05,
+    "description": null,
+    "enum_options": null,
+    "kind": "float",
+    "label": "trap_seg_m",
+    "layout": null,
+    "linked_to_design_freq": false,
+    "max": 0.07500000000000001,
+    "min": 0.025,
+    "name": "trap_seg_m",
+    "on_change_set": null,
+    "precision": 6,
+    "range_from_enum_option": null,
+    "role": null,
+    "step": 5e-05,
+    "sweep": null,
+    "unit": null,
+    "visible_when": null,
+    "whole_numbers": null
+   },
+   {
+    "auto_range": false,
+    "default": 2,
+    "description": null,
+    "enum_options": null,
+    "kind": "int",
+    "label": "n_bands",
+    "layout": null,
+    "linked_to_design_freq": false,
+    "max": 2.0,
+    "min": 1.0,
+    "name": "n_bands",
+    "on_change_set": null,
+    "precision": 0,
+    "range_from_enum_option": null,
+    "role": null,
+    "step": 1.0,
+    "sweep": null,
+    "unit": null,
+    "visible_when": null,
+    "whole_numbers": null
+   },
+   {
+    "default_overrides": [
+     {
+      "freq_shift": 1.0,
+      "full_band": "17 m",
+      "full_length_factor": 0.4424,
+      "inner_length_factor": 0.4981,
+      "trap_L_uH": 3.0,
+      "trap_band": "12 m"
+     },
+     {
+      "freq_shift": 0.95,
+      "full_band": "15 m",
+      "full_length_factor": 0.4532,
+      "inner_length_factor": 0.4474,
+      "trap_L_uH": 1.0,
+      "trap_band": "10 m"
+     }
+    ],
+    "kind": "group",
+    "label_template": "{full_band} / {trap_band}",
+    "max_repeats": 2,
+    "name": "bands",
+    "params": [
+     {
+      "auto_range": false,
+      "default": 0.4424,
+      "description": null,
+      "enum_options": null,
+      "kind": "float",
+      "label": "full_length_factor",
+      "layout": null,
+      "linked_to_design_freq": false,
+      "max": 0.6,
+      "min": 0.3,
+      "name": "full_length_factor",
+      "on_change_set": null,
+      "precision": 4,
+      "range_from_enum_option": null,
+      "role": null,
+      "step": 0.0005,
+      "sweep": null,
+      "unit": null,
+      "visible_when": null,
+      "whole_numbers": null
+     },
+     {
+      "auto_range": false,
+      "default": 0.4981,
+      "description": null,
+      "enum_options": null,
+      "kind": "float",
+      "label": "inner_length_factor",
+      "layout": null,
+      "linked_to_design_freq": false,
+      "max": 0.6,
+      "min": 0.3,
+      "name": "inner_length_factor",
+      "on_change_set": null,
+      "precision": 4,
+      "range_from_enum_option": null,
+      "role": null,
+      "step": 0.0005,
+      "sweep": null,
+      "unit": null,
+      "visible_when": null,
+      "whole_numbers": null
+     },
+     {
+      "auto_range": false,
+      "default": 3.0,
+      "description": null,
+      "enum_options": null,
+      "kind": "float",
+      "label": "trap_L_uH",
+      "layout": null,
+      "linked_to_design_freq": false,
+      "max": 20.0,
+      "min": 0.1,
+      "name": "trap_L_uH",
+      "on_change_set": null,
+      "precision": 3,
+      "range_from_enum_option": null,
+      "role": null,
+      "step": 0.01,
+      "sweep": null,
+      "unit": " µH",
+      "visible_when": null,
+      "whole_numbers": null
+     },
+     {
+      "auto_range": false,
+      "default": 1.0,
+      "description": null,
+      "enum_options": null,
+      "kind": "float",
+      "label": "freq_shift",
+      "layout": null,
+      "linked_to_design_freq": false,
+      "max": 1.2,
+      "min": 0.8,
+      "name": "freq_shift",
+      "on_change_set": null,
+      "precision": 3,
+      "range_from_enum_option": null,
+      "role": null,
+      "step": 0.001,
+      "sweep": null,
+      "unit": null,
+      "visible_when": null,
+      "whole_numbers": null
+     }
+    ],
+    "repeat_count": "n_bands",
+    "retired": {
+     "full_freq": "each spoke is built for two fixed bands. Resize it with bands.{i}.full_length_factor, and move the measurement frequency to measure on a band.",
+     "trap_freq": "each spoke is built for two fixed bands. Retune the trap with bands.{i}.freq_shift, resize the part inside it with bands.{i}.inner_length_factor, and move the measurement frequency to measure on a band."
+    },
+    "slot": [
+     "full_band",
+     "trap_band"
+    ]
+   }
+  ],
+  "requires_backends": null,
+  "result_schema": [],
+  "sweep_policy": {
+   "anchor": "design_freq",
+   "band_locked": false,
+   "hi_factor": 1.25,
+   "lo_factor": 0.8
+  },
+  "sweep_range": null,
+  "variant_ui": {},
+  "variant_values": {
+   "band0_full": {
+    "angle_deg": 34.2157,
+    "bands": [
+     {
+      "freq_shift": 1.0,
+      "full_band": "17 m",
+      "full_length_factor": 0.4424,
+      "inner_length_factor": 0.4981,
+      "trap_L_uH": 3.0,
+      "trap_band": "12 m"
+     },
+     {
+      "freq_shift": 0.95,
+      "full_band": "15 m",
+      "full_length_factor": 0.4532,
+      "inner_length_factor": 0.4474,
+      "trap_L_uH": 1.0,
+      "trap_band": "10 m"
+     }
+    ],
+    "base": 7.0,
+    "design_freq": 28.47,
+    "freq": 18.1575,
+    "n_bands": 2,
+    "trap_seg_m": 0.05
+   },
+   "band0_inner": {
+    "angle_deg": 34.2157,
+    "bands": [
+     {
+      "freq_shift": 1.0,
+      "full_band": "17 m",
+      "full_length_factor": 0.4424,
+      "inner_length_factor": 0.4981,
+      "trap_L_uH": 3.0,
+      "trap_band": "12 m"
+     },
+     {
+      "freq_shift": 0.95,
+      "full_band": "15 m",
+      "full_length_factor": 0.4532,
+      "inner_length_factor": 0.4474,
+      "trap_L_uH": 1.0,
+      "trap_band": "10 m"
+     }
+    ],
+    "base": 7.0,
+    "design_freq": 28.47,
+    "freq": 24.97,
+    "n_bands": 2,
+    "trap_seg_m": 0.05
+   },
+   "band1_full": {
+    "angle_deg": 34.2157,
+    "bands": [
+     {
+      "freq_shift": 1.0,
+      "full_band": "17 m",
+      "full_length_factor": 0.4424,
+      "inner_length_factor": 0.4981,
+      "trap_L_uH": 3.0,
+      "trap_band": "12 m"
+     },
+     {
+      "freq_shift": 0.95,
+      "full_band": "15 m",
+      "full_length_factor": 0.4532,
+      "inner_length_factor": 0.4474,
+      "trap_L_uH": 1.0,
+      "trap_band": "10 m"
+     }
+    ],
+    "base": 7.0,
+    "design_freq": 28.47,
+    "freq": 21.383,
+    "n_bands": 2,
+    "trap_seg_m": 0.05
+   },
+   "band1_inner": {
+    "angle_deg": 34.2157,
+    "bands": [
+     {
+      "freq_shift": 1.0,
+      "full_band": "17 m",
+      "full_length_factor": 0.4424,
+      "inner_length_factor": 0.4981,
+      "trap_L_uH": 3.0,
+      "trap_band": "12 m"
+     },
+     {
+      "freq_shift": 0.95,
+      "full_band": "15 m",
+      "full_length_factor": 0.4532,
+      "inner_length_factor": 0.4474,
+      "trap_L_uH": 1.0,
+      "trap_band": "10 m"
+     }
+    ],
+    "base": 7.0,
+    "design_freq": 28.47,
+    "freq": 28.47,
+    "n_bands": 2,
+    "trap_seg_m": 0.05
+   },
+   "default": {
+    "angle_deg": 34.2157,
+    "bands": [
+     {
+      "freq_shift": 1.0,
+      "full_band": "17 m",
+      "full_length_factor": 0.4424,
+      "inner_length_factor": 0.4981,
+      "trap_L_uH": 3.0,
+      "trap_band": "12 m"
+     },
+     {
+      "freq_shift": 0.95,
+      "full_band": "15 m",
+      "full_length_factor": 0.4532,
+      "inner_length_factor": 0.4474,
+      "trap_L_uH": 1.0,
+      "trap_band": "10 m"
+     }
+    ],
+    "base": 7.0,
+    "design_freq": 28.47,
+    "freq": 28.47,
+    "n_bands": 2,
+    "trap_seg_m": 0.05
+   }
+  },
+  "variants": [
+   "default",
+   "band0_full",
+   "band0_inner",
+   "band1_full",
+   "band1_inner"
+  ]
+ },
+ "multiband.twoband_fan_dipole": {
+  "backend_cost": {
+   "bands": {
+    "arrayblock": {
+     "band": "instant",
+     "peak_gb": null
+    },
+    "bs2": {
+     "band": "instant",
+     "peak_gb": null
+    },
+    "hmatrix": {
+     "band": "instant",
+     "peak_gb": null
+    },
+    "opennec": {
+     "band": "instant",
+     "peak_gb": null
+    },
+    "pulse": {
+     "band": "instant",
+     "peak_gb": null
+    },
+    "pynec": {
+     "band": "instant",
+     "peak_gb": null
+    },
+    "razor2p": {
+     "band": "instant",
+     "peak_gb": null
+    },
+    "sg": {
+     "band": "instant",
+     "peak_gb": null
+    },
+    "sinusoidal": {
+     "band": "instant",
+     "peak_gb": null
+    }
+   },
+   "reference": {
+    "box": "haswell-server",
+    "cpus": 8,
+    "measured": "2026-12-19"
+   }
+  },
+  "backend_coverage": {
+   "needs": [],
+   "refusals": {}
+  },
+  "backend_restriction": null,
+  "bands": [
+   {
+    "freq_mhz": 1.9,
+    "key": "160m",
+    "label": "160m",
+    "max_mhz": 2.0,
+    "min_mhz": 1.8
+   },
+   {
+    "freq_mhz": 3.75,
+    "key": "80m",
+    "label": "80m",
+    "max_mhz": 4.0,
+    "min_mhz": 3.5
+   },
+   {
+    "freq_mhz": 7.15,
+    "key": "40m",
+    "label": "40m",
+    "max_mhz": 7.3,
+    "min_mhz": 7.0
+   },
+   {
+    "freq_mhz": 10.125,
+    "key": "30m",
+    "label": "30m",
+    "max_mhz": 10.15,
+    "min_mhz": 10.1
+   },
+   {
+    "freq_mhz": 14.3,
+    "key": "20m",
+    "label": "20m",
+    "max_mhz": 14.35,
+    "min_mhz": 14.0
+   },
+   {
+    "freq_mhz": 18.1575,
+    "key": "17m",
+    "label": "17m",
+    "max_mhz": 18.168,
+    "min_mhz": 18.068
+   },
+   {
+    "freq_mhz": 21.383,
+    "key": "15m",
+    "label": "15m",
+    "max_mhz": 21.45,
+    "min_mhz": 21.0
+   },
+   {
+    "freq_mhz": 24.97,
+    "key": "12m",
+    "label": "12m",
+    "max_mhz": 24.99,
+    "min_mhz": 24.89
+   },
+   {
+    "freq_mhz": 28.47,
+    "key": "10m",
+    "label": "10m",
+    "max_mhz": 29.7,
+    "min_mhz": 28.0
+   },
+   {
+    "freq_mhz": 50.15,
+    "key": "6m",
+    "label": "6m",
+    "max_mhz": 54.0,
+    "min_mhz": 50.0
+   },
+   {
+    "freq_mhz": 146.0,
+    "key": "2m",
+    "label": "2m",
+    "max_mhz": 148.0,
+    "min_mhz": 144.0
+   },
+   {
+    "freq_mhz": 435.0,
+    "key": "70cm",
+    "label": "70cm",
+    "max_mhz": 450.0,
+    "min_mhz": 420.0
+   }
+  ],
+  "blocks": false,
+  "converged_feed_suggested": false,
+  "default_backend": null,
+  "default_design_freq": 28.47,
+  "default_freq": 28.47,
+  "default_view": "yz",
+  "extended_kernel_default": false,
+  "fixed_segment_counts": false,
+  "ground_card": null,
+  "ground_medium": null,
+  "ground_requirement": null,
+  "ground_seed": null,
+  "has_buried_wire": false,
+  "has_design_freq": true,
+  "has_stepped_radius_junction": false,
+  "label": "multiband.twoband fan dipole",
+  "layout": null,
+  "meas_freq_range_mhz": null,
+  "multi_feed": false,
+  "name": "multiband.twoband_fan_dipole",
+  "note_lists": [],
+  "notes": null,
+  "param_schema": [
+   {
+    "auto_range": true,
+    "default": 7.0,
+    "description": null,
+    "enum_options": null,
+    "kind": "float",
+    "label": "base",
+    "layout": null,
+    "linked_to_design_freq": false,
+    "max": 10.5,
+    "min": 3.5,
+    "name": "base",
+    "on_change_set": null,
+    "precision": 3,
+    "range_from_enum_option": null,
+    "role": null,
+    "step": 0.01,
+    "sweep": null,
+    "unit": null,
+    "visible_when": null,
+    "whole_numbers": null
+   },
+   {
+    "auto_range": false,
+    "default": 0.0,
+    "description": null,
+    "enum_options": null,
+    "kind": "float",
+    "label": "gap_angle",
+    "layout": null,
+    "linked_to_design_freq": false,
+    "max": 30.0,
+    "min": 0.0,
+    "name": "gap_angle_deg",
+    "on_change_set": null,
+    "precision": 2,
+    "range_from_enum_option": null,
+    "role": null,
+    "step": 0.5,
+    "sweep": null,
+    "unit": "°",
+    "visible_when": null,
+    "whole_numbers": null
+   },
+   {
+    "auto_range": false,
+    "default": false,
+    "description": null,
+    "enum_options": null,
+    "kind": "bool",
+    "label": "uniform_cores",
+    "layout": null,
+    "linked_to_design_freq": false,
+    "max": null,
+    "min": null,
+    "name": "uniform_cores",
+    "on_change_set": null,
+    "precision": 3,
+    "range_from_enum_option": null,
+    "role": null,
+    "step": null,
+    "sweep": null,
+    "unit": null,
+    "visible_when": null,
+    "whole_numbers": null
+   },
+   {
+    "auto_range": false,
+    "default": 0.15,
+    "description": null,
+    "enum_options": null,
+    "kind": "float",
+    "label": "s",
+    "layout": null,
+    "linked_to_design_freq": false,
+    "max": 0.8,
+    "min": 0.05,
+    "name": "s",
+    "on_change_set": null,
+    "precision": 2,
+    "range_from_enum_option": null,
+    "role": null,
+    "step": 0.01,
+    "sweep": null,
+    "unit": null,
+    "visible_when": null,
+    "whole_numbers": null
+   },
+   {
+    "auto_range": false,
+    "default": 0.01,
+    "description": null,
+    "enum_options": null,
+    "kind": "float",
+    "label": "eps",
+    "layout": null,
+    "linked_to_design_freq": false,
+    "max": 0.05,
+    "min": 0.001,
+    "name": "eps",
+    "on_change_set": null,
+    "precision": 3,
+    "range_from_enum_option": null,
+    "role": null,
+    "step": 0.001,
+    "sweep": null,
+    "unit": null,
+    "visible_when": null,
+    "whole_numbers": null
+   },
+   {
+    "auto_range": false,
+    "default": 2,
+    "description": null,
+    "enum_options": null,
+    "kind": "int",
+    "label": "n_bands",
+    "layout": null,
+    "linked_to_design_freq": false,
+    "max": 2.0,
+    "min": 1.0,
+    "name": "n_bands",
+    "on_change_set": null,
+    "precision": 0,
+    "range_from_enum_option": null,
+    "role": null,
+    "step": 1.0,
+    "sweep": null,
+    "unit": null,
+    "visible_when": null,
+    "whole_numbers": null
+   },
+   {
+    "default_overrides": [
+     {
+      "angle_deg": 26.5651,
+      "band": "12 m",
+      "length": 5.877
+     },
+     {
+      "angle_deg": 26.5651,
+      "band": "10 m",
+      "length": 5.19
+     }
+    ],
+    "kind": "group",
+    "label_template": "{band}",
+    "max_repeats": 2,
+    "name": "bands",
+    "params": [
+     {
+      "auto_range": false,
+      "default": 5.877,
+      "description": null,
+      "enum_options": null,
+      "kind": "float",
+      "label": "length",
+      "layout": null,
+      "linked_to_design_freq": false,
+      "max": 7.0,
+      "min": 3.0,
+      "name": "length",
+      "on_change_set": null,
+      "precision": 4,
+      "range_from_enum_option": null,
+      "role": null,
+      "step": 0.001,
+      "sweep": null,
+      "unit": " m",
+      "visible_when": null,
+      "whole_numbers": null
+     },
+     {
+      "auto_range": false,
+      "default": 26.5651,
+      "description": null,
+      "enum_options": null,
+      "kind": "float",
+      "label": "angle",
+      "layout": null,
+      "linked_to_design_freq": false,
+      "max": 60.0,
+      "min": 0.0,
+      "name": "angle_deg",
+      "on_change_set": null,
+      "precision": 2,
+      "range_from_enum_option": null,
+      "role": null,
+      "step": 0.5,
+      "sweep": null,
+      "unit": "°",
+      "visible_when": null,
+      "whole_numbers": null
+     }
+    ],
+    "repeat_count": "n_bands",
+    "retired": {
+     "freq": "it never changed the antenna. Resize the element with bands.{i}.length, and move the measurement frequency to measure on a band."
+    },
+    "slot": [
+     "band"
+    ]
+   }
+  ],
+  "requires_backends": null,
+  "result_schema": [],
+  "sweep_policy": {
+   "anchor": "design_freq",
+   "band_locked": false,
+   "hi_factor": 1.25,
+   "lo_factor": 0.8
+  },
+  "sweep_range": null,
+  "variant_ui": {},
+  "variant_values": {
+   "default": {
+    "bands": [
+     {
+      "angle_deg": 26.5651,
+      "band": "12 m",
+      "length": 5.877
+     },
+     {
+      "angle_deg": 26.5651,
+      "band": "10 m",
+      "length": 5.19
+     }
+    ],
+    "base": 7.0,
+    "design_freq": 28.47,
+    "eps": 0.01,
+    "freq": 28.47,
+    "gap_angle_deg": 0.0,
+    "n_bands": 2,
+    "s": 0.15,
+    "uniform_cores": false
+   }
+  },
+  "variants": [
+   "default"
+  ]
+ }
+}

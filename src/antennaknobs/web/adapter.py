@@ -174,13 +174,14 @@ from antennaknobs.terrain import (
 import momwire
 from momwire import BSplineSolver
 
-from .. import engine_names, momwire_bases
+from .. import engine_names, momwire_bases, param_groups
 from ..auto_match import tuner_advisories, tuner_holding_match, tuner_rows
 from ..fill_report import refused_payload
 from ..geometry import flat_wires_to_polylines
 from ..knob_sweep import sanitize_sweep_hint
 from . import far_sources
 from .examples import REGISTRY, register
+from ..frequency_range import operating_bands
 from ..frequency_range import sweep_policy as _derive_sweep_policy
 from .examples._base import (
     DEFAULT_AMATEUR_BANDS,
@@ -2175,10 +2176,6 @@ def _auto_paramspec(name: str, default: Any, override: dict | None) -> ParamSpec
             spec_kwargs["linked_to_design_freq"] = bool(
                 override.pop("linked_to_design_freq")
             )
-        if "link_meas_freq_to_param" in override:
-            spec_kwargs["link_meas_freq_to_param"] = str(
-                override.pop("link_meas_freq_to_param")
-            )
         return ParamSpec(**spec_kwargs)
 
     if isinstance(default, str):
@@ -2224,7 +2221,7 @@ def _group_spec_from_default(
 
     `ui_override` is the dict stored under `ui_params[<group_name>]`.
     Recognised keys: label_template, repeat_count, max_repeats,
-    link_meas_freq_to_param, plus any leaf-name → override-dict pairs.
+    slot and retired (`param_groups`), plus any leaf-name → override-dict pairs.
     Falls back to sensible defaults when missing.
     """
     if not default_value or not all(isinstance(d, dict) for d in default_value):
@@ -2246,7 +2243,6 @@ def _group_spec_from_default(
 
     max_repeats = int(ui_override.get("max_repeats", len(default_value)))
     label_template = str(ui_override.get("label_template", f"{name} {{i}}"))
-    link = ui_override.get("link_meas_freq_to_param")
 
     inner_params: list[ParamSpec] = []
     for leaf_name, leaf_default in template.items():
@@ -2268,7 +2264,8 @@ def _group_spec_from_default(
         max_repeats=max_repeats,
         params=tuple(inner_params),
         default_overrides=default_overrides,
-        link_meas_freq_to_param=str(link) if isinstance(link, str) else None,
+        slot=tuple(ui_override.get("slot") or ()),
+        retired=dict(ui_override.get("retired") or {}),
     )
 
 
@@ -2395,33 +2392,14 @@ def _plane_labels(builder, planes) -> dict[str, str]:
 
 
 def _operating_bands(builder) -> list[dict]:
-    """The bands a multiband design is built to work on (AK#2108), as
-    ``[{"label", "freq_mhz"}]``: the workbench fills the band list with them
-    and shows each band's Z on the Smith chart.
-
-    Declared by a builder method, ``operating_bands()`` → ``[(label,
-    freq_mhz), ...]``, read at the knobs this solve was built with, so a
-    knob that changes how many bands the design has (``n_bands``) changes the
-    list. Designs without the method serve nothing. At most
-    ``optimize_bands.MAX_BANDS``; a frequency that is not finite and positive,
-    or a label that is not text, is the design's bug and refuses by name."""
+    """`frequency_range.operating_bands` as served, ``[{"label",
+    "freq_mhz"}]``: the workbench fills the band list and the band tabs with
+    them and shows each band's Z on the Smith chart. At most
+    ``optimize_bands.MAX_BANDS``."""
     from .optimize_bands import MAX_BANDS
 
-    bands = getattr(builder, "operating_bands", None)
-    if not callable(bands):
-        return []
-    out: list[dict] = []
-    for item in bands() or ():
-        label, freq = item
-        f = float(freq)
-        if not isinstance(label, str) or not math.isfinite(f) or f <= 0.0:
-            raise ValueError(
-                f"{type(builder).__name__}.operating_bands(): {item!r} is not "
-                "(label, freq_mhz) with a positive frequency"
-            )
-        if all(b["freq_mhz"] != f for b in out):
-            out.append({"label": label, "freq_mhz": f})
-    return out[:MAX_BANDS]
+    declared = operating_bands(builder)[:MAX_BANDS]
+    return [{"label": label, "freq_mhz": f} for label, f in declared]
 
 
 def _smith_target(builder, plane) -> str | None:
@@ -2481,7 +2459,7 @@ def _derive_schema(default_params: dict) -> tuple:
         # Repeating-group default: tuple/list of dicts → ParamGroupSpec.
         # The ui_params override (if any) carries the group-level
         # config (label_template, repeat_count, max_repeats,
-        # link_meas_freq_to_param) plus per-leaf override dicts.
+        # slot, retired) plus per-leaf override dicts.
         if (
             isinstance(default, (tuple, list))
             and default
@@ -2523,6 +2501,25 @@ def _rehydrate_param(default_value: Any, raw: Any) -> Any:
     return raw
 
 
+def _overlay_request(cls, base: dict, req: dict) -> None:
+    """Lay the knobs ``req`` carries over ``base`` (a variant's params), in
+    place. A group's rows are checked against the design's (`param_groups`),
+    and a request that spells a group leaf the design does not take as a knob
+    of its own (``bands.0.freq``) is refused rather than left unread."""
+    nested = req.get("params") or {}
+    for k in (*req, *nested):
+        if (why := param_groups.refusal(cls, k)) is not None:
+            raise ValueError(why)
+    for k in list(base):
+        if k == "ui_params":
+            continue
+        src = req if k in req else nested
+        if k not in src:
+            continue
+        v = _rehydrate_param(base[k], src[k])
+        base[k] = param_groups.checked_rows(cls, k, v, base[k])
+
+
 def _build_builder(cls, req: dict):
     """Construct a Builder from default_params overlaid with request fields.
 
@@ -2535,12 +2532,7 @@ def _build_builder(cls, req: dict):
     # Seed from the named variant (e.g. `opt_params`, `z50_params`).
     # Unrecognised / absent → fall back to default_params.
     base = _strip_ui(_variant_params(cls, req.get("variant")))
-    nested = req.get("params") or {}
-    for k in list(base.keys()):
-        if k in req:
-            base[k] = _rehydrate_param(base[k], req[k])
-        elif k in nested:
-            base[k] = _rehydrate_param(base[k], nested[k])
+    _overlay_request(cls, base, req)
     # The defaults are all finite, so this only fires on a client-sent value —
     # stdlib json accepts NaN/Infinity literals and a non-finite knob would
     # otherwise surface as an opaque solver error (issue #347).
@@ -5647,8 +5639,11 @@ def _make_example(name: str, cls, *, defer_hints: bool = False) -> AntennaExampl
                 raise refusal from None
         geom = eng.geometry_distribution()
         feed_wire_idx, feed_knot_idx = _feed_indices(eng, geom)
+        operating = _operating_bands(builder)
         return {
             "geometry": name,
+            # Served on the preview too, so a paused workbench has its tabs.
+            **({"operating_bands": operating} if operating else {}),
             "wires": _pack_wires(geom),
             "feed_wire_index": feed_wire_idx,
             "feed_knot_index": feed_knot_idx,
@@ -6021,14 +6016,7 @@ def _make_example(name: str, cls, *, defer_hints: bool = False) -> AntennaExampl
         variant = req.get("variant")
         base = dict(_variant_params(cls, variant))  # retains ui_params
         ui = base.get("ui_params")
-        nested = req.get("params") or {}
-        for k in list(base.keys()):
-            if k == "ui_params":
-                continue
-            if k in req:
-                base[k] = _rehydrate_param(base[k], req[k])
-            elif k in nested:
-                base[k] = _rehydrate_param(base[k], nested[k])
+        _overlay_request(cls, base, req)
         # A variant is stored as an *overlay* on default_params (only the keys it
         # changes — see resolve_variant_params), so emit its block that way too:
         # trim to just the deltas from default_params. This matches the minimal

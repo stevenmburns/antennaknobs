@@ -33,37 +33,46 @@ from antennaknobs.network import Driven, Network, PortOnWire, TL, Wire
 
 _MAX_BANDS = 5
 
-# Per-band canonical defaults. Each band carries its own freq plus the
+# The frequency (MHz) each band's hex is sized to and measured at.
+_BAND_MHZ = {
+    "20 m": 14.300,
+    "17 m": 18.1575,
+    "15 m": 21.383,
+    "12 m": 24.97,
+    "10 m": 28.47,
+}
+
+# Per-band canonical defaults. Each band carries the
 # three shape factors that scale the hexbeam against its wavelength.
 # Variants pick a subset (n_bands of these become active) but the tuple
 # always has length _MAX_BANDS so variant overlay stays aligned with the
 # frontend's preallocated group instances.
 _BAND_20M = {
-    "freq": 14.300,
+    "band": "20 m",
     "halfdriver_factor": 1.071,
     "tipspacer_factor": 0.1312,
     "t0_factor": 0.1243,
 }
 _BAND_17M = {
-    "freq": 18.1575,
+    "band": "17 m",
     "halfdriver_factor": 1.071,
     "tipspacer_factor": 0.1312,
     "t0_factor": 0.1243,
 }
 _BAND_15M = {
-    "freq": 21.383,
+    "band": "15 m",
     "halfdriver_factor": 1.071,
     "tipspacer_factor": 0.1312,
     "t0_factor": 0.1243,
 }
 _BAND_12M = {
-    "freq": 24.97,
+    "band": "12 m",
     "halfdriver_factor": 1.071,
     "tipspacer_factor": 0.1312,
     "t0_factor": 0.1243,
 }
 _BAND_10M = {
-    "freq": 28.47,
+    "band": "10 m",
     "halfdriver_factor": 1.071,
     "tipspacer_factor": 0.1312,
     "t0_factor": 0.1243,
@@ -128,31 +137,31 @@ def _band_anchors(halfdriver, tipspacer_factor, t0_factor):
 # five bands coexist. Use as a starting point for full 5-band joint
 # tuning.
 _BAND_20M_OPT = {
-    "freq": 14.300,
+    "band": "20 m",
     "halfdriver_factor": 1.0533,
     "tipspacer_factor": 0.1312,
     "t0_factor": 0.1448,
 }
 _BAND_17M_OPT = {
-    "freq": 18.1575,
+    "band": "17 m",
     "halfdriver_factor": 1.0556,
     "tipspacer_factor": 0.1312,
     "t0_factor": 0.1431,
 }
 _BAND_15M_OPT = {
-    "freq": 21.383,
+    "band": "15 m",
     "halfdriver_factor": 1.0572,
     "tipspacer_factor": 0.1312,
     "t0_factor": 0.1417,
 }
 _BAND_12M_OPT = {
-    "freq": 24.97,
+    "band": "12 m",
     "halfdriver_factor": 1.0590,
     "tipspacer_factor": 0.1312,
     "t0_factor": 0.1403,
 }
 _BAND_10M_OPT = {
-    "freq": 28.47,
+    "band": "10 m",
     "halfdriver_factor": 1.0582,
     "tipspacer_factor": 0.1312,
     "t0_factor": 0.1379,
@@ -167,31 +176,31 @@ _BAND_10M_OPT = {
 # need a 3-knob tune (add tipspacer_factor) or relax R to push closer
 # to a perfect 50+0j match.
 _BAND_20M_COUPLED = {
-    "freq": 14.300,
+    "band": "20 m",
     "halfdriver_factor": 1.04834,
     "tipspacer_factor": 0.1312,
     "t0_factor": 0.14394,
 }
 _BAND_17M_COUPLED = {
-    "freq": 18.1575,
+    "band": "17 m",
     "halfdriver_factor": 1.05036,
     "tipspacer_factor": 0.1312,
     "t0_factor": 0.14025,
 }
 _BAND_15M_COUPLED = {
-    "freq": 21.383,
+    "band": "15 m",
     "halfdriver_factor": 1.04961,
     "tipspacer_factor": 0.1312,
     "t0_factor": 0.14056,
 }
 _BAND_12M_COUPLED = {
-    "freq": 24.97,
+    "band": "12 m",
     "halfdriver_factor": 1.04908,
     "tipspacer_factor": 0.1312,
     "t0_factor": 0.14045,
 }
 _BAND_10M_COUPLED = {
-    "freq": 28.47,
+    "band": "10 m",
     "halfdriver_factor": 1.06693,
     "tipspacer_factor": 0.1312,
     "t0_factor": 0.14665,
@@ -205,31 +214,31 @@ _BAND_10M_COUPLED = {
 # coax actually sees, not the multi-feed aid. Started from _BAND_*_COUPLED;
 # converged in 2 passes to worst |Z - 50| ≈ 0.5 Ω (momwire, base mesh).
 _BAND_20M_PHYSICAL = {
-    "freq": 14.300,
+    "band": "20 m",
     "halfdriver_factor": 1.06951,
     "tipspacer_factor": 0.1312,
     "t0_factor": 0.14969,
 }
 _BAND_17M_PHYSICAL = {
-    "freq": 18.1575,
+    "band": "17 m",
     "halfdriver_factor": 1.04649,
     "tipspacer_factor": 0.1312,
     "t0_factor": 0.13153,
 }
 _BAND_15M_PHYSICAL = {
-    "freq": 21.383,
+    "band": "15 m",
     "halfdriver_factor": 1.06392,
     "tipspacer_factor": 0.1312,
     "t0_factor": 0.16136,
 }
 _BAND_12M_PHYSICAL = {
-    "freq": 24.97,
+    "band": "12 m",
     "halfdriver_factor": 1.06099,
     "tipspacer_factor": 0.1312,
     "t0_factor": 0.16279,
 }
 _BAND_10M_PHYSICAL = {
-    "freq": 28.47,
+    "band": "10 m",
     "halfdriver_factor": 1.07225,
     "tipspacer_factor": 0.1312,
     "t0_factor": 0.16442,
@@ -256,16 +265,14 @@ class Builder(AntennaBuilder):
                         "band_locked": True,
                     },
                     "bands": {
-                        "label_template": "band {i}",
+                        "label_template": "{band}",
                         "repeat_count": "n_bands",
                         "max_repeats": _MAX_BANDS,
-                        "link_meas_freq_to_param": "freq",
-                        "freq": {
-                            "min": 13.5,
-                            "max": 30.2,
-                            "step": 0.001,
-                            "precision": 3,
-                            "unit": " MHz",
+                        "slot": ("band",),
+                        "retired": {
+                            "freq": "each hex is built for a fixed band. Resize "
+                            "it with bands.{i}.halfdriver_factor, and move the "
+                            "measurement frequency to measure on a band.",
                         },
                         "halfdriver_factor": {
                             "min": 0.9,
@@ -345,6 +352,12 @@ class Builder(AntennaBuilder):
         }
     )
 
+    def operating_bands(self):
+        """Each hex in use, at the frequency it is sized to."""
+        return [
+            (b["band"], _BAND_MHZ[b["band"]]) for b in self.bands[: int(self.n_bands)]
+        ]
+
     def build_wires(self):
         n_bands = int(self.n_bands)
         if not 1 <= n_bands <= _MAX_BANDS:
@@ -369,7 +382,7 @@ class Builder(AntennaBuilder):
         # feed{i} so build_network() can reference each band's feedpoint.
 
         for band_idx, band in enumerate(active_bands):
-            wavelength = C_LIGHT_MHZ_M / float(band["freq"])
+            wavelength = C_LIGHT_MHZ_M / _BAND_MHZ[band["band"]]
             halfdriver = float(band["halfdriver_factor"]) * wavelength / 4.0
             anchors = _band_anchors(
                 halfdriver,

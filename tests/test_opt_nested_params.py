@@ -20,7 +20,7 @@ def test_parse_path_keeps_strings_and_promotes_ints():
 def test_get_path_walks_dict_and_tuple_and_attr():
     b = Builder()
     assert _get_path(b, "n_bands") == 5
-    assert _get_path(b, "bands.0.freq") == 14.300
+    assert _get_path(b, "bands.0.t0_factor") == pytest.approx(0.1243)
     assert _get_path(b, "bands.4.halfdriver_factor") == pytest.approx(1.071)
 
 
