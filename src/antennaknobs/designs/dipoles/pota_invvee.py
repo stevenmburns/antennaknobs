@@ -37,26 +37,6 @@ from antennaknobs import analyses as an
 from antennaknobs.network import WIRES
 from antennaknobs.designs.dipoles.invvee import Builder as InvVee
 
-#: Each PVC gauge tuned for the 20 m band edges at the stock 7 m mast:
-#: (length_factor, angle_deg) minimising the worse of the SWRs at 14.0 and
-#: 14.35 MHz, from
-#:
-#:     python -m antennaknobs optimize --builder dipoles.pota_invvee \
-#:         --bands 14.0,14.35 --mean-weight 0 --params length_factor angle_deg \
-#:         --set wire_type=<g>-awg-pvc --bound angle_deg=30:55
-#:
-#: Worst edge SWR 1.51 / 1.47 / 1.45 / 1.44 / 1.42 / 1.41, 28 down to 12 AWG.
-#: The bound matters for 28 AWG: over the full 0-60 degree range the search
-#: stalls at a flat dipole (0 degrees, SWR 1.84). These are numbers, not a
-#: hold, so they go stale when the model moves; re-run the command then.
-BAND_TUNED = {
-    28: (0.935495, 43.329257),
-    22: (0.940759, 42.251065),
-    18: (0.946908, 42.35786),
-    16: (0.950292, 42.544276),
-    14: (0.951101, 42.595828),
-    12: (0.953517, 42.803891),
-}
 #: The PVC wires, thinnest first, as the ``wire_type`` dropdown spells them: a
 #: family over it draws one curve per gauge, each the design with its live
 #: knobs and that wire.
@@ -105,13 +85,21 @@ class Builder(InvVee):
 
         A sweep caps at 6 curves, so these cross the six PVC gauges; a bare
         wire's share of the jacket is the ``wire_type`` dropdown's to show.
-        The first three are a family over that dropdown (AK#2114), so every
-        gauge follows the live knobs the chart does not sweep itself: raise
-        ``base`` and all six wires' Z and patterns move. The band-tuned one
-        is states instead, since each gauge is cut to its own length and
-        droop, tuned at the stock mast. There is no pattern at a held
-        resonance: a pattern refuses a hold, so the patterns are the stock
-        length, where the wires differ by their loss alone."""
+        Each is a family over that dropdown (AK#2114), so every gauge
+        follows the live knobs the chart does not set itself: raise ``base``
+        and all six wires move. Two of them tune each gauge first (``tune=``,
+        AK#2115), on its own wire at the live mast: to 50 ohms for the matched
+        patterns, and to the lowest worst SWR over the 20 m band edges for the
+        band-tuned sweep (1.51 at 28 AWG down to 1.41 at 12 AWG on the 7 m
+        mast).
+
+        The band tune's droop is bounded to 30-55 degrees, inside the
+        knob's own 0-60, because the worst edge SWR has more than one valley:
+        over the whole range 28 AWG at 7 m stalls on a flat dipole (0 degrees,
+        SWR 1.84), and a bound of 20 lets some gauges settle near 23 degrees
+        at 7-9 m (1.56-1.70 for the 1.41-1.51 they can have). A mast where the
+        best droop is shallower than 30 (about 12-14 m) ends at the bound, and
+        the curve says so."""
         gauges = an.Cross(step=an.Sweep("wire_type", values=PVC_WIRES))
         group = "Wire gauge"
         return [
@@ -137,19 +125,23 @@ class Builder(InvVee):
                 views=(an.Elevation(az=0), an.Azimuth(el=30), an.PatternTable()),
                 group=group,
             ),
+            an.patterns(
+                name="matched patterns by gauge",
+                cross=gauges,
+                tune=an.Hold("match_z0", adjust=("length_factor", "angle_deg")),
+                views=(an.Elevation(az=0), an.Azimuth(el=30), an.PatternTable()),
+                group=group,
+            ),
             an.Analysis(
                 "band-tuned SWR by gauge",
                 an.Sweep(an.FREQUENCY, 13.5, 14.9, points=71),
-                cross=an.Cross(
-                    states=tuple(
-                        an.State(
-                            f"{g} AWG PVC",
-                            wire_type=f"{g}-awg-pvc",
-                            length_factor=lf,
-                            angle_deg=angle,
-                        )
-                        for g, (lf, angle) in BAND_TUNED.items()
-                    )
+                cross=gauges,
+                tune=an.Hold(
+                    "swr",
+                    adjust=("length_factor", "angle_deg"),
+                    bands=(an.Band(14.0), an.Band(14.35)),
+                    mean_weight=0,
+                    bounds=(an.Knob("angle_deg", 30, 55),),
                 ),
                 views=(an.Swr(),),
                 references=an.Ref(swr=2),
