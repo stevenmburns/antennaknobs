@@ -3400,7 +3400,9 @@ def cli(arguments=None):
                     "--dialect nec4 only; a NEC-2 deck has only GN 2"
                 )
             # One frequency, as for nec5: a network is spelled, not refused.
-            deck = export_nec(built, dialect=dialect, networks=True, **kwargs)
+            deck = export_nec(
+                built, dialect=dialect, networks=True, mesh_note=True, **kwargs
+            )
             meshed = partial(
                 deck_engine_cls(dialect) if dialect == "nec42" else PyNECEngine,
                 **{k: kwargs[k] for k in ("ground",) if k in kwargs},

@@ -51,6 +51,8 @@ from __future__ import annotations
 from typing import NamedTuple
 
 import re
+import textwrap
+
 import numpy as np
 
 from .card_text import card_text
@@ -455,6 +457,7 @@ def export_nec(
     sommerfeld=2,
     near_field=None,
     networks=False,
+    mesh_note=False,
     cancel=None,
     require_gate=False,
 ):
@@ -489,6 +492,11 @@ def export_nec(
                pinned phantom wire. What it cannot spell is refused naming
                the element and the dialect. The engines' multiport-Y route
                keeps the refusal, since its decks are per port.
+    mesh_note: write `source_step`'s advisory as CM lines when the engine
+               that reads this deck will misread a mesh step beside a source
+               (AK#1900). Comments only: no card moves. The app's downloads
+               and ``antennaknobs export`` ask for it; the engines and the
+               catalog corpus do not.
     cancel, require_gate: the station writer's (`station_deck`): the
                measuring solve's CancelToken, and whether a solve without
                one is refused (the hosted server's gate).
@@ -566,8 +574,9 @@ def export_nec(
     )
     freq = builder.freq if freq is None else float(freq)
     title = title or f"{type(builder).__module__}.{type(builder).__qualname__}"
+    note = probe._source_step_note() if mesh_note else None
     if eng._use_reducer and networks:
-        return _station_export(
+        deck = _station_export(
             builder,
             dialect=dialect,
             title=title,
@@ -582,6 +591,7 @@ def export_nec(
             cancel=cancel,
             require_gate=require_gate,
         )
+        return _with_note(deck, note)
     if eng._use_reducer:
         # Worded for BOTH readers (AK#1678). This refuses a single DECK — the
         # download — and never a solve: the NEC-2 and NEC-5 engines (and PyNEC,
@@ -602,7 +612,7 @@ def export_nec(
         refuse_gn3_near_field(
             eng.ground, sommerfeld, near_field.points(), _segment_centres(eng.tups)
         )
-    return _deck_text(
+    deck = _deck_text(
         eng,
         freq=freq,
         df=df,
@@ -614,6 +624,16 @@ def export_nec(
         sommerfeld=sommerfeld,
         near_field=near_field,
     )
+    return _with_note(deck, note)
+
+
+def _with_note(deck: str, note: dict | None) -> str:
+    """`deck` with an advisory's text as CM lines at the end of its header."""
+    if note is None:
+        return deck
+    head, ce, body = deck.partition("\nCE")
+    lines = textwrap.wrap(f"Advisory: {card_text(note['text'])}", CARD_COLUMNS - 3)
+    return head + "".join(f"\nCM {ln}" for ln in lines) + ce + body
 
 
 def export_nec_structure(

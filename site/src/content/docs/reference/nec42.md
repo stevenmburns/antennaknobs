@@ -107,6 +107,10 @@ downloads, and the command line has `antennaknobs export --dialect nec4`. Writin
 a deck needs no NEC-4.2 binary. The download follows the NEC-4.2 slot's GN 2 /
 GN 3 choice.
 
+NEC-4.2 shares NEC-2's misreading of
+[a mesh step near the source](/reference/nec2/#a-mesh-step-near-the-source), so
+a design with one draws the same advisory here and in the deck's `CM` lines.
+
 ## Citing it
 
 Numbers produced with NEC-4.2 should cite the code: G. J. Burke and A. J.
