@@ -65,6 +65,9 @@ Four spec forms work anywhere a `--builder` / `--builders` argument does:
   opens a here-string there and the path never reaches the program. The same
   files dropped in `~/.antennaknobs/designs/` become `user.<name>` designs
   with no stub (see [Importing a NEC deck](/reference/nec-import/#quick-start)).
+  An EZNEC **`@path/to/file.ez`** opens the same way. Its lossy lines follow
+  frequency with loss ∝ √f; `ANTENNAKNOBS_EZ_LINE_LOSS=held` holds them at the
+  model frequency instead ([lossy lines](/reference/nec-import/#lossy-lines)).
 - **`@path/to/program.json`**, or **`--blocks program.json`** on its own:
   a block program, a design written as JSON blocks (moves, rotations,
   mirrors and repeats nested around wires) instead of Python. It runs

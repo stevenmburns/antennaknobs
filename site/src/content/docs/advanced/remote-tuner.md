@@ -185,8 +185,9 @@ design at all. Since v0.101.0 you can **Open…** the `.ez` itself, and its
 wires, transmission line and transformer come across as they are
 ([EZNEC `.ez` models](/reference/nec-import/#eznec-ez-models)). The source at
 the end of the line is what your tuner sees, so a frequency sweep gives the
-tuner's load on every band. One limit for now: a line with loss is held at the
-model's own frequency, and the app flags the others.
+tuner's load on every band. A line with loss follows frequency too, its loss
+∝ √f from the loss frequency the file gives
+([lossy lines](/reference/nec-import/#lossy-lines)).
 
 ## Engines
 

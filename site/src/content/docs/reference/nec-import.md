@@ -754,8 +754,7 @@ or of an even number under NEC-2) goes whichever way that rounding takes it,
 which EZNEC itself treats as ambiguous; the import reproduces EZNEC's choice.
 A load placed where a source is shares the source's knot. From
 Python the reading can be chosen, as a `.nec`'s dialect can
-(`read_ez(..., reading="nec5")`); the workbench's *Read as* control is for
-`.nec` decks only.
+(`read_ez(..., reading="nec5")`), and on the workbench with *Read as*.
 
 A **split source** at a wire end is, as EZNEC's exports write it, one source
 either side of the junction (a voltage halved, a current repeated), or under
@@ -790,9 +789,8 @@ there, and elsewhere in series with the wire current; a series load on the
 same segment stays in the wire. A length of 0 is the distance
 between the line's connection points (segment centres, or knots under
 NEC-5); a length in degrees keeps those degrees at every frequency, as EZNEC
-does. A lossy line's loss follows √(f/F) from its loss frequency F; one with
-no loss frequency is held at the model frequency, and the app flags it away
-from there. Transformers are EZNEC's own two-port, Y-parameter networks
+does. A lossy line follows frequency too, by a law you can choose
+([below](#lossy-lines)). Transformers are EZNEC's own two-port, Y-parameter networks
 their fixed admittances, and L networks their two branches, fixed R + jX or
 R/L/C parts that follow frequency. A parallel R/L/C branch with a part left
 unset reads that part as absent (open), as a parallel RLC load does; EZNEC's
@@ -857,8 +855,7 @@ impedances.
   as its own are skipped.)
 - *A reading the format leaves undefined*, and EZNEC's exports have not
   settled: a reversed transformer or Y network, a series load on a virtual
-  segment, a line loss given at no frequency, the extended ground under a
-  buried wire, a pre-3.0 file's Laplace load type, data in a record the format
+  segment, the extended ground under a buried wire, a pre-3.0 file's Laplace load type, data in a record the format
   reserves. These are
   refused unless you ask for the reading: on the web app with the refusal's
   **Open with this reading** button, on the command line by setting
@@ -871,6 +868,46 @@ impedances.
 
 A setting that only changes EZNEC's display (plot ranges, units, the
 near-field request) never refuses a file; an odd value is noted.
+
+### Lossy lines
+
+A lossy line in an `.ez` follows one of two laws. When the file has one, **Lossy lines** under the design chooses between them:
+
+- **loss ∝ √f** (the default): the line's loss per metre is the file's at its
+  loss frequency F and goes as √(f/F) from there, the usual conductor-loss
+  law, and the line's electrical length follows frequency. EZNEC's own exports
+  of one file at several frequencies print this law. A line whose file states
+  no loss frequency has its loss at the model frequency.
+- **held at the model frequency**: the whole line, its length included, keeps
+  its model-frequency values at every frequency. That is what an exported
+  `.nec` carries (one `NT` card, written at one frequency), so it is the
+  choice for comparing with one. Every solve at another frequency is flagged,
+  and tuning over several bands is refused.
+
+At the model frequency the two give the same answer, to the last digit, whether
+or not the loss frequency is the same: both take the √f loss there. A 20 m line
+with 0.05 dB/m at 50 MHz in a 14.2 MHz model has 0.027 dB/m at 14.2 MHz under
+either. At any other frequency they differ, the line's own loss frequency
+included, since a held line also keeps its 14.2 MHz length.
+
+The design's notes name the law that ran and each line's loss frequency. The
+page's link carries the choice (`&line_loss=held`, absent for the default). In
+Python it is `read_ez(..., line_loss="held")`, or
+`builder_from_file(path, line_loss="held")` and `builder_from_text(...)`. For
+an `@file.ez` on the command line and for the designs folder, set
+`ANTENNAKNOBS_EZ_LINE_LOSS=held`; an opened file ignores that variable, so a
+link means the same on every server.
+
+**Links from before this choice** open with loss ∝ √f. For a line with a loss
+frequency nothing changes: it already followed √f. A line with *no* loss
+frequency used to be held, so an old link to one now gives different answers
+away from the model frequency (and the same one at it). One opened with *Open
+with this reading* had its dB/m constant instead, and now follows √f too. Choose
+*held at the model frequency* to get the held answer back.
+
+A `.nec` exported from such a model has the line as an `NT` card at the
+frequency you export at, by the law chosen; the deck holds at that frequency
+only, and opening it again says so. A SimNEC export refuses the line by name.
 
 ## Programmatic use
 
