@@ -122,6 +122,12 @@ An EZNEC `.ez` gets the same **Read as**: by default its sources and loads sit
 where the file's engine setting puts them, and a file AutoEZ wrote records no
 engine, so one run on EZNEC's NEC-5 engine reads right as NEC-5.
 
+An `.ez` with a lossy transmission line also gets **Lossy lines**: *loss ∝ √f*
+(the default) lets the line follow frequency, and *held at the model frequency*
+keeps it as an exported `.nec` has it, flagged at every other frequency. The
+link carries the choice (`&line_loss=held`). See [EZNEC lossy
+lines](/reference/nec-import/#lossy-lines).
+
 An `.ez` can hold a value its format leaves undefined (a Laplace load's
 variable, say). Open… then says which one, and the reading it would take, with
 an **Open with this reading** button that opens it that way. The reading is
@@ -2266,7 +2272,7 @@ to themed SVG on every knob change; no solve is involved, so component labels
   formula's, and its hover names the Johnson line instead of the formula.
   An EZNEC lossy line is drawn from its two-port as `Z0 Ω line` over its
   matched loss; its hover gives EZNEC's own terms (the loss per metre at the
-  loss frequency, scaling as √(f/F)). A lossless line has no hover: Z0, VF
+  loss frequency, and whether it scales as √(f/F) or is held). A lossless line has no hover: Z0, VF
   and length are all there is to say.
 - Roughly two-thirds of the catalog is a bare antenna with no feed circuit at
   all. Those say so — *"No feed circuit — this design is the bare antenna"* —
