@@ -349,6 +349,42 @@ describe("the dialect an opened deck is read in", () => {
   });
 });
 
+describe("an .ez's lossy lines (AK#1973)", () => {
+  it("re-opens the model with the law chosen, keeps its other choices, and the link follows", async () => {
+    const HELD_KEY = "deck.heldheldheld";
+    const opened: Body[] = [];
+    mountDesignSession({
+      url: "/?deck=zz&name=m.ez&dialect=nec5&readings=1",
+      examples: [HARNESS_EXAMPLE],
+      routes: {
+        "/deck": (_u: string, init?: RequestInit) => {
+          const body = JSON.parse(String(init?.body ?? "{}")) as Body;
+          opened.push(body);
+          const held = body.line_loss === "held";
+          const key = held ? HELD_KEY : KEY;
+          return json({ key, example: { ...DECK_EXAMPLE, name: key }, limits: {}, line_loss: held ? "held" : "sqrt" });
+        },
+        "/geometry": () => json({ wires: [] }),
+      },
+    });
+    await sessionReady(document.body);
+    const old = { name: "m.ez", z: "zz", dialect: "nec5", accept_guesses: true };
+    const select = (await screen.findByLabelText("lossy lines", {}, { timeout: 5000 })) as HTMLSelectElement;
+    expect(opened[0]).toEqual(old);
+    expect(select.value).toBe("sqrt");
+    fireEvent.change(select, { target: { value: "held" } });
+    await waitFor(() => expect(ready()).toMatch(/^deck\.heldheldheld#/), { timeout: 5000 });
+    expect(opened[1]).toEqual({ ...old, line_loss: "held" });
+    await waitFor(() => expect(query().get("line_loss")).toBe("held"), { timeout: 5000 });
+    expect(query().get("dialect")).toBe("nec5");
+    await waitFor(() => expect(sent.some((m) => m.geometry === HELD_KEY)).toBe(true), { timeout: 5000 });
+    expect(sent.find((m) => m.geometry === HELD_KEY)?._deck).toEqual(opened[1]);
+    fireEvent.change(screen.getByLabelText("lossy lines"), { target: { value: "sqrt" } });
+    await waitFor(() => expect(opened[2]).toEqual(old), { timeout: 5000 });
+    await waitFor(() => expect(query().get("line_loss")).toBeNull(), { timeout: 5000 });
+  });
+});
+
 describe("a deck knob's Whole numbers box (AK#2297)", () => {
   const DECIMAL_KEY = "deck.decimaldecim";
   const knob = (whole: boolean | null | undefined, extra: Record<string, unknown> = {}) => ({

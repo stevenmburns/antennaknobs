@@ -384,6 +384,7 @@ import {
   withDecimalKnob,
   type DeckPayload,
   type Dialect,
+  type LineLossLaw,
 } from "../../lib/decks";
 
 // One antenna design session: the entire left sidebar + right stage plus all
@@ -3796,26 +3797,31 @@ function DesignSessionBody({
     setDeckRetry(null);
     openDeck(p).then((o) => setGeometry(o.key), deckRefused);
   };
-  // The dialect control (DeckNotice): the same deck, re-opened read in the
-  // chosen dialect, is another design (its key carries the choice) and the
-  // link follows it (`&dialect=`).
-  const reopenDeckAs = (dialect: Dialect | null) => {
+  // The deck this tab is on, opened again with one choice changed. All else it
+  // was opened with (its link's analyses and knob ranges, its other choices)
+  // stays with it.
+  const reopenDeck = (change: (p: DeckPayload) => DeckPayload) => {
     const d = isDeck(geometry) ? deckFor(geometry) : undefined;
     if (!d) return;
     setDeckError(null);
     setDeckRetry(null);
-    // The same deck: its link's analyses and knob ranges, and a reading it
-    // was opened with, stay with it.
-    openDeck({
-      name: d.name,
-      z: d.z,
-      ...(dialect ? { dialect } : {}),
-      ...(d.analyses ? { analyses: d.analyses } : {}),
-      ...(d.ranges ? { ranges: d.ranges } : {}),
-      ...(d.accept_guesses ? { accept_guesses: true } : {}),
-      ...(d.decimal_knobs?.length ? { decimal_knobs: d.decimal_knobs } : {}),
-    }).then((o) => setGeometry(o.key), deckRefused);
+    openDeck(change(deckPayload(d))).then((o) => setGeometry(o.key), deckRefused);
   };
+  // The dialect control (DeckNotice): the same deck, re-opened read in the
+  // chosen dialect, is another design (its key carries the choice) and the
+  // link follows it (`&dialect=`).
+  const reopenDeckAs = (dialect: Dialect | null) =>
+    reopenDeck((p) => {
+      delete p.dialect;
+      return dialect ? { ...p, dialect } : p;
+    });
+  // The lossy-line control (AK#1973), the same way: the link follows it
+  // (`&line_loss=held`, absent for the default).
+  const reopenDeckLineLoss = (law: LineLossLaw) =>
+    reopenDeck((p) => {
+      delete p.line_loss;
+      return law === "held" ? { ...p, line_loss: law } : p;
+    });
   // The knob menu's Whole numbers box (AK#2297): the import's whole-number
   // reading of a knob is a guess the server makes, so overruling it re-opens
   // the deck with the knob in `decimal_knobs` (another key, and the link
@@ -4289,6 +4295,7 @@ function DesignSessionBody({
             setDeckRetry(null);
           }}
           onReadAs={reopenDeckAs}
+          onLineLoss={reopenDeckLineLoss}
           {...(deckRetry ? { onAcceptReading: acceptDeckReading } : {})}
         />
         {settingsNote && (

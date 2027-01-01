@@ -59,6 +59,16 @@ export const DIALECT_LABEL: Record<Dialect, string> = { nec2: "NEC-2", nec4: "NE
 export const isDialect = (v: unknown): v is Dialect =>
   typeof v === "string" && (DIALECTS as readonly string[]).includes(v);
 
+/** The laws an EZNEC .ez's lossy lines can follow (AK#1973, the server's
+ *  `ez_import.LINE_LOSS_LAWS`), the default first. A payload and a link carry
+ *  the choice only when it is not the default. */
+export const LINE_LOSS_LAWS = ["sqrt", "held"] as const;
+export type LineLossLaw = (typeof LINE_LOSS_LAWS)[number];
+export const LINE_LOSS_LABEL: Record<LineLossLaw, string> = {
+  sqrt: "loss ∝ √f",
+  held: "held at the model frequency",
+};
+
 /** `dialect`: the reader's choice, absent to let the server detect it.
  *  `analyses`: the analyses a link carried for the deck (AK#2045), compressed
  *  as the deck is; absent when it carried none. `ranges`: the knob ranges
@@ -75,6 +85,9 @@ export type DeckPayload = {
   /** Knobs the import made whole-number, read as decimals instead (AK#2297:
    *  the knob menu's Whole numbers box), sorted; part of the deck's key. */
   decimal_knobs?: string[];
+  /** An .ez's lossy lines held at the model frequency (AK#1973); absent for
+   *  the default, loss ∝ √f. Part of the deck's key. */
+  line_loss?: "held";
 };
 
 /** What /deck says the deck was read as, and why. */
@@ -94,6 +107,9 @@ export type OpenedDeck = DeckPayload & {
   key: string;
   example: ExampleDescriptor;
   readAs?: DeckDialect | null;
+  /** The law the deck's lossy lines follow, as the server ran it (AK#1973);
+   *  null or absent for a deck with no line to choose for. */
+  lineLoss?: LineLossLaw | null;
   /** Why the server refused the link's analyses (the deck opened without
    *  them), in its words; null or absent when it read them or there were none. */
   analysesRefusal?: string | null;
@@ -111,7 +127,8 @@ export const isDeck = (g: unknown): g is string =>
 export const deckTitle = (d: DeckPayload): string =>
   (d.dialect ? `${d.name}, read as ${DIALECT_LABEL[d.dialect]}` : d.name) +
   (d.accept_guesses ? ", with the readings taken" : "") +
-  (d.decimal_knobs?.length ? `, ${d.decimal_knobs.join(", ")} in decimals` : "");
+  (d.decimal_knobs?.length ? `, ${d.decimal_knobs.join(", ")} in decimals` : "") +
+  (d.line_loss === "held" ? ", lossy lines held at the model frequency" : "");
 
 /** The hover for a picker entry: an opened deck's `deckTitle`, a block
  *  design being built's `blocksTitle`, nothing for a catalog or user design. */
@@ -313,6 +330,7 @@ export async function openDeck(payload: DeckPayload): Promise<OpenedDeck> {
     key?: string;
     example?: ExampleDescriptor;
     dialect?: DeckDialect | null;
+    line_loss?: LineLossLaw | null;
     analyses_refusal?: string | null;
     ranges_refusal?: string | null;
     detail?: string;
@@ -340,6 +358,7 @@ export async function openDeck(payload: DeckPayload): Promise<OpenedDeck> {
     // names it by the stem, so foo.ez and foo.nec would read alike.
     example: { ...body.example, label: payload.name },
     readAs: body.dialect ?? null,
+    lineLoss: body.line_loss ?? null,
     analysesRefusal: body.analyses_refusal ?? null,
     rangesRefusal: body.ranges_refusal ?? null,
   };
@@ -398,6 +417,7 @@ export function deckPayload(d: DeckPayload): DeckPayload {
     ...(d.ranges ? { ranges: d.ranges } : {}),
     ...(d.accept_guesses ? { accept_guesses: true } : {}),
     ...(d.decimal_knobs?.length ? { decimal_knobs: [...d.decimal_knobs] } : {}),
+    ...(d.line_loss === "held" ? { line_loss: "held" as const } : {}),
   };
 }
 

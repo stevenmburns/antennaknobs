@@ -28,6 +28,9 @@
 //   &readings=1                           an .ez opened with the readings its
 //                                         format leaves undefined (AK#2173),
 //                                         part of the deck's key
+//   &line_loss=held                       an .ez's lossy lines held at the
+//                                         model frequency (AK#1973), part of
+//                                         the deck's key (absent: loss ∝ √f)
 //   &decimal=<knob>,…                     the deck's whole-number knobs read
 //                                         as decimals (AK#2297), part of the
 //                                         deck's key
@@ -467,6 +470,7 @@ export const LINK_PARAMS = [
   "name",
   "dialect",
   "readings",
+  "line_loss",
   "decimal",
   "analyses",
   "knobs",
@@ -531,6 +535,7 @@ export function parseDeepLink(search: string): DeepLink | null {
             name: param(q, "name") ?? "deck.nec",
             ...(isDialect(dialect) ? { dialect } : {}),
             ...(param(q, "readings") === "1" ? { accept_guesses: true } : {}),
+            ...(param(q, "line_loss") === "held" ? { line_loss: "held" as const } : {}),
             ...(decimal.length > 0 ? { decimal_knobs: [...new Set(decimal)].sort() } : {}),
             ...(analyses !== null ? { analyses } : {}),
             ...(ranges ? { ranges } : {}),
@@ -692,6 +697,7 @@ export function linkSearch(search: string, state: LinkState): string {
     q.set("name", state.deck.name);
     if (state.deck.dialect) q.set("dialect", state.deck.dialect);
     if (state.deck.accept_guesses) q.set("readings", "1");
+    if (state.deck.line_loss === "held") q.set("line_loss", "held");
     if (state.deck.decimal_knobs?.length) q.set("decimal", state.deck.decimal_knobs.join(","));
     if (state.deck.analyses) q.set("analyses", state.deck.analyses);
   } else {
