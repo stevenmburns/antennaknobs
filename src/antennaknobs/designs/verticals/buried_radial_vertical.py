@@ -286,7 +286,7 @@ import math
 from types import MappingProxyType
 
 from antennaknobs import AntennaBuilder
-from antennaknobs.network import Wire, graded_wire, wire_from_catalog
+from antennaknobs.network import Wire, graded_wire
 
 
 class Builder(AntennaBuilder):
@@ -365,6 +365,10 @@ class Builder(AntennaBuilder):
             # the design's bare default; only the surface one needs a jacket,
             # because on the surface the jacket IS the stand-off.
             "wire_type": None,
+            # That jacket's dielectric loss tangent (AK#1997), 0 for none. No knob:
+            # the other conventions run a bare wire, and a variant cannot show
+            # a knob the default hides.
+            "insulation_loss_tangent": 0.0,
             "ui_params": MappingProxyType(
                 {
                     # Buried conductors exist only under a Sommerfeld
@@ -380,6 +384,7 @@ class Builder(AntennaBuilder):
                     "depth": {"min": 0.05, "max": 0.5, "unit": "m"},
                     "length_factor": {"min": 0.8, "max": 1.2},
                     "radial_factor": {"min": 0.3, "max": 1.5},
+                    "insulation_loss_tangent": {"hidden": True},
                 }
             ),
         }
@@ -579,7 +584,7 @@ class Builder(AntennaBuilder):
         interface is never pierced. The JACKET IS THE STAND-OFF, which is why
         `h` defaults to the wire's own `b`.
         """
-        spec = wire_from_catalog(self.wire_type) if self.wire_type else None
+        spec = self.build_wire_material()
         if spec is None or not spec.insulation_radius:
             raise ValueError(
                 "the `surface` convention needs an INSULATED wire_type: the "

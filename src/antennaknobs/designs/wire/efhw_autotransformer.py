@@ -94,6 +94,7 @@ from antennaknobs.network import (
     WIRES,
     cable_from_catalog,
 )
+from antennaknobs.wire_catalog import JACKET_LOSS_KNOB
 from antennaknobs.ferrite import fetch_material
 from antennaknobs.station import autotransformer, initial_permeability
 
@@ -156,6 +157,9 @@ class Builder(AntennaBuilder):
             # same wire's worst point is past 2.5.
             "length_factor": 0.999,
             "wire_type": "18-awg",
+            # The jacket's dielectric loss tangent (AK#1997): 0 is lossless,
+            # and a bare wire has no jacket to be lossy.
+            "insulation_loss_tangent": 0.0,
             "load_c_pF": 166.0,
             # Where the load cap sits, as a fraction of the radiator from
             # the feed point.
@@ -186,6 +190,7 @@ class Builder(AntennaBuilder):
                     "height_m": {"min": 3.0, "max": 20.0, "unit": "m"},
                     "length_factor": {"min": 0.85, "max": 1.15},
                     "wire_type": {"enum_options": tuple(sorted(WIRES))},
+                    "insulation_loss_tangent": JACKET_LOSS_KNOB,
                     "load_c_pF": {"min": 0.0, "max": 1000.0, "unit": "pF"},
                     "load_at": {"min": 0.1, "max": 0.95},
                     "cp_len_m": {"min": 0.5, "max": 10.0, "unit": "m"},

@@ -1321,7 +1321,7 @@ expand** while the deck-specific notes are always shown in full. An advisory
 that appears every single time trains the eye to skip the whole panel, which
 would take the deck-specific ones down with it.
 
-Two advisories are the app's own rather than the solver's:
+Three advisories are the app's own rather than the solver's:
 
 - **single-valued soil constants**, on a deck with buried conductors solved at
   14 MHz or above. The soil presets are one (εr, σ) pair each, and real soil
@@ -1335,7 +1335,12 @@ Two advisories are the app's own rather than the solver's:
   engines read the input resistance wrong when the segments beside the source
   change length sharply, and momwire and NEC-5 do not. The note names the wires,
   the ratio and the fix, and a downloaded NEC-2 or NEC-4 deck carries it as `CM`
-  lines ([how large it is](/reference/nec2/#a-mesh-step-near-the-source)).
+  lines ([how large it is](/reference/nec2/#a-mesh-step-near-the-source));
+- **insulation loss left out**, when a wire's jacket has a loss tangent and the
+  engine has no place for it: the PyNEC, OpenNEC, NEC-2, NEC-4.2 and NEC-5 tabs
+  solve the jacket as lossless, and momwire's `pulse` solves the wire bare. The
+  other momwire solvers include the loss. A downloaded NEC deck carries the same
+  statement as `CM` lines ([how large it is](/advanced/wire-gauge/#lossy-insulation)).
 
 The channel carries whatever the solver raises rather than a fixed list, so an
 advisory added upstream appears here without a client change — an unfamiliar

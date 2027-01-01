@@ -35,6 +35,7 @@ from types import MappingProxyType
 
 from antennaknobs import analyses as an
 from antennaknobs.network import WIRES
+from antennaknobs.wire_catalog import JACKET_LOSS_KNOB
 from antennaknobs.designs.dipoles.invvee import Builder as InvVee
 
 #: The PVC wires, thinnest first, as the ``wire_type`` dropdown spells them: a
@@ -66,10 +67,14 @@ class Builder(InvVee):
             # 0.9395 it reads 64.39 - 0.00j, back inside the 55-75 ohm window.
             "length_factor": 0.9395,
             "wire_type": "22-awg-pvc",
+            # The jacket's dielectric loss tangent (AK#1997): 0 is lossless,
+            # and a bare wire has no jacket to be lossy.
+            "insulation_loss_tangent": 0.0,
             "ui_params": MappingProxyType(
                 {
                     **InvVee.default_params["ui_params"],
                     "wire_type": {"enum_options": tuple(sorted(WIRES))},
+                    "insulation_loss_tangent": JACKET_LOSS_KNOB,
                     # The story lives inside the band: lock the sweep to the
                     # band being measured so the SWR-bandwidth comparison
                     # reads edge-to-edge on 20 m.

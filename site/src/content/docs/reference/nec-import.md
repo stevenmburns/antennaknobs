@@ -287,6 +287,7 @@ the trap dipole and station designs use), wherever it can express them
 | `LD` type 5 on a tag/range covering whole wires | Per-wire conductivity (`deck.wire_conductivity`), baked into those wires' `specs=True` specs — a ranged card wins over the whole-structure one |
 | `LD` type 6 (4nec2 LC-trap) | The parallel RLC 4nec2 itself converts it to: `R_p = Q·ωL` at the deck's first `FR` frequency (F1 is the coil's unloaded Q, 0 → 100) |
 | `LD` type 7 (4nec2 wire insulation) | Per-wire dielectric jackets (`deck.wire_insulation` → `WireSpec.insulation_radius/eps_r`) for wires the card covers in full — the solvers model the insulated-wire velocity factor |
+| `LD` type 2 over a whole wire, L only, or R and L (an insulation jacket) | The jacket, read back from the `GW` radius and the inductance. A resistance on the card is the jacket's dielectric loss as EZNEC writes it; it is **not** read as a loss tangent, and the import notes say it was dropped. A deck antennaknobs wrote from a lossy jacket says so in a comment, and the notes repeat it |
 | `EX` type 6 (4nec2 current source) | A `DrivenCurrent` source — the forced complex current drives the network exactly as 4nec2 would |
 | `EX` type 4 (NEC-5 current source) | The same `DrivenCurrent`, at the segment **end** NEC-5's rule names (I4, else the sign of I3) — the form EZNEC's NEC-5 export writes. NEC-2's type 4 (an elementary current source at a point in space, no segment addressed) is refused by name |
 | `TL` | A `TL` branch: negative z0 (NEC's crossed line) becomes `transposed=True`, zero length resolves to the port separation, conductance-only end admittances become `Shunt(r=1/G)`, reactive ones a fixed 1-port `Admittance` |
@@ -806,7 +807,8 @@ load; the shorter version stamps 700007, 700008 and 60023 are versions 7.0.7,
 model gives every wire that material. Each now opens as EZNEC reads it.
 
 **Wire loss** comes from the per-wire loss table when the file has one, else
-from the model-wide resistivity. Insulation becomes the wire's jacket.
+from the model-wide resistivity. Insulation becomes the wire's jacket, its loss
+tangent included.
 **Ground** is free space, perfect, or the first medium with EZNEC's
 high-accuracy (Sommerfeld) or MININEC-type analysis. EZNEC's extended
 high-accuracy ground is the same Sommerfeld ground.
@@ -863,7 +865,7 @@ impedances.
   design's notes, and a link to the design keeps it.
 - *Not representable here*: a third ground medium, a second one under the
   MININEC-type analysis, NEC radials, an active
-  plane-wave source, an insulation with dielectric loss, a magnetic wire.
+  plane-wave source, a magnetic wire.
 - *A malformed file*: counts or lengths that contradict each other.
 
 A setting that only changes EZNEC's display (plot ranges, units, the

@@ -393,7 +393,9 @@ against NEC's native `LD 5` wire-loss card to ~0.5 %) plus the insulated-wire
 velocity factor. Since v0.79.0 every NEC deck this app writes carries the same
 coated-wire pair momwire models rather than an approximation of it: the larger
 equivalent radius the kernel sees, the jacket's own inductance as an `LD 2`
-card, and the conductor's loss preserved by rescaling `LD 5` for that radius. Every momwire solver carries
+card, and the conductor's loss preserved by rescaling `LD 5` for that radius. A
+jacket's dielectric loss (its loss tangent) is in momwire's answers and not in
+the NEC decks, which [say so](/advanced/wire-gauge/#lossy-insulation). Every momwire solver but `pulse` carries
 the loading (momwire ≥ 0.11.0): the B-spline family as a Galerkin overlap, the
 sinusoidal solver through NEC's impedance boundary condition at its match
 points — so matched-basis cross-engine comparisons keep the full wire physics
